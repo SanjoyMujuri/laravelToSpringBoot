@@ -76,7 +76,7 @@
     </button>
 
     <!-- Add Member Tab Button -->
-    @if ($this->canShowAddMemberButton($activeMemberIndex) && $activeSection !== 'declaration')
+    {{-- @if ($this->canShowAddMemberButton($activeMemberIndex))
         <button type="button" wire:click="addMember" x-on:click="Livewire.dispatch('showLoader')"
             class="px-4 py-2 rounded-t-lg bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-xs transition duration-150 flex items-center gap-1.5 self-center ml-2 border border-emerald-600 shadow shadow-emerald-200">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,5 +84,5 @@
             </svg>
             <span>Add Member / সদস্য যোগ করুন</span>
         </button>
-    @endif
+    @endif --}}
 </div>

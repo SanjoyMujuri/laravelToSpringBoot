@@ -283,7 +283,7 @@
 
                 {{-- Add Member button at the bottom (shows when current member is fully filled) --}}
                 <div>
-                    @if ($this->canShowAddMemberButton($activeMemberIndex) && $activeSection !== 'declaration')
+                    @if ($this->canShowAddMemberButton($activeMemberIndex))
                         <button type="button" wire:click="addMember"
                             class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1.5 uppercase tracking-wider bg-emerald-600">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

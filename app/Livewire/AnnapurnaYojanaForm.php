@@ -1477,41 +1477,11 @@ class AnnapurnaYojanaForm extends Component
 
     public function canShowAddMemberButton($memberIndex)
     {
-        if ($memberIndex === 0) {
-            $prevSectionsFilled = $this->isSectionFilled(0, 'family_identity') &&
-                $this->isSectionFilled(0, 'ration_subsidy') &&
-                $this->isSectionFilled(0, 'assets') &&
-                $this->isSectionFilled(0, 'income_profession') &&
-                $this->isSectionFilled(0, 'other_docs');
-            if (!$prevSectionsFilled) {
-                return false;
-            }
-
-            $hasDbt = $this->formData['hof_has_dbt_benefits'] ?? '';
-            return in_array($hasDbt, ['Yes', 'No']);
-        } else {
-            $index = $memberIndex - 1;
-            $member = $this->members[$index] ?? null;
-            if (!$member) {
-                return false;
-            }
-            if (($member['member_type'] ?? 'adult') === 'child') {
-                return $this->isSectionFilled($memberIndex, 'family_identity') &&
-                    $this->isSectionFilled($memberIndex, 'social_dependents');
-            } else {
-                $prevSectionsFilled = $this->isSectionFilled($memberIndex, 'family_identity') &&
-                    $this->isSectionFilled($memberIndex, 'ration_subsidy') &&
-                    $this->isSectionFilled($memberIndex, 'assets') &&
-                    $this->isSectionFilled($memberIndex, 'income_profession') &&
-                    $this->isSectionFilled($memberIndex, 'other_docs');
-                if (!$prevSectionsFilled) {
-                    return false;
-                }
-
-                $hasDbt = $member['has_dbt_benefits'] ?? '';
-                return in_array($hasDbt, ['Yes', 'No']);
-            }
+        if ($this->activeSection !== 'declaration') {
+            return false;
         }
+
+        return $this->areAllMembersFullyFilled();
     }
 
     public function areAllMembersFullyFilled()
