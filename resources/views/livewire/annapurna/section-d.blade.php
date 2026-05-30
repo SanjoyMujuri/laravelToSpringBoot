@@ -57,7 +57,7 @@
                             let cleaned = window.cleanInput.lettersOnly(this.val);
                             if (this.val !== cleaned) { this.val = cleaned; }
                             this.valid = window.checkValid.name(this.val);
-                            this.error = this.val.length > 0 && !this.valid ? 'Letters/dots/spaces only' : '';
+                            this.error = this.val.length > 0 && !this.valid ? 'Min 2, max 100, letters/dots/spaces/hyphens' : '';
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
@@ -411,7 +411,7 @@
                                 let cleaned = window.cleanInput.lettersOnly(this.val);
                                 if (this.val !== cleaned) { this.val = cleaned; }
                                 this.valid = window.checkValid.name(this.val);
-                                this.error = this.val.length > 0 && !this.valid ? 'Letters/dots/spaces only' : '';
+                                this.error = this.val.length > 0 && !this.valid ? 'Min 2, max 100, letters/dots/spaces/hyphens' : '';
                             }
                         }" x-init="check();
                         $watch('val', () => check())">

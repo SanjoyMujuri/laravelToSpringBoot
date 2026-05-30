@@ -1,8 +1,8 @@
 {
   "Gender": {
-    "1": "Male",
-    "2": "Female",
-    "3": "Other"
+    "1": "M",
+    "2": "F",
+    "3": "Others"
   },
   "Caste": {
     "1": "SC",
