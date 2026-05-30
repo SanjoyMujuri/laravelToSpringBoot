@@ -11,6 +11,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Http;
+use App\Facades\ZoneDB;
 
 class AnnapurnaYojanaForm extends Component
 {
@@ -85,12 +86,13 @@ class AnnapurnaYojanaForm extends Component
     public $currentDocMaxSize = '2048 KB';
     public $currentDocExtensions = 'JPG, PNG, PDF';
     public $uploadedDocuments = [];
-
+    public $conn = null;
     // Dirty tracking — true when any field has changed since last save
     public bool $isDirty = false;
 
     public function mount($schemeId = 21, $schemeName = 'Annapurna Yojana', $grievanceId = null)
     {
+        $this->conn = ZoneDB::getWriteConnection();
         $this->schemeId = $schemeId;
         $this->schemeName = $schemeName;
         $this->grievanceId = $grievanceId;
@@ -2702,7 +2704,7 @@ class AnnapurnaYojanaForm extends Component
         }
 
         try {
-            DB::connection('pgsql_annapurna')->beginTransaction();
+            DB::connection($this->conn)->beginTransaction();
 
             // 1. Get LGD codes for locations
             $districtId = $this->formData['district_id'] ?? null;
@@ -2833,11 +2835,11 @@ class AnnapurnaYojanaForm extends Component
             ];
 
             if ($this->familyId) {
-                DB::connection('pgsql_annapurna')->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
+                DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
-                $familyId = DB::connection('pgsql_annapurna')->table('dbt_apy.families')->insertGetId($familyData, 'id');
+                $familyId = DB::connection($this->conn)->table('dbt_apy.families')->insertGetId($familyData, 'id');
                 $this->familyId = $familyId;
             }
 
@@ -2900,7 +2902,7 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            $hofMember = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
@@ -2908,11 +2910,11 @@ class AnnapurnaYojanaForm extends Component
 
             if ($hofMember) {
                 $hofMemberId = $hofMember->id;
-                DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('id', $hofMemberId)
                     ->update($hofMemberData);
             } else {
-                $hofMemberId = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->insertGetId($hofMemberData, 'id');
             }
 
@@ -2928,7 +2930,7 @@ class AnnapurnaYojanaForm extends Component
 
             // Identify non-HOF members in DB that need to be soft-deleted
             $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
-            $existingDBCallMemberIds = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            $existingDBCallMemberIds = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -2937,10 +2939,10 @@ class AnnapurnaYojanaForm extends Component
 
             $membersToDelete = array_diff($existingDBCallMemberIds, $currentThreadMemberIds);
             if (! empty($membersToDelete)) {
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
             }
 
             // 7. Insert or update other family members
@@ -3026,11 +3028,11 @@ class AnnapurnaYojanaForm extends Component
 
                 if (!empty($member['id'])) {
                     $memberId = $member['id'];
-                    DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                    DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
                         ->update($memberData);
                 } else {
-                    $memberId = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                    $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->insertGetId($memberData, 'id');
                     $this->members[$index]['id'] = $memberId;
                 }
@@ -3048,7 +3050,7 @@ class AnnapurnaYojanaForm extends Component
                 $this->syncMemberOtherIds($memberId, $memberKcc, $lgdDistrictCode);
             }
 
-            DB::connection('pgsql_annapurna')->commit();
+            DB::connection($this->conn)->commit();
 
             $this->successMessage = 'Application submitted successfully! Application ID: ' . $appId;
             $this->showSubmitModal = false;
@@ -3056,7 +3058,7 @@ class AnnapurnaYojanaForm extends Component
             // Reset form
             $this->resetForm();
         } catch (\Exception $e) {
-            DB::connection('pgsql_annapurna')->rollBack();
+            DB::connection($this->conn)->rollBack();
             Log::error('Error saving Annapurna Yojana application: ' . $e->getMessage());
             $this->errorMessage = 'An error occurred while saving the application: ' . $e->getMessage();
             $this->dispatch('toastr', [
@@ -3077,7 +3079,7 @@ class AnnapurnaYojanaForm extends Component
         }
 
         try {
-            DB::connection('pgsql_annapurna')->beginTransaction();
+            DB::connection($this->conn)->beginTransaction();
 
             // 1. Get LGD codes for locations
             $districtId = $this->formData['district_id'] ?? null;
@@ -3209,11 +3211,11 @@ class AnnapurnaYojanaForm extends Component
             ];
 
             if ($this->familyId) {
-                DB::connection('pgsql_annapurna')->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
+                DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
-                $familyId = DB::connection('pgsql_annapurna')->table('dbt_apy.families')->insertGetId($familyData, 'id');
+                $familyId = DB::connection($this->conn)->table('dbt_apy.families')->insertGetId($familyData, 'id');
                 $this->familyId = $familyId;
             }
 
@@ -3276,7 +3278,7 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            $hofMember = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
@@ -3284,11 +3286,11 @@ class AnnapurnaYojanaForm extends Component
 
             if ($hofMember) {
                 $hofMemberId = $hofMember->id;
-                DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('id', $hofMemberId)
                     ->update($hofMemberData);
             } else {
-                $hofMemberId = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->insertGetId($hofMemberData, 'id');
             }
 
@@ -3304,7 +3306,7 @@ class AnnapurnaYojanaForm extends Component
 
             // Identify non-HOF members in DB that need to be soft-deleted
             $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
-            $existingDBCallMemberIds = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            $existingDBCallMemberIds = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -3313,10 +3315,10 @@ class AnnapurnaYojanaForm extends Component
 
             $membersToDelete = array_diff($existingDBCallMemberIds, $currentThreadMemberIds);
             if (! empty($membersToDelete)) {
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
             }
 
             // 7. Insert or update other family members
@@ -3402,11 +3404,11 @@ class AnnapurnaYojanaForm extends Component
 
                 if (!empty($member['id'])) {
                     $memberId = $member['id'];
-                    DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                    DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
                         ->update($memberData);
                 } else {
-                    $memberId = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+                    $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->insertGetId($memberData, 'id');
                     $this->members[$index]['id'] = $memberId;
                 }
@@ -3424,7 +3426,7 @@ class AnnapurnaYojanaForm extends Component
                 $this->syncMemberOtherIds($memberId, $memberKcc, $lgdDistrictCode);
             }
 
-            DB::connection('pgsql_annapurna')->commit();
+            DB::connection($this->conn)->commit();
 
             // Update session data
             session([
@@ -3437,7 +3439,7 @@ class AnnapurnaYojanaForm extends Component
             // Mark as clean — no unsaved changes anymore
             $this->isDirty = false;
         } catch (\Exception $e) {
-            DB::connection('pgsql_annapurna')->rollBack();
+            DB::connection($this->conn)->rollBack();
             Log::error('Error saving draft of Annapurna Yojana: ' . $e->getMessage());
             session()->flash('error', 'Draft save failed. Please try again.');
             $this->dispatch('toastr', [
@@ -3607,7 +3609,7 @@ class AnnapurnaYojanaForm extends Component
         }
         $activeTypes = array_unique($activeTypes);
 
-        $existing = DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')
+        $existing = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
             ->where('family_member_id', $memberId)
             ->get()
             ->keyBy('employment_type');
@@ -3615,7 +3617,7 @@ class AnnapurnaYojanaForm extends Component
         // Soft delete those in DB but not active in input
         $toDelete = $existing->keys()->diff($activeTypes);
         if ($toDelete->isNotEmpty()) {
-            DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')
+            DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                 ->where('family_member_id', $memberId)
                 ->whereIn('employment_type', $toDelete)
                 ->update(['is_deleted' => 1, 'deleted_at' => now()]);
@@ -3626,7 +3628,7 @@ class AnnapurnaYojanaForm extends Component
             if ($existing->has($type)) {
                 $record = $existing->get($type);
                 if ($record->is_deleted == 1 || (int)$record->lgd_district_code !== (int)$lgdDistrictCode) {
-                    DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')
+                    DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                         ->where('id', $record->id)
                         ->update([
                             'is_deleted' => 0,
@@ -3635,7 +3637,7 @@ class AnnapurnaYojanaForm extends Component
                         ]);
                 }
             } else {
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')->insert([
+                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->insert([
                     'family_member_id' => $memberId,
                     'employment_type' => $type,
                     'lgd_district_code' => $lgdDistrictCode,
@@ -3654,7 +3656,7 @@ class AnnapurnaYojanaForm extends Component
             }
         }
 
-        $existing = DB::connection('pgsql_annapurna')->table('dbt_apy.member_govt_schemes')
+        $existing = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
             ->where('family_member_id', $memberId)
             ->get()
             ->keyBy('scheme_name');
@@ -3662,7 +3664,7 @@ class AnnapurnaYojanaForm extends Component
         // Soft delete those in DB but not active in input
         $toDelete = array_diff($existing->keys()->toArray(), array_keys($activeBenefits));
         if (! empty($toDelete)) {
-            DB::connection('pgsql_annapurna')->table('dbt_apy.member_govt_schemes')
+            DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                 ->where('family_member_id', $memberId)
                 ->whereIn('scheme_name', $toDelete)
                 ->update(['is_deleted' => 1, 'deleted_at' => now()]);
@@ -3673,7 +3675,7 @@ class AnnapurnaYojanaForm extends Component
             if ($existing->has($schemeName)) {
                 $record = $existing->get($schemeName);
                 if ($record->is_deleted == 1 || (bool)$record->opt_out !== (bool)$optOut || (int)$record->lgd_district_code !== (int)$lgdDistrictCode) {
-                    DB::connection('pgsql_annapurna')->table('dbt_apy.member_govt_schemes')
+                    DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                         ->where('id', $record->id)
                         ->update([
                             'opt_out' => $optOut,
@@ -3683,7 +3685,7 @@ class AnnapurnaYojanaForm extends Component
                         ]);
                 }
             } else {
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_govt_schemes')->insert([
+                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->insert([
                     'family_member_id' => $memberId,
                     'scheme_name' => $schemeName,
                     'opt_out' => $optOut,
@@ -3703,7 +3705,7 @@ class AnnapurnaYojanaForm extends Component
             }
         }
 
-        $existing = DB::connection('pgsql_annapurna')->table('dbt_apy.member_other_ids')
+        $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $memberId)
             ->get()
             ->keyBy('id_type');
@@ -3711,7 +3713,7 @@ class AnnapurnaYojanaForm extends Component
         // Soft delete those in DB but not active in input
         $toDelete = array_diff($existing->keys()->toArray(), array_keys($activeCards));
         if (! empty($toDelete)) {
-            DB::connection('pgsql_annapurna')->table('dbt_apy.member_other_ids')
+            DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
                 ->whereIn('id_type', $toDelete)
                 ->update(['is_deleted' => 1, 'deleted_at' => now()]);
@@ -3722,7 +3724,7 @@ class AnnapurnaYojanaForm extends Component
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
                 if ($record->is_deleted == 1 || (string)$record->issue_date !== (string)$issueDate || (int)$record->lgd_district_code !== (int)$lgdDistrictCode) {
-                    DB::connection('pgsql_annapurna')->table('dbt_apy.member_other_ids')
+                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
                         ->update([
                             'issue_date' => $issueDate,
@@ -3732,7 +3734,7 @@ class AnnapurnaYojanaForm extends Component
                         ]);
                 }
             } else {
-                DB::connection('pgsql_annapurna')->table('dbt_apy.member_other_ids')->insert([
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
                     'family_member_id' => $memberId,
                     'id_type' => $idType,
                     'issue_date' => $issueDate,

@@ -25,7 +25,7 @@ return [
     |
     */
 
-    'active_zones' => (int) env('ZONE_DB_ACTIVE_ZONES', 3),
+    'active_zones' => (int) env('ZONE_DB_ACTIVE_ZONES', 2),
 
     /*
     |--------------------------------------------------------------------------
@@ -56,12 +56,12 @@ return [
             'zone_write' => 'zone2_write',
         ],
 
-        'zone3' => [
-            'label'      => 'Zone 3',
-            'districts'  => array_map('intval', array_filter(explode(',', env('ZONE3_DISTRICT_CODES', '17,18,19,20,21,22,23')))),
-            'zone_read'  => 'zone3_read',
-            'zone_write' => 'zone3_write',
-        ],
+        // 'zone3' => [
+        //     'label'      => 'Zone 3',
+        //     'districts'  => array_map('intval', array_filter(explode(',', env('ZONE3_DISTRICT_CODES', '17,18,19,20,21,22,23')))),
+        //     'zone_read'  => 'zone3_read',
+        //     'zone_write' => 'zone3_write',
+        // ],
 
     ],
 
