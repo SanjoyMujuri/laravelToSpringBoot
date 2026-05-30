@@ -92,21 +92,31 @@
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-1">Card Type
                                     <br><span class="text-xs text-gray-500 font-normal">কার্ডের প্রকার</span></label>
+                                @php
+                                    $selectedHofTypes = [];
+                                    foreach ($formData['hof_kcc_cards'] ?? [] as $index => $c) {
+                                        if ($index !== $ki && !empty($c['type'])) {
+                                            $selectedHofTypes[] = $c['type'];
+                                        }
+                                    }
+                                @endphp
                                 <select wire:model.live="formData.hof_kcc_cards.{{ $ki }}.type"
                                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                                     <option value="">-- Select Card Type --</option>
                                     <option value="None">None / কোনোটিই নয়</option>
                                     @foreach ($documentTypes as $docType)
-                                        <option value="{{ $docType['value'] }}">
-                                            {{ $docType['label'] }}
-                                            @if ($docType['value'] === 'Artisan Credit Card')
-                                                / কারিগর ক্রেডিট কার্ড
-                                            @elseif($docType['value'] === 'Student CC')
-                                                / স্টুডেন্ট ক্রেডিট কার্ড
-                                            @elseif($docType['value'] === 'Others')
-                                                / অন্যান্য
-                                            @endif
-                                        </option>
+                                        @if (!in_array($docType['value'], $selectedHofTypes))
+                                            <option value="{{ $docType['value'] }}">
+                                                {{ $docType['label'] }}
+                                                @if ($docType['value'] === 'Artisan Credit Card')
+                                                    / কারিগর ক্রেডিট কার্ড
+                                                @elseif($docType['value'] === 'Student CC')
+                                                    / স্টুডেন্ট ক্রেডিট কার্ড
+                                                @elseif($docType['value'] === 'Others')
+                                                    / অন্যান্য
+                                                @endif
+                                            </option>
+                                        @endif
                                     @endforeach
                                 </select>
                                 @error("formData.hof_kcc_cards.{$ki}.type")
@@ -295,21 +305,31 @@
                                     <div>
                                         <label class="block text-sm font-semibold text-gray-700 mb-1">Card Type
                                             <br><span class="text-xs text-gray-500 font-normal">কার্ডের প্রকার</span></label>
+                                        @php
+                                            $selectedMemberTypes = [];
+                                            foreach ($members[$index]['kcc_cards'] ?? [] as $index2 => $c) {
+                                                if ($index2 !== $ci && !empty($c['type'])) {
+                                                    $selectedMemberTypes[] = $c['type'];
+                                                }
+                                            }
+                                        @endphp
                                         <select wire:model.live="members.{{ $index }}.kcc_cards.{{ $ci }}.type"
                                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                                             <option value="">-- Select Card Type --</option>
                                             <option value="None">None / কোনোটিই নয়</option>
                                             @foreach ($documentTypes as $docType)
-                                                <option value="{{ $docType['value'] }}">
-                                                    {{ $docType['label'] }}
-                                                    @if ($docType['value'] === 'Artisan Credit Card')
-                                                        / কারিগর ক্রেডিট কার্ড
-                                                    @elseif($docType['value'] === 'Student CC')
-                                                        / স্টুডেন্ট ক্রেডিট কার্ড
-                                                    @elseif($docType['value'] === 'Others')
-                                                        / অন্যান্য
-                                                    @endif
-                                                </option>
+                                                @if (!in_array($docType['value'], $selectedMemberTypes))
+                                                    <option value="{{ $docType['value'] }}">
+                                                        {{ $docType['label'] }}
+                                                        @if ($docType['value'] === 'Artisan Credit Card')
+                                                            / কারিগর ক্রেডিট কার্ড
+                                                        @elseif($docType['value'] === 'Student CC')
+                                                            / স্টুডেন্ট ক্রেডিট কার্ড
+                                                        @elseif($docType['value'] === 'Others')
+                                                            / অন্যান্য
+                                                        @endif
+                                                    </option>
+                                                @endif
                                             @endforeach
                                         </select>
                                         @error("members.{$index}.kcc_cards.{$ci}.type")
