@@ -217,7 +217,9 @@
     <div class="form-container-flex">
 
         {{-- Left Sidebar: Vertical Navigation Menu --}}
-        @include('livewire.annapurna.sidebar')
+        @if ($activeSection !== 'declaration')
+            @include('livewire.annapurna.sidebar')
+        @endif
 
         {{-- Right Section: Tabs and Contents --}}
         <div class="form-content-right space-y-6">
@@ -281,7 +283,7 @@
 
                 {{-- Add Member button at the bottom (shows when current member is fully filled) --}}
                 <div>
-                    @if ($this->isMemberFullyFilled($activeMemberIndex) && $activeSection !== 'declaration')
+                    @if ($this->canShowAddMemberButton($activeMemberIndex) && $activeSection !== 'declaration')
                         <button type="button" wire:click="addMember"
                             class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1.5 uppercase tracking-wider bg-emerald-600">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -323,8 +325,7 @@
                                     x-on:click="Livewire.dispatch('showLoader')"
                                     class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-emerald-600">
                                     Next Member / পরবর্তী সদস্য
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 5l7 7-7 7" />
                                     </svg>
@@ -335,8 +336,7 @@
                                     x-on:click="Livewire.dispatch('showLoader')"
                                     class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
                                     Go to Declaration / ঘোষণা ও সম্মতি
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 5l7 7-7 7" />
                                     </svg>
@@ -356,15 +356,42 @@
                         @endif
                     @else
                         {{-- HOF tab flow --}}
-                        <button type="button" wire:click="nextSection"
-                            x-on:click="Livewire.dispatch('showLoader')"
-                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
-                            Next / এগিয়ে চলুন
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 5l7 7-7 7" />
-                            </svg>
-                        </button>
+                        @if ($isLastInputSection)
+                            @if (count($members) > 0)
+                                {{-- Next member tab --}}
+                                <button type="button" wire:click="selectMember(1); selectSection('family_identity')"
+                                    x-on:click="Livewire.dispatch('showLoader')"
+                                    class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-emerald-600">
+                                    Next Member / পরবর্তী সদস্য
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </button>
+                            @else
+                                {{-- Go to Declaration tab --}}
+                                <button type="button" wire:click="selectSection('declaration')"
+                                    x-on:click="Livewire.dispatch('showLoader')"
+                                    class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
+                                    Go to Declaration / ঘোষণা ও সম্মতি
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </button>
+                            @endif
+                        @else
+                            {{-- Normal next section inside HOF --}}
+                            <button type="button" wire:click="nextSection"
+                                x-on:click="Livewire.dispatch('showLoader')"
+                                class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
+                                Next / এগিয়ে চলুন
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
+                        @endif
                     @endif
                 </div>
 
@@ -423,8 +450,7 @@
                     </div>
                 </div>
                 <div class="bg-amber-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
-                    <button type="button" wire:click="save"
-                        x-on:click="Livewire.dispatch('showLoader')"
+                    <button type="button" wire:click="save" x-on:click="Livewire.dispatch('showLoader')"
                         class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-emerald-600 text-base font-medium text-white hover:bg-emerald-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm transition duration-150">
                         Yes, Submit / হ্যাঁ, জমা দিন
                     </button>
@@ -436,6 +462,6 @@
             </div>
         </div>
     @endif
-{{-- Global Upload Modal for the entire form --}}
+    {{-- Global Upload Modal for the entire form --}}
     @include('livewire.annapurna.global-upload-modal')
 </form>

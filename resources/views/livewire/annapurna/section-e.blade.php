@@ -38,7 +38,7 @@
                         @error('formData.hof_caa_app_no')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="111" />
+                        <x-upload-button doc-id="111_hof_applied" />
                     </div>
                 @elseif ($formData['hof_caa_status'] === 'Issued')
                     <div>
@@ -51,7 +51,7 @@
                         @error('formData.hof_caa_cert_no')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="111" />
+                        <x-upload-button doc-id="111_hof_issued" />
                     </div>
                 @endif
             </div>
@@ -191,7 +191,7 @@
                         @error('formData.hof_sir_case_details')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="110" />
+                        <x-upload-button doc-id="110_hof" />
                     </div>
                 @endif
             </div>
@@ -244,7 +244,7 @@
                             @error("members.{$index}.caa_app_no")
                                 <span class="text-red-600 text-xs">{{ $message }}</span>
                             @enderror
-                            <x-upload-button doc-id="111" />
+                            <x-upload-button doc-id="111_member_{{ $index }}_applied" />
                         </div>
                     @elseif (($members[$index]['caa_status'] ?? '') === 'Issued')
                         <div>
@@ -258,7 +258,7 @@
                             @error("members.{$index}.caa_cert_no")
                                 <span class="text-red-600 text-xs">{{ $message }}</span>
                             @enderror
-                            <x-upload-button doc-id="111" />
+                            <x-upload-button doc-id="111_member_{{ $index }}_issued" />
                         </div>
                     @endif
                 </div>
@@ -386,7 +386,7 @@
                             @error("members.{$index}.sir_case_details")
                                 <span class="text-red-600 text-xs">{{ $message }}</span>
                             @enderror
-                            <x-upload-button doc-id="110" />
+                            <x-upload-button doc-id="110_member_{{ $index }}" />
                         </div>
                     @endif
                 </div>

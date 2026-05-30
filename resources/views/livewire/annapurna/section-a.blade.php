@@ -126,7 +126,7 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
 
-                    <x-upload-button doc-id="101" />
+                    <x-upload-button doc-id="101_hof" />
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Household ID of
@@ -226,7 +226,7 @@
                         @error('formData.caste_certificate_no')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="106" />
+                        <x-upload-button doc-id="106_hof" />
                     </div>
                 @elseif (($formData['category'] ?? '') == 'UR-EWS')
                     <div>
@@ -239,7 +239,7 @@
                         @error('formData.ews_certificate_no')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="106" />
+                        <x-upload-button doc-id="106_hof" />
                     </div>
                 @elseif (($formData['category'] ?? '') == 'PVTG')
                     <div>
@@ -253,7 +253,7 @@
                         @error('formData.pvtg_certificate_no')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="114" />
+                        <x-upload-button doc-id="114_hof" />
                     </div>
                 @endif
             </div>
@@ -580,7 +580,7 @@
                     @error('formData.hof_acc_no')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
-                    <x-upload-button doc-id="104" />
+                    <x-upload-button doc-id="104_hof" />
                 </div>
             </div>
         </div>
@@ -630,7 +630,7 @@
                     @error('formData.hof_epic_no')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
-                    <x-upload-button doc-id="102" />
+                    <x-upload-button doc-id="102_hof" />
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
@@ -904,7 +904,7 @@
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
 
-                        <x-upload-button doc-id="101" />
+                        <x-upload-button doc-id="101_member_{{ $index }}" />
                     </div>
                     @error("members.{$index}.aadhaar")
                         <span class="text-red-600 text-xs">{{ $message }}</span>
@@ -963,7 +963,7 @@
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
 
-                        <x-upload-button doc-id="102" />
+                        <x-upload-button doc-id="102_member_{{ $index }}" />
                     </div>
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
@@ -992,37 +992,8 @@
                 @error("members.{$index}.epic_no")
                     <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
+            @endif
         </div>
-        <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No. @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18)
-                    *
-                @endif
-                <br><span class="text-xs text-gray-500 font-normal">বিধানসভা নং</span></label>
-            <select wire:model.live="members.{{ $index }}.assembly_constituency"
-                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                <option value="">-- Select AC --</option>
-                @foreach ($this->getFilteredAssemblies() as $assembly)
-                    <option value="{{ $assembly['id'] }}">{{ $assembly['text'] }}</option>
-                @endforeach
-            </select>
-            @error("members.{$index}.assembly_constituency")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-            @enderror
-        </div>
-        <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18)
-                    *
-                @endif
-                <br><span class="text-xs text-gray-500 font-normal">পার্ট নং</span></label>
-            <input type="text" wire:model.live="members.{{ $index }}.part_no"
-                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-            @error("members.{$index}.part_no")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-            @enderror
-        </div>
-</div>
-@endif
-</div>
 
 @if (($members[$index]['member_type'] ?? 'adult') === 'adult')
     {{-- Member Bank details --}}
@@ -1189,14 +1160,12 @@
                     <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
 
-                <x-upload-button doc-id="104" />
+                <x-upload-button doc-id="104_member_{{ $index }}" />
             </div>
         </div>
         @error("members.{$index}.acc_no")
             <span class="text-red-600 text-xs">{{ $message }}</span>
         @enderror
-    </div>
-    </div>
     </div>
 @else
     <div class="bg-amber-50 border border-amber-200 rounded-lg p-5 mt-4 text-center text-amber-900 shadow-sm">

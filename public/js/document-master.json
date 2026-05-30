@@ -11,7 +11,7 @@
     {
         "doc_type_id": 102,
         "doc_name": "EPIC",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -20,7 +20,7 @@
     {
         "doc_type_id": 103,
         "doc_name": "PAN",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -29,7 +29,7 @@
     {
         "doc_type_id": 104,
         "doc_name": "Bank Account",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -38,7 +38,7 @@
     {
         "doc_type_id": 105,
         "doc_name": "Digital Ration Card",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -47,7 +47,7 @@
     {
         "doc_type_id": 106,
         "doc_name": "Caste Certificate / EWS Certificate",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -56,7 +56,7 @@
     {
         "doc_type_id": 107,
         "doc_name": "Health Insurance Document (Swasthya Sathi, Ayushman Bharat)",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -65,7 +65,7 @@
     {
         "doc_type_id": 108,
         "doc_name": "Land Documents",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -74,7 +74,7 @@
     {
         "doc_type_id": 109,
         "doc_name": "Vaccination Card",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -83,7 +83,7 @@
     {
         "doc_type_id": 110,
         "doc_name": "SIR Application",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -92,7 +92,7 @@
     {
         "doc_type_id": 111,
         "doc_name": "CAA Application",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -101,7 +101,7 @@
     {
         "doc_type_id": 112,
         "doc_name": "Employment Document",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -110,7 +110,7 @@
     {
         "doc_type_id": 113,
         "doc_name": "Pension Document",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
@@ -119,7 +119,7 @@
     {
         "doc_type_id": 114,
         "doc_name": "Others (KCC / ARD KCC / MJCC / Disability Certificate / Fisherman Registration Card / Others)",
-        "maxSize": 500,
+        "maxSize": 200,
         "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",

@@ -80,6 +80,7 @@
             <!-- Allowed Info -->
             <div class="mt-3 text-xs text-gray-600 space-y-1">
                 <p>Allowed file types: <strong class="text-gray-800">{{ $currentDocExtensions }}</strong></p>
+                <p>Min file size: <strong class="text-gray-800">{{ $currentDocMinSize }}</strong></p>
                 <p>Max file size: <strong class="text-gray-800">{{ $currentDocMaxSize }}</strong></p>
             </div>
 
