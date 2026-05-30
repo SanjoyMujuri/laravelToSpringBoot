@@ -236,6 +236,104 @@ return [
             'sslmode'        => 'prefer',
         ],
 
+        /*
+        |------------------------------------------------------------------
+        | Zone-Based Connections (Read / Write per Zone)
+        |------------------------------------------------------------------
+        |
+        | Each zone serves a group of districts. Read connections point
+        | to read-replica servers; write connections point to primary
+        | servers. District-to-zone mapping is in config/zone_database.php.
+        |
+        */
+
+        // ── Zone 1 ───────────────────────────────────────────────────
+        'zone1_read' => [
+            'driver'         => 'pgsql',
+            'host'           => env('DB_ZONE1_READ_HOST', '127.0.0.1'),
+            'port'           => env('DB_ZONE1_PORT', '5432'),
+            'database'       => env('DB_ZONE1_DATABASE', 'annapurna_zone1'),
+            'username'       => env('DB_ZONE1_USERNAME', 'postgres'),
+            'password'       => env('DB_ZONE1_PASSWORD', ''),
+            'charset'        => 'utf8',
+            'prefix'         => '',
+            'prefix_indexes' => true,
+            'search_path'    => 'public',
+            'sslmode'        => 'prefer',
+        ],
+
+        'zone1_write' => [
+            'driver'         => 'pgsql',
+            'host'           => env('DB_ZONE1_WRITE_HOST', '127.0.0.1'),
+            'port'           => env('DB_ZONE1_PORT', '5432'),
+            'database'       => env('DB_ZONE1_DATABASE', 'annapurna_zone1'),
+            'username'       => env('DB_ZONE1_USERNAME', 'postgres'),
+            'password'       => env('DB_ZONE1_PASSWORD', ''),
+            'charset'        => 'utf8',
+            'prefix'         => '',
+            'prefix_indexes' => true,
+            'search_path'    => 'public',
+            'sslmode'        => 'prefer',
+        ],
+
+        // ── Zone 2 ───────────────────────────────────────────────────
+        'zone2_read' => [
+            'driver'         => 'pgsql',
+            'host'           => env('DB_ZONE2_READ_HOST', '127.0.0.1'),
+            'port'           => env('DB_ZONE2_PORT', '5432'),
+            'database'       => env('DB_ZONE2_DATABASE', 'annapurna_zone2'),
+            'username'       => env('DB_ZONE2_USERNAME', 'postgres'),
+            'password'       => env('DB_ZONE2_PASSWORD', ''),
+            'charset'        => 'utf8',
+            'prefix'         => '',
+            'prefix_indexes' => true,
+            'search_path'    => 'public',
+            'sslmode'        => 'prefer',
+        ],
+
+        'zone2_write' => [
+            'driver'         => 'pgsql',
+            'host'           => env('DB_ZONE2_WRITE_HOST', '127.0.0.1'),
+            'port'           => env('DB_ZONE2_PORT', '5432'),
+            'database'       => env('DB_ZONE2_DATABASE', 'annapurna_zone2'),
+            'username'       => env('DB_ZONE2_USERNAME', 'postgres'),
+            'password'       => env('DB_ZONE2_PASSWORD', ''),
+            'charset'        => 'utf8',
+            'prefix'         => '',
+            'prefix_indexes' => true,
+            'search_path'    => 'public',
+            'sslmode'        => 'prefer',
+        ],
+
+        // ── Zone 3 ───────────────────────────────────────────────────
+        'zone3_read' => [
+            'driver'         => 'pgsql',
+            'host'           => env('DB_ZONE3_READ_HOST', '127.0.0.1'),
+            'port'           => env('DB_ZONE3_PORT', '5432'),
+            'database'       => env('DB_ZONE3_DATABASE', 'annapurna_zone3'),
+            'username'       => env('DB_ZONE3_USERNAME', 'postgres'),
+            'password'       => env('DB_ZONE3_PASSWORD', ''),
+            'charset'        => 'utf8',
+            'prefix'         => '',
+            'prefix_indexes' => true,
+            'search_path'    => 'public',
+            'sslmode'        => 'prefer',
+        ],
+
+        'zone3_write' => [
+            'driver'         => 'pgsql',
+            'host'           => env('DB_ZONE3_WRITE_HOST', '127.0.0.1'),
+            'port'           => env('DB_ZONE3_PORT', '5432'),
+            'database'       => env('DB_ZONE3_DATABASE', 'annapurna_zone3'),
+            'username'       => env('DB_ZONE3_USERNAME', 'postgres'),
+            'password'       => env('DB_ZONE3_PASSWORD', ''),
+            'charset'        => 'utf8',
+            'prefix'         => '',
+            'prefix_indexes' => true,
+            'search_path'    => 'public',
+            'sslmode'        => 'prefer',
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

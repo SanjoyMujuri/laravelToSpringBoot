@@ -7,6 +7,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BeneficiaryModificationAllowed extends Model implements Auditable
 {
+    use \App\Traits\ZoneAwareModel;
     use \OwenIt\Auditing\Auditable;
 
     protected $table = 'lb_scheme.beneficiary_modification_alloweds';
@@ -29,3 +30,4 @@ class BeneficiaryModificationAllowed extends Model implements Auditable
             ->toArray();
     }
 }
+

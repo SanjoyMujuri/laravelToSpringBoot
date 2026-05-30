@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BenTransactionDetailsLB extends Model
 {
+    use \App\Traits\ZoneAwareModel;
     use SoftDeletes;
     protected $connection = 'pgsql_lbpayread';
     protected $table = 'payment.ben_transaction_details';
@@ -103,3 +104,4 @@ class BenTransactionDetailsLB extends Model
     ];
 
 }
+
