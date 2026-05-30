@@ -34,7 +34,7 @@
                 required />
             <x-publicForm.captcha />
         </div>
-        <x-publicForm.button type="submit" class="w-full h-12 bg-[#0e3e98f0] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#0c3591] flex justify-center items-center gap-3">Send OTP</x-publicForm.button>
+        <x-publicForm.button type="submit" class="w-full h-12 bg-[#f56105] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3">Send OTP</x-publicForm.button>
 
     </form>
     <div class="text-right mt-2 text-blue-600 italic text-sm hover:underline cursor-pointer">
