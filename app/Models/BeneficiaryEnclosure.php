@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class BeneficiaryEnclosure extends BaseAuditableModel
 {
+    use \App\Traits\ZoneAwareModel;
     use HasFactory;
     protected $table = 'pension.beneficiary_documents';
     protected $primaryKey = 'id';
@@ -37,3 +38,4 @@ class BeneficiaryEnclosure extends BaseAuditableModel
     }
 
 }
+

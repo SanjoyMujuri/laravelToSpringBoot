@@ -47,7 +47,7 @@ class DuplicateChecker
             }
             if (empty($inputValue)) continue;
             if ($config->is_same) {
-                $existsSame = DB::table($table)
+                $existsSame = DB::zoneReadTable($table)
                     ->where('scheme_id', $schemeId)
                     ->where(function ($query) use ($type, $column, $inputValue) {
                         if ($type === 'Mobile') {
@@ -69,7 +69,7 @@ class DuplicateChecker
             }
             if ($config->is_cross && !empty($config->scheme_lists)) {
                 $otherSchemes = json_decode($config->scheme_lists, true);
-                $existsCross = DB::table($table)
+                $existsCross = DB::zoneReadTable($table)
                     ->whereIn('scheme_id', $otherSchemes)
                     ->where(function ($query) use ($type, $column, $inputValue) {
                         if ($type === 'Mobile') {

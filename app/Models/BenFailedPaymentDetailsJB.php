@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class BenFailedPaymentDetailsJB extends Model
 {
+    use \App\Traits\ZoneAwareModel;
     protected $connection = 'pgsql_jbpayread';
     protected $table = 'payment.failed_payment_details';
     protected $primaryKey = 'id';
@@ -50,4 +51,5 @@ class BenFailedPaymentDetailsJB extends Model
     ];
 
 }
+
 

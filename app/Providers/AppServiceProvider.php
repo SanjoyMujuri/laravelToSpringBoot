@@ -16,6 +16,8 @@ use App\Services\UserService;
 use App\Interfaces\DuplicatecheckInterface;
 use App\Services\DuplicatecheckService;
 
+use App\Services\ZoneDatabaseManager;
+
 use App\Models\User;
 use App\Observers\UserObserver;
 use App\Models\AcceptRejectInfo;
@@ -26,6 +28,9 @@ use App\Models\BenRejectDetails;
 use App\Observers\BenRejectDetailsObserver;
 use App\Models\BeneficiaryPersonal;
 use App\Observers\BeneficiaryPersonalObserver;
+
+use App\Facades\ZoneDB;
+use Illuminate\Support\Facades\DB;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(UserInterface::class, UserService::class);
 
         $this->app->bind(DuplicatecheckInterface::class, DuplicatecheckService::class);
+
+        // Zone-based database connection manager (singleton for per-request caching)
+        $this->app->singleton(ZoneDatabaseManager::class);
     }
 
     /**
@@ -50,11 +58,19 @@ class AppServiceProvider extends ServiceProvider
     {
         User::observe(UserObserver::class);
 
-        
         if (app()->environment('local', 'staging')) {
             \Illuminate\Support\Facades\Validator::extend('captcha', function ($attribute, $value, $parameters, $validator) {
                 return true;
             });
         }
+
+        // DB Macros for Zone-Based Raw Queries
+        DB::macro('zoneReadTable', function (string $table, ?int $districtId = null) {
+            return DB::connection(ZoneDB::getReadConnection($districtId))->table($table);
+        });
+
+        DB::macro('zoneWriteTable', function (string $table, ?int $districtId = null) {
+            return DB::connection(ZoneDB::getWriteConnection($districtId))->table($table);
+        });
     }
 }
