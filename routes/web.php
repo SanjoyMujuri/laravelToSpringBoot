@@ -50,7 +50,8 @@ use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use Illuminate\Support\Facades\Route;
 
-require __DIR__ . '/home.php';
+// require __DIR__ . '/home.php';
+
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -61,6 +62,7 @@ Route::get('/session-expired', function () {
 Route::get('refresh-captcha', [CaptchaController::class, 'refreshCaptcha'])->name('refresh-captcha');
 
 Route::controller(AuthenticationController::class)->group(function () {
+    Route::get('/', 'login')->name('/');
     Route::get('/login', 'login')->name('login');
     Route::post('/loginPost', 'loginCheck')->name('loginPost');
     Route::post('/resendOtp', 'resendOtp')->name('resendOtp');
@@ -201,9 +203,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('track-beneficiary-details', 'TrackBeneficiaryDetails')->name('track-beneficiary-details');
         Route::post('beneficiary-payment-history-log', 'BeneficiaryPaymentHistory')->name('beneficiary-payment-history-log');
         Route::post('beneficiary-details', 'BeneficiaryDetailslogs')->name('beneficiary-details');
-    });   
+    });
 
-    
+
     Route::controller(AnnapurnaYojanaVerificationController::class)->group(function () {
         Route::get('annapurna-yojana-verification', 'verifierIndex')->name('annapurna-yojana-verification');
         Route::get('annapurna-yojana-verification/{family_id}', 'verifierDetails')->name('annapurna-yojana-verification.details');
