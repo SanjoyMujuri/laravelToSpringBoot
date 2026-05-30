@@ -140,12 +140,15 @@
                                 </div>
                             @endif
                         </div>
+
+                        @if (!empty($card['type']) && $card['type'] !== 'None')
+                            <div class="mt-4 pt-4 border-t border-gray-100">
+                                <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
+                                <x-upload-button doc-id="114_hof_kcc_{{ $ki }}" />
+                            </div>
+                        @endif
                     </div>
                 @endforeach
-            </div>
-            <div class="mt-4 pt-4 border-t border-gray-100">
-                <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
-                <x-upload-button doc-id="114" />
             </div>
         </div>
 
@@ -340,12 +343,15 @@
                                         </div>
                                     @endif
                                 </div>
+
+                                @if (!empty($card['type']) && $card['type'] !== 'None')
+                                    <div class="mt-4 pt-4 border-t border-gray-100">
+                                        <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
+                                        <x-upload-button doc-id="114_member_{{ $index }}_kcc_{{ $ci }}" />
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
-                    </div>
-                    <div class="mt-4 pt-4 border-t border-gray-100">
-                        <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
-                        <x-upload-button doc-id="114" />
                     </div>
                 </div>
 

@@ -3,6 +3,7 @@
         "doc_type_id": 101,
         "doc_name": "Aadhaar",
         "maxSize": 2048,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Aadhaar / আধার আপলোড করুন"
@@ -11,6 +12,7 @@
         "doc_type_id": 102,
         "doc_name": "EPIC",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Voter Card / ভোটার কার্ড আপলোড করুন"
@@ -19,6 +21,7 @@
         "doc_type_id": 103,
         "doc_name": "PAN",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload PAN / প্যান আপলোড করুন"
@@ -27,6 +30,7 @@
         "doc_type_id": 104,
         "doc_name": "Bank Account",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Bank Passbook / ব্যাংক পাসবুক আপলোড করুন"
@@ -35,6 +39,7 @@
         "doc_type_id": 105,
         "doc_name": "Digital Ration Card",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Ration Card / রেশন কার্ড আপলোড করুন"
@@ -43,6 +48,7 @@
         "doc_type_id": 106,
         "doc_name": "Caste Certificate / EWS Certificate",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Certificate / সংশাপত্র আপলোড করুন"
@@ -51,6 +57,7 @@
         "doc_type_id": 107,
         "doc_name": "Health Insurance Document (Swasthya Sathi, Ayushman Bharat)",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Health Document / স্বাস্থ্য কার্ড আপলোড করুন"
@@ -59,6 +66,7 @@
         "doc_type_id": 108,
         "doc_name": "Land Documents",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Land Document / জমির দলিল আপলোড করুন"
@@ -67,6 +75,7 @@
         "doc_type_id": 109,
         "doc_name": "Vaccination Card",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Vaccination Card / টিকাদান কার্ড আপলোড করুন"
@@ -75,6 +84,7 @@
         "doc_type_id": 110,
         "doc_name": "SIR Application",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload SIR Document / এস.আই.আর আপলোড করুন"
@@ -83,6 +93,7 @@
         "doc_type_id": 111,
         "doc_name": "CAA Application",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload CAA Document / সি.এ.এ আপলোড করুন"
@@ -91,6 +102,7 @@
         "doc_type_id": 112,
         "doc_name": "Employment Document",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Document / কর্মসংস্থান আপলোড করুন"
@@ -99,6 +111,7 @@
         "doc_type_id": 113,
         "doc_name": "Pension Document",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Pension Document / পেনশন আপলোড করুন"
@@ -107,6 +120,7 @@
         "doc_type_id": 114,
         "doc_name": "Others (KCC / ARD KCC / MJCC / Disability Certificate / Fisherman Registration Card / Others)",
         "maxSize": 500,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Certificate / সংশাপত্র আপলোড করুন"
