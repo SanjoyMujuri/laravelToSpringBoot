@@ -430,7 +430,7 @@
                         async loadBanks() {
                             if (this.banksList.length > 0) return;
                             try {
-                                let response = await fetch('{{ asset("js/bank-ifsc-master.json") }}');
+                                let response = await fetch(window.bankIfscUrl);
                                 if (response.ok) {
                                     this.banksList = await response.json();
                                 }
@@ -1032,7 +1032,7 @@
                     async loadBanks() {
                         if (this.banksList.length > 0) return;
                         try {
-                            let response = await fetch('{{ asset("js/bank-ifsc-master.json") }}');
+                            let response = await fetch(window.bankIfscUrl);
                             if (response.ok) {
                                 this.banksList = await response.json();
                             }
