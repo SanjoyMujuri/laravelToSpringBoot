@@ -32,6 +32,7 @@ const verhoeffTables = {
 
 window.validateVerhoeff = function(num) {
     if (!/^\d{12}$/.test(num)) return false;
+    if (num.startsWith('0')) return false; // Aadhaar cannot start with zero
     let c = 0;
     const arr = num.split('').reverse().map(Number);
     for (let i = 0; i < arr.length; i++) {
@@ -45,7 +46,8 @@ window.validateEpic = function(val) {
 };
 
 window.validatePan = function(val) {
-    return /^[A-Z]{3}[CPHFATBLJG][A-Z][0-9]{4}[A-Z]$/.test(val);
+    // Generic PAN pattern validation (without strict 4th character validation)
+    return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(val);
 };
 
 window.validateVehicle = function(val) {
@@ -68,7 +70,8 @@ window.cleanInput = {
     },
     lettersOnly(val) {
         if (val === null || val === undefined) return '';
-        return val.toString().replace(/[^A-Za-z\s.\-]/g, '');
+        // Allowed letters, spaces, dots, hyphens
+        return val.toString().replace(/[^A-Za-z\s.-]/g, '');
     }
 };
 
@@ -87,7 +90,8 @@ window.checkValid = {
         return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(val);
     },
     contact_no(val) {
-        return /^[0-9]{10}$/.test(val);
+        // Must start with 6-9
+        return /^[6-9][0-9]{9}$/.test(val);
     },
     pincode(val) {
         return /^[0-9]{6}$/.test(val);
@@ -99,7 +103,21 @@ window.checkValid = {
         return /^[0-9]{9,18}$/.test(val);
     },
     name(val) {
-        let t = val.trim();
-        return t.length >= 2 && t.length <= 100 && /^[A-Za-z\s.\-]+$/.test(val);
+        // Min 2, Max 100, letters/spaces/dots/hyphens
+        let trimmed = val.trim();
+        return trimmed.length >= 2 && trimmed.length <= 100 && /^[A-Za-z\s.\-]+$/.test(trimmed);
+    },
+    gstin(val) {
+        return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(val);
+    },
+    landholding(val) {
+        if (!val || isNaN(val)) return false;
+        let num = parseFloat(val);
+        return num >= 0.01 && /^\d+(\.\d{1,5})?$/.test(val);
+    },
+    currency(val) {
+        if (!val || isNaN(val)) return false;
+        let num = parseFloat(val);
+        return num >= 0 && /^\d+(\.\d{1,2})?$/.test(val);
     }
 };
