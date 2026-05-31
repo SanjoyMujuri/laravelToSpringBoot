@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Mews\Captcha\Facades\Captcha;
+use Illuminate\Support\Str;
 
 class CaptchaController extends Controller
 {
     public function refreshCaptcha()
     {
-        return Captcha::img('math');
+        return '<img src="'.config('app.url').'/captcha/math?'.Str::random(8).'" alt="captcha">';
+
     }
 }

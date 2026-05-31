@@ -31,6 +31,7 @@ use App\Observers\BeneficiaryPersonalObserver;
 
 use App\Facades\ZoneDB;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -56,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        URL::forceRootUrl(config('app.url'));
         User::observe(UserObserver::class);
 
         if (app()->environment('local', 'staging')) {
