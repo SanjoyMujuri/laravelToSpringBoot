@@ -45,7 +45,7 @@ deploy-staging:
     - annapurna_laravel_1.0_runner
   script:
      # Zone-1-APP-VM-2##########################################
-    - echo "Deploying latest code to $Z1APPVM1 - $DEPLOY_DIR ...";
+    - echo "Deploying latest code to " $Z1APPVM1 - $DEPLOY_DIR ...";
     - sudo chown -R gitlab-runner:gitlab-runner $DEPLOY_DIR ;
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -70,8 +70,9 @@ deploy-staging:
     - php artisan config:cache
     - php artisan route:cache
     - php artisan view:cache
-    - php artisan octane:reload
-    - chown -R frankenphp:frankenphp storage bootstrap/cache || true
+    #- php artisan octane:reload
+    - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
+    - sudo systemctl restart laravel-octane 
     - echo "✅ Deployment complete! at $Z1APPVM2"
 
     # Zone-1-APP-VM-1##########################################
@@ -100,8 +101,9 @@ deploy-staging:
     - php artisan config:cache
     - php artisan route:cache
     - php artisan view:cache
-    - php artisan octane:reload
+    #- php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
+    - sudo systemctl restart laravel-octane
     - exit
     - echo "✅ Deployment complete! at $Z1APPVM1"
 
@@ -131,9 +133,9 @@ deploy-staging:
     - php artisan config:cache
     - php artisan route:cache
     - php artisan view:cache
-    - php artisan octane:reload
+    #- php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
-    - sudo systemctl restart frankenphp
+    - sudo systemctl restart laravel-octane
     - exit
     - echo "✅ Deployment complete! at $Z2APPVM1"
     # Zone-2-APP-VM-1########################################## 
@@ -162,9 +164,9 @@ deploy-staging:
     - php artisan config:cache
     - php artisan route:cache
     - php artisan view:cache
-    - php artisan octane:reload
+  #  - php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
-    - sudo systemctl restart frankenphp
+    - sudo systemctl restart laravel-octane
     - exit
     - echo "✅ Deployment complete! at $Z2APPVM1"
 
@@ -194,10 +196,11 @@ deploy-staging:
     - php artisan config:cache
     - php artisan route:cache
     - php artisan view:cache
-    - php artisan octane:reload
+   # - php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
+    - sudo systemctl restart laravel-octane
     - exit
-    - echo "✅ Deployment complete! at $Z2APPVM2"
+    - echo "✅ Deployment complete! at "$Z2APPVM2
 
 
 
