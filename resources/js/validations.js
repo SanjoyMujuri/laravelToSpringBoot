@@ -42,7 +42,7 @@ window.validateVerhoeff = function(num) {
 };
 
 window.validateEpic = function(val) {
-    return /^[A-Z]{3}[0-9]{7}$/.test(val);
+    return /^[A-Z]{3}[0-9]{7}$/.test(val) || /^[A-Z0-9\/]{8,25}$/.test(val);
 };
 
 window.validatePan = function(val) {
@@ -66,6 +66,11 @@ window.cleanInput = {
     alphaNumericUpper(val, maxLen) {
         if (val === null || val === undefined) return '';
         let cleaned = val.toString().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+        return maxLen ? cleaned.slice(0, maxLen) : cleaned;
+    },
+    epic(val, maxLen) {
+        if (val === null || val === undefined) return '';
+        let cleaned = val.toString().replace(/[^A-Za-z0-9\/]/g, '').toUpperCase();
         return maxLen ? cleaned.slice(0, maxLen) : cleaned;
     },
     lettersOnly(val) {
@@ -95,6 +100,9 @@ window.checkValid = {
     },
     pincode(val) {
         return /^[0-9]{6}$/.test(val);
+    },
+    ration_card_id(val) {
+        return /^[0-9]{8,10}$/.test(val);
     },
     vehicle(val) {
         return window.validateVehicle(val);

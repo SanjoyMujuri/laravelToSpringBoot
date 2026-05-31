@@ -74,11 +74,15 @@
                             Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য
                                 আবেদন
                                 করছেন?</span></label>
-                        <select wire:model="formData.hof_applying_for_ay"
+                        <select wire:model.live="formData.hof_applying_for_ay"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">Please select</option>
                             <option value="Yes">Yes / হ্যাঁ</option>
                             <option value="No">No / না</option>
                         </select>
+                        @error('formData.hof_applying_for_ay')
+                            <span class="text-red-600 text-xs">{{ $message }}</span>
+                        @enderror
                     </div>
                 @endif
             </div>
@@ -124,8 +128,34 @@
                         Digital Ration Card, if any <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
                             গৃহস্থালি
                             আইডি</span></label>
-                    <input type="text" wire:model="formData.hof_ration_card_id"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <div x-data="{
+                        val: @entangle('formData.hof_ration_card_id'),
+                        error: '',
+                        valid: false,
+                        check() {
+                            if (!this.val) {
+                                this.valid = false;
+                                this.error = '';
+                                return;
+                            }
+                            let cleaned = window.cleanInput.numeric(this.val, 10);
+                            if (this.val !== cleaned) { this.val = cleaned; }
+                            this.valid = window.checkValid.ration_card_id(this.val);
+                            this.error = this.val.length > 0 && !this.valid ? 'Must be 8 to 10 digits' : '';
+                        }
+                    }" x-init="check();
+                    $watch('val', () => check())">
+                        <input type="text" x-model="val" maxlength="10"
+                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
+                        <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                            <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
+                                Valid Household ID</span>
+                            <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
+                        </div>
+                    </div>
+                    @error('formData.hof_ration_card_id')
+                        <span class="text-red-600 text-xs">{{ $message }}</span>
+                    @enderror
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Family
@@ -603,14 +633,16 @@
                                 this.error = '';
                                 return;
                             }
-                            let cleaned = window.cleanInput.alphaNumericUpper(this.val, 10);
+                            let cleaned = window.cleanInput.epic(this.val, 25);
                             if (this.val !== cleaned) { this.val = cleaned; }
                             this.valid = window.checkValid.epic(this.val);
-                            this.error = this.val.length > 0 && !this.valid ? 'Format: AAA1234567' : '';
+                            this.error = this.val.length > 0 && !this.valid ? 'Enter Proper Format' : '';
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
-                        <input type="text" x-model="val" maxlength="10"
+                        <input type="text" x-model="val" maxlength="25"
+                            @keypress="if ($event.key.length === 1 && !/[A-Za-z0-9\/]/.test($event.key)) $event.preventDefault();"
+                            @input="val = window.cleanInput.epic($event.target.value, 25); $event.target.value = val;"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
                         <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
                             <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
@@ -906,9 +938,13 @@
                                     আবেদন করছেন কি?</span></label>
                             <select wire:model.live="members.{{ $index }}.applying_for_ay"
                                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                                <option value="No">No / না</option>
+                                <option value="">Please select</option>
                                 <option value="Yes">Yes / হ্যাঁ</option>
+                                <option value="No">No / না</option>
                             </select>
+                            @error("members.{$index}.applying_for_ay")
+                                <span class="text-red-600 text-xs">{{ $message }}</span>
+                            @enderror
                         </div>
                     @endif
                     <div>
@@ -927,14 +963,16 @@
                                     this.error = '';
                                     return;
                                 }
-                                let cleaned = window.cleanInput.alphaNumericUpper(this.val, 10);
+                                let cleaned = window.cleanInput.epic(this.val, 25);
                                 if (this.val !== cleaned) { this.val = cleaned; }
                                 this.valid = window.checkValid.epic(this.val);
-                                this.error = this.val.length > 0 && !this.valid ? 'Format: AAA1234567' : '';
+                                this.error = this.val.length > 0 && !this.valid ? 'Enter Proper Format' : '';
                             }
                         }" x-init="check();
                         $watch('val', () => check())">
-                            <input type="text" x-model="val" maxlength="10"
+                            <input type="text" x-model="val" maxlength="25"
+                                @keypress="if ($event.key.length === 1 && !/[A-Za-z0-9\/]/.test($event.key)) $event.preventDefault();"
+                                @input="val = window.cleanInput.epic($event.target.value, 25); $event.target.value = val;"
                                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
                             <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
                                 <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid
