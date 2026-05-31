@@ -7,43 +7,43 @@
         </div>
         <nav class="p-2 space-y-1">
             @foreach ($this->getSections() as $secKey => $secVal)
-                @php
-                    $isActive = $activeSection === $secKey;
-                    $isClickable = $this->isSectionClickable($secKey);
-                @endphp
-                <button type="button"
-                    @if ($isClickable)
-                        wire:click="selectSection('{{ $secKey }}')"
-                        x-on:click="Livewire.dispatch('showLoader')"
-                    @else
-                        disabled
+            @php
+            $isActive = $activeSection === $secKey;
+            $isClickable = $this->isSectionClickable($secKey);
+            @endphp
+            <button type="button"
+                @if ($isClickable)
+                wire:click="selectSection('{{ $secKey }}')"
+                x-on:click="Livewire.dispatch('showLoader')"
+                @else
+                disabled
+                @endif
+                class="w-full text-left px-3 py-2.5 rounded-md flex items-center gap-3 transition-all duration-150 {{ $isActive ? 'active-sidebar shadow-sm' : 'inactive-sidebar' }} {{ !$isClickable ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }}">
+                <div
+                    class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold {{ $isActive ? 'active-sidebar-badge' : 'inactive-sidebar-badge' }}">
+                    @if ($secKey === 'family_identity')
+                    A
+                    @elseif ($secKey === 'ration_subsidy')
+                    B
+                    @elseif ($secKey === 'assets')
+                    C
+                    @elseif ($secKey === 'income_profession')
+                    D
+                    @elseif ($secKey === 'other_docs')
+                    E
+                    @elseif ($secKey === 'social_dependents')
+                    F
+                    @elseif ($secKey === 'gov_benefits')
+                    G
+                    @elseif ($secKey === 'declaration')
+                    H
                     @endif
-                    class="w-full text-left px-3 py-2.5 rounded-md flex items-center gap-3 transition-all duration-150 {{ $isActive ? 'active-sidebar shadow-sm' : 'inactive-sidebar' }} {{ !$isClickable ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }}">
-                    <div
-                        class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold {{ $isActive ? 'active-sidebar-badge' : 'inactive-sidebar-badge' }}">
-                        @if ($secKey === 'family_identity')
-                            A
-                        @elseif ($secKey === 'ration_subsidy')
-                            B
-                        @elseif ($secKey === 'assets')
-                            C
-                        @elseif ($secKey === 'income_profession')
-                            D
-                        @elseif ($secKey === 'other_docs')
-                            E
-                        @elseif ($secKey === 'social_dependents')
-                            F
-                        @elseif ($secKey === 'gov_benefits')
-                            G
-                        @elseif ($secKey === 'declaration')
-                            H
-                        @endif
-                    </div>
-                    <div>
-                        <div class="text-xs md:text-sm leading-tight font-bold">{{ $secVal['label'] }}</div>
-                        <div class="text-[10px] opacity-80 leading-none mt-0.5">{{ $secVal['bengali'] }}</div>
-                    </div>
-                </button>
+                </div>
+                <div>
+                    <div class="text-xs md:text-sm leading-tight font-bold">{{ $secVal['label'] }}</div>
+                    <div class="text-[10px] opacity-80 leading-none mt-0.5">{{ $secVal['bengali'] }}</div>
+                </div>
+            </button>
             @endforeach
         </nav>
     </div>
@@ -63,5 +63,6 @@
             <li>Address is common for all family members.</li>
             <li>Each member applying for AY must declare bank details.</li>
         </ul>
+        
     </div>
 </div>
