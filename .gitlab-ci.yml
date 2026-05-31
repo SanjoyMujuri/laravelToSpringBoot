@@ -45,7 +45,7 @@ deploy-production:
 
   script:
     - |
-      for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do  << 'EOF'
+      for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2 do  << 'EOF'
         echo "🚀 Deploying to $HOST..."
 
         ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa root@$HOST "
