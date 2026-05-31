@@ -15,6 +15,28 @@
 # https://docs.gitlab.com/ee/development/cicd/templates.html
 # This specific template is located at:
 # https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
+stages:
+  - prepare
+  - deploy-prod
+
+variables:
+  APP_ENV: Prod
+  DEPLOY_DIR: "/data/application/annapurna"
+  GIT_STRATEGY: clone
+  GIT_SUBMODULE_STRATEGY: recursive
+
+before_script:
+  - echo "Running on $(hostname)"
+  - php -v
+  - composer -V
+
+prepare:
+  stage: prepare
+  tags:
+    - annapurna_laravel_1.0_runner
+  script:
+    - echo "Installing composer dependencies..."
+  # - composer install --no-interaction --prefer-dist --optimize-autoloader
 
 deploy-production:
   stage: deploy-prod
