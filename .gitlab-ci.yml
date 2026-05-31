@@ -76,7 +76,7 @@ deploy-production:
     - echo "✅ Deployment complete! at $Z1APPVM2"
 
     # Zone-1-APP-VM-1##########################################
-    - ssh -i /home/gitlab-runner/.ssh/id_rsa root@$Z1APPVM1
+    - ssh -i $SSHCERTPATH root@$Z1APPVM1
     - echo "Deploying latest code to $Z1APPVM1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -108,7 +108,7 @@ deploy-production:
     - echo "✅ Deployment complete! at $Z1APPVM1"
 
     # Zone-2-APP-VM-1########################################## 
-    - ssh -i /home/gitlab-runner/.ssh/id_rsa root@$Z2APPVM1
+    - ssh -i $SSHCERTPATH root@$Z2APPVM1
     - echo "Deploying latest code to $Z2APPVM1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -139,7 +139,7 @@ deploy-production:
     - exit
     - echo "✅ Deployment complete! at $Z2APPVM1"
     # Zone-2-APP-VM-1########################################## 
-    - ssh -i /home/gitlab-runner/.ssh/id_rsa root@$Z2APPVM1
+    - ssh -i $SSHCERTPATH root@$Z2APPVM1
     - echo "Deploying latest code to $Z2APPVM1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -171,7 +171,7 @@ deploy-production:
     - echo "✅ Deployment complete! at $Z2APPVM1"
 
     # Zone-2-APP-VM-2########################################## 
-    - ssh -i /home/gitlab-runner/.ssh/id_rsa root@$Z2APPVM2
+    - ssh -i $SSHCERTPATH root@$Z2APPVM2
     - echo "Deploying latest code to $Z2APPVM2 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
