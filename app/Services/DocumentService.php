@@ -69,4 +69,24 @@ class DocumentService
             'client_secret' => $clientSecret,
         ])->get($baseUrl . "/api/Documents/{$documentId}/download");
     }
+
+    /**
+     * Delete a document from the document storage API.
+     *
+     * @param string $documentId
+     * @return \Illuminate\Http\Client\Response
+     */
+    public function deleteDocument($documentId)
+    {
+        $baseUrl = env('DOC_STORAGE_BASE_URL');
+        $appId = env('DOC_STORAGE_APP_ID');
+        $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
+
+        return Http::withHeaders([
+            'app_id' => $appId,
+            'client_secret' => $clientSecret,
+        ])->delete($baseUrl . "/api/Documents/DeleteDocument", [
+            'documentId' => $documentId
+        ]);
+    }
 }
