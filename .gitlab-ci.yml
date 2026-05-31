@@ -48,7 +48,7 @@ deploy-production:
       for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
         echo "🚀 Deploying to $HOST..."
 
-        ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa root@"$HOST" << 'EOF'
+        ssh -o StrictHostKeyChecking=no -i $SSHCERTPATH root@"$HOST" << 'EOF'
           set -e
           cd /data/application/annapurna
 
