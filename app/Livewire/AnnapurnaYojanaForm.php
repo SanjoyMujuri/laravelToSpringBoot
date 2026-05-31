@@ -110,7 +110,9 @@ class AnnapurnaYojanaForm extends Component
         $this->activeMemberIndex = 0;
         $this->activeSection = 'family_identity';
 
+        // Clear session draft data to start fresh and avoid data retaining bugs
         session()->forget(['annapurna_form_data', 'annapurna_members', 'annapurna_family_id', 'annapurna_app_id', 'annapurna_uploaded_documents']);
+
         $this->uploadedDocuments = [];
         $this->pendingDocuments = [];
 
