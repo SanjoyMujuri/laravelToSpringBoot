@@ -108,7 +108,10 @@ class AnnapurnaYojanaForm extends Component
         $this->activeSection = 'family_identity';
 
         // Clear session draft data to start fresh and avoid data retaining bugs
-        session()->forget(['annapurna_form_data', 'annapurna_members', 'annapurna_family_id', 'annapurna_app_id']);
+        session()->forget(['annapurna_form_data', 'annapurna_members', 'annapurna_family_id', 'annapurna_app_id', 'annapurna_uploaded_documents']);
+
+        $this->uploadedDocuments = [];
+        $this->pendingDocuments = [];
 
         // Initialize form structures
         $this->formData = [
@@ -2642,7 +2645,7 @@ class AnnapurnaYojanaForm extends Component
         $this->activeSection = 'family_identity';
         $this->familyId = null;
         $this->appId = null;
-        session()->forget(['annapurna_form_data', 'annapurna_members', 'annapurna_family_id', 'annapurna_app_id']);
+        session()->forget(['annapurna_form_data', 'annapurna_members', 'annapurna_family_id', 'annapurna_app_id', 'annapurna_uploaded_documents']);
         $this->mount($this->schemeId, $this->schemeName, $this->grievanceId);
         $this->dispatch('hideLoader');
     }
