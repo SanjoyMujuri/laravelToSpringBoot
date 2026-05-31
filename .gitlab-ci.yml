@@ -50,7 +50,7 @@ deploy-staging:
         echo "No git repository found — cloning fresh...";
         rm -rf $DEPLOY_DIR/*;
         mkdir -p "$DEPLOY_DIR";
-        git clone http://gitlab+deploy-token-1:gldt-PCCwTqnKyxiojcKiBwhe@repository.wb.gov.in:dbt/abh/annapura-yojana-application-processing.git "$DEPLOY_DIR";
+        git clone https://gitlab+deploy-token-1:gldt-PCCwTqnKyxiojcKiBwhe@repository.wb.gov.in:dbt/abh/annapura-yojana-application-processing.git "$DEPLOY_DIR";
         cd "$DEPLOY_DIR";
         git checkout prod-deployment;
       else
