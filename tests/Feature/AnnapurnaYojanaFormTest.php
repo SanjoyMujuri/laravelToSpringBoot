@@ -357,7 +357,24 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.dob']);
 
-        // 2. Child member 18 or older -> should fail
+        // 2. Child member older than 18 -> should fail
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->set('activeMemberIndex', 1)
+            ->set('formData.hof_dob', '1985-01-01')
+            ->set('members', [
+                [
+                    'member_type' => 'child',
+                    'name' => 'Member Name',
+                    'dob' => date('Y-m-d', strtotime('-18 years - 1 day')),
+                    'gender' => 'Female',
+                    'relation' => 'Daughter',
+                    'aadhaar' => '100000000015',
+                ]
+            ])
+            ->call('validateSection', 'family_identity')
+            ->assertHasErrors(['members.0.dob']);
+
+        // 2b. Child member exactly 18 -> should pass
         Livewire::test(AnnapurnaYojanaForm::class)
             ->set('activeMemberIndex', 1)
             ->set('formData.hof_dob', '1985-01-01')
@@ -372,7 +389,7 @@ class AnnapurnaYojanaFormTest extends TestCase
                 ]
             ])
             ->call('validateSection', 'family_identity')
-            ->assertHasErrors(['members.0.dob']);
+            ->assertHasNoErrors(['members.0.dob']);
 
         // 3. Mother age less than or equal to HOF age -> should fail
         Livewire::test(AnnapurnaYojanaForm::class)

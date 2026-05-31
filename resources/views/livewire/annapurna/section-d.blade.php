@@ -238,9 +238,13 @@
                         Educational Qualification <br><span
                             class="text-xs text-gray-500 font-normal">সর্বোচ্চ শিক্ষাগত
                             যোগ্যতা</span></label>
-                    <input type="text" wire:model="formData.hof_highest_qualification"
-                        placeholder="e.g. Graduate, Higher Secondary"
+                    <select wire:model="formData.hof_highest_qualification"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">-- Select --</option>
+                        @foreach ($qualifications as $qual)
+                            <option value="{{ $qual }}">{{ $qual }}</option>
+                        @endforeach
+                    </select>
                     @error('formData.hof_highest_qualification')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
@@ -294,11 +298,13 @@
                 </div>
                 @if (($formData['has_constitutional_post'] ?? '') === 'Yes')
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Member No. who was holding the position *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Member No. who was holding the position
                         <br><span class="text-xs text-gray-500 font-normal">পদাধিকারী সদস্যের নম্বর</span></label>
                     <input type="text" wire:model="formData.constitutional_post_details"
+                        @keypress="if ($event.key.length === 1 && !/[0-9]/.test($event.key)) $event.preventDefault();"
+                        @input="$event.target.value = $event.target.value.replace(/\D/g, '')"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500"
-                        placeholder="e.g. Member No / Details">
+                        placeholder="e.g. 1">
                     @error('formData.constitutional_post_details')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
@@ -539,10 +545,13 @@
                             Educational Qualification <br><span
                                 class="text-xs text-gray-500 font-normal">সর্বোচ্চ শিক্ষাগত
                                 যোগ্যতা</span></label>
-                        <input type="text"
-                            wire:model="members.{{ $index }}.highest_qualification"
-                            placeholder="e.g. Graduate, Class X"
+                        <select wire:model="members.{{ $index }}.highest_qualification"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">-- Select --</option>
+                            @foreach ($qualifications as $qual)
+                                <option value="{{ $qual }}">{{ $qual }}</option>
+                            @endforeach
+                        </select>
                         @error("members.{$index}.highest_qualification")
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror

@@ -88,6 +88,8 @@ class AnnapurnaYojanaForm extends Component
 
     public $relations = [];
 
+    public $qualifications = [];
+
     // Dynamic list for family members (max 5)
     public array $members = [];
 
@@ -255,6 +257,7 @@ class AnnapurnaYojanaForm extends Component
             $this->schoolTypes = $masterData['schoolTypes'] ?? [];
             $this->benefitSchemes = $masterData['benefitSchemes'] ?? [];
             $this->relations = $masterData['relations'] ?? [];
+            $this->qualifications = $masterData['qualifications'] ?? [];
         }
 
         // Load all districts from master-data file
@@ -1267,9 +1270,6 @@ class AnnapurnaYojanaForm extends Component
                         return false;
                     }
                 }
-                if ($this->formData['has_constitutional_post'] === 'Yes' && empty($this->formData['constitutional_post_details'])) {
-                    return false;
-                }
                 if ($this->formData['has_gst_reg'] === 'Yes' && empty($this->formData['gstin'])) {
                     return false;
                 }
@@ -2070,10 +2070,11 @@ class AnnapurnaYojanaForm extends Component
                         function ($attribute, $value, $fail) use ($member) {
                             $memberAge = $this->getAgeFromDob($value);
                             $memberType = $member['member_type'] ?? 'adult';
-                            if ($memberType === 'adult' && $memberAge < 18) {
+                            $eighteenYearsAgo = date('Y-m-d', strtotime('-18 years'));
+                            if ($memberType === 'adult' && $value > $eighteenYearsAgo) {
                                 $fail('An adult member must be at least 18 years old.');
-                            } elseif ($memberType === 'child' && $memberAge >= 18) {
-                                $fail('A child member must be under 18 years old.');
+                            } elseif ($memberType === 'child' && $value < $eighteenYearsAgo) {
+                                $fail('A child member must be 18 years or younger.');
                             }
 
                             $hofDob = $this->formData['hof_dob'] ?? '';
@@ -2327,7 +2328,7 @@ class AnnapurnaYojanaForm extends Component
                     }
                     $rules['formData.has_constitutional_post'] = 'required|in:Yes,No';
                     if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
-                        $rules['formData.constitutional_post_details'] = 'required|string|max:255';
+                        $rules['formData.constitutional_post_details'] = 'nullable|regex:/^[0-9]+$/|max:255';
                     }
                     $rules['formData.has_gst_reg'] = 'required|in:Yes,No';
                     if (($this->formData['has_gst_reg'] ?? '') === 'Yes') {
@@ -2486,7 +2487,7 @@ class AnnapurnaYojanaForm extends Component
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     if (($member['member_type'] ?? 'adult') === 'child') {
-                        $rules["members.{$index}.school_grade"] = 'nullable|string|max:255';
+                        $rules["members.{$index}.school_grade"] = 'nullable|string|max:5';
                         $rules["members.{$index}.school_name"] = 'nullable|string|max:255';
                         $rules["members.{$index}.school_type"] = 'nullable|string|max:100';
                         if (($member['school_type'] ?? '') === 'Others') {
@@ -2746,7 +2747,7 @@ class AnnapurnaYojanaForm extends Component
             }
 
             if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
-                $rules['formData.constitutional_post_details'] = 'required|string|max:255';
+                $rules['formData.constitutional_post_details'] = 'nullable|regex:/^[0-9]+$/|max:255';
             }
             if (($this->formData['has_gst_reg'] ?? '') === 'Yes') {
                 $rules['formData.gstin'] = ['required', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'];
@@ -2883,10 +2884,11 @@ class AnnapurnaYojanaForm extends Component
                     function ($attribute, $value, $fail) use ($member) {
                         $memberAge = $this->getAgeFromDob($value);
                         $memberType = $member['member_type'] ?? 'adult';
-                        if ($memberType === 'adult' && $memberAge < 18) {
+                        $eighteenYearsAgo = date('Y-m-d', strtotime('-18 years'));
+                        if ($memberType === 'adult' && $value > $eighteenYearsAgo) {
                             $fail('An adult member must be at least 18 years old.');
-                        } elseif ($memberType === 'child' && $memberAge >= 18) {
-                            $fail('A child member must be under 18 years old.');
+                        } elseif ($memberType === 'child' && $value < $eighteenYearsAgo) {
+                            $fail('A child member must be 18 years or younger.');
                         }
 
                         $hofDob = $this->formData['hof_dob'] ?? '';
@@ -3085,7 +3087,7 @@ class AnnapurnaYojanaForm extends Component
                         $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {
-                    $rules["members.{$index}.school_grade"] = 'nullable|string|max:255';
+                    $rules["members.{$index}.school_grade"] = 'nullable|string|max:5';
                     $rules["members.{$index}.school_name"] = 'nullable|string|max:255';
                     $rules["members.{$index}.school_type"] = 'nullable|string|max:100';
                     if (($member['school_type'] ?? '') === 'Others') {
@@ -3316,6 +3318,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.hof_pan_no.regex'] = 'HOF PAN format is invalid (e.g. ABCDE1234F).';
                     $messages['formData.has_constitutional_post.required'] = 'Please select if HOF holds any constitutional post.';
                     $messages['formData.constitutional_post_details.required'] = 'Constitutional post details are required.';
+                    $messages['formData.constitutional_post_details.regex'] = 'Member number must contain digits only.';
                     $messages['formData.has_gst_reg.required'] = 'Please select if HOF is registered under GST.';
                     $messages['formData.gstin.required'] = 'GSTIN is required.';
                     $messages['formData.gstin.regex'] = 'GSTIN format is invalid (e.g. 19ABCDE1234F1Z5).';
@@ -3461,6 +3464,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.total_annual_income.max' => 'Annual Income must not exceed 100,000,000.',
                 'formData.has_constitutional_post.required' => 'Please select if HOF holds any constitutional post.',
                 'formData.constitutional_post_details.required' => 'Constitutional post details are required.',
+                'formData.constitutional_post_details.regex' => 'Member number must contain digits only.',
                 'formData.has_gst_reg.required' => 'Please select if HOF is registered under GST.',
                 'formData.gstin.required' => 'HOF GSTIN is required.',
                 'formData.gstin.regex' => 'GSTIN format is invalid (e.g. 19ABCDE1234F1Z5).',
@@ -4913,6 +4917,18 @@ class AnnapurnaYojanaForm extends Component
         } catch (\Exception $e) {
             return 0;
         }
+    }
+
+    public function getMemberMaxDob($index)
+    {
+        $mType = $this->members[$index]['member_type'] ?? 'adult';
+        return ($mType === 'adult') ? date('Y-m-d', strtotime('-18 years')) : date('Y-m-d');
+    }
+
+    public function getMemberMinDob($index)
+    {
+        $mType = $this->members[$index]['member_type'] ?? 'adult';
+        return ($mType === 'child') ? date('Y-m-d', strtotime('-18 years')) : null;
     }
 
     public function isHofFemale25to60()
