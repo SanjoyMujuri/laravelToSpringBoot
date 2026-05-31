@@ -49,12 +49,12 @@ return [
             'zone_write' => 'zone1_write',
         ],
 
-        // 'zone2' => [
-        //     'label'      => 'Zone 2',
-        //     'districts'  => array_map('intval', array_filter(explode(',', env('ZONE2_DISTRICT_CODES', '9,10,11,12,13,14,15,16')))),
-        //     'zone_read'  => 'zone2_read',
-        //     'zone_write' => 'zone2_write',
-        // ],
+        'zone2' => [
+            'label'      => 'Zone 2',
+            'districts'  => array_map('intval', array_filter(explode(',', env('ZONE2_DISTRICT_CODES', '9,10,11,12,13,14,15,16')))),
+            'zone_read'  => 'zone2_read',
+            'zone_write' => 'zone2_write',
+        ],
 
         // 'zone3' => [
         //     'label'      => 'Zone 3',
