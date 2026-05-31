@@ -5,12 +5,16 @@
         currentFileName: '',
         currentFilePreview: null,
         errorMessage: '',
+        isUploading: false,
+        uploadProgress: 0,
 
         openModal(event) {
             this.currentDocName = event.detail.docName || '';
             this.currentFilePreview = null;
             this.currentFileName = '';
             this.errorMessage = '';
+            this.isUploading = false;
+            this.uploadProgress = 0;
             if (this.$refs.fileInput) this.$refs.fileInput.value = null;
             this.currentDocId = event.detail.docId;
             this.$wire.call('setCurrentDoc', event.detail.docId);
@@ -22,6 +26,8 @@
             this.currentFilePreview = null;
             this.currentFileName = '';
             this.errorMessage = '';
+            this.isUploading = false;
+            this.uploadProgress = 0;
             if (this.$refs.fileInput) this.$refs.fileInput.value = null;
             this.$wire.call('resetSingleDocumentErrors');
         },
@@ -32,52 +38,48 @@
 
             this.currentFileName = file.name;
             const mime = file.type;
-            this.errorMessage = '';
 
             if (mime.startsWith('image/')) {
                 const reader = new FileReader();
-                reader.onload = e => {
-                    this.currentFilePreview = e.target.result;
-                    
-                    // if (this.currentDocId === '115_hof') {
-                    //     const img = new Image();
-                    //     img.onload = () => {
-                    //         if (img.width < 50 || img.height < 30 || img.width > 1000 || img.height > 500) {
-                    //             this.errorMessage = `Invalid signature dimensions (${img.width}x${img.height}px). Expected: Width 50-1000px, Height 30-500px.`;
-                    //         } else {
-                    //             this.errorMessage = '';
-                    //         }
-                    //     };
-                    //     img.onerror = () => {
-                    //         this.errorMessage = 'Failed to load image to check dimensions.';
-                    //     };
-                    //     img.src = e.target.result;
-                    // }
-                };
+                reader.onload = e => this.currentFilePreview = e.target.result;
                 reader.readAsDataURL(file);
             } else {
                 this.currentFilePreview = null;
-                if (this.currentDocId === '115_hof') {
-                    this.errorMessage = 'Signature must be an image file (JPG/PNG).';
-                }
             }
         },
 
-        async uploadFile() {
+        uploadFile() {
             if (!this.$refs.fileInput.files.length) {
                 this.errorMessage = 'Please select a file to upload.';
                 return;
             }
-            if (this.errorMessage) {
-                return; // Prevent upload of invalid dimension image
-            }
             this.errorMessage = '';
-            try {
-                await this.$wire.saveSingleDocument();
-                if(this.$refs.fileInput) this.$refs.fileInput.value = null;
-            } catch (e) {
-                this.errorMessage = 'Something went wrong while uploading.';
-            }
+            this.isUploading = true;
+            this.uploadProgress = 0;
+            
+            const file = this.$refs.fileInput.files[0];
+            
+            this.$wire.upload('singleDocument', file, 
+                // Success callback
+                () => {
+                    this.$wire.saveSingleDocument().then(() => {
+                        this.isUploading = false;
+                        if(this.$refs.fileInput) this.$refs.fileInput.value = null;
+                    }).catch(() => {
+                        this.isUploading = false;
+                        this.errorMessage = 'Something went wrong while saving.';
+                    });
+                },
+                // Error callback
+                (error) => {
+                    this.isUploading = false;
+                    this.errorMessage = 'Something went wrong while uploading.';
+                },
+                // Progress callback
+                (event) => {
+                    this.uploadProgress = event.detail.progress;
+                }
+            );
         }
     }" @open-upload-modal.window="openModal($event)">
     
@@ -98,7 +100,7 @@
                 <span class="flex items-center px-4 text-gray-600 text-sm truncate flex-1 bg-gray-50">
                     <span x-text="currentFileName || 'No file chosen'"></span>
                 </span>
-                <input type="file" class="hidden" x-ref="fileInput" wire:model="singleDocument" @change="handleFileChange($event)">
+                <input type="file" class="hidden" x-ref="fileInput" @change="handleFileChange($event)">
             </div>
 
             <!-- Allowed Info -->
@@ -120,15 +122,23 @@
                 </div>
             </template>
 
+            <!-- Progress Bar -->
+            <div x-show="isUploading" class="mt-4">
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                  <div class="bg-blue-600 h-2.5 rounded-full" :style="`width: ${uploadProgress}%`"></div>
+                </div>
+                <p class="text-xs text-gray-500 mt-1 text-right" x-text="`${uploadProgress}%`"></p>
+            </div>
+
             <!-- Buttons -->
             <div class="flex justify-end space-x-3 mt-6">
-                <button type="button" @click="closeModal()" class="px-4 py-2 bg-gray-100 text-gray-800 rounded hover:bg-gray-200 transition font-semibold text-sm">
+                <button type="button" @click="closeModal()" class="px-4 py-2 bg-gray-100 text-gray-800 rounded hover:bg-gray-200 transition font-semibold text-sm" :disabled="isUploading">
                     Cancel
                 </button>
 
-                <button type="button" @click="uploadFile()" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition font-semibold text-sm flex items-center" wire:loading.attr="disabled" wire:target="saveSingleDocument">
-                    <span wire:loading.remove wire:target="saveSingleDocument">Upload Document</span>
-                    <span wire:loading wire:target="saveSingleDocument" class="flex items-center">
+                <button type="button" @click="uploadFile()" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition font-semibold text-sm flex items-center" :disabled="isUploading">
+                    <span x-show="!isUploading">Upload Document</span>
+                    <span x-show="isUploading" class="flex items-center" x-cloak>
                         <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
