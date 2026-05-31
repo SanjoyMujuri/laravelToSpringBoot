@@ -96,6 +96,8 @@ class AnnapurnaYojanaForm extends Component
 
     public $currentDocExtensions = 'JPG, PNG, PDF';
 
+    public array $removedDocuments = [];
+
     public $uploadedDocuments = [];
     public $conn = null;
     // Dirty tracking — true when any field has changed since last save
@@ -115,6 +117,7 @@ class AnnapurnaYojanaForm extends Component
 
         $this->uploadedDocuments = [];
         $this->pendingDocuments = [];
+        $this->removedDocuments = [];
 
         // Initialize form structures
         $this->formData = [
@@ -1625,34 +1628,38 @@ class AnnapurnaYojanaForm extends Component
 
         $docRules = $this->getDocumentRules($this->currentDocId);
 
-        $rules = 'required|file|min:'.($docRules['minSize'] ?? 50).'|max:'.$docRules['maxSize'].'|mimes:'.$docRules['extensions'];
-        
-        //this portion is for witdth and height of the uploaded document
-        // if ($this->currentDocId === '115_hof') {
-        //     $rules .= '|dimensions:min_width=50,min_height=30,max_width=1000,max_height=500';
-        // }
-
-        // $this->validate([
-        //     'singleDocument' => $rules,
-        // ], [
-        //     'singleDocument.dimensions' => 'The signature dimensions must be between 50x30px and 1000x500px.',
-        // ]);
-         $this->validate([
+        $this->validate([
             'singleDocument' => 'required|file|min:'.($docRules['minSize'] ?? 50).'|max:'.$docRules['maxSize'].'|mimes:'.$docRules['extensions'],
         ]);
 
-        // Keep document pending instead of uploading immediately
-        $this->pendingDocuments[$this->currentDocId] = $this->singleDocument;
-        $this->uploadedDocuments[$this->currentDocId] = 'pending';
+        $documentService = app(DocumentService::class);
+        try {
+            $data = $documentService->uploadDocument($this->singleDocument);
+            $this->uploadedDocuments[$this->currentDocId] = $data['result']['documentId'] ?? true;
+            session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
 
-        // Persist uploaded documents state to session immediately
-        session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
+            $docId = $this->currentDocId;
+            $this->singleDocument = null;
+            $this->currentDocId = null;
+            $this->showUploadModal = false;
+            $this->dispatch('enclosure-saved', message: 'Document uploaded successfully.', docId: $docId);
+            $this->isDirty = true;
+        } catch (\Exception $e) {
+            $this->addError('singleDocument', $e->getMessage());
+        }
+    }
 
-        $docId = $this->currentDocId;
-        $this->singleDocument = null;
-        $this->currentDocId = null;
-        $this->showUploadModal = false;
-        $this->dispatch('enclosure-saved', message: 'Document will be saved when you click Next.', docId: $docId);
+    public function removeDocument($docId)
+    {
+        if (isset($this->uploadedDocuments[$docId])) {
+            $responseId = $this->uploadedDocuments[$docId];
+            if ($responseId && $responseId !== true && $responseId !== 'pending') {
+                $this->removedDocuments[$docId] = $responseId;
+            }
+            unset($this->uploadedDocuments[$docId]);
+            session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
+            $this->isDirty = true;
+        }
     }
 
     public function uploadPendingDocuments()
@@ -1689,31 +1696,73 @@ class AnnapurnaYojanaForm extends Component
         }
     }
 
-    private function syncAllDocuments($hofMemberId)
+private function syncAllDocuments($hofMemberId)
     {
         $docsToInsert = [];
         $now = now();
-
+        
         // Build map of member identifiers to member IDs
         $memberIdMap = ['hof' => $hofMemberId];
         foreach ($this->members as $index => $member) {
+            if (!empty($member['id'])) {
+                $memberIdMap['member_' . $index] = $member['id'];
             if (! empty($member['id'])) {
                 $memberIdMap['member_' . $index] = $member['id'];
             }
+        }
+
+        if (!empty($this->removedDocuments)) {
+            $documentService = app(\App\Services\DocumentService::class);
+            $activeResponseIds = array_values($this->uploadedDocuments);
+
+            foreach ($this->removedDocuments as $docKey => $removedResponseId) {
+                // Try deleting from storage API only if no other active doc uses this responseId
+                if (!in_array($removedResponseId, $activeResponseIds)) {
+                    try {
+                        $documentService->deleteDocument($removedResponseId);
+                    } catch (\Exception $e) {
+                        // Ignore API delete error silently
+                    }
+                }
+
+                $parts = explode('_', $docKey);
+                $docTypeId = $parts[0];
+                
+                $targetMemberId = $hofMemberId; // Default
+                if (count($parts) >= 3 && $parts[1] === 'member') {
+                    $mIndex = 'member_' . $parts[2];
+                    if (isset($memberIdMap[$mIndex])) {
+                        $targetMemberId = $memberIdMap[$mIndex];
+                    }
+                } elseif (count($parts) >= 2 && $parts[1] === 'hof') {
+                    $targetMemberId = $hofMemberId;
+                }
+
+                // Update database specifically for this doc type and member
+                if ($targetMemberId) {
+                    DB::connection('pgsql_annapurna')->table('dbt_apy.family_member_documents')
+                        ->where('family_member_id', $targetMemberId)
+                        ->where('doc_type_id', (int)$docTypeId)
+                        ->update(['is_deleted' => 1]);
+                }
+            }
+            // Clear the tracking array after processing
+            $this->removedDocuments = [];
         }
 
         foreach ($this->uploadedDocuments as $docKey => $responseId) {
             if ($responseId === 'pending' || $responseId === true) {
                 continue;
             }
-
+            
             $parts = explode('_', $docKey);
             $docTypeId = $parts[0];
-
+            
             $targetMemberId = $hofMemberId; // Default
-
+            
             // Check if key contains 'member_X' or 'hof'
             if (count($parts) >= 3 && $parts[1] === 'member') {
+                $mIndex = 'member_' . $parts[2];
                 $mIndex = 'member_' . $parts[2];
                 if (isset($memberIdMap[$mIndex])) {
                     $targetMemberId = $memberIdMap[$mIndex];
@@ -1721,30 +1770,31 @@ class AnnapurnaYojanaForm extends Component
             } elseif (count($parts) >= 2 && $parts[1] === 'hof') {
                 $targetMemberId = $hofMemberId;
             }
-
+            
             if ($targetMemberId) {
                 $docsToInsert[] = [
                     'family_member_id' => $targetMemberId,
-                    'doc_type_id' => (int) $docTypeId,
-                    'response_id' => (string) $responseId,
+                    'doc_type_id' => (int)$docTypeId,
+                    'response_id' => (string)$responseId,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
             }
         }
-
-        if (! empty($docsToInsert)) {
+        
+        if (!empty($docsToInsert)) {
+            
 
             foreach ($docsToInsert as $doc) {
                 DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                     ->updateOrInsert(
                         [
                             'family_member_id' => $doc['family_member_id'],
-                            'doc_type_id' => $doc['doc_type_id'],
+                            'doc_type_id' => $doc['doc_type_id']
                         ],
                         [
                             'response_id' => $doc['response_id'],
-                            'updated_at' => $now,
+                            'updated_at' => $now
                         ]
                     );
             }
@@ -1818,10 +1868,10 @@ class AnnapurnaYojanaForm extends Component
                     $rules['formData.hof_name'] = [
                         'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
                         function ($attribute, $value, $fail) {
-                            if (!$this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
+                            if (! $this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
                                 $fail('HOF name must match the name associated with this Aadhaar in the system.');
                             }
-                        }
+                        },
                     ];
                     $rules['formData.hof_dob'] = [
                         'required', 'date', 'before_or_equal:today',
@@ -1829,11 +1879,11 @@ class AnnapurnaYojanaForm extends Component
                             if ($this->getAgeFromDob($value) < 18) {
                                 $fail('Head of Family must be at least 18 years old.');
                             }
-                        }
+                        },
                     ];
                     $rules['formData.hof_gender'] = 'required|in:M,F,Others';
                     $rules['formData.contact_no'] = ['required', 'regex:/^[6-9]\d{9}$/'];
-                    
+
                     // Category check with document dependency validation
                     $category = $this->formData['category'] ?? '';
                     $rules['formData.category'] = [
@@ -1853,9 +1903,9 @@ class AnnapurnaYojanaForm extends Component
                                     $fail('PVTG Declaration document upload is required for PVTG category.');
                                 }
                             }
-                        }
+                        },
                     ];
-                    
+
                     $rules['formData.district_id'] = 'required';
                     $rules['formData.rural_urban'] = 'required';
                     $rules['formData.blockurban'] = 'required';
@@ -1867,12 +1917,12 @@ class AnnapurnaYojanaForm extends Component
                             if (strlen($address) > 300) {
                                 $fail('The total address length must not exceed 300 characters.');
                             }
-                        }
+                        },
                     ];
                     $rules['formData.police_station'] = 'required|string|max:200';
                     $rules['formData.post_office'] = 'required|string|max:200';
                     $rules['formData.pincode'] = 'required|digits:6';
-                    
+
                     $rules['formData.hof_aadhaar'] = [
                         'required',
                         'regex:/^[1-9]\d{11}$/', // no leading zero
@@ -1883,12 +1933,12 @@ class AnnapurnaYojanaForm extends Component
                             if ($this->checkAadhaarLocalCount($value) > 1) {
                                 $fail('Duplicate Aadhaar number detected within this family.');
                             }
-                            if (!$this->checkAadhaarUniqueGlobally($value)) {
+                            if (! $this->checkAadhaarUniqueGlobally($value)) {
                                 $fail('This Aadhaar number is already registered in the system.');
                             }
                         },
                     ];
-                    
+
                     $rules['formData.hof_bank_name'] = ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\s.\-]+$/'];
                     $rules['formData.hof_acc_no'] = [
                         'required', 'digits_between:9,18',
@@ -1896,15 +1946,15 @@ class AnnapurnaYojanaForm extends Component
                             if ($this->checkBankAccLocalCount($value) > 1) {
                                 $fail('Duplicate Bank Account number detected within this family.');
                             }
-                            if (!$this->checkBankAccUniqueGlobally($value)) {
+                            if (! $this->checkBankAccUniqueGlobally($value)) {
                                 $fail('This Bank Account number is already registered in the system.');
                             }
-                        }
+                        },
                     ];
                     $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
-                    
+
                     $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
-                    if ($isHof18Plus || !empty($this->formData['hof_epic_no'])) {
+                    if ($isHof18Plus || ! empty($this->formData['hof_epic_no'])) {
                         $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                         $rules['formData.hof_assembly_constituency'] = 'required';
                         $rules['formData.hof_part_no'] = 'required|regex:/^\d+$/|max:10';
@@ -1919,7 +1969,7 @@ class AnnapurnaYojanaForm extends Component
                     } elseif ($category == 'PVTG') {
                         $rules['formData.pvtg_certificate_no'] = 'required|string|max:100';
                     }
-                    
+
                     // HOF Document Upload Checks
                     if (empty($this->uploadedDocuments['101_hof'])) {
                         $rules['uploadedDocuments.101_hof'] = 'required';
@@ -1927,7 +1977,7 @@ class AnnapurnaYojanaForm extends Component
                     if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
                         $rules['uploadedDocuments.104_hof'] = 'required';
                     }
-                    if (!empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
+                    if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
                         $rules['uploadedDocuments.102_hof'] = 'required';
                     }
                 } else {
@@ -1937,10 +1987,10 @@ class AnnapurnaYojanaForm extends Component
                     $rules["members.{$index}.name"] = [
                         'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
                         function ($attribute, $value, $fail) use ($member) {
-                            if (!$this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
+                            if (! $this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
                                 $fail('Member name must match the name associated with this Aadhaar in the system.');
                             }
-                        }
+                        },
                     ];
                     $rules["members.{$index}.dob"] = [
                         'required', 'date', 'before_or_equal:today',
@@ -1948,9 +1998,9 @@ class AnnapurnaYojanaForm extends Component
                             $memberAge = $this->getAgeFromDob($value);
                             $memberType = $member['member_type'] ?? 'adult';
                             if ($memberType === 'adult' && $memberAge < 18) {
-                                $fail("An adult member must be at least 18 years old.");
+                                $fail('An adult member must be at least 18 years old.');
                             } elseif ($memberType === 'child' && $memberAge >= 18) {
-                                $fail("A child member must be under 18 years old.");
+                                $fail('A child member must be under 18 years old.');
                             }
 
                             $hofDob = $this->formData['hof_dob'] ?? '';
@@ -1975,17 +2025,17 @@ class AnnapurnaYojanaForm extends Component
                                     }
                                 }
                             }
-                        }
+                        },
                     ];
                     $rules["members.{$index}.gender"] = 'required';
                     $rules["members.{$index}.relation"] = [
                         'required', 'string',
                         function ($attribute, $value, $fail) {
                             $allowed = ['Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Brother', 'Sister', 'Father-in-law', 'Mother-in-law', 'Son-in-law', 'Daughter-in-law', 'Grandson', 'Granddaughter', 'Grandfather', 'Grandmother', 'Uncle', 'Aunt', 'Nephew', 'Niece', 'Others'];
-                            if (!str_starts_with($value, 'Others') && !in_array($value, $allowed)) {
+                            if (! str_starts_with($value, 'Others') && ! in_array($value, $allowed)) {
                                 $fail('The selected relation with HOF is invalid.');
                             }
-                        }
+                        },
                     ];
 
                     if (($member['member_type'] ?? 'adult') === 'adult') {
@@ -1999,14 +2049,14 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkAadhaarLocalCount($value) > 1) {
                                     $fail('Duplicate Aadhaar number detected within this family.');
                                 }
-                                if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                if (! $this->checkAadhaarUniqueGlobally($value)) {
                                     $fail('This Aadhaar number is already registered in the system.');
                                 }
                             },
                         ];
-                        
+
                         $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                        if ($isMember18Plus || !empty($member['epic_no'])) {
+                        if ($isMember18Plus || ! empty($member['epic_no'])) {
                             $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                             $rules["members.{$index}.assembly_constituency"] = 'required';
                             $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -2022,49 +2072,51 @@ class AnnapurnaYojanaForm extends Component
                                     if ($this->checkBankAccLocalCount($value) > 1) {
                                         $fail('Duplicate Bank Account number detected within this family.');
                                     }
-                                    if (!$this->checkBankAccUniqueGlobally($value)) {
+                                    if (! $this->checkBankAccUniqueGlobally($value)) {
                                         $fail('This Bank Account number is already registered in the system.');
                                     }
-                                }
+                                },
                             ];
                             $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                         }
-                        
+
                         // Member Document Upload Checks
-                        if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                        if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
                             $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                         }
                         if ((($member['applying_for_ay'] ?? 'No') === 'Yes') && empty($this->uploadedDocuments["104_member_{$index}"])) {
                             $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                         }
-                        if (!empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                        if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                             $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                         }
                     } else {
                         // Child under 5: Aadhaar optional, otherwise required
                         $rules["members.{$index}.aadhaar"] = [
-                            function ($attribute, $value, $fail) use ($index, $member) {
+                            function ($attribute, $value, $fail) use ($member) {
                                 $age = $this->getAgeFromDob($member['dob'] ?? '');
                                 if ($age >= 5 && empty($value)) {
                                     $fail('Aadhaar number is required for family members aged 5 years or above.');
+
                                     return;
                                 }
-                                if (!empty($value)) {
-                                    if (!preg_match('/^[1-9]\d{11}$/', $value)) {
+                                if (! empty($value)) {
+                                    if (! preg_match('/^[1-9]\d{11}$/', $value)) {
                                         $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
+
                                         return;
                                     }
-                                    if (!$this->validateVerhoeff($value)) {
+                                    if (! $this->validateVerhoeff($value)) {
                                         $fail('The Member Aadhaar number is invalid (checksum validation failed).');
                                     }
                                     if ($this->checkAadhaarLocalCount($value) > 1) {
                                         $fail('Duplicate Aadhaar number detected within this family.');
                                     }
-                                    if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                    if (! $this->checkAadhaarUniqueGlobally($value)) {
                                         $fail('This Aadhaar number is already registered in the system.');
                                     }
                                 }
-                            }
+                            },
                         ];
                     }
                 }
@@ -2080,10 +2132,10 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkRationCardLocalCount($value) > 1) {
                                     $fail('Duplicate Ration Card number detected within this family.');
                                 }
-                                if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                                if (! $this->checkRationCardHouseholdIdUniqueGlobally($value)) {
                                     $fail('This Ration Card Household ID is already registered in another family.');
                                 }
-                            }
+                            },
                         ];
                         if (empty($this->uploadedDocuments['105_hof'])) {
                             $rules['uploadedDocuments.105_hof'] = 'required';
@@ -2101,10 +2153,10 @@ class AnnapurnaYojanaForm extends Component
                                     if ($this->checkRationCardLocalCount($value) > 1) {
                                         $fail('Duplicate Ration Card number detected within this family.');
                                     }
-                                    if (!$this->checkRationCardNoUniqueGlobally($value)) {
+                                    if (! $this->checkRationCardNoUniqueGlobally($value)) {
                                         $fail('This Ration Card number is already registered in the system.');
                                     }
-                                }
+                                },
                             ];
                             $rules["members.{$index}.ration_card_type"] = 'required';
                             if (empty($this->uploadedDocuments["105_member_{$index}"])) {
@@ -2139,7 +2191,7 @@ class AnnapurnaYojanaForm extends Component
                         $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
                         $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                         $rules['formData.health_insurance_sum_assured'] = [
-                            'required', 'numeric', 'gt:formData.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                            'required', 'numeric', 'gt:formData.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/',
                         ];
                         if (empty($this->uploadedDocuments['107_hof'])) {
                             $rules['uploadedDocuments.107_hof'] = 'required';
@@ -2154,7 +2206,7 @@ class AnnapurnaYojanaForm extends Component
                             $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
                             $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                             $rules["members.{$index}.health_insurance_sum_assured"] = [
-                                'required', 'numeric', 'gt:members.'.$index.'.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                                'required', 'numeric', 'gt:members.'.$index.'.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/',
                             ];
                             if (empty($this->uploadedDocuments["107_member_{$index}"])) {
                                 $rules["uploadedDocuments.107_member_{$index}"] = 'required';
@@ -2175,10 +2227,10 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkPanLocalCount($value) > 1) {
                                     $fail('Duplicate PAN number detected within this family.');
                                 }
-                                if (!$this->checkPanUniqueGlobally($value)) {
+                                if (! $this->checkPanUniqueGlobally($value)) {
                                     $fail('This PAN number is already registered in the system.');
                                 }
-                            }
+                            },
                         ];
                         if (empty($this->uploadedDocuments['103_hof'])) {
                             $rules['uploadedDocuments.103_hof'] = 'required';
@@ -2203,18 +2255,18 @@ class AnnapurnaYojanaForm extends Component
                     if (($this->formData['hof_literate_status'] ?? '') === 'Literate') {
                         $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
                     }
-                    
+
                     $rules['formData.hof_employment_nature'] = [
                         'nullable', 'array',
                         function ($attribute, $value, $fail) {
                             foreach ($value as $val) {
-                                if (!in_array($val, $this->employmentNatures)) {
+                                if (! in_array($val, $this->employmentNatures)) {
                                     $fail('The selected employment nature is invalid.');
                                 }
                             }
-                        }
+                        },
                     ];
-                    
+
                     $rules['formData.num_literate_adults'] = [
                         'required', 'integer', 'min:0',
                         function ($attribute, $value, $fail) {
@@ -2224,12 +2276,12 @@ class AnnapurnaYojanaForm extends Component
                                     $totalAdults++;
                                 }
                             }
-                            $lit = (int)($this->formData['num_literate_adults'] ?? 0);
-                            $illit = (int)($this->formData['num_illiterate_adults'] ?? 0);
+                            $lit = (int) ($this->formData['num_literate_adults'] ?? 0);
+                            $illit = (int) ($this->formData['num_illiterate_adults'] ?? 0);
                             if ($lit + $illit !== $totalAdults) {
                                 $fail("The sum of literate adults ({$lit}) and illiterate adults ({$illit}) must equal the total number of adults in the family ({$totalAdults}).");
                             }
-                        }
+                        },
                     ];
                     $rules['formData.num_illiterate_adults'] = 'required|integer|min:0';
                 } else {
@@ -2245,10 +2297,10 @@ class AnnapurnaYojanaForm extends Component
                                     if ($this->checkPanLocalCount($value) > 1) {
                                         $fail('Duplicate PAN number detected within this family.');
                                     }
-                                    if (!$this->checkPanUniqueGlobally($value)) {
+                                    if (! $this->checkPanUniqueGlobally($value)) {
                                         $fail('This PAN number is already registered in the system.');
                                     }
-                                }
+                                },
                             ];
                             if (empty($this->uploadedDocuments["103_member_{$index}"])) {
                                 $rules["uploadedDocuments.103_member_{$index}"] = 'required';
@@ -2261,10 +2313,10 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.employment_nature"] = [
                             'nullable', 'string',
                             function ($attribute, $value, $fail) {
-                                if (!empty($value) && !in_array($value, $this->employmentNatures)) {
+                                if (! empty($value) && ! in_array($value, $this->employmentNatures)) {
                                     $fail('The selected employment nature is invalid.');
                                 }
-                            }
+                            },
                         ];
                     }
                 }
@@ -2385,10 +2437,10 @@ class AnnapurnaYojanaForm extends Component
                 'formData.hof_name' => [
                     'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
                     function ($attribute, $value, $fail) {
-                        if (!$this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
+                        if (! $this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
                             $fail('HOF name must match the name associated with this Aadhaar in the system.');
                         }
-                    }
+                    },
                 ],
                 'formData.hof_dob' => [
                     'required', 'date', 'before_or_equal:today',
@@ -2396,7 +2448,7 @@ class AnnapurnaYojanaForm extends Component
                         if ($this->getAgeFromDob($value) < 18) {
                             $fail('Head of Family must be at least 18 years old.');
                         }
-                    }
+                    },
                 ],
                 'formData.hof_gender' => 'required|in:M,F,Others',
                 'formData.contact_no' => ['required', 'regex:/^[6-9]\d{9}$/'],
@@ -2411,7 +2463,7 @@ class AnnapurnaYojanaForm extends Component
                         if (strlen($address) > 300) {
                             $fail('The total address length must not exceed 300 characters.');
                         }
-                    }
+                    },
                 ],
                 'formData.police_station' => 'required|string|max:200',
                 'formData.post_office' => 'required|string|max:200',
@@ -2426,7 +2478,7 @@ class AnnapurnaYojanaForm extends Component
                         if ($this->checkAadhaarLocalCount($value) > 1) {
                             $fail('Duplicate Aadhaar number detected within this family.');
                         }
-                        if (!$this->checkAadhaarUniqueGlobally($value)) {
+                        if (! $this->checkAadhaarUniqueGlobally($value)) {
                             $fail('This Aadhaar number is already registered in the system.');
                         }
                     },
@@ -2440,10 +2492,10 @@ class AnnapurnaYojanaForm extends Component
                         if ($this->checkBankAccLocalCount($value) > 1) {
                             $fail('Duplicate Bank Account number detected within this family.');
                         }
-                        if (!$this->checkBankAccUniqueGlobally($value)) {
+                        if (! $this->checkBankAccUniqueGlobally($value)) {
                             $fail('This Bank Account number is already registered in the system.');
                         }
-                    }
+                    },
                 ],
                 'formData.hof_ifsc' => ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
                 'formData.has_pan_card' => 'required|in:Yes,No',
@@ -2479,7 +2531,7 @@ class AnnapurnaYojanaForm extends Component
 
             // HOF EPIC Check
             $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
-            if ($isHof18Plus || !empty($this->formData['hof_epic_no'])) {
+            if ($isHof18Plus || ! empty($this->formData['hof_epic_no'])) {
                 $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                 $rules['formData.hof_assembly_constituency'] = 'required';
                 $rules['formData.hof_part_no'] = 'required|regex:/^\d+$/|max:10';
@@ -2506,7 +2558,7 @@ class AnnapurnaYojanaForm extends Component
                             $fail('PVTG Declaration document upload is required for PVTG category.');
                         }
                     }
-                }
+                },
             ];
 
             if (in_array($category, ['SC', 'ST', 'OBC'])) {
@@ -2526,10 +2578,10 @@ class AnnapurnaYojanaForm extends Component
                         if ($this->checkRationCardLocalCount($value) > 1) {
                             $fail('Duplicate Ration Card number detected within this family.');
                         }
-                        if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                        if (! $this->checkRationCardHouseholdIdUniqueGlobally($value)) {
                             $fail('This Ration Card Household ID is already registered in another family.');
                         }
-                    }
+                    },
                 ];
                 if (empty($this->uploadedDocuments['105_hof'])) {
                     $rules['uploadedDocuments.105_hof'] = 'required';
@@ -2558,7 +2610,7 @@ class AnnapurnaYojanaForm extends Component
                 $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
                 $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                 $rules['formData.health_insurance_sum_assured'] = [
-                    'required', 'numeric', 'gt:formData.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                    'required', 'numeric', 'gt:formData.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/',
                 ];
                 if (empty($this->uploadedDocuments['107_hof'])) {
                     $rules['uploadedDocuments.107_hof'] = 'required';
@@ -2574,10 +2626,10 @@ class AnnapurnaYojanaForm extends Component
                         if ($this->checkPanLocalCount($value) > 1) {
                             $fail('Duplicate PAN number detected within this family.');
                         }
-                        if (!$this->checkPanUniqueGlobally($value)) {
+                        if (! $this->checkPanUniqueGlobally($value)) {
                             $fail('This PAN number is already registered in the system.');
                         }
-                    }
+                    },
                 ];
                 if (empty($this->uploadedDocuments['103_hof'])) {
                     $rules['uploadedDocuments.103_hof'] = 'required';
@@ -2604,11 +2656,11 @@ class AnnapurnaYojanaForm extends Component
                 'nullable', 'array',
                 function ($attribute, $value, $fail) {
                     foreach ($value as $val) {
-                        if (!in_array($val, $this->employmentNatures)) {
+                        if (! in_array($val, $this->employmentNatures)) {
                             $fail('The selected employment nature is invalid.');
                         }
                     }
-                }
+                },
             ];
 
             // HOF CAA Check
@@ -2654,10 +2706,10 @@ class AnnapurnaYojanaForm extends Component
                 'required', 'integer', 'min:1', 'max:10',
                 function ($attribute, $value, $fail) {
                     $actualCount = count($this->members) + 1;
-                    if ((int)$value !== $actualCount) {
+                    if ((int) $value !== $actualCount) {
                         $fail("Family Member Count must match the actual number of members entered ({$actualCount}).");
                     }
-                }
+                },
             ];
 
             // Literate/Illiterate Counts cross check
@@ -2670,12 +2722,12 @@ class AnnapurnaYojanaForm extends Component
                             $totalAdults++;
                         }
                     }
-                    $lit = (int)($this->formData['num_literate_adults'] ?? 0);
-                    $illit = (int)($this->formData['num_illiterate_adults'] ?? 0);
+                    $lit = (int) ($this->formData['num_literate_adults'] ?? 0);
+                    $illit = (int) ($this->formData['num_illiterate_adults'] ?? 0);
                     if ($lit + $illit !== $totalAdults) {
                         $fail("The sum of literate adults ({$lit}) and illiterate adults ({$illit}) must equal the total number of adults in the family ({$totalAdults}).");
                     }
-                }
+                },
             ];
             $rules['formData.num_illiterate_adults'] = 'required|integer|min:0';
 
@@ -2686,7 +2738,7 @@ class AnnapurnaYojanaForm extends Component
             if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
                 $rules['uploadedDocuments.104_hof'] = 'required';
             }
-            if (!empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
+            if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
                 $rules['uploadedDocuments.102_hof'] = 'required';
             }
             if (empty($this->uploadedDocuments['115_hof'])) {
@@ -2699,10 +2751,10 @@ class AnnapurnaYojanaForm extends Component
                 $rules["members.{$index}.name"] = [
                     'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
                     function ($attribute, $value, $fail) use ($member) {
-                        if (!$this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
+                        if (! $this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
                             $fail('Member name must match the name associated with this Aadhaar in the system.');
                         }
-                    }
+                    },
                 ];
                 $rules["members.{$index}.dob"] = [
                     'required', 'date', 'before_or_equal:today',
@@ -2710,9 +2762,9 @@ class AnnapurnaYojanaForm extends Component
                         $memberAge = $this->getAgeFromDob($value);
                         $memberType = $member['member_type'] ?? 'adult';
                         if ($memberType === 'adult' && $memberAge < 18) {
-                            $fail("An adult member must be at least 18 years old.");
+                            $fail('An adult member must be at least 18 years old.');
                         } elseif ($memberType === 'child' && $memberAge >= 18) {
-                            $fail("A child member must be under 18 years old.");
+                            $fail('A child member must be under 18 years old.');
                         }
 
                         $hofDob = $this->formData['hof_dob'] ?? '';
@@ -2737,17 +2789,17 @@ class AnnapurnaYojanaForm extends Component
                                 }
                             }
                         }
-                    }
+                    },
                 ];
                 $rules["members.{$index}.gender"] = 'required';
                 $rules["members.{$index}.relation"] = [
                     'required', 'string',
                     function ($attribute, $value, $fail) {
                         $allowed = ['Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Brother', 'Sister', 'Father-in-law', 'Mother-in-law', 'Son-in-law', 'Daughter-in-law', 'Grandson', 'Granddaughter', 'Grandfather', 'Grandmother', 'Uncle', 'Aunt', 'Nephew', 'Niece', 'Others'];
-                        if (!str_starts_with($value, 'Others') && !in_array($value, $allowed)) {
+                        if (! str_starts_with($value, 'Others') && ! in_array($value, $allowed)) {
                             $fail('The selected relation with HOF is invalid.');
                         }
-                    }
+                    },
                 ];
 
                 if (($member['member_type'] ?? 'adult') === 'adult') {
@@ -2761,14 +2813,14 @@ class AnnapurnaYojanaForm extends Component
                             if ($this->checkAadhaarLocalCount($value) > 1) {
                                 $fail('Duplicate Aadhaar number detected within this family.');
                             }
-                            if (!$this->checkAadhaarUniqueGlobally($value)) {
+                            if (! $this->checkAadhaarUniqueGlobally($value)) {
                                 $fail('This Aadhaar number is already registered in the system.');
                             }
                         },
                     ];
-                    
+
                     $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                    if ($isMember18Plus || !empty($member['epic_no'])) {
+                    if ($isMember18Plus || ! empty($member['epic_no'])) {
                         $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                         $rules["members.{$index}.assembly_constituency"] = 'required';
                         $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -2784,10 +2836,10 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkRationCardLocalCount($value) > 1) {
                                     $fail('Duplicate Ration Card number detected within this family.');
                                 }
-                                if (!$this->checkRationCardNoUniqueGlobally($value)) {
+                                if (! $this->checkRationCardNoUniqueGlobally($value)) {
                                     $fail('This Ration Card number is already registered in the system.');
                                 }
-                            }
+                            },
                         ];
                         $rules["members.{$index}.ration_card_type"] = 'required';
                         if (empty($this->uploadedDocuments["105_member_{$index}"])) {
@@ -2804,10 +2856,10 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkPanLocalCount($value) > 1) {
                                     $fail('Duplicate PAN number detected within this family.');
                                 }
-                                if (!$this->checkPanUniqueGlobally($value)) {
+                                if (! $this->checkPanUniqueGlobally($value)) {
                                     $fail('This PAN number is already registered in the system.');
                                 }
-                            }
+                            },
                         ];
                         if (empty($this->uploadedDocuments["103_member_{$index}"])) {
                             $rules["uploadedDocuments.103_member_{$index}"] = 'required';
@@ -2819,7 +2871,7 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
                         $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                         $rules["members.{$index}.health_insurance_sum_assured"] = [
-                            'required', 'numeric', 'gt:members.'.$index.'.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                            'required', 'numeric', 'gt:members.'.$index.'.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/',
                         ];
                         if (empty($this->uploadedDocuments["107_member_{$index}"])) {
                             $rules["uploadedDocuments.107_member_{$index}"] = 'required';
@@ -2864,10 +2916,10 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkBankAccLocalCount($value) > 1) {
                                     $fail('Duplicate Bank Account number detected within this family.');
                                 }
-                                if (!$this->checkBankAccUniqueGlobally($value)) {
+                                if (! $this->checkBankAccUniqueGlobally($value)) {
                                     $fail('This Bank Account number is already registered in the system.');
                                 }
-                            }
+                            },
                         ];
                         $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                     } else {
@@ -2883,19 +2935,19 @@ class AnnapurnaYojanaForm extends Component
                             $rules["members.{$index}.kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                             $rules["members.{$index}.kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
                             if (empty($this->uploadedDocuments["114_member_{$index}_kcc_{$ki}"])) {
-                                    $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
+                                $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
                             }
                         }
                     }
-                    
+
                     // Documents for adult members
-                    if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                    if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
                         $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                     }
                     if ((($member['applying_for_ay'] ?? 'No') === 'Yes') && empty($this->uploadedDocuments["104_member_{$index}"])) {
                         $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                     }
-                    if (!empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                    if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                         $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {
@@ -2915,34 +2967,36 @@ class AnnapurnaYojanaForm extends Component
                     if (in_array(($member['vaccination_status'] ?? ''), ['No', 'Partial'])) {
                         $rules["members.{$index}.vaccination_skip_reason_or_date"] = 'required|string|max:255';
                     }
-                    
+
                     // Child Aadhaar constraint (required if >= 5 years)
                     $rules["members.{$index}.aadhaar"] = [
-                        function ($attribute, $value, $fail) use ($index, $member) {
+                        function ($attribute, $value, $fail) use ($member) {
                             $age = $this->getAgeFromDob($member['dob'] ?? '');
                             if ($age >= 5 && empty($value)) {
                                 $fail('Aadhaar number is required for family members aged 5 years or above.');
+
                                 return;
                             }
-                            if (!empty($value)) {
-                                if (!preg_match('/^[1-9]\d{11}$/', $value)) {
+                            if (! empty($value)) {
+                                if (! preg_match('/^[1-9]\d{11}$/', $value)) {
                                     $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
+
                                     return;
                                 }
-                                if (!$this->validateVerhoeff($value)) {
+                                if (! $this->validateVerhoeff($value)) {
                                     $fail('The Member Aadhaar number is invalid (checksum validation failed).');
                                 }
                                 if ($this->checkAadhaarLocalCount($value) > 1) {
                                     $fail('Duplicate Aadhaar number detected within this family.');
                                 }
-                                if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                if (! $this->checkAadhaarUniqueGlobally($value)) {
                                     $fail('This Aadhaar number is already registered in the system.');
                                 }
                             }
-                        }
+                        },
                     ];
-                    
-                    if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+
+                    if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
                         $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                     }
                 }
@@ -2960,10 +3014,10 @@ class AnnapurnaYojanaForm extends Component
                             break;
                         }
                     }
-                    if (!$hofApplying && !$memberApplying) {
+                    if (! $hofApplying && ! $memberApplying) {
                         $fail('At least one family member must be selected for Annapurna Yojana.');
                     }
-                }
+                },
             ];
         }
 
@@ -3022,7 +3076,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.hof_assembly_constituency.required'] = 'HOF Assembly Constituency is required.';
                     $messages['formData.hof_part_no.required'] = 'HOF Part Number is required.';
                     $messages['formData.hof_part_no.regex'] = 'HOF Part Number must be numeric.';
-                    
+
                     $messages['uploadedDocuments.101_hof.required'] = 'HOF Aadhaar card document upload is required.';
                     $messages['uploadedDocuments.104_hof.required'] = 'HOF Bank passbook document upload is required since HOF is applying for AY.';
                     $messages['uploadedDocuments.102_hof.required'] = 'HOF Voter card (EPIC) document upload is required.';
@@ -3051,7 +3105,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.ifsc.required"] = 'Member IFSC is required since they are applying for AY.';
                     $messages["members.{$index}.ifsc.size"] = 'Member IFSC must be exactly 11 characters.';
                     $messages["members.{$index}.ifsc.regex"] = 'Member IFSC format is invalid (e.g. SBIN0001234).';
-                    
+
                     $messages["uploadedDocuments.101_member_{$index}.required"] = 'Member Aadhaar card document upload is required.';
                     $messages["uploadedDocuments.104_member_{$index}.required"] = 'Member Bank passbook document upload is required.';
                     $messages["uploadedDocuments.102_member_{$index}.required"] = 'Member Voter card (EPIC) document upload is required.';
@@ -3283,7 +3337,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.hof_highest_qualification.required' => 'Highest Educational Qualification of HOF is required.',
                 'formData.hof_has_dbt_benefits.required' => 'Please select if HOF receives DBT benefits.',
                 'formData.agree_consent.accepted' => 'You must accept the declaration and consent.',
-                
+
                 'uploadedDocuments.101_hof.required' => 'HOF Aadhaar card document upload is required.',
                 'uploadedDocuments.104_hof.required' => 'HOF Bank passbook document upload is required since HOF is applying for AY.',
                 'uploadedDocuments.102_hof.required' => 'HOF Voter card (EPIC) document upload is required.',
@@ -3399,20 +3453,22 @@ class AnnapurnaYojanaForm extends Component
         if ($this->familyId) {
             $query->where('family_id', '!=', $this->familyId);
         }
-        return !$query->exists();
+
+        return ! $query->exists();
     }
 
     private function checkAadhaarLocalCount($aadhaar)
     {
         $count = 0;
-        if (!empty($this->formData['hof_aadhaar']) && $this->formData['hof_aadhaar'] === $aadhaar) {
+        if (! empty($this->formData['hof_aadhaar']) && $this->formData['hof_aadhaar'] === $aadhaar) {
             $count++;
         }
         foreach ($this->members as $member) {
-            if (!empty($member['aadhaar']) && $member['aadhaar'] === $aadhaar) {
+            if (! empty($member['aadhaar']) && $member['aadhaar'] === $aadhaar) {
                 $count++;
             }
         }
+
         return $count;
     }
 
@@ -3424,20 +3480,22 @@ class AnnapurnaYojanaForm extends Component
         if ($this->familyId) {
             $query->where('family_id', '!=', $this->familyId);
         }
-        return !$query->exists();
+
+        return ! $query->exists();
     }
 
     private function checkPanLocalCount($pan)
     {
         $count = 0;
-        if (!empty($this->formData['hof_pan_no']) && $this->formData['hof_pan_no'] === $pan) {
+        if (! empty($this->formData['hof_pan_no']) && $this->formData['hof_pan_no'] === $pan) {
             $count++;
         }
         foreach ($this->members as $member) {
-            if (!empty($member['pan_no']) && $member['pan_no'] === $pan) {
+            if (! empty($member['pan_no']) && $member['pan_no'] === $pan) {
                 $count++;
             }
         }
+
         return $count;
     }
 
@@ -3449,20 +3507,22 @@ class AnnapurnaYojanaForm extends Component
         if ($this->familyId) {
             $query->where('family_id', '!=', $this->familyId);
         }
-        return !$query->exists();
+
+        return ! $query->exists();
     }
 
     private function checkBankAccLocalCount($accNo)
     {
         $count = 0;
-        if (!empty($this->formData['hof_acc_no']) && $this->formData['hof_acc_no'] === $accNo) {
+        if (! empty($this->formData['hof_acc_no']) && $this->formData['hof_acc_no'] === $accNo) {
             $count++;
         }
         foreach ($this->members as $member) {
-            if (!empty($member['acc_no']) && $member['acc_no'] === $accNo) {
+            if (! empty($member['acc_no']) && $member['acc_no'] === $accNo) {
                 $count++;
             }
         }
+
         return $count;
     }
 
@@ -3473,7 +3533,8 @@ class AnnapurnaYojanaForm extends Component
         if ($this->familyId) {
             $query->where('id', '!=', $this->familyId);
         }
-        return !$query->exists();
+
+        return ! $query->exists();
     }
 
     private function checkRationCardNoUniqueGlobally($rcNo)
@@ -3484,20 +3545,22 @@ class AnnapurnaYojanaForm extends Component
         if ($this->familyId) {
             $query->where('family_id', '!=', $this->familyId);
         }
-        return !$query->exists();
+
+        return ! $query->exists();
     }
 
     private function checkRationCardLocalCount($rcNo)
     {
         $count = 0;
-        if (!empty($this->formData['hof_ration_card_id']) && $this->formData['hof_ration_card_id'] === $rcNo) {
+        if (! empty($this->formData['hof_ration_card_id']) && $this->formData['hof_ration_card_id'] === $rcNo) {
             $count++;
         }
         foreach ($this->members as $member) {
-            if (!empty($member['ration_card_no']) && $member['ration_card_no'] === $rcNo) {
+            if (! empty($member['ration_card_no']) && $member['ration_card_no'] === $rcNo) {
                 $count++;
             }
         }
+
         return $count;
     }
 
@@ -4177,6 +4240,10 @@ class AnnapurnaYojanaForm extends Component
                 $memberKcc = (! $isChild && ! empty($member['kcc_cards'])) ? $member['kcc_cards'] : [];
                 $this->syncMemberOtherIds($memberId, $memberKcc, $lgdDistrictCode);
             }
+            $this->uploadPendingDocuments();
+            if ($this->getErrorBag()->has('singleDocument')) {
+                throw new \Exception($this->getErrorBag()->first('singleDocument'));
+            }
             $this->syncAllDocuments($hofMemberId);
             DB::connection($this->conn)->commit();
 
@@ -4577,6 +4644,10 @@ class AnnapurnaYojanaForm extends Component
                 $memberKcc = (! $isChild && ! empty($member['kcc_cards'])) ? $member['kcc_cards'] : [];
                 $this->syncMemberOtherIds($memberId, $memberKcc, $lgdDistrictCode);
             }
+            $this->uploadPendingDocuments();
+            if ($this->getErrorBag()->has('singleDocument')) {
+                throw new \Exception($this->getErrorBag()->first('singleDocument'));
+            }
             $this->syncAllDocuments($hofMemberId);
             DB::connection($this->conn)->commit();
             // Update session data
@@ -4929,7 +5000,7 @@ class AnnapurnaYojanaForm extends Component
             ->where('is_deleted', 0)
             ->first();
 
-        if (!$record) {
+        if (! $record) {
             return true;
         }
 
