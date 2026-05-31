@@ -38,9 +38,6 @@ prepare:
   script:
     - echo "Installing composer dependencies..."
   # - composer install --no-interaction --prefer-dist --optimize-autoloader
-  artifacts:
-    paths:
-      - vendor/
 
 deploy-staging:
   stage: deploy-prod
