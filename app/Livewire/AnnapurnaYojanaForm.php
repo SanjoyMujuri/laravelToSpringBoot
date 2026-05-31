@@ -100,6 +100,15 @@ class AnnapurnaYojanaForm extends Component
 
     public bool $showSubmitModal = false;
 
+    // Success modal after final save
+    public bool $showSuccessModal = false;
+
+    public $submittedAppId = null;
+
+    public $submittedHofName = null;
+
+    public $submittedDate = null;
+
     // File Upload properties
     public $singleDocument;
 
@@ -1367,7 +1376,8 @@ class AnnapurnaYojanaForm extends Component
                 $aadhaarOk = empty($aadhaar) || strlen($aadhaar) === 12;
 
                 $bankOk = true;
-                if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
+                $memberAge18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
+                if ($memberAge18Plus) {
                     $bankOk = ! empty($member['bank_name']) &&
                         ! empty($member['acc_no']) &&
                         ! empty($member['ifsc']) &&
@@ -2143,7 +2153,8 @@ class AnnapurnaYojanaForm extends Component
                             $rules["members.{$index}.applying_for_ay"] = 'required|in:Yes,No';
                         }
 
-                        if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
+                        // Bank details required for ALL adult members (18+)
+                        if ($isMember18Plus) {
                             $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\s.\-]+$/'];
                             $rules["members.{$index}.acc_no"] = [
                                 'required',
@@ -2164,7 +2175,7 @@ class AnnapurnaYojanaForm extends Component
                         if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
                             $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                         }
-                        if ((($member['applying_for_ay'] ?? 'No') === 'Yes') && empty($this->uploadedDocuments["104_member_{$index}"])) {
+                        if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                             $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                         }
                         if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
@@ -3043,7 +3054,8 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.applying_for_ay"] = 'required|in:Yes,No';
                     }
 
-                    if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
+                    // Bank details required for ALL adult members (18+)
+                    if ($isMember18Plus) {
                         $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\s.\-]+$/'];
                         $rules["members.{$index}.acc_no"] = [
                             'required',
@@ -3080,7 +3092,7 @@ class AnnapurnaYojanaForm extends Component
                     if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
                         $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                     }
-                    if ((($member['applying_for_ay'] ?? 'No') === 'Yes') && empty($this->uploadedDocuments["104_member_{$index}"])) {
+                    if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                         $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                     }
                     if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
@@ -3238,13 +3250,13 @@ class AnnapurnaYojanaForm extends Component
                     if ($this->isMemberFemale25to60($index)) {
                         $messages["members.{$index}.applying_for_ay.required"] = 'Please select if member is applying for Annapurna Yojana.';
                     }
-                    $messages["members.{$index}.bank_name.required"] = 'Member bank name is required since they are applying for AY.';
+                    $messages["members.{$index}.bank_name.required"] = 'Bank Name is required for adult members (18+).';
                     $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain alphanumeric characters only.';
-                    $messages["members.{$index}.acc_no.required"] = 'Member bank account number is required since they are applying for AY.';
+                    $messages["members.{$index}.acc_no.required"] = 'Account Number is required for adult members (18+).';
                     $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits.';
-                    $messages["members.{$index}.ifsc.required"] = 'Member IFSC is required since they are applying for AY.';
-                    $messages["members.{$index}.ifsc.size"] = 'Member IFSC must be exactly 11 characters.';
-                    $messages["members.{$index}.ifsc.regex"] = 'Member IFSC format is invalid (e.g. SBIN0001234).';
+                    $messages["members.{$index}.ifsc.required"] = 'IFSC Code is required for adult members (18+).';
+                    $messages["members.{$index}.ifsc.size"] = 'IFSC Code must be exactly 11 characters.';
+                    $messages["members.{$index}.ifsc.regex"] = 'IFSC Code format is invalid (e.g. SBIN0001234).';
 
                     $messages["uploadedDocuments.101_member_{$index}.required"] = 'Member Aadhaar card document upload is required.';
                     $messages["uploadedDocuments.104_member_{$index}.required"] = 'Member Bank passbook document upload is required.';
@@ -3742,6 +3754,14 @@ class AnnapurnaYojanaForm extends Component
         $this->dispatch('hideLoader');
     }
 
+    public function closeSuccessModal()
+    {
+        $this->showSuccessModal = false;
+        $this->submittedAppId = null;
+        $this->submittedHofName = null;
+        $this->submittedDate = null;
+    }
+
     public function showConfirmation()
     {
         $this->successMessage = null;
@@ -3988,6 +4008,18 @@ class AnnapurnaYojanaForm extends Component
     public function closeSubmitModal()
     {
         $this->showSubmitModal = false;
+    }
+
+    public function openPreview()
+    {
+        $this->dispatch('openFormPreview', [
+            'formData'   => $this->formData,
+            'members'    => $this->members,
+            'districts'  => $this->districts,
+            'blocks'     => $this->blocks,
+            'gps'        => $this->gps,
+            'assemblies' => $this->assemblies,
+        ]);
     }
 
     public function save()
@@ -4242,17 +4274,13 @@ class AnnapurnaYojanaForm extends Component
                 $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->insertGetId($hofMemberData, 'id');
             }
-
             // HOF employment nature
             $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
-
             // HOF govt schemes
             $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
             $this->syncMemberGovtSchemes($hofMemberId, $hofBenefits, $lgdDistrictCode);
-
             // HOF credit card / other id
             $this->syncMemberOtherIds($hofMemberId, $this->formData['hof_kcc_cards'] ?? [], $lgdDistrictCode);
-
             // Identify non-HOF members in DB that need to be soft-deleted
             $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
             $existingDBCallMemberIds = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -4392,11 +4420,21 @@ class AnnapurnaYojanaForm extends Component
             $this->syncAllDocuments($hofMemberId, $lgdDistrictCode);
             DB::connection($this->conn)->commit();
 
-            $this->successMessage = 'Application submitted successfully! Application ID: ' . $appId;
-            $this->showSubmitModal = false;
+            // Capture data before reset
+            $savedAppId = $appId;
+            $savedHofName = $this->formData['hof_name'] ?? '';
+            $savedDate = now()->format('d M Y, h:i A');
 
-            // Reset form
+            // Reset form first
+            $this->showSubmitModal = false;
+            $this->successMessage = null;
             $this->resetForm();
+
+            // Show success modal AFTER reset so values survive
+            $this->submittedAppId = $savedAppId;
+            $this->submittedHofName = $savedHofName;
+            $this->submittedDate = $savedDate;
+            $this->showSuccessModal = true;
         } catch (\Exception $e) {
             DB::connection($this->conn)->rollBack();
             $this->familyId = $originalFamilyId;

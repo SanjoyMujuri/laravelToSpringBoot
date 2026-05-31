@@ -1231,9 +1231,6 @@
                 <x-upload-button doc-id="104_member_{{ $index }}" />
             </div>
         </div>
-        @error("members.{$index}.acc_no")
-        <span class="text-red-600 text-xs">{{ $message }}</span>
-        @enderror
     </div>
     @else
     <div class="bg-amber-50 border border-amber-200 rounded-lg p-5 mt-4 text-center text-amber-900 shadow-sm">
