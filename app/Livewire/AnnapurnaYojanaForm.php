@@ -63,6 +63,21 @@ class AnnapurnaYojanaForm extends Component
 
     public $employmentNatures = [];
 
+    /**
+     * Returns all accepted employment nature values:
+     * both the full strings from masterData.json and the
+     * abbreviated values that the blade view stores.
+     */
+    protected function getAllowedEmploymentNatures(): array
+    {
+        $abbreviated = [
+            'Salaried in Private',
+            'Formal Sector Self-Employed',
+            'Informal Sector Self-Employed',
+        ];
+        return array_unique(array_merge($this->employmentNatures, $abbreviated));
+    }
+
     public $documentTypes = [];
 
     public $schoolTypes = [];
@@ -2253,8 +2268,9 @@ class AnnapurnaYojanaForm extends Component
                     $rules['formData.hof_employment_nature'] = [
                         'nullable', 'array',
                         function ($attribute, $value, $fail) {
+                            $allowed = $this->getAllowedEmploymentNatures();
                             foreach ($value as $val) {
-                                if (! in_array($val, $this->employmentNatures)) {
+                                if (! in_array($val, $allowed)) {
                                     $fail('The selected employment nature is invalid.');
                                 }
                             }
@@ -2307,7 +2323,7 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.employment_nature"] = [
                             'nullable', 'string',
                             function ($attribute, $value, $fail) {
-                                if (! empty($value) && ! in_array($value, $this->employmentNatures)) {
+                                if (! empty($value) && ! in_array($value, $this->getAllowedEmploymentNatures())) {
                                     $fail('The selected employment nature is invalid.');
                                 }
                             },
@@ -2634,8 +2650,9 @@ class AnnapurnaYojanaForm extends Component
             $rules['formData.hof_employment_nature'] = [
                 'nullable', 'array',
                 function ($attribute, $value, $fail) {
+                    $allowed = $this->getAllowedEmploymentNatures();
                     foreach ($value as $val) {
-                        if (! in_array($val, $this->employmentNatures)) {
+                        if (! in_array($val, $allowed)) {
                             $fail('The selected employment nature is invalid.');
                         }
                     }

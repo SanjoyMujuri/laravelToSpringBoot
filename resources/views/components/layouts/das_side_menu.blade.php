@@ -58,7 +58,7 @@
             ],
         ],
         [
-            'label' => 'ANNAPURNA Yojana',
+            'label' => 'ANNAPURNA YOJANA',
             'key' => 'LBFrom',
             'icon' => $icons['default'] . $icons['dashboard_smile'],
             'permission' => 'canAnyLbMenu',
