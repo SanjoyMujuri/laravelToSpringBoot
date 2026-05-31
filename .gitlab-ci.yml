@@ -55,7 +55,7 @@ deploy-production:
             chmod -R 775 $DEPLOY_DIR/bootstrap/cache;
             sudo systemctl restart laravel-octane
           "
-          echo "Application Deployed successfully at Production"
+        - echo "Application Deployed successfully at Production"
 
       done
 
