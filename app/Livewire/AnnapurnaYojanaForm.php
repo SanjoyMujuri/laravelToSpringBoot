@@ -1793,9 +1793,9 @@ class AnnapurnaYojanaForm extends Component
             // Section-specific validation (for validateSection)
             if ($section === 'family_identity') {
                 if ($this->activeMemberIndex === 0) {
-                    $rules['formData.hof_name'] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                    $rules['formData.hof_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                     $rules['formData.hof_dob'] = 'required|date|before:today';
-                    $rules['formData.hof_gender'] = 'required|in:Male,Female,Other';
+                    $rules['formData.hof_gender'] = 'required|in:M,F,Others';
                     $rules['formData.contact_no'] = 'required|digits:10';
                     $rules['formData.category'] = 'required';
                     $rules['formData.district_id'] = 'required';
@@ -1815,7 +1815,7 @@ class AnnapurnaYojanaForm extends Component
                             }
                         },
                     ];
-                    $rules['formData.hof_bank_name'] = ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                    $rules['formData.hof_bank_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                     $rules['formData.hof_acc_no'] = 'required|digits_between:9,18';
                     $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                     if ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) {
@@ -1842,7 +1842,7 @@ class AnnapurnaYojanaForm extends Component
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     $rules["members.{$index}.member_type"] = 'required|in:adult,child';
-                    $rules["members.{$index}.name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                    $rules["members.{$index}.name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                     $rules["members.{$index}.dob"] = 'required|date|before:today';
                     $rules["members.{$index}.gender"] = 'required';
                     $rules["members.{$index}.relation"] = 'required';
@@ -1870,7 +1870,7 @@ class AnnapurnaYojanaForm extends Component
                         }
 
                         if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
-                            $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                            $rules["members.{$index}.bank_name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                             $rules["members.{$index}.acc_no"] = 'required|digits_between:9,18';
                             $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                         }
@@ -1932,7 +1932,7 @@ class AnnapurnaYojanaForm extends Component
                     $rules['formData.total_annual_income'] = 'required|numeric|min:0';
                     $rules['formData.has_pan_card'] = 'required|in:Yes,No';
                     if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
-                        $rules['formData.hof_pan_name'] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                        $rules['formData.hof_pan_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                         $rules['formData.hof_pan_no'] = ['required', $panRegex];
                     }
                     $rules['formData.has_constitutional_post'] = 'required|in:Yes,No';
@@ -1957,7 +1957,7 @@ class AnnapurnaYojanaForm extends Component
                     if (($member['member_type'] ?? 'adult') === 'adult') {
                         $rules["members.{$index}.has_pan_card"] = 'required|in:Yes,No';
                         if (($member['has_pan_card'] ?? '') === 'Yes') {
-                            $rules["members.{$index}.pan_name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                            $rules["members.{$index}.pan_name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                             $rules["members.{$index}.pan_no"] = ['required', $panRegex];
                         }
                         $rules["members.{$index}.literate_status"] = 'required|in:Literate,Illiterate';
@@ -2058,9 +2058,9 @@ class AnnapurnaYojanaForm extends Component
             // Full Form validation on Submit (showConfirmation)
             // 1. HOF basic identity & validation rules
             $rules = [
-                'formData.hof_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'],
+                'formData.hof_name' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'],
                 'formData.hof_dob' => 'required|date|before:today',
-                'formData.hof_gender' => 'required|in:Male,Female,Other',
+                'formData.hof_gender' => 'required|in:M,F,Others',
                 'formData.contact_no' => 'required|digits:10',
                 'formData.category' => 'required',
                 'formData.district_id' => 'required',
@@ -2084,7 +2084,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.has_digital_ration_card' => 'required',
                 'formData.is_lifting_ration' => 'required',
 
-                'formData.hof_bank_name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'],
+                'formData.hof_bank_name' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'],
                 'formData.hof_acc_no' => 'required|digits_between:9,18',
                 'formData.hof_ifsc' => ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
                 'formData.has_pan_card' => 'required|in:Yes,No',
@@ -2125,7 +2125,7 @@ class AnnapurnaYojanaForm extends Component
             }
 
             if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
-                $rules['formData.hof_pan_name'] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                $rules['formData.hof_pan_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                 $rules['formData.hof_pan_no'] = ['required', $panRegex];
             }
 
@@ -2190,7 +2190,7 @@ class AnnapurnaYojanaForm extends Component
             // 2. Validate all members rules
             foreach ($this->members as $index => $member) {
                 $rules["members.{$index}.member_type"] = 'required|in:adult,child';
-                $rules["members.{$index}.name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                $rules["members.{$index}.name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                 $rules["members.{$index}.dob"] = 'required|date|before:today';
                 $rules["members.{$index}.gender"] = 'required';
                 $rules["members.{$index}.relation"] = 'required';
@@ -2219,7 +2219,7 @@ class AnnapurnaYojanaForm extends Component
 
                     $rules["members.{$index}.has_pan_card"] = 'required|in:Yes,No';
                     if (($member['has_pan_card'] ?? '') === 'Yes') {
-                        $rules["members.{$index}.pan_name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                        $rules["members.{$index}.pan_name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                         $rules["members.{$index}.pan_no"] = ['required', $panRegex];
                     }
 
@@ -2253,7 +2253,7 @@ class AnnapurnaYojanaForm extends Component
                     }
 
                     if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
-                        $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'];
+                        $rules["members.{$index}.bank_name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                         $rules["members.{$index}.acc_no"] = 'required|digits_between:9,18';
                         $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                     }
@@ -3772,7 +3772,7 @@ class AnnapurnaYojanaForm extends Component
         $dob = $this->formData['hof_dob'] ?? '';
         $age = $this->getAgeFromDob($dob);
 
-        return $gender === 'Female' && $age >= 25 && $age <= 60;
+        return $gender === 'F' && $age >= 25 && $age <= 60;
     }
 
     public function isMemberFemale25to60($index)
@@ -3785,7 +3785,7 @@ class AnnapurnaYojanaForm extends Component
         $dob = $member['dob'] ?? '';
         $age = $this->getAgeFromDob($dob);
 
-        return $gender === 'Female' && $age >= 25 && $age <= 60;
+        return $gender === 'F' && $age >= 25 && $age <= 60;
     }
 
     public function calculateAdultLiteracyCounts()

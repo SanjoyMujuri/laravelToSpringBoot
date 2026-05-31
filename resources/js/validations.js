@@ -68,7 +68,7 @@ window.cleanInput = {
     },
     lettersOnly(val) {
         if (val === null || val === undefined) return '';
-        return val.toString().replace(/[^A-Za-z\s.]/g, '');
+        return val.toString().replace(/[^A-Za-z\s.\-]/g, '');
     }
 };
 
@@ -99,6 +99,7 @@ window.checkValid = {
         return /^[0-9]{9,18}$/.test(val);
     },
     name(val) {
-        return val.trim().length > 0 && /^[A-Za-z\s.]+$/.test(val);
+        let t = val.trim();
+        return t.length >= 2 && t.length <= 100 && /^[A-Za-z\s.\-]+$/.test(val);
     }
 };
