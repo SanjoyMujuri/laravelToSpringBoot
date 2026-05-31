@@ -21,19 +21,17 @@ stages:
 
 variables:
   APP_ENV: Prod
-  DEPLOY_DIR: "/data/application/annapurna"
   GIT_STRATEGY: clone
   GIT_SUBMODULE_STRATEGY: recursive
 
 before_script:
-  - echo "Running on $(hostname)"
   - php -v
   - composer -V
 
 prepare:
   stage: prepare
   tags:
-    - annapurna_laravel_1.0_runner
+    - $DEPLOY_RUNNER
   script:
     - echo "Installing composer dependencies..."
   # - composer install --no-interaction --prefer-dist --optimize-autoloader
@@ -41,32 +39,24 @@ prepare:
 deploy-production:
   stage: deploy-prod
   tags:
-    - annapurna_laravel_1.0_runner
+    - $DEPLOY_RUNNER
 
   script:
     - |
       for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
         echo "🚀 Deploying to $HOST..."
 
-        ssh -o StrictHostKeyChecking=no -i $SSHCERTPATH root@"$HOST" << 'EOF'
-          set -e
-          cd /data/application/annapurna
+        - ssh $HOST
+          "
+            cd $DEPLOY_DIR; git pull; php artisan optimize:clear; php artisan optimize; composer dumpautoload;
+            chown -R $PROD_WEB_USER:$PROD_WEB_USER $DEPLOY_DIR;
+            chmod 755 $DEPLOY_DIR;
+            chmod -R 775 $DEPLOY_DIR/storage;
+            chmod -R 775 $DEPLOY_DIR/bootstrap/cache;
+            sudo systemctl restart laravel-octane
+          "
+        - echo "Application Deployed successfully at Production"
 
-          if [ ! -d .git ]; then
-            git clone https://gitlab+deploy-token-1:YOUR_TOKEN@repository.wb.gov.in/dbt/abh/annapura-yojana-application-processing.git .
-            git checkout prod-deployment
-          else
-            git checkout prod-deployment
-            git pull origin prod-deployment
-          fi
-
-          php artisan optimize:clear
-          php artisan config:cache
-          php artisan route:cache
-          php artisan view:cache
-
-          systemctl restart laravel-octane
-      EOF
       done
 
   only:
