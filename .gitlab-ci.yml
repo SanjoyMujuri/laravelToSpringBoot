@@ -53,6 +53,6 @@ script:
 
       echo "✅ Done on $(hostname)"
 
-EOF
+    EOF
 
     done
