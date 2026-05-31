@@ -22,7 +22,6 @@ stages:
 
 variables:
   APP_ENV: Prod
- # DEPLOY_DIR: "/data/application/annapurna"
   GIT_STRATEGY: clone
   GIT_SUBMODULE_STRATEGY: recursive
 
@@ -76,7 +75,7 @@ deploy-production:
     - echo "✅ Deployment complete! at ZONE-1-APP-VM-2"
 
     # Zone-1-APP-VM-1##########################################
-    - ssh -i $SSHCERTPATH root@$Z1APPVM1
+    - ssh -i $SSHCERTPATH root@$Z1APPVM1 << 'EOF'
     - echo "Deploying latest code to ZONE-1-APP-VM-1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -104,11 +103,11 @@ deploy-production:
     #- php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
     - sudo systemctl restart laravel-octane
-    - logout
+    - EOF
     - echo "✅ Deployment complete! at ZONE-1-APP-VM-1"
 
     # Zone-2-APP-VM-1########################################## 
-    - ssh -i $SSHCERTPATH root@$Z2APPVM1
+    - ssh -i $SSHCERTPATH root@$Z2APPVM1  << 'EOF'
     - echo "Deploying latest code to ZONE-2-APP-VM-1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -136,10 +135,10 @@ deploy-production:
     #- php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
     - sudo systemctl restart laravel-octane
-    - logout
+    - EOF
     - echo "✅ Deployment complete! at ZONE-2-APP-VM-1"
     # Zone-2-APP-VM-2########################################## 
-    - ssh -i $SSHCERTPATH root@$Z2APPVM2
+    - ssh -i $SSHCERTPATH root@$Z2APPVM2  << 'EOF'
     - echo "Deploying latest code to ZONE-2-APP-VM-2 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -167,7 +166,7 @@ deploy-production:
    # - php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
     - sudo systemctl restart laravel-octane
-    - logout
+    - EOF
     - echo "✅ Deployment complete! at "$Z2APPVM2
 
 
