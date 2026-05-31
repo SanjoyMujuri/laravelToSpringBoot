@@ -14,6 +14,9 @@
         @endif
     @endif
     @push('scripts')
+    <script>
+        window.bankIfscUrl = "{{ asset('js/bank-ifsc-master.json') }}";
+    </script>
     <script src="{{ asset('js/master-data/master-data-v2.js') }}"></script>
     <script src="{{ asset('js/aadhaar-verhoeff.js') }}"></script>
     @endpush

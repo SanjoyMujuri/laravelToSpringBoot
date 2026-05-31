@@ -1,5 +1,9 @@
 {
-    "genders": ["Male", "Female", "Other"],
+    "genders": {
+        "M": "Male / পুরুষ",
+        "F": "Female / মহিলা",
+        "Others": "Others / অন্যান্য"
+    },
     "categories": ["UR", "EWS", "SC", "ST", "OBC"],
     "rcTypes": ["AAY", "PHH", "SPHH", "RKSY-I", "RKSY-II", "Non-Subsidized"],
     "liftingStatuses": ["Lifting Regularly", "Not Lifting", "Surrendered"],
