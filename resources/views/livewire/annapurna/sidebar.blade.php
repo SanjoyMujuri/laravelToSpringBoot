@@ -62,6 +62,13 @@
             <li>Name must match official Aadhaar.</li>
             <li>Address is common for all family members.</li>
             <li>Each member applying for AY must declare bank details.</li>
+            <li>
+                Eligibility Criteria for Annapurna Yojana:
+                <ul class="list-disc pl-4 mt-1 space-y-0.5">
+                    <li>The applicant must be a female.</li>
+                    <li>The applicant's age must be between 25 and 60 years (inclusive).</li>
+                </ul>
+            </li>
         </ul>
     </div>
 </div>
