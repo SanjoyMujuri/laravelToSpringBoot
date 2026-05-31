@@ -32,13 +32,34 @@
 
             this.currentFileName = file.name;
             const mime = file.type;
+            this.errorMessage = '';
 
             if (mime.startsWith('image/')) {
                 const reader = new FileReader();
-                reader.onload = e => this.currentFilePreview = e.target.result;
+                reader.onload = e => {
+                    this.currentFilePreview = e.target.result;
+                    
+                    if (this.currentDocId === '115_hof') {
+                        const img = new Image();
+                        img.onload = () => {
+                            if (img.width < 50 || img.height < 30 || img.width > 1000 || img.height > 500) {
+                                this.errorMessage = `Invalid signature dimensions (${img.width}x${img.height}px). Expected: Width 50-1000px, Height 30-500px.`;
+                            } else {
+                                this.errorMessage = '';
+                            }
+                        };
+                        img.onerror = () => {
+                            this.errorMessage = 'Failed to load image to check dimensions.';
+                        };
+                        img.src = e.target.result;
+                    }
+                };
                 reader.readAsDataURL(file);
             } else {
                 this.currentFilePreview = null;
+                if (this.currentDocId === '115_hof') {
+                    this.errorMessage = 'Signature must be an image file (JPG/PNG).';
+                }
             }
         },
 
@@ -46,6 +67,9 @@
             if (!this.$refs.fileInput.files.length) {
                 this.errorMessage = 'Please select a file to upload.';
                 return;
+            }
+            if (this.errorMessage) {
+                return; // Prevent upload of invalid dimension image
             }
             this.errorMessage = '';
             try {

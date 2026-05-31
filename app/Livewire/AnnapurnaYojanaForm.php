@@ -1625,7 +1625,19 @@ class AnnapurnaYojanaForm extends Component
 
         $docRules = $this->getDocumentRules($this->currentDocId);
 
-        $this->validate([
+        $rules = 'required|file|min:'.($docRules['minSize'] ?? 50).'|max:'.$docRules['maxSize'].'|mimes:'.$docRules['extensions'];
+        
+        //this portion is for witdth and height of the uploaded document
+        // if ($this->currentDocId === '115_hof') {
+        //     $rules .= '|dimensions:min_width=50,min_height=30,max_width=1000,max_height=500';
+        // }
+
+        // $this->validate([
+        //     'singleDocument' => $rules,
+        // ], [
+        //     'singleDocument.dimensions' => 'The signature dimensions must be between 50x30px and 1000x500px.',
+        // ]);
+         $this->validate([
             'singleDocument' => 'required|file|min:'.($docRules['minSize'] ?? 50).'|max:'.$docRules['maxSize'].'|mimes:'.$docRules['extensions'],
         ]);
 
@@ -1792,44 +1804,103 @@ class AnnapurnaYojanaForm extends Component
             // Section-specific validation (for validateSection)
             if ($section === 'family_identity') {
                 if ($this->activeMemberIndex === 0) {
-                    $rules['formData.hof_name'] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                    $rules['formData.hof_dob'] = 'required|date|before:today';
-                    $rules['formData.hof_gender'] = 'required|in:Male,Female,Other';
-                    $rules['formData.contact_no'] = 'required|digits:10';
-                    $rules['formData.category'] = 'required';
+                    $rules['formData.hof_name'] = [
+                        'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
+                        function ($attribute, $value, $fail) {
+                            if (!$this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
+                                $fail('HOF name must match the name associated with this Aadhaar in the system.');
+                            }
+                        }
+                    ];
+                    $rules['formData.hof_dob'] = [
+                        'required', 'date', 'before_or_equal:today',
+                        function ($attribute, $value, $fail) {
+                            if ($this->getAgeFromDob($value) < 18) {
+                                $fail('Head of Family must be at least 18 years old.');
+                            }
+                        }
+                    ];
+                    $rules['formData.hof_gender'] = 'required|in:M,F,Others';
+                    $rules['formData.contact_no'] = ['required', 'regex:/^[6-9]\d{9}$/'];
+                    
+                    // Category check with document dependency validation
+                    $category = $this->formData['category'] ?? '';
+                    $rules['formData.category'] = [
+                        'required',
+                        'in:UR,UR-EWS,SC,ST,OBC,PVTG',
+                        function ($attribute, $value, $fail) use ($category) {
+                            if (in_array($category, ['SC', 'ST', 'OBC'])) {
+                                if (empty($this->uploadedDocuments['106_hof'])) {
+                                    $fail('Caste Certificate document upload is required for SC/ST/OBC category.');
+                                }
+                            } elseif ($category === 'UR-EWS') {
+                                if (empty($this->uploadedDocuments['106_hof'])) {
+                                    $fail('EWS Certificate document upload is required for UR-EWS category.');
+                                }
+                            } elseif ($category === 'PVTG') {
+                                if (empty($this->uploadedDocuments['114_hof'])) {
+                                    $fail('PVTG Declaration document upload is required for PVTG category.');
+                                }
+                            }
+                        }
+                    ];
+                    
                     $rules['formData.district_id'] = 'required';
                     $rules['formData.rural_urban'] = 'required';
                     $rules['formData.blockurban'] = 'required';
                     $rules['formData.gpward'] = 'required';
-                    $rules['formData.village_town'] = 'required|string|max:200';
+                    $rules['formData.village_town'] = [
+                        'required', 'string', 'max:200',
+                        function ($attribute, $value, $fail) {
+                            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
+                            if (strlen($address) > 300) {
+                                $fail('The total address length must not exceed 300 characters.');
+                            }
+                        }
+                    ];
                     $rules['formData.police_station'] = 'required|string|max:200';
                     $rules['formData.post_office'] = 'required|string|max:200';
                     $rules['formData.pincode'] = 'required|digits:6';
+                    
                     $rules['formData.hof_aadhaar'] = [
                         'required',
-                        'digits:12',
+                        'regex:/^[1-9]\d{11}$/', // no leading zero
                         function ($attribute, $value, $fail) {
                             if (! $this->validateVerhoeff($value)) {
                                 $fail('The HOF Aadhaar number is invalid (checksum validation failed).');
                             }
+                            if ($this->checkAadhaarLocalCount($value) > 1) {
+                                $fail('Duplicate Aadhaar number detected within this family.');
+                            }
+                            if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                $fail('This Aadhaar number is already registered in the system.');
+                            }
                         },
                     ];
-                    $rules['formData.hof_bank_name'] = ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                    $rules['formData.hof_acc_no'] = 'required|digits_between:9,18';
+                    
+                    $rules['formData.hof_bank_name'] = ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\s.\-]+$/'];
+                    $rules['formData.hof_acc_no'] = [
+                        'required', 'digits_between:9,18',
+                        function ($attribute, $value, $fail) {
+                            if ($this->checkBankAccLocalCount($value) > 1) {
+                                $fail('Duplicate Bank Account number detected within this family.');
+                            }
+                            if (!$this->checkBankAccUniqueGlobally($value)) {
+                                $fail('This Bank Account number is already registered in the system.');
+                            }
+                        }
+                    ];
                     $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
-                    if ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) {
+                    
+                    $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
+                    if ($isHof18Plus || !empty($this->formData['hof_epic_no'])) {
                         $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                         $rules['formData.hof_assembly_constituency'] = 'required';
-                        $rules['formData.hof_part_no'] = 'required|string|max:100';
+                        $rules['formData.hof_part_no'] = 'required|regex:/^\d+$/|max:10';
                     } else {
                         $rules['formData.hof_epic_no'] = ['nullable', $epicRegex];
-                        if (! empty($this->formData['hof_epic_no'])) {
-                            $rules['formData.hof_assembly_constituency'] = 'required';
-                            $rules['formData.hof_part_no'] = 'required|string|max:100';
-                        }
                     }
 
-                    $category = $this->formData['category'] ?? '';
                     if (in_array($category, ['SC', 'ST', 'OBC'])) {
                         $rules['formData.caste_certificate_no'] = 'required|string|max:100';
                     } elseif ($category == 'UR-EWS') {
@@ -1837,102 +1908,270 @@ class AnnapurnaYojanaForm extends Component
                     } elseif ($category == 'PVTG') {
                         $rules['formData.pvtg_certificate_no'] = 'required|string|max:100';
                     }
+                    
+                    // HOF Document Upload Checks
+                    if (empty($this->uploadedDocuments['101_hof'])) {
+                        $rules['uploadedDocuments.101_hof'] = 'required';
+                    }
+                    if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
+                        $rules['uploadedDocuments.104_hof'] = 'required';
+                    }
+                    if (!empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
+                        $rules['uploadedDocuments.102_hof'] = 'required';
+                    }
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     $rules["members.{$index}.member_type"] = 'required|in:adult,child';
-                    $rules["members.{$index}.name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                    $rules["members.{$index}.dob"] = 'required|date|before:today';
+                    $rules["members.{$index}.name"] = [
+                        'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
+                        function ($attribute, $value, $fail) use ($member) {
+                            if (!$this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
+                                $fail('Member name must match the name associated with this Aadhaar in the system.');
+                            }
+                        }
+                    ];
+                    $rules["members.{$index}.dob"] = [
+                        'required', 'date', 'before_or_equal:today',
+                        function ($attribute, $value, $fail) use ($member) {
+                            $memberAge = $this->getAgeFromDob($value);
+                            $memberType = $member['member_type'] ?? 'adult';
+                            if ($memberType === 'adult' && $memberAge < 18) {
+                                $fail("An adult member must be at least 18 years old.");
+                            } elseif ($memberType === 'child' && $memberAge >= 18) {
+                                $fail("A child member must be under 18 years old.");
+                            }
+
+                            $hofDob = $this->formData['hof_dob'] ?? '';
+                            if ($hofDob) {
+                                $relation = $member['relation'] ?? '';
+                                $hofAge = $this->getAgeFromDob($hofDob);
+                                if (in_array($relation, ['Mother', 'Father', 'Father-in-law', 'Mother-in-law'])) {
+                                    if ($memberAge <= $hofAge) {
+                                        $fail("The member's age as '{$relation}' must be greater than the Head of Family's age.");
+                                    }
+                                } elseif (in_array($relation, ['Son', 'Daughter', 'Son-in-law', 'Daughter-in-law'])) {
+                                    if ($memberAge >= $hofAge) {
+                                        $fail("The member's age as '{$relation}' must be less than the Head of Family's age.");
+                                    }
+                                } elseif (in_array($relation, ['Grandson', 'Granddaughter'])) {
+                                    if ($memberAge >= $hofAge - 15) {
+                                        $fail("The member's age as '{$relation}' must be logically younger than the Head of Family.");
+                                    }
+                                } elseif (in_array($relation, ['Grandmother', 'Grandfather'])) {
+                                    if ($memberAge <= $hofAge + 15) {
+                                        $fail("The member's age as '{$relation}' must be logically older than the Head of Family.");
+                                    }
+                                }
+                            }
+                        }
+                    ];
                     $rules["members.{$index}.gender"] = 'required';
-                    $rules["members.{$index}.relation"] = 'required';
+                    $rules["members.{$index}.relation"] = [
+                        'required', 'string',
+                        function ($attribute, $value, $fail) {
+                            $allowed = ['Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Brother', 'Sister', 'Father-in-law', 'Mother-in-law', 'Son-in-law', 'Daughter-in-law', 'Grandson', 'Granddaughter', 'Grandfather', 'Grandmother', 'Uncle', 'Aunt', 'Nephew', 'Niece', 'Others'];
+                            if (!str_starts_with($value, 'Others') && !in_array($value, $allowed)) {
+                                $fail('The selected relation with HOF is invalid.');
+                            }
+                        }
+                    ];
 
                     if (($member['member_type'] ?? 'adult') === 'adult') {
                         $rules["members.{$index}.aadhaar"] = [
-                            'nullable',
-                            'digits:12',
+                            'required',
+                            'regex:/^[1-9]\d{11}$/', // no leading zero
                             function ($attribute, $value, $fail) {
-                                if (! empty($value) && ! $this->validateVerhoeff($value)) {
+                                if (! $this->validateVerhoeff($value)) {
                                     $fail('The Member Aadhaar number is invalid (checksum failed).');
+                                }
+                                if ($this->checkAadhaarLocalCount($value) > 1) {
+                                    $fail('Duplicate Aadhaar number detected within this family.');
+                                }
+                                if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                    $fail('This Aadhaar number is already registered in the system.');
                                 }
                             },
                         ];
-                        if ($this->getAgeFromDob($member['dob'] ?? '') >= 18) {
+                        
+                        $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
+                        if ($isMember18Plus || !empty($member['epic_no'])) {
                             $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                             $rules["members.{$index}.assembly_constituency"] = 'required';
-                            $rules["members.{$index}.part_no"] = 'required|string|max:100';
+                            $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
                         } else {
                             $rules["members.{$index}.epic_no"] = ['nullable', $epicRegex];
-                            if (! empty($member['epic_no'])) {
-                                $rules["members.{$index}.assembly_constituency"] = 'required';
-                                $rules["members.{$index}.part_no"] = 'required|string|max:100';
-                            }
                         }
 
                         if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
-                            $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                            $rules["members.{$index}.acc_no"] = 'required|digits_between:9,18';
+                            $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\s.\-]+$/'];
+                            $rules["members.{$index}.acc_no"] = [
+                                'required', 'digits_between:9,18',
+                                function ($attribute, $value, $fail) {
+                                    if ($this->checkBankAccLocalCount($value) > 1) {
+                                        $fail('Duplicate Bank Account number detected within this family.');
+                                    }
+                                    if (!$this->checkBankAccUniqueGlobally($value)) {
+                                        $fail('This Bank Account number is already registered in the system.');
+                                    }
+                                }
+                            ];
                             $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                         }
+                        
+                        // Member Document Upload Checks
+                        if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                            $rules["uploadedDocuments.101_member_{$index}"] = 'required';
+                        }
+                        if ((($member['applying_for_ay'] ?? 'No') === 'Yes') && empty($this->uploadedDocuments["104_member_{$index}"])) {
+                            $rules["uploadedDocuments.104_member_{$index}"] = 'required';
+                        }
+                        if (!empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                            $rules["uploadedDocuments.102_member_{$index}"] = 'required';
+                        }
+                    } else {
+                        // Child under 5: Aadhaar optional, otherwise required
+                        $rules["members.{$index}.aadhaar"] = [
+                            function ($attribute, $value, $fail) use ($index, $member) {
+                                $age = $this->getAgeFromDob($member['dob'] ?? '');
+                                if ($age >= 5 && empty($value)) {
+                                    $fail('Aadhaar number is required for family members aged 5 years or above.');
+                                    return;
+                                }
+                                if (!empty($value)) {
+                                    if (!preg_match('/^[1-9]\d{11}$/', $value)) {
+                                        $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
+                                        return;
+                                    }
+                                    if (!$this->validateVerhoeff($value)) {
+                                        $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                                    }
+                                    if ($this->checkAadhaarLocalCount($value) > 1) {
+                                        $fail('Duplicate Aadhaar number detected within this family.');
+                                    }
+                                    if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                        $fail('This Aadhaar number is already registered in the system.');
+                                    }
+                                }
+                            }
+                        ];
                     }
                 }
             } elseif ($section === 'ration_subsidy') {
                 if ($this->activeMemberIndex === 0) {
-                    $rules['formData.has_digital_ration_card'] = 'required';
-                    $rules['formData.is_lifting_ration'] = 'required';
+                    $rules['formData.has_digital_ration_card'] = 'required|in:Yes,No';
+                    $rules['formData.is_lifting_ration'] = 'required|in:Yes,No';
                     if (($this->formData['has_digital_ration_card'] ?? '') === 'Yes') {
                         $rules['formData.ration_card_type'] = 'required';
+                        $rules['formData.hof_ration_card_id'] = [
+                            'required', 'regex:/^\d{8,10}$/',
+                            function ($attribute, $value, $fail) {
+                                if ($this->checkRationCardLocalCount($value) > 1) {
+                                    $fail('Duplicate Ration Card number detected within this family.');
+                                }
+                                if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                                    $fail('This Ration Card Household ID is already registered in another family.');
+                                }
+                            }
+                        ];
+                        if (empty($this->uploadedDocuments['105_hof'])) {
+                            $rules['uploadedDocuments.105_hof'] = 'required';
+                        }
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     if (($member['member_type'] ?? 'adult') === 'adult') {
-                        $rules["members.{$index}.has_digital_ration_card"] = 'required';
+                        $rules["members.{$index}.has_digital_ration_card"] = 'required|in:Yes,No';
                         if (($member['has_digital_ration_card'] ?? '') === 'Yes') {
-                            $rules["members.{$index}.ration_card_no"] = 'required|string|max:100';
+                            $rules["members.{$index}.ration_card_no"] = [
+                                'required', 'string', 'max:100',
+                                function ($attribute, $value, $fail) {
+                                    if ($this->checkRationCardLocalCount($value) > 1) {
+                                        $fail('Duplicate Ration Card number detected within this family.');
+                                    }
+                                    if (!$this->checkRationCardNoUniqueGlobally($value)) {
+                                        $fail('This Ration Card number is already registered in the system.');
+                                    }
+                                }
+                            ];
                             $rules["members.{$index}.ration_card_type"] = 'required';
+                            if (empty($this->uploadedDocuments["105_member_{$index}"])) {
+                                $rules["uploadedDocuments.105_member_{$index}"] = 'required';
+                            }
                         }
                     }
                 }
             } elseif ($section === 'assets') {
                 if ($this->activeMemberIndex === 0) {
-                    $rules['formData.has_pucca_rooms'] = 'required';
-                    $rules['formData.owns_land'] = 'required';
-                    $rules['formData.owns_4_wheeler'] = 'required';
-                    $rules['formData.has_health_insurance'] = 'required';
+                    $rules['formData.has_pucca_rooms'] = 'required|in:Yes,No';
+                    $rules['formData.owns_land'] = 'required|in:Yes,No';
+                    $rules['formData.owns_4_wheeler'] = 'required|in:Yes,No';
+                    $rules['formData.has_health_insurance'] = 'required|in:Yes,No';
 
                     if (($this->formData['owns_land'] ?? '') === 'Yes') {
-                        $rules['formData.land_size_decimals'] = 'required|numeric|min:0.01';
+                        $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
+                        if (empty($this->uploadedDocuments['108_hof'])) {
+                            $rules['uploadedDocuments.108_hof'] = 'required';
+                        }
                     }
 
                     if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
-                        $rules['formData.num_vehicles'] = 'required|integer|min:1';
+                        $rules['formData.num_vehicles'] = 'required|integer|min:1|max:10';
                         foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                             $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'regex:/^[A-Z]{2}[ -]?[0-9]{2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$/i'];
-                            $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:100';
+                            $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:50';
                         }
                     }
 
                     if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
                         $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
+                        $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
+                        $rules['formData.health_insurance_sum_assured'] = [
+                            'required', 'numeric', 'gt:formData.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                        ];
+                        if (empty($this->uploadedDocuments['107_hof'])) {
+                            $rules['uploadedDocuments.107_hof'] = 'required';
+                        }
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     if (($member['member_type'] ?? 'adult') === 'adult') {
-                        $rules["members.{$index}.has_health_insurance"] = 'required';
+                        $rules["members.{$index}.has_health_insurance"] = 'required|in:Yes,No';
                         if (($member['has_health_insurance'] ?? '') === 'Yes') {
                             $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
+                            $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
+                            $rules["members.{$index}.health_insurance_sum_assured"] = [
+                                'required', 'numeric', 'gt:members.'.$index.'.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                            ];
+                            if (empty($this->uploadedDocuments["107_member_{$index}"])) {
+                                $rules["uploadedDocuments.107_member_{$index}"] = 'required';
+                            }
                         }
                     }
                 }
             } elseif ($section === 'income_profession') {
                 if ($this->activeMemberIndex === 0) {
-                    $rules['formData.pays_tax'] = 'required';
-                    $rules['formData.total_annual_income'] = 'required|numeric|min:0';
+                    $rules['formData.pays_tax'] = 'required|in:Yes,No';
+                    $rules['formData.total_annual_income'] = 'required|numeric|min:0|max:100000000';
                     $rules['formData.has_pan_card'] = 'required|in:Yes,No';
                     if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
-                        $rules['formData.hof_pan_name'] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                        $rules['formData.hof_pan_no'] = ['required', $panRegex];
+                        $rules['formData.hof_pan_name'] = ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s.\-]+$/'];
+                        $rules['formData.hof_pan_no'] = [
+                            'required', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/',
+                            function ($attribute, $value, $fail) {
+                                if ($this->checkPanLocalCount($value) > 1) {
+                                    $fail('Duplicate PAN number detected within this family.');
+                                }
+                                if (!$this->checkPanUniqueGlobally($value)) {
+                                    $fail('This PAN number is already registered in the system.');
+                                }
+                            }
+                        ];
+                        if (empty($this->uploadedDocuments['103_hof'])) {
+                            $rules['uploadedDocuments.103_hof'] = 'required';
+                        }
                     }
                     $rules['formData.has_constitutional_post'] = 'required|in:Yes,No';
                     if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
@@ -1940,29 +2179,82 @@ class AnnapurnaYojanaForm extends Component
                     }
                     $rules['formData.has_gst_reg'] = 'required|in:Yes,No';
                     if (($this->formData['has_gst_reg'] ?? '') === 'Yes') {
-                        $rules['formData.gstin'] = 'required|string|max:100';
+                        $rules['formData.gstin'] = ['required', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'];
                     }
                     $rules['formData.has_pensioner'] = 'required|in:Yes,No';
                     if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
                         $rules['formData.pensioner_details'] = 'required|string|max:255';
+                        if (empty($this->uploadedDocuments['113_hof'])) {
+                            $rules['uploadedDocuments.113_hof'] = 'required';
+                        }
                     }
                     $rules['formData.hof_literate_status'] = 'required|in:Literate,Illiterate';
                     if (($this->formData['hof_literate_status'] ?? '') === 'Literate') {
                         $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
                     }
+                    
+                    $rules['formData.hof_employment_nature'] = [
+                        'nullable', 'array',
+                        function ($attribute, $value, $fail) {
+                            foreach ($value as $val) {
+                                if (!in_array($val, $this->employmentNatures)) {
+                                    $fail('The selected employment nature is invalid.');
+                                }
+                            }
+                        }
+                    ];
+                    
+                    $rules['formData.num_literate_adults'] = [
+                        'required', 'integer', 'min:0',
+                        function ($attribute, $value, $fail) {
+                            $totalAdults = 1;
+                            foreach ($this->members as $m) {
+                                if (($m['member_type'] ?? '') === 'adult') {
+                                    $totalAdults++;
+                                }
+                            }
+                            $lit = (int)($this->formData['num_literate_adults'] ?? 0);
+                            $illit = (int)($this->formData['num_illiterate_adults'] ?? 0);
+                            if ($lit + $illit !== $totalAdults) {
+                                $fail("The sum of literate adults ({$lit}) and illiterate adults ({$illit}) must equal the total number of adults in the family ({$totalAdults}).");
+                            }
+                        }
+                    ];
+                    $rules['formData.num_illiterate_adults'] = 'required|integer|min:0';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     if (($member['member_type'] ?? 'adult') === 'adult') {
                         $rules["members.{$index}.has_pan_card"] = 'required|in:Yes,No';
                         if (($member['has_pan_card'] ?? '') === 'Yes') {
-                            $rules["members.{$index}.pan_name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                            $rules["members.{$index}.pan_no"] = ['required', $panRegex];
+                            $rules["members.{$index}.pan_name"] = ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s.\-]+$/'];
+                            $rules["members.{$index}.pan_no"] = [
+                                'required', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/',
+                                function ($attribute, $value, $fail) {
+                                    if ($this->checkPanLocalCount($value) > 1) {
+                                        $fail('Duplicate PAN number detected within this family.');
+                                    }
+                                    if (!$this->checkPanUniqueGlobally($value)) {
+                                        $fail('This PAN number is already registered in the system.');
+                                    }
+                                }
+                            ];
+                            if (empty($this->uploadedDocuments["103_member_{$index}"])) {
+                                $rules["uploadedDocuments.103_member_{$index}"] = 'required';
+                            }
                         }
                         $rules["members.{$index}.literate_status"] = 'required|in:Literate,Illiterate';
                         if (($member['literate_status'] ?? '') === 'Literate') {
                             $rules["members.{$index}.highest_qualification"] = 'required|string|max:255';
                         }
+                        $rules["members.{$index}.employment_nature"] = [
+                            'nullable', 'string',
+                            function ($attribute, $value, $fail) {
+                                if (!empty($value) && !in_array($value, $this->employmentNatures)) {
+                                    $fail('The selected employment nature is invalid.');
+                                }
+                            }
+                        ];
                     }
                 }
             } elseif ($section === 'other_docs') {
@@ -1972,11 +2264,17 @@ class AnnapurnaYojanaForm extends Component
                         $rules['formData.hof_caa_app_no'] = 'required|string|max:100';
                     } elseif (($this->formData['hof_caa_status'] ?? '') === 'Issued') {
                         $rules['formData.hof_caa_cert_no'] = 'required|string|max:100';
+                        if (empty($this->uploadedDocuments['1150_hof'])) {
+                            $rules['uploadedDocuments.1150_hof'] = 'required';
+                        }
                     }
 
                     $rules['formData.hof_sir_status'] = 'required|in:Not Applicable,No,Yes';
                     if (($this->formData['hof_sir_status'] ?? '') === 'Yes') {
                         $rules['formData.hof_sir_case_details'] = 'required|string|max:255';
+                        if (empty($this->uploadedDocuments['110_hof'])) {
+                            $rules['uploadedDocuments.110_hof'] = 'required';
+                        }
                     }
 
                     foreach ($this->formData['hof_kcc_cards'] ?? [] as $ki => $card) {
@@ -1985,6 +2283,9 @@ class AnnapurnaYojanaForm extends Component
                             $rules["formData.hof_kcc_cards.{$ki}.id_no"] = 'required|string|max:100';
                             $rules["formData.hof_kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                             $rules["formData.hof_kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
+                            if (empty($this->uploadedDocuments["114_hof_kcc_{$ki}"])) {
+                                $rules["uploadedDocuments.114_hof_kcc_{$ki}"] = 'required';
+                            }
                         }
                     }
                 } else {
@@ -1996,11 +2297,17 @@ class AnnapurnaYojanaForm extends Component
                             $rules["members.{$index}.caa_app_no"] = 'required|string|max:100';
                         } elseif (($member['caa_status'] ?? '') === 'Issued') {
                             $rules["members.{$index}.caa_cert_no"] = 'required|string|max:100';
+                            if (empty($this->uploadedDocuments["1150_member_{$index}"])) {
+                                $rules["uploadedDocuments.1150_member_{$index}"] = 'required';
+                            }
                         }
 
                         $rules["members.{$index}.sir_status"] = 'required|in:Not Applicable,No,Yes';
                         if (($member['sir_status'] ?? '') === 'Yes') {
                             $rules["members.{$index}.sir_case_details"] = 'required|string|max:255';
+                            if (empty($this->uploadedDocuments["110_member_{$index}"])) {
+                                $rules["uploadedDocuments.110_member_{$index}"] = 'required';
+                            }
                         }
 
                         foreach ($member['kcc_cards'] ?? [] as $ki => $card) {
@@ -2009,6 +2316,9 @@ class AnnapurnaYojanaForm extends Component
                                 $rules["members.{$index}.kcc_cards.{$ki}.id_no"] = 'required|string|max:100';
                                 $rules["members.{$index}.kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                                 $rules["members.{$index}.kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
+                                if (empty($this->uploadedDocuments["114_member_{$index}_kcc_{$ki}"])) {
+                                    $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
+                                }
                             }
                         }
                     }
@@ -2024,10 +2334,14 @@ class AnnapurnaYojanaForm extends Component
                         if (($member['school_type'] ?? '') === 'Others') {
                             $rules["members.{$index}.school_type_other"] = 'required|string|max:255';
                         }
-                        $rules["members.{$index}.vaccination_status"] = 'required|in:Yes,No';
-                        if (($member['vaccination_status'] ?? '') === 'Yes') {
+                        $rules["members.{$index}.vaccination_status"] = 'required|in:Yes,No,Partial';
+                        if (in_array(($member['vaccination_status'] ?? ''), ['Yes', 'Partial'])) {
                             $rules["members.{$index}.vaccination_card_id"] = 'required|string|max:100';
-                        } elseif (($member['vaccination_status'] ?? '') === 'No') {
+                            if (empty($this->uploadedDocuments["109_member_{$index}"])) {
+                                $rules["uploadedDocuments.109_member_{$index}"] = 'required';
+                            }
+                        }
+                        if (in_array(($member['vaccination_status'] ?? ''), ['No', 'Partial'])) {
                             $rules["members.{$index}.vaccination_skip_reason_or_date"] = 'required|string|max:255';
                         }
                     }
@@ -2055,91 +2369,120 @@ class AnnapurnaYojanaForm extends Component
             }
         } else {
             // Full Form validation on Submit (showConfirmation)
-            // 1. HOF basic identity & validation rules
+            // Validate all sections for HOF (index 0)
             $rules = [
-                'formData.hof_name' => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'],
-                'formData.hof_dob' => 'required|date|before:today',
-                'formData.hof_gender' => 'required|in:Male,Female,Other',
-                'formData.contact_no' => 'required|digits:10',
-                'formData.category' => 'required',
+                'formData.hof_name' => [
+                    'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
+                    function ($attribute, $value, $fail) {
+                        if (!$this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
+                            $fail('HOF name must match the name associated with this Aadhaar in the system.');
+                        }
+                    }
+                ],
+                'formData.hof_dob' => [
+                    'required', 'date', 'before_or_equal:today',
+                    function ($attribute, $value, $fail) {
+                        if ($this->getAgeFromDob($value) < 18) {
+                            $fail('Head of Family must be at least 18 years old.');
+                        }
+                    }
+                ],
+                'formData.hof_gender' => 'required|in:M,F,Others',
+                'formData.contact_no' => ['required', 'regex:/^[6-9]\d{9}$/'],
                 'formData.district_id' => 'required',
                 'formData.rural_urban' => 'required',
                 'formData.blockurban' => 'required',
                 'formData.gpward' => 'required',
-                'formData.village_town' => 'required|string|max:200',
+                'formData.village_town' => [
+                    'required', 'string', 'max:200',
+                    function ($attribute, $value, $fail) {
+                        $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
+                        if (strlen($address) > 300) {
+                            $fail('The total address length must not exceed 300 characters.');
+                        }
+                    }
+                ],
                 'formData.police_station' => 'required|string|max:200',
                 'formData.post_office' => 'required|string|max:200',
                 'formData.pincode' => 'required|digits:6',
-
                 'formData.hof_aadhaar' => [
                     'required',
-                    'digits:12',
+                    'regex:/^[1-9]\d{11}$/', // no leading zero
                     function ($attribute, $value, $fail) {
                         if (! $this->validateVerhoeff($value)) {
                             $fail('The HOF Aadhaar number is invalid (checksum validation failed).');
                         }
+                        if ($this->checkAadhaarLocalCount($value) > 1) {
+                            $fail('Duplicate Aadhaar number detected within this family.');
+                        }
+                        if (!$this->checkAadhaarUniqueGlobally($value)) {
+                            $fail('This Aadhaar number is already registered in the system.');
+                        }
                     },
                 ],
-                'formData.has_digital_ration_card' => 'required',
-                'formData.is_lifting_ration' => 'required',
-
-                'formData.hof_bank_name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'],
-                'formData.hof_acc_no' => 'required|digits_between:9,18',
+                'formData.has_digital_ration_card' => 'required|in:Yes,No',
+                'formData.is_lifting_ration' => 'required|in:Yes,No',
+                'formData.hof_bank_name' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\s.\-]+$/'],
+                'formData.hof_acc_no' => [
+                    'required', 'digits_between:9,18',
+                    function ($attribute, $value, $fail) {
+                        if ($this->checkBankAccLocalCount($value) > 1) {
+                            $fail('Duplicate Bank Account number detected within this family.');
+                        }
+                        if (!$this->checkBankAccUniqueGlobally($value)) {
+                            $fail('This Bank Account number is already registered in the system.');
+                        }
+                    }
+                ],
                 'formData.hof_ifsc' => ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
                 'formData.has_pan_card' => 'required|in:Yes,No',
-                'formData.hof_epic_no' => ['nullable', $epicRegex],
-
-                'formData.has_pucca_rooms' => 'required',
-                'formData.owns_land' => 'required',
-                'formData.owns_4_wheeler' => 'required',
-                'formData.has_health_insurance' => 'required',
-
-                'formData.pays_tax' => 'required',
-                'formData.total_annual_income' => 'required|numeric|min:0',
+                'formData.has_pucca_rooms' => 'required|in:Yes,No',
+                'formData.owns_land' => 'required|in:Yes,No',
+                'formData.owns_4_wheeler' => 'required|in:Yes,No',
+                'formData.has_health_insurance' => 'required|in:Yes,No',
+                'formData.pays_tax' => 'required|in:Yes,No',
+                'formData.total_annual_income' => 'required|numeric|min:0|max:100000000',
                 'formData.has_constitutional_post' => 'required|in:Yes,No',
                 'formData.has_gst_reg' => 'required|in:Yes,No',
                 'formData.has_pensioner' => 'required|in:Yes,No',
-
                 'formData.hof_caa_status' => 'required|in:Not Applicable,Applied,Issued',
                 'formData.hof_sir_status' => 'required|in:Not Applicable,No,Yes',
                 'formData.hof_literate_status' => 'required|in:Literate,Illiterate',
                 'formData.hof_has_dbt_benefits' => 'required|in:Yes,No',
             ];
 
-            if (($this->formData['has_digital_ration_card'] ?? '') === 'Yes') {
-                $rules['formData.ration_card_type'] = 'required';
-            }
-
-            if (($this->formData['owns_land'] ?? '') === 'Yes') {
-                $rules['formData.land_size_decimals'] = 'required|numeric|min:0.01';
-            }
-
-            if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
-                $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
-            }
-
-            if (! empty($this->formData['hof_epic_no'])) {
+            // HOF EPIC Check
+            $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
+            if ($isHof18Plus || !empty($this->formData['hof_epic_no'])) {
+                $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                 $rules['formData.hof_assembly_constituency'] = 'required';
-                $rules['formData.hof_part_no'] = 'required|string|max:100';
+                $rules['formData.hof_part_no'] = 'required|regex:/^\d+$/|max:10';
+            } else {
+                $rules['formData.hof_epic_no'] = ['nullable', $epicRegex];
             }
 
-            if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
-                $rules['formData.hof_pan_name'] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                $rules['formData.hof_pan_no'] = ['required', $panRegex];
-            }
-
-            if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
-                $rules['formData.constitutional_post_details'] = 'required|string|max:255';
-            }
-
-            if (($this->formData['has_gst_reg'] ?? '') === 'Yes') {
-                $rules['formData.gstin'] = 'required|string|max:100';
-            }
-            if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
-                $rules['formData.pensioner_details'] = 'required|string|max:255';
-            }
-
+            // HOF Category and Documents dependency
             $category = $this->formData['category'] ?? '';
+            $rules['formData.category'] = [
+                'required',
+                'in:UR,UR-EWS,SC,ST,OBC,PVTG',
+                function ($attribute, $value, $fail) use ($category) {
+                    if (in_array($category, ['SC', 'ST', 'OBC'])) {
+                        if (empty($this->uploadedDocuments['106_hof'])) {
+                            $fail('Caste Certificate document upload is required for SC/ST/OBC category.');
+                        }
+                    } elseif ($category === 'UR-EWS') {
+                        if (empty($this->uploadedDocuments['106_hof'])) {
+                            $fail('EWS Certificate document upload is required for UR-EWS category.');
+                        }
+                    } elseif ($category === 'PVTG') {
+                        if (empty($this->uploadedDocuments['114_hof'])) {
+                            $fail('PVTG Declaration document upload is required for PVTG category.');
+                        }
+                    }
+                }
+            ];
+
             if (in_array($category, ['SC', 'ST', 'OBC'])) {
                 $rules['formData.caste_certificate_no'] = 'required|string|max:100';
             } elseif ($category == 'UR-EWS') {
@@ -2148,83 +2491,313 @@ class AnnapurnaYojanaForm extends Component
                 $rules['formData.pvtg_certificate_no'] = 'required|string|max:100';
             }
 
-            if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
-                $rules['formData.num_vehicles'] = 'required|integer|min:1';
-                foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
-                    $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'regex:/^[A-Z]{2}[ -]?[0-9]{2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$/i'];
-                    $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:100';
+            // HOF Ration Card Check
+            if (($this->formData['has_digital_ration_card'] ?? '') === 'Yes') {
+                $rules['formData.ration_card_type'] = 'required';
+                $rules['formData.hof_ration_card_id'] = [
+                    'required', 'regex:/^\d{8,10}$/',
+                    function ($attribute, $value, $fail) {
+                        if ($this->checkRationCardLocalCount($value) > 1) {
+                            $fail('Duplicate Ration Card number detected within this family.');
+                        }
+                        if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                            $fail('This Ration Card Household ID is already registered in another family.');
+                        }
+                    }
+                ];
+                if (empty($this->uploadedDocuments['105_hof'])) {
+                    $rules['uploadedDocuments.105_hof'] = 'required';
                 }
             }
 
-            if (($this->formData['hof_caa_status'] ?? '') === 'Applied') {
-                $rules['formData.hof_caa_app_no'] = 'required|string|max:100';
-            } elseif (($this->formData['hof_caa_status'] ?? '') === 'Issued') {
-                $rules['formData.hof_caa_cert_no'] = 'required|string|max:100';
+            // HOF Landholding Check
+            if (($this->formData['owns_land'] ?? '') === 'Yes') {
+                $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
+                if (empty($this->uploadedDocuments['108_hof'])) {
+                    $rules['uploadedDocuments.108_hof'] = 'required';
+                }
             }
 
-            if (($this->formData['hof_sir_status'] ?? '') === 'Yes') {
-                $rules['formData.hof_sir_case_details'] = 'required|string|max:255';
+            // HOF Vehicles Check
+            if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
+                $rules['formData.num_vehicles'] = 'required|integer|min:1|max:10';
+                foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
+                    $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'regex:/^[A-Z]{2}[ -]?[0-9]{2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$/i'];
+                    $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:50';
+                }
             }
 
+            // HOF Health Insurance Check
+            if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
+                $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
+                $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
+                $rules['formData.health_insurance_sum_assured'] = [
+                    'required', 'numeric', 'gt:formData.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                ];
+                if (empty($this->uploadedDocuments['107_hof'])) {
+                    $rules['uploadedDocuments.107_hof'] = 'required';
+                }
+            }
+
+            // HOF PAN Check
+            if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
+                $rules['formData.hof_pan_name'] = ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s.\-]+$/'];
+                $rules['formData.hof_pan_no'] = [
+                    'required', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/',
+                    function ($attribute, $value, $fail) {
+                        if ($this->checkPanLocalCount($value) > 1) {
+                            $fail('Duplicate PAN number detected within this family.');
+                        }
+                        if (!$this->checkPanUniqueGlobally($value)) {
+                            $fail('This PAN number is already registered in the system.');
+                        }
+                    }
+                ];
+                if (empty($this->uploadedDocuments['103_hof'])) {
+                    $rules['uploadedDocuments.103_hof'] = 'required';
+                }
+            }
+
+            if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
+                $rules['formData.constitutional_post_details'] = 'required|string|max:255';
+            }
+            if (($this->formData['has_gst_reg'] ?? '') === 'Yes') {
+                $rules['formData.gstin'] = ['required', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'];
+            }
+            if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
+                $rules['formData.pensioner_details'] = 'required|string|max:255';
+                if (empty($this->uploadedDocuments['113_hof'])) {
+                    $rules['uploadedDocuments.113_hof'] = 'required';
+                }
+            }
             if (($this->formData['hof_literate_status'] ?? '') === 'Literate') {
                 $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
             }
 
-            if (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') {
-                foreach ($this->formData['hof_dbt_benefits'] ?? [] as $i => $benefit) {
-                    $rules["formData.hof_dbt_benefits.{$i}.scheme_name"] = 'required|string|max:100';
+            $rules['formData.hof_employment_nature'] = [
+                'nullable', 'array',
+                function ($attribute, $value, $fail) {
+                    foreach ($value as $val) {
+                        if (!in_array($val, $this->employmentNatures)) {
+                            $fail('The selected employment nature is invalid.');
+                        }
+                    }
+                }
+            ];
+
+            // HOF CAA Check
+            if (($this->formData['hof_caa_status'] ?? '') === 'Applied') {
+                $rules['formData.hof_caa_app_no'] = 'required|string|max:100';
+            } elseif (($this->formData['hof_caa_status'] ?? '') === 'Issued') {
+                $rules['formData.hof_caa_cert_no'] = 'required|string|max:100';
+                if (empty($this->uploadedDocuments['1150_hof'])) {
+                    $rules['uploadedDocuments.1150_hof'] = 'required';
                 }
             }
 
-            // HOF cards validation
+            // HOF SIR Check
+            if (($this->formData['hof_sir_status'] ?? '') === 'Yes') {
+                $rules['formData.hof_sir_case_details'] = 'required|string|max:255';
+                if (empty($this->uploadedDocuments['110_hof'])) {
+                    $rules['uploadedDocuments.110_hof'] = 'required';
+                }
+            }
+
+            // HOF KCC Cards Checks
             foreach ($this->formData['hof_kcc_cards'] ?? [] as $ki => $card) {
                 $rules["formData.hof_kcc_cards.{$ki}.type"] = 'required';
                 if (! empty($card['type']) && $card['type'] !== 'None') {
                     $rules["formData.hof_kcc_cards.{$ki}.id_no"] = 'required|string|max:100';
                     $rules["formData.hof_kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                     $rules["formData.hof_kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
+                    if (empty($this->uploadedDocuments["114_hof_kcc_{$ki}"])) {
+                        $rules["uploadedDocuments.114_hof_kcc_{$ki}"] = 'required';
+                    }
                 }
+            }
+
+            // HOF DBT Benefits Checks
+            if (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') {
+                foreach ($this->formData['hof_dbt_benefits'] ?? [] as $i => $benefit) {
+                    $rules["formData.hof_dbt_benefits.{$i}.scheme_name"] = 'required|string|max:100';
+                }
+            }
+
+            // Family Member Count Check
+            $rules['formData.num_family_members'] = [
+                'required', 'integer', 'min:1', 'max:10',
+                function ($attribute, $value, $fail) {
+                    $actualCount = count($this->members) + 1;
+                    if ((int)$value !== $actualCount) {
+                        $fail("Family Member Count must match the actual number of members entered ({$actualCount}).");
+                    }
+                }
+            ];
+
+            // Literate/Illiterate Counts cross check
+            $rules['formData.num_literate_adults'] = [
+                'required', 'integer', 'min:0',
+                function ($attribute, $value, $fail) {
+                    $totalAdults = 1;
+                    foreach ($this->members as $m) {
+                        if (($m['member_type'] ?? '') === 'adult') {
+                            $totalAdults++;
+                        }
+                    }
+                    $lit = (int)($this->formData['num_literate_adults'] ?? 0);
+                    $illit = (int)($this->formData['num_illiterate_adults'] ?? 0);
+                    if ($lit + $illit !== $totalAdults) {
+                        $fail("The sum of literate adults ({$lit}) and illiterate adults ({$illit}) must equal the total number of adults in the family ({$totalAdults}).");
+                    }
+                }
+            ];
+            $rules['formData.num_illiterate_adults'] = 'required|integer|min:0';
+
+            // Check HOF Core Documents
+            if (empty($this->uploadedDocuments['101_hof'])) {
+                $rules['uploadedDocuments.101_hof'] = 'required';
+            }
+            if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
+                $rules['uploadedDocuments.104_hof'] = 'required';
+            }
+            if (!empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
+                $rules['uploadedDocuments.102_hof'] = 'required';
+            }
+            if (empty($this->uploadedDocuments['115_hof'])) {
+                $rules['uploadedDocuments.115_hof'] = 'required';
             }
 
             // 2. Validate all members rules
             foreach ($this->members as $index => $member) {
                 $rules["members.{$index}.member_type"] = 'required|in:adult,child';
-                $rules["members.{$index}.name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                $rules["members.{$index}.dob"] = 'required|date|before:today';
+                $rules["members.{$index}.name"] = [
+                    'required', 'string', 'min:2', 'max:100', 'regex:/^[A-Za-z\s.\-]+$/',
+                    function ($attribute, $value, $fail) use ($member) {
+                        if (!$this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
+                            $fail('Member name must match the name associated with this Aadhaar in the system.');
+                        }
+                    }
+                ];
+                $rules["members.{$index}.dob"] = [
+                    'required', 'date', 'before_or_equal:today',
+                    function ($attribute, $value, $fail) use ($member) {
+                        $memberAge = $this->getAgeFromDob($value);
+                        $memberType = $member['member_type'] ?? 'adult';
+                        if ($memberType === 'adult' && $memberAge < 18) {
+                            $fail("An adult member must be at least 18 years old.");
+                        } elseif ($memberType === 'child' && $memberAge >= 18) {
+                            $fail("A child member must be under 18 years old.");
+                        }
+
+                        $hofDob = $this->formData['hof_dob'] ?? '';
+                        if ($hofDob) {
+                            $relation = $member['relation'] ?? '';
+                            $hofAge = $this->getAgeFromDob($hofDob);
+                            if (in_array($relation, ['Mother', 'Father', 'Father-in-law', 'Mother-in-law'])) {
+                                if ($memberAge <= $hofAge) {
+                                    $fail("The member's age as '{$relation}' must be greater than HOF's age.");
+                                }
+                            } elseif (in_array($relation, ['Son', 'Daughter', 'Son-in-law', 'Daughter-in-law'])) {
+                                if ($memberAge >= $hofAge) {
+                                    $fail("The member's age as '{$relation}' must be less than HOF's age.");
+                                }
+                            } elseif (in_array($relation, ['Grandson', 'Granddaughter'])) {
+                                if ($memberAge >= $hofAge - 15) {
+                                    $fail("The member's age as '{$relation}' must be logically younger than the Head of Family.");
+                                }
+                            } elseif (in_array($relation, ['Grandmother', 'Grandfather'])) {
+                                if ($memberAge <= $hofAge + 15) {
+                                    $fail("The member's age as '{$relation}' must be logically older than the Head of Family.");
+                                }
+                            }
+                        }
+                    }
+                ];
                 $rules["members.{$index}.gender"] = 'required';
-                $rules["members.{$index}.relation"] = 'required';
+                $rules["members.{$index}.relation"] = [
+                    'required', 'string',
+                    function ($attribute, $value, $fail) {
+                        $allowed = ['Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Brother', 'Sister', 'Father-in-law', 'Mother-in-law', 'Son-in-law', 'Daughter-in-law', 'Grandson', 'Granddaughter', 'Grandfather', 'Grandmother', 'Uncle', 'Aunt', 'Nephew', 'Niece', 'Others'];
+                        if (!str_starts_with($value, 'Others') && !in_array($value, $allowed)) {
+                            $fail('The selected relation with HOF is invalid.');
+                        }
+                    }
+                ];
 
                 if (($member['member_type'] ?? 'adult') === 'adult') {
                     $rules["members.{$index}.aadhaar"] = [
-                        'nullable',
-                        'digits:12',
+                        'required',
+                        'regex:/^[1-9]\d{11}$/',
                         function ($attribute, $value, $fail) {
-                            if (! empty($value) && ! $this->validateVerhoeff($value)) {
+                            if (! $this->validateVerhoeff($value)) {
                                 $fail('The Member Aadhaar number is invalid (checksum failed).');
+                            }
+                            if ($this->checkAadhaarLocalCount($value) > 1) {
+                                $fail('Duplicate Aadhaar number detected within this family.');
+                            }
+                            if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                $fail('This Aadhaar number is already registered in the system.');
                             }
                         },
                     ];
-                    $rules["members.{$index}.epic_no"] = ['nullable', $epicRegex];
-                    if (! empty($member['epic_no'])) {
+                    
+                    $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
+                    if ($isMember18Plus || !empty($member['epic_no'])) {
+                        $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                         $rules["members.{$index}.assembly_constituency"] = 'required';
-                        $rules["members.{$index}.part_no"] = 'required|string|max:100';
+                        $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
+                    } else {
+                        $rules["members.{$index}.epic_no"] = ['nullable', $epicRegex];
                     }
 
-                    $rules["members.{$index}.has_digital_ration_card"] = 'required';
+                    $rules["members.{$index}.has_digital_ration_card"] = 'required|in:Yes,No';
                     if (($member['has_digital_ration_card'] ?? '') === 'Yes') {
-                        $rules["members.{$index}.ration_card_no"] = 'required|string|max:100';
+                        $rules["members.{$index}.ration_card_no"] = [
+                            'required', 'string', 'max:100',
+                            function ($attribute, $value, $fail) {
+                                if ($this->checkRationCardLocalCount($value) > 1) {
+                                    $fail('Duplicate Ration Card number detected within this family.');
+                                }
+                                if (!$this->checkRationCardNoUniqueGlobally($value)) {
+                                    $fail('This Ration Card number is already registered in the system.');
+                                }
+                            }
+                        ];
                         $rules["members.{$index}.ration_card_type"] = 'required';
+                        if (empty($this->uploadedDocuments["105_member_{$index}"])) {
+                            $rules["uploadedDocuments.105_member_{$index}"] = 'required';
+                        }
                     }
 
                     $rules["members.{$index}.has_pan_card"] = 'required|in:Yes,No';
                     if (($member['has_pan_card'] ?? '') === 'Yes') {
-                        $rules["members.{$index}.pan_name"] = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                        $rules["members.{$index}.pan_no"] = ['required', $panRegex];
+                        $rules["members.{$index}.pan_name"] = ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s.\-]+$/'];
+                        $rules["members.{$index}.pan_no"] = [
+                            'required', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/',
+                            function ($attribute, $value, $fail) {
+                                if ($this->checkPanLocalCount($value) > 1) {
+                                    $fail('Duplicate PAN number detected within this family.');
+                                }
+                                if (!$this->checkPanUniqueGlobally($value)) {
+                                    $fail('This PAN number is already registered in the system.');
+                                }
+                            }
+                        ];
+                        if (empty($this->uploadedDocuments["103_member_{$index}"])) {
+                            $rules["uploadedDocuments.103_member_{$index}"] = 'required';
+                        }
                     }
 
-                    $rules["members.{$index}.has_health_insurance"] = 'required';
+                    $rules["members.{$index}.has_health_insurance"] = 'required|in:Yes,No';
                     if (($member['has_health_insurance'] ?? '') === 'Yes') {
                         $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
+                        $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
+                        $rules["members.{$index}.health_insurance_sum_assured"] = [
+                            'required', 'numeric', 'gt:members.'.$index.'.health_insurance_premium', 'regex:/^\d+(\.\d{1,2})?$/'
+                        ];
+                        if (empty($this->uploadedDocuments["107_member_{$index}"])) {
+                            $rules["uploadedDocuments.107_member_{$index}"] = 'required';
+                        }
                     }
 
                     $rules["members.{$index}.caa_status"] = 'required|in:Not Applicable,Applied,Issued';
@@ -2232,11 +2805,17 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.caa_app_no"] = 'required|string|max:100';
                     } elseif (($member['caa_status'] ?? '') === 'Issued') {
                         $rules["members.{$index}.caa_cert_no"] = 'required|string|max:100';
+                        if (empty($this->uploadedDocuments["1150_member_{$index}"])) {
+                            $rules["uploadedDocuments.1150_member_{$index}"] = 'required';
+                        }
                     }
 
                     $rules["members.{$index}.sir_status"] = 'required|in:Not Applicable,No,Yes';
                     if (($member['sir_status'] ?? '') === 'Yes') {
                         $rules["members.{$index}.sir_case_details"] = 'required|string|max:255';
+                        if (empty($this->uploadedDocuments["110_member_{$index}"])) {
+                            $rules["uploadedDocuments.110_member_{$index}"] = 'required';
+                        }
                     }
 
                     $rules["members.{$index}.literate_status"] = 'required|in:Literate,Illiterate';
@@ -2252,8 +2831,18 @@ class AnnapurnaYojanaForm extends Component
                     }
 
                     if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
-                        $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[\p{L}\s.\'\-]+$/u'];
-                        $rules["members.{$index}.acc_no"] = 'required|digits_between:9,18';
+                        $rules["members.{$index}.bank_name"] = ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9\s.\-]+$/'];
+                        $rules["members.{$index}.acc_no"] = [
+                            'required', 'digits_between:9,18',
+                            function ($attribute, $value, $fail) {
+                                if ($this->checkBankAccLocalCount($value) > 1) {
+                                    $fail('Duplicate Bank Account number detected within this family.');
+                                }
+                                if (!$this->checkBankAccUniqueGlobally($value)) {
+                                    $fail('This Bank Account number is already registered in the system.');
+                                }
+                            }
+                        ];
                         $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                     }
 
@@ -2263,7 +2852,21 @@ class AnnapurnaYojanaForm extends Component
                             $rules["members.{$index}.kcc_cards.{$ki}.id_no"] = 'required|string|max:100';
                             $rules["members.{$index}.kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                             $rules["members.{$index}.kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
+                            if (empty($this->uploadedDocuments["114_member_{$index}_kcc_{$ki}"])) {
+                                    $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
+                            }
                         }
+                    }
+                    
+                    // Documents for adult members
+                    if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                        $rules["uploadedDocuments.101_member_{$index}"] = 'required';
+                    }
+                    if ((($member['applying_for_ay'] ?? 'No') === 'Yes') && empty($this->uploadedDocuments["104_member_{$index}"])) {
+                        $rules["uploadedDocuments.104_member_{$index}"] = 'required';
+                    }
+                    if (!empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                        $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {
                     $rules["members.{$index}.school_grade"] = 'nullable|string|max:255';
@@ -2272,14 +2875,66 @@ class AnnapurnaYojanaForm extends Component
                     if (($member['school_type'] ?? '') === 'Others') {
                         $rules["members.{$index}.school_type_other"] = 'required|string|max:255';
                     }
-                    $rules["members.{$index}.vaccination_status"] = 'required|in:Yes,No';
-                    if (($member['vaccination_status'] ?? '') === 'Yes') {
+                    $rules["members.{$index}.vaccination_status"] = 'required|in:Yes,No,Partial';
+                    if (in_array(($member['vaccination_status'] ?? ''), ['Yes', 'Partial'])) {
                         $rules["members.{$index}.vaccination_card_id"] = 'required|string|max:100';
-                    } elseif (($member['vaccination_status'] ?? '') === 'No') {
+                        if (empty($this->uploadedDocuments["109_member_{$index}"])) {
+                            $rules["uploadedDocuments.109_member_{$index}"] = 'required';
+                        }
+                    }
+                    if (in_array(($member['vaccination_status'] ?? ''), ['No', 'Partial'])) {
                         $rules["members.{$index}.vaccination_skip_reason_or_date"] = 'required|string|max:255';
+                    }
+                    
+                    // Child Aadhaar constraint (required if >= 5 years)
+                    $rules["members.{$index}.aadhaar"] = [
+                        function ($attribute, $value, $fail) use ($index, $member) {
+                            $age = $this->getAgeFromDob($member['dob'] ?? '');
+                            if ($age >= 5 && empty($value)) {
+                                $fail('Aadhaar number is required for family members aged 5 years or above.');
+                                return;
+                            }
+                            if (!empty($value)) {
+                                if (!preg_match('/^[1-9]\d{11}$/', $value)) {
+                                    $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
+                                    return;
+                                }
+                                if (!$this->validateVerhoeff($value)) {
+                                    $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                                }
+                                if ($this->checkAadhaarLocalCount($value) > 1) {
+                                    $fail('Duplicate Aadhaar number detected within this family.');
+                                }
+                                if (!$this->checkAadhaarUniqueGlobally($value)) {
+                                    $fail('This Aadhaar number is already registered in the system.');
+                                }
+                            }
+                        }
+                    ];
+                    
+                    if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                        $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                     }
                 }
             }
+
+            // Cross-field Annapurna eligibility checkbox check (at least one member applying for AY)
+            $rules['formData.agree_consent'] = [
+                'accepted',
+                function ($attribute, $value, $fail) {
+                    $hofApplying = ($this->isHofFemale25to60() || ($this->formData['hof_applying_for_ay'] ?? '') === 'Yes');
+                    $memberApplying = false;
+                    foreach ($this->members as $m) {
+                        if (($m['member_type'] ?? '') === 'adult' && ($m['applying_for_ay'] ?? '') === 'Yes') {
+                            $memberApplying = true;
+                            break;
+                        }
+                    }
+                    if (!$hofApplying && !$memberApplying) {
+                        $fail('At least one family member must be selected for Annapurna Yojana.');
+                    }
+                }
+            ];
         }
 
         return $rules;
@@ -2297,72 +2952,91 @@ class AnnapurnaYojanaForm extends Component
             if ($section === 'family_identity') {
                 if ($this->activeMemberIndex === 0) {
                     $messages['formData.hof_name.required'] = 'Head of Family name is required.';
-                    $messages['formData.hof_name.regex'] = 'Name should contain letters only (no numbers/special characters).';
+                    $messages['formData.hof_name.min'] = 'HOF name must be at least 2 characters.';
+                    $messages['formData.hof_name.max'] = 'HOF name must not exceed 100 characters.';
+                    $messages['formData.hof_name.regex'] = 'Name should contain letters, spaces, dots, and hyphens only.';
                     $messages['formData.hof_dob.required'] = 'HOF Date of Birth is required.';
-                    $messages['formData.hof_dob.before'] = 'Date of Birth must be in the past.';
+                    $messages['formData.hof_dob.before_or_equal'] = 'Date of Birth must be in the past or today.';
                     $messages['formData.hof_gender.required'] = 'HOF Gender is required.';
+                    $messages['formData.hof_gender.in'] = 'HOF Gender must be Male, Female, or Other.';
                     $messages['formData.contact_no.required'] = 'Contact number is required.';
-                    $messages['formData.contact_no.digits'] = 'Contact must be exactly 10 digits (numbers only).';
+                    $messages['formData.contact_no.regex'] = 'Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
                     $messages['formData.category.required'] = 'Category is required.';
+                    $messages['formData.category.in'] = 'Category must be UR, UR-EWS, SC, ST, OBC, or PVTG.';
                     $messages['formData.caste_certificate_no.required'] = 'Caste Certificate number is required for SC/ST/OBC.';
                     $messages['formData.ews_certificate_no.required'] = 'EWS Certificate number is required for General (EWS).';
                     $messages['formData.pvtg_certificate_no.required'] = 'PVTG Certificate number is required for PVTG.';
                     $messages['formData.district_id.required'] = 'District is required.';
-                    $messages['formData.rural_urban.required'] = 'Rural/Urban is required.';
+                    $messages['formData.rural_urban.required'] = 'Rural/Urban area selection is required.';
                     $messages['formData.blockurban.required'] = 'Block/Municipality is required.';
                     $messages['formData.gpward.required'] = 'GP/Ward is required.';
-                    $messages['formData.village_town.required'] = 'Village/Town is required.';
+                    $messages['formData.village_town.required'] = 'Village/Town/City is required.';
                     $messages['formData.police_station.required'] = 'Police Station is required.';
                     $messages['formData.post_office.required'] = 'Post Office is required.';
                     $messages['formData.pincode.required'] = 'Pincode is required.';
-                    $messages['formData.pincode.digits'] = 'Pincode must be exactly 6 digits (numbers only).';
+                    $messages['formData.pincode.digits'] = 'Pincode must be exactly 6 digits.';
                     $messages['formData.hof_aadhaar.required'] = 'HOF Aadhaar number is required.';
-                    $messages['formData.hof_aadhaar.digits'] = 'Aadhaar must be exactly 12 digits (numbers only).';
+                    $messages['formData.hof_aadhaar.regex'] = 'Aadhaar must be exactly 12 digits and cannot start with zero.';
                     $messages['formData.hof_bank_name.required'] = 'HOF Bank Name is required.';
-                    $messages['formData.hof_bank_name.regex'] = 'Bank Name should contain letters only (no numbers).';
+                    $messages['formData.hof_bank_name.regex'] = 'Bank Name should contain alphanumeric characters only.';
                     $messages['formData.hof_acc_no.required'] = 'HOF Account Number is required.';
-                    $messages['formData.hof_acc_no.digits_between'] = 'Account Number must be 9 to 18 digits (numbers only).';
+                    $messages['formData.hof_acc_no.digits_between'] = 'Account Number must be 9 to 18 digits.';
                     $messages['formData.hof_ifsc.required'] = 'HOF IFSC Code is required.';
                     $messages['formData.hof_ifsc.size'] = 'IFSC Code must be exactly 11 characters.';
                     $messages['formData.hof_ifsc.regex'] = 'IFSC format is invalid (e.g. SBIN0001234).';
-                    $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
-                    $messages['formData.hof_epic_no.required'] = $isHof18Plus ? 'HOF Voter ID (EPIC) is required as age is 18 or above.' : 'HOF Voter ID (EPIC) is required.';
+                    $messages['formData.hof_epic_no.required'] = 'HOF Voter ID (EPIC) is required.';
                     $messages['formData.hof_epic_no.regex'] = 'Voter ID (EPIC) format is invalid (e.g. ABC1234567).';
-                    $messages['formData.hof_assembly_constituency.required'] = $isHof18Plus ? 'HOF Assembly Constituency is required.' : 'HOF Assembly Constituency is required when Voter ID is entered.';
-                    $messages['formData.hof_part_no.required'] = $isHof18Plus ? 'HOF Part Number of Electoral Roll is required.' : 'HOF Part Number of Electoral Roll is required when Voter ID is entered.';
+                    $messages['formData.hof_assembly_constituency.required'] = 'HOF Assembly Constituency is required.';
+                    $messages['formData.hof_part_no.required'] = 'HOF Part Number is required.';
+                    $messages['formData.hof_part_no.regex'] = 'HOF Part Number must be numeric.';
+                    
+                    $messages['uploadedDocuments.101_hof.required'] = 'HOF Aadhaar card document upload is required.';
+                    $messages['uploadedDocuments.104_hof.required'] = 'HOF Bank passbook document upload is required since HOF is applying for AY.';
+                    $messages['uploadedDocuments.102_hof.required'] = 'HOF Voter card (EPIC) document upload is required.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.member_type.required"] = 'Member category (Adult/Child) is required.';
                     $messages["members.{$index}.name.required"] = 'Member name is required.';
-                    $messages["members.{$index}.name.regex"] = 'Member name should contain letters only.';
+                    $messages["members.{$index}.name.min"] = 'Member name must be at least 2 characters.';
+                    $messages["members.{$index}.name.max"] = 'Member name must not exceed 100 characters.';
+                    $messages["members.{$index}.name.regex"] = 'Member name should contain letters, spaces, dots, and hyphens only.';
                     $messages["members.{$index}.dob.required"] = 'Member DOB is required.';
-                    $messages["members.{$index}.dob.before"] = 'Member Date of Birth must be in the past.';
+                    $messages["members.{$index}.dob.before_or_equal"] = 'Member Date of Birth must be in the past or today.';
                     $messages["members.{$index}.gender.required"] = 'Member Gender is required.';
                     $messages["members.{$index}.relation.required"] = 'Member Relation is required.';
-                    $messages["members.{$index}.aadhaar.digits"] = 'Member Aadhaar must be 12 digits (numbers only).';
+                    $messages["members.{$index}.aadhaar.required"] = 'Member Aadhaar number is required.';
+                    $messages["members.{$index}.aadhaar.regex"] = 'Member Aadhaar must be exactly 12 digits and cannot start with zero.';
+                    $messages["members.{$index}.epic_no.required"] = 'Member Voter ID (EPIC) is required.';
                     $messages["members.{$index}.epic_no.regex"] = 'Member Voter ID (EPIC) format is invalid (e.g. ABC1234567).';
+                    $messages["members.{$index}.assembly_constituency.required"] = 'Member Assembly Constituency is required.';
+                    $messages["members.{$index}.part_no.required"] = 'Member Part Number of Electoral Roll is required.';
+                    $messages["members.{$index}.part_no.regex"] = 'Member Part Number must be numeric.';
                     $messages["members.{$index}.bank_name.required"] = 'Member bank name is required since they are applying for AY.';
-                    $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain letters only (no numbers).';
+                    $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain alphanumeric characters only.';
                     $messages["members.{$index}.acc_no.required"] = 'Member bank account number is required since they are applying for AY.';
-                    $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits (numbers only).';
+                    $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits.';
                     $messages["members.{$index}.ifsc.required"] = 'Member IFSC is required since they are applying for AY.';
                     $messages["members.{$index}.ifsc.size"] = 'Member IFSC must be exactly 11 characters.';
-                    $isMember18Plus = $this->getAgeFromDob($this->members[$index]['dob'] ?? '') >= 18;
-                    $messages["members.{$index}.epic_no.required"] = $isMember18Plus ? 'Member Voter ID (EPIC) is required as age is 18 or above.' : 'Member Voter ID (EPIC) is required.';
                     $messages["members.{$index}.ifsc.regex"] = 'Member IFSC format is invalid (e.g. SBIN0001234).';
-                    $messages["members.{$index}.assembly_constituency.required"] = $isMember18Plus ? 'Member Assembly Constituency is required.' : 'Member Assembly Constituency is required when Voter ID is entered.';
-                    $messages["members.{$index}.part_no.required"] = $isMember18Plus ? 'Member Part Number of Electoral Roll is required.' : 'Member Part Number of Electoral Roll is required when Voter ID is entered.';
+                    
+                    $messages["uploadedDocuments.101_member_{$index}.required"] = 'Member Aadhaar card document upload is required.';
+                    $messages["uploadedDocuments.104_member_{$index}.required"] = 'Member Bank passbook document upload is required.';
+                    $messages["uploadedDocuments.102_member_{$index}.required"] = 'Member Voter card (EPIC) document upload is required.';
                 }
             } elseif ($section === 'ration_subsidy') {
                 if ($this->activeMemberIndex === 0) {
                     $messages['formData.has_digital_ration_card.required'] = 'Ration card selection is required.';
                     $messages['formData.is_lifting_ration.required'] = 'Ration lifting status selection is required.';
-                    $messages['formData.ration_card_type.required'] = 'Ration card type is required when HOF has a digital ration card.';
+                    $messages['formData.ration_card_type.required'] = 'Ration card type is required.';
+                    $messages['formData.hof_ration_card_id.required'] = 'Ration card Household ID is required.';
+                    $messages['formData.hof_ration_card_id.regex'] = 'Ration card Household ID must be between 8 and 10 digits.';
+                    $messages['uploadedDocuments.105_hof.required'] = 'HOF Digital Ration Card document upload is required.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.has_digital_ration_card.required"] = 'Ration card selection is required for member.';
-                    $messages["members.{$index}.ration_card_no.required"] = 'Ration card number is required when member has a digital ration card.';
-                    $messages["members.{$index}.ration_card_type.required"] = 'Ration card type is required when member has a digital ration card.';
+                    $messages["members.{$index}.ration_card_no.required"] = 'Ration card number is required.';
+                    $messages["members.{$index}.ration_card_type.required"] = 'Ration card type is required.';
+                    $messages["uploadedDocuments.105_member_{$index}.required"] = 'Member Digital Ration Card document upload is required.';
                 }
             } elseif ($section === 'assets') {
                 if ($this->activeMemberIndex === 0) {
@@ -2371,49 +3045,71 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.land_size_decimals.required'] = 'Please specify the size of land in decimals.';
                     $messages['formData.land_size_decimals.numeric'] = 'Land size must be a valid number.';
                     $messages['formData.land_size_decimals.min'] = 'Land size must be at least 0.01 decimals.';
+                    $messages['formData.land_size_decimals.regex'] = 'Land size can have up to 5 decimal places.';
                     $messages['formData.owns_4_wheeler.required'] = '4-wheeler ownership selection is required.';
                     $messages['formData.has_health_insurance.required'] = 'Health insurance selection is required.';
                     $messages['formData.health_insurance_type.required'] = 'Health insurance type selection is required.';
+                    $messages['formData.health_insurance_premium.required'] = 'Health insurance premium is required.';
+                    $messages['formData.health_insurance_premium.regex'] = 'Health insurance premium must have at most 2 decimal places.';
+                    $messages['formData.health_insurance_sum_assured.required'] = 'Health insurance sum assured is required.';
+                    $messages['formData.health_insurance_sum_assured.gt'] = 'Sum assured must be greater than the annual premium.';
+                    $messages['formData.health_insurance_sum_assured.regex'] = 'Sum assured must have at most 2 decimal places.';
                     $messages['formData.num_vehicles.required'] = 'Please enter number of vehicles.';
                     $messages['formData.num_vehicles.min'] = 'Number of vehicles must be at least 1.';
+                    $messages['formData.num_vehicles.max'] = 'Number of vehicles cannot exceed 10.';
+                    $messages['uploadedDocuments.108_hof.required'] = 'HOF Land documents upload is required.';
+                    $messages['uploadedDocuments.107_hof.required'] = 'HOF Health insurance document upload is required.';
 
                     foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                         $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle '.($vi + 1).' is required.';
                         $messages["formData.vehicles.{$vi}.reg_no.regex"] = 'Registration format for Vehicle '.($vi + 1).' is invalid (e.g. WB-01-AB-1234).';
                         $messages["formData.vehicles.{$vi}.model.required"] = 'Model name for Vehicle '.($vi + 1).' is required.';
+                        $messages["formData.vehicles.{$vi}.model.max"] = 'Model name for Vehicle '.($vi + 1).' must not exceed 50 characters.';
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.has_health_insurance.required"] = 'Health insurance selection is required.';
                     $messages["members.{$index}.health_insurance_type.required"] = 'Health insurance type selection is required.';
+                    $messages["members.{$index}.health_insurance_premium.required"] = 'Health insurance premium is required.';
+                    $messages["members.{$index}.health_insurance_premium.regex"] = 'Premium must have at most 2 decimal places.';
+                    $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Sum assured is required.';
+                    $messages["members.{$index}.health_insurance_sum_assured.gt"] = 'Sum assured must be greater than the premium.';
+                    $messages["members.{$index}.health_insurance_sum_assured.regex"] = 'Sum assured must have at most 2 decimal places.';
+                    $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member Health insurance document upload is required.';
                 }
             } elseif ($section === 'income_profession') {
                 if ($this->activeMemberIndex === 0) {
                     $messages['formData.pays_tax.required'] = 'Income Tax payment selection is required.';
                     $messages['formData.total_annual_income.required'] = 'Annual Income is required.';
                     $messages['formData.total_annual_income.numeric'] = 'Annual Income must be a number.';
+                    $messages['formData.total_annual_income.min'] = 'Annual Income must be positive.';
+                    $messages['formData.total_annual_income.max'] = 'Annual Income must not exceed 100,000,000.';
                     $messages['formData.has_pan_card.required'] = 'Please select if HOF has a PAN Card.';
                     $messages['formData.hof_pan_name.required'] = 'Name on PAN Card is required.';
-                    $messages['formData.hof_pan_name.regex'] = 'Name on PAN Card should contain letters only.';
+                    $messages['formData.hof_pan_name.regex'] = 'Name on PAN Card should contain letters, spaces, dots, and hyphens only.';
                     $messages['formData.hof_pan_no.required'] = 'PAN Card Number is required.';
                     $messages['formData.hof_pan_no.regex'] = 'HOF PAN format is invalid (e.g. ABCDE1234F).';
                     $messages['formData.has_constitutional_post.required'] = 'Please select if HOF holds any constitutional post.';
-                    $messages['formData.constitutional_post_details.required'] = 'Member No. who was holding the position is required.';
+                    $messages['formData.constitutional_post_details.required'] = 'Constitutional post details are required.';
                     $messages['formData.has_gst_reg.required'] = 'Please select if HOF is registered under GST.';
                     $messages['formData.gstin.required'] = 'GSTIN is required.';
+                    $messages['formData.gstin.regex'] = 'GSTIN format is invalid (e.g. 19ABCDE1234F1Z5).';
                     $messages['formData.has_pensioner.required'] = 'Please select if HOF is a government pensioner.';
                     $messages['formData.pensioner_details.required'] = 'Government pensioner details are required.';
                     $messages['formData.hof_literate_status.required'] = 'Literacy status of HOF is required.';
                     $messages['formData.hof_highest_qualification.required'] = 'Highest Educational Qualification of HOF is required.';
+                    $messages['uploadedDocuments.103_hof.required'] = 'HOF PAN card document upload is required.';
+                    $messages['uploadedDocuments.113_hof.required'] = 'HOF Pension document upload is required.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.has_pan_card.required"] = 'Please select if member has a PAN Card.';
                     $messages["members.{$index}.pan_name.required"] = 'Member Name on PAN Card is required.';
-                    $messages["members.{$index}.pan_name.regex"] = 'Member Name on PAN Card should contain letters only.';
+                    $messages["members.{$index}.pan_name.regex"] = 'Member Name on PAN Card should contain letters, spaces, dots, and hyphens only.';
                     $messages["members.{$index}.pan_no.required"] = 'Member PAN Card Number is required.';
                     $messages["members.{$index}.pan_no.regex"] = 'Member PAN format is invalid (e.g. ABCDE1234F).';
                     $messages["members.{$index}.literate_status.required"] = 'Literacy status of member is required.';
                     $messages["members.{$index}.highest_qualification.required"] = 'Highest Educational Qualification of member is required.';
+                    $messages["uploadedDocuments.103_member_{$index}.required"] = 'Member PAN card document upload is required.';
                 }
             } elseif ($section === 'other_docs') {
                 if ($this->activeMemberIndex === 0) {
@@ -2422,10 +3118,13 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.hof_caa_cert_no.required'] = 'CAA certificate number is required.';
                     $messages['formData.hof_sir_status.required'] = 'SIR pending tribunal status is required.';
                     $messages['formData.hof_sir_case_details.required'] = 'SIR pending case details are required.';
+                    $messages['uploadedDocuments.1150_hof.required'] = 'HOF CAA document upload is required.';
+                    $messages['uploadedDocuments.110_hof.required'] = 'HOF SIR document upload is required.';
                     foreach ($this->formData['hof_kcc_cards'] ?? [] as $ki => $card) {
                         $messages["formData.hof_kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for HOF Card '.($ki + 1).'.';
                         $messages["formData.hof_kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for HOF Card '.($ki + 1).'.';
                         $messages["formData.hof_kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for HOF Card '.($ki + 1).'.';
+                        $messages["uploadedDocuments.114_hof_kcc_{$ki}.required"] = 'Document upload is required for HOF Card '.($ki + 1).'.';
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
@@ -2434,10 +3133,13 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.caa_cert_no.required"] = 'CAA certificate number is required for member.';
                     $messages["members.{$index}.sir_status.required"] = 'SIR status is required for member.';
                     $messages["members.{$index}.sir_case_details.required"] = 'SIR case details are required for member.';
+                    $messages["uploadedDocuments.1150_member_{$index}.required"] = 'Member CAA document upload is required.';
+                    $messages["uploadedDocuments.110_member_{$index}.required"] = 'Member SIR document upload is required.';
                     foreach ($this->members[$index]['kcc_cards'] ?? [] as $ki => $card) {
                         $messages["members.{$index}.kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for Member Card '.($ki + 1).'.';
                         $messages["members.{$index}.kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for Member Card '.($ki + 1).'.';
                         $messages["members.{$index}.kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for Member Card '.($ki + 1).'.';
+                        $messages["uploadedDocuments.114_member_{$index}_kcc_{$ki}.required"] = 'Document upload is required for Member Card '.($ki + 1).'.';
                     }
                 }
             } elseif ($section === 'social_dependents') {
@@ -2447,6 +3149,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.vaccination_status.required"] = 'Vaccination status selection is required.';
                     $messages["members.{$index}.vaccination_card_id.required"] = 'Vaccination Card ID is required.';
                     $messages["members.{$index}.vaccination_skip_reason_or_date.required"] = 'Last vaccination date or skip reason is required.';
+                    $messages["uploadedDocuments.109_member_{$index}.required"] = 'Member Vaccination card document upload is required.';
                 }
             } elseif ($section === 'gov_benefits') {
                 if ($this->activeMemberIndex === 0) {
@@ -2466,70 +3169,77 @@ class AnnapurnaYojanaForm extends Component
             // Full Form validation messages on Submit
             $messages = [
                 'formData.hof_name.required' => 'Head of Family name is required.',
-                'formData.hof_name.regex' => 'Name should contain letters only (no numbers or special characters).',
+                'formData.hof_name.min' => 'HOF name must be at least 2 characters.',
+                'formData.hof_name.max' => 'HOF name must not exceed 100 characters.',
+                'formData.hof_name.regex' => 'Name should contain letters, spaces, dots, and hyphens only.',
                 'formData.hof_dob.required' => 'HOF Date of Birth is required.',
-                'formData.hof_dob.before' => 'Date of Birth must be in the past.',
+                'formData.hof_dob.before_or_equal' => 'Date of Birth must be in the past or today.',
                 'formData.hof_gender.required' => 'HOF Gender is required.',
+                'formData.hof_gender.in' => 'HOF Gender must be Male, Female, or Other.',
                 'formData.contact_no.required' => 'Contact number is required.',
-                'formData.contact_no.digits' => 'Contact must be exactly 10 digits (numbers only).',
-                'formData.category.required' => 'Category is required.',
-                'formData.caste_certificate_no.required' => 'Caste Certificate number is required for SC/ST/OBC.',
-                'formData.ews_certificate_no.required' => 'EWS Certificate number is required for General (EWS).',
-                'formData.pvtg_certificate_no.required' => 'PVTG Certificate number is required for PVTG.',
+                'formData.contact_no.regex' => 'Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.',
                 'formData.district_id.required' => 'District is required.',
-                'formData.rural_urban.required' => 'Rural/Urban is required.',
+                'formData.rural_urban.required' => 'Rural/Urban area selection is required.',
                 'formData.blockurban.required' => 'Block/Municipality is required.',
                 'formData.gpward.required' => 'GP/Ward is required.',
-                'formData.village_town.required' => 'Village/Town is required.',
+                'formData.village_town.required' => 'Village/Town/City is required.',
                 'formData.police_station.required' => 'Police Station is required.',
                 'formData.post_office.required' => 'Post Office is required.',
                 'formData.pincode.required' => 'Pincode is required.',
-                'formData.pincode.digits' => 'Pincode must be exactly 6 digits (numbers only).',
-
+                'formData.pincode.digits' => 'Pincode must be exactly 6 digits.',
                 'formData.hof_aadhaar.required' => 'HOF Aadhaar number is required.',
-                'formData.hof_aadhaar.digits' => 'Aadhaar must be exactly 12 digits (numbers only).',
+                'formData.hof_aadhaar.regex' => 'Aadhaar must be exactly 12 digits and cannot start with zero.',
                 'formData.has_digital_ration_card.required' => 'Ration card selection is required.',
                 'formData.is_lifting_ration.required' => 'Ration lifting status selection is required.',
-                'formData.ration_card_type.required' => 'Ration card type is required when HOF has a digital ration card.',
-
+                'formData.ration_card_type.required' => 'Ration card type is required.',
+                'formData.hof_ration_card_id.required' => 'Ration card Household ID is required.',
+                'formData.hof_ration_card_id.regex' => 'Ration card Household ID must be between 8 and 10 digits.',
                 'formData.hof_bank_name.required' => 'HOF Bank Name is required.',
-                'formData.hof_bank_name.regex' => 'Bank Name should contain letters only (no numbers).',
+                'formData.hof_bank_name.regex' => 'Bank Name should contain alphanumeric characters only.',
                 'formData.hof_acc_no.required' => 'HOF Account Number is required.',
-                'formData.hof_acc_no.digits_between' => 'Account Number must be 9 to 18 digits (numbers only).',
+                'formData.hof_acc_no.digits_between' => 'Account Number must be 9 to 18 digits.',
                 'formData.hof_ifsc.required' => 'HOF IFSC Code is required.',
                 'formData.hof_ifsc.size' => 'IFSC Code must be exactly 11 characters.',
                 'formData.hof_ifsc.regex' => 'IFSC format is invalid (e.g. SBIN0001234).',
                 'formData.has_pan_card.required' => 'Please select if HOF has a PAN Card.',
                 'formData.hof_pan_name.required' => 'Name on PAN Card is required.',
-                'formData.hof_pan_name.regex' => 'Name on PAN Card should contain letters only.',
+                'formData.hof_pan_name.regex' => 'Name on PAN Card should contain letters, spaces, dots, and hyphens only.',
                 'formData.hof_pan_no.required' => 'PAN Card Number is required.',
                 'formData.hof_pan_no.regex' => 'PAN format is invalid (e.g. ABCDE1234F).',
-                'formData.hof_epic_no.required' => ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) ? 'HOF Voter ID (EPIC) is required as age is 18 or above.' : 'HOF Voter ID (EPIC) is required.',
+                'formData.hof_epic_no.required' => 'HOF Voter ID (EPIC) is required.',
                 'formData.hof_epic_no.regex' => 'Voter ID (EPIC) format is invalid (e.g. ABC1234567).',
-                'formData.hof_assembly_constituency.required' => ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) ? 'HOF Assembly Constituency is required.' : 'HOF Assembly Constituency is required when Voter ID is entered.',
-                'formData.hof_part_no.required' => ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) ? 'HOF Part Number of Electoral Roll is required.' : 'HOF Part Number of Electoral Roll is required when Voter ID is entered.',
-
+                'formData.hof_assembly_constituency.required' => 'HOF Assembly Constituency is required.',
+                'formData.hof_part_no.required' => 'HOF Part Number of Electoral Roll is required.',
+                'formData.hof_part_no.regex' => 'HOF Part Number must be numeric.',
                 'formData.has_pucca_rooms.required' => 'House size selection is required.',
                 'formData.owns_land.required' => 'Land ownership selection is required.',
                 'formData.land_size_decimals.required' => 'Please specify the size of land in decimals.',
                 'formData.land_size_decimals.numeric' => 'Land size must be a valid number.',
                 'formData.land_size_decimals.min' => 'Land size must be at least 0.01 decimals.',
+                'formData.land_size_decimals.regex' => 'Land size can have up to 5 decimal places.',
                 'formData.owns_4_wheeler.required' => '4-wheeler ownership selection is required.',
                 'formData.has_health_insurance.required' => 'Health insurance selection is required.',
                 'formData.health_insurance_type.required' => 'Health insurance type selection is required.',
+                'formData.health_insurance_premium.required' => 'Premium is required.',
+                'formData.health_insurance_premium.regex' => 'Premium must have at most 2 decimal places.',
+                'formData.health_insurance_sum_assured.required' => 'Sum assured is required.',
+                'formData.health_insurance_sum_assured.gt' => 'Sum assured must be greater than the premium.',
+                'formData.health_insurance_sum_assured.regex' => 'Sum assured must have at most 2 decimal places.',
                 'formData.num_vehicles.required' => 'Please enter number of vehicles.',
                 'formData.num_vehicles.min' => 'Number of vehicles must be at least 1.',
-
+                'formData.num_vehicles.max' => 'Number of vehicles cannot exceed 10.',
                 'formData.pays_tax.required' => 'Income Tax payment selection is required.',
                 'formData.total_annual_income.required' => 'Annual Income is required.',
                 'formData.total_annual_income.numeric' => 'Annual Income must be a number.',
+                'formData.total_annual_income.min' => 'Annual Income must be positive.',
+                'formData.total_annual_income.max' => 'Annual Income must not exceed 100,000,000.',
                 'formData.has_constitutional_post.required' => 'Please select if HOF holds any constitutional post.',
-                'formData.constitutional_post_details.required' => 'Member No. who was holding the position is required.',
+                'formData.constitutional_post_details.required' => 'Constitutional post details are required.',
                 'formData.has_gst_reg.required' => 'Please select if HOF is registered under GST.',
                 'formData.gstin.required' => 'HOF GSTIN is required.',
+                'formData.gstin.regex' => 'GSTIN format is invalid (e.g. 19ABCDE1234F1Z5).',
                 'formData.has_pensioner.required' => 'Please select if HOF is a government pensioner.',
                 'formData.pensioner_details.required' => 'HOF Government pensioner details are required.',
-
                 'formData.hof_caa_status.required' => 'CAA application status is required.',
                 'formData.hof_caa_app_no.required' => 'CAA application number is required.',
                 'formData.hof_caa_cert_no.required' => 'CAA certificate number is required.',
@@ -2538,6 +3248,20 @@ class AnnapurnaYojanaForm extends Component
                 'formData.hof_literate_status.required' => 'Literacy status of HOF is required.',
                 'formData.hof_highest_qualification.required' => 'Highest Educational Qualification of HOF is required.',
                 'formData.hof_has_dbt_benefits.required' => 'Please select if HOF receives DBT benefits.',
+                'formData.agree_consent.accepted' => 'You must accept the declaration and consent.',
+                
+                'uploadedDocuments.101_hof.required' => 'HOF Aadhaar card document upload is required.',
+                'uploadedDocuments.104_hof.required' => 'HOF Bank passbook document upload is required since HOF is applying for AY.',
+                'uploadedDocuments.102_hof.required' => 'HOF Voter card (EPIC) document upload is required.',
+                'uploadedDocuments.105_hof.required' => 'HOF Digital Ration Card document upload is required.',
+                'uploadedDocuments.108_hof.required' => 'HOF Land documents upload is required.',
+                'uploadedDocuments.107_hof.required' => 'HOF Health insurance document upload is required.',
+                'uploadedDocuments.103_hof.required' => 'HOF PAN card document upload is required.',
+                'uploadedDocuments.113_hof.required' => 'HOF Pension document upload is required.',
+                'uploadedDocuments.1150_hof.required' => 'HOF CAA document upload is required.',
+                'uploadedDocuments.110_hof.required' => 'HOF SIR document upload is required.',
+                'uploadedDocuments.115_hof.required' => 'HOF Signature document upload is required.',
+                'formData.category.required' => 'Category is required.',
             ];
 
             // HOF cards validation messages
@@ -2545,6 +3269,7 @@ class AnnapurnaYojanaForm extends Component
                 $messages["formData.hof_kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for HOF Card '.($ki + 1).'.';
                 $messages["formData.hof_kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for HOF Card '.($ki + 1).'.';
                 $messages["formData.hof_kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for HOF Card '.($ki + 1).'.';
+                $messages["uploadedDocuments.114_hof_kcc_{$ki}.required"] = 'Document upload is required for HOF Card '.($ki + 1).'.';
             }
 
             // HOF DBT messages
@@ -2555,26 +3280,32 @@ class AnnapurnaYojanaForm extends Component
             foreach ($this->members as $index => $member) {
                 $messages["members.{$index}.member_type.required"] = 'Member #'.($index + 1).' category is required.';
                 $messages["members.{$index}.name.required"] = 'Member #'.($index + 1).' name is required.';
-                $messages["members.{$index}.name.regex"] = 'Member #'.($index + 1).' name should contain letters only.';
+                $messages["members.{$index}.name.min"] = 'Member #'.($index + 1).' name must be at least 2 characters.';
+                $messages["members.{$index}.name.max"] = 'Member #'.($index + 1).' name must not exceed 100 characters.';
+                $messages["members.{$index}.name.regex"] = 'Member #'.($index + 1).' name should contain letters, spaces, dots, and hyphens only.';
                 $messages["members.{$index}.dob.required"] = 'Member #'.($index + 1).' DOB is required.';
-                $messages["members.{$index}.dob.before"] = 'Member #'.($index + 1).' Date of Birth must be in the past.';
+                $messages["members.{$index}.dob.before_or_equal"] = 'Member #'.($index + 1).' Date of Birth must be in the past or today.';
                 $messages["members.{$index}.gender.required"] = 'Member #'.($index + 1).' Gender is required.';
                 $messages["members.{$index}.relation.required"] = 'Member #'.($index + 1).' Relation is required.';
-
-                $messages["members.{$index}.aadhaar.digits"] = 'Member #'.($index + 1).' Aadhaar must be 12 digits (numbers only).';
+                $messages["members.{$index}.aadhaar.required"] = 'Member #'.($index + 1).' Aadhaar number is required.';
+                $messages["members.{$index}.aadhaar.regex"] = 'Member #'.($index + 1).' Aadhaar must be exactly 12 digits and cannot start with zero.';
                 $messages["members.{$index}.has_health_insurance.required"] = 'Member #'.($index + 1).' health insurance selection is required.';
                 $messages["members.{$index}.health_insurance_type.required"] = 'Member #'.($index + 1).' health insurance type selection is required.';
+                $messages["members.{$index}.health_insurance_premium.required"] = 'Member #'.($index + 1).' premium is required.';
+                $messages["members.{$index}.health_insurance_premium.regex"] = 'Member #'.($index + 1).' premium must have at most 2 decimal places.';
+                $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Member #'.($index + 1).' sum assured is required.';
+                $messages["members.{$index}.health_insurance_sum_assured.gt"] = 'Member #'.($index + 1).' sum assured must be greater than the premium.';
+                $messages["members.{$index}.health_insurance_sum_assured.regex"] = 'Member #'.($index + 1).' sum assured must have at most 2 decimal places.';
+                $messages["members.{$index}.epic_no.required"] = 'Member #'.($index + 1).' Voter ID (EPIC) is required.';
                 $messages["members.{$index}.epic_no.regex"] = 'Member #'.($index + 1).' Voter ID (EPIC) format is invalid (e.g. ABC1234567).';
                 $messages["members.{$index}.has_pan_card.required"] = 'Member #'.($index + 1).' PAN Card selection is required.';
                 $messages["members.{$index}.pan_name.required"] = 'Member #'.($index + 1).' Name on PAN Card is required.';
-                $messages["members.{$index}.pan_name.regex"] = 'Member #'.($index + 1).' Name on PAN Card should contain letters only.';
+                $messages["members.{$index}.pan_name.regex"] = 'Member #'.($index + 1).' Name on PAN Card should contain letters, spaces, dots, and hyphens only.';
                 $messages["members.{$index}.pan_no.required"] = 'Member #'.($index + 1).' PAN Card Number is required.';
                 $messages["members.{$index}.pan_no.regex"] = 'Member #'.($index + 1).' PAN format is invalid (e.g. ABCDE1234F).';
-
                 $messages["members.{$index}.has_digital_ration_card.required"] = 'Ration card selection is required for Member #'.($index + 1).'.';
                 $messages["members.{$index}.ration_card_no.required"] = 'Ration card number is required for Member #'.($index + 1).'.';
                 $messages["members.{$index}.ration_card_type.required"] = 'Ration card type is required for Member #'.($index + 1).'.';
-
                 $messages["members.{$index}.caa_status.required"] = 'CAA status is required for Member #'.($index + 1).'.';
                 $messages["members.{$index}.caa_app_no.required"] = 'CAA application number is required for Member #'.($index + 1).'.';
                 $messages["members.{$index}.caa_cert_no.required"] = 'CAA certificate number is required for Member #'.($index + 1).'.';
@@ -2583,23 +3314,31 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.literate_status.required"] = 'Literacy status is required for Member #'.($index + 1).'.';
                 $messages["members.{$index}.highest_qualification.required"] = 'Highest Educational Qualification is required for Member #'.($index + 1).'.';
                 $messages["members.{$index}.has_dbt_benefits.required"] = 'DBT benefits selection is required for Member #'.($index + 1).'.';
-
                 $messages["members.{$index}.bank_name.required"] = 'Member #'.($index + 1).' bank name is required since they are applying for AY.';
-                $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain letters only (no numbers).';
+                $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain alphanumeric characters only.';
                 $messages["members.{$index}.acc_no.required"] = 'Member #'.($index + 1).' account number is required since they are applying for AY.';
-                $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits (numbers only).';
+                $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits.';
                 $messages["members.{$index}.ifsc.required"] = 'Member #'.($index + 1).' bank account number is required since they are applying for AY.';
                 $messages["members.{$index}.ifsc.size"] = 'Member #'.($index + 1).' IFSC must be exactly 11 characters.';
                 $messages["members.{$index}.ifsc.regex"] = 'Member #'.($index + 1).' IFSC format is invalid (e.g. SBIN0001234).';
-                $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                $messages["members.{$index}.epic_no.required"] = $isMember18Plus ? 'Member #'.($index + 1).' Voter ID (EPIC) is required as age is 18 or above.' : 'Member #'.($index + 1).' Voter ID (EPIC) is required.';
-                $messages["members.{$index}.assembly_constituency.required"] = $isMember18Plus ? 'Member #'.($index + 1).' Assembly Constituency is required.' : 'Member #'.($index + 1).' Assembly Constituency is required.';
-                $messages["members.{$index}.part_no.required"] = $isMember18Plus ? 'Member #'.($index + 1).' Part Number of Electoral Roll is required.' : 'Member #'.($index + 1).' Part Number of Electoral Roll is required.';
+                $messages["members.{$index}.assembly_constituency.required"] = 'Member #'.($index + 1).' Assembly Constituency is required.';
+                $messages["members.{$index}.part_no.required"] = 'Member #'.($index + 1).' Part Number of Electoral Roll is required.';
+                $messages["members.{$index}.part_no.regex"] = 'Member #'.($index + 1).' Part Number must be numeric.';
+
+                $messages["uploadedDocuments.101_member_{$index}.required"] = 'Member #'.($index + 1).' Aadhaar card document upload is required.';
+                $messages["uploadedDocuments.104_member_{$index}.required"] = 'Member #'.($index + 1).' Bank passbook document upload is required.';
+                $messages["uploadedDocuments.102_member_{$index}.required"] = 'Member #'.($index + 1).' Voter card (EPIC) document upload is required.';
+                $messages["uploadedDocuments.105_member_{$index}.required"] = 'Member #'.($index + 1).' Digital Ration Card document upload is required.';
+                $messages["uploadedDocuments.103_member_{$index}.required"] = 'Member #'.($index + 1).' PAN card document upload is required.';
+                $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member #'.($index + 1).' Health insurance document upload is required.';
+                $messages["uploadedDocuments.1150_member_{$index}.required"] = 'Member #'.($index + 1).' CAA document upload is required.';
+                $messages["uploadedDocuments.110_member_{$index}.required"] = 'Member #'.($index + 1).' SIR document upload is required.';
 
                 foreach ($member['kcc_cards'] ?? [] as $ki => $card) {
                     $messages["members.{$index}.kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for Member #'.($index + 1).' Card '.($ki + 1).'.';
                     $messages["members.{$index}.kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for Member #'.($index + 1).' Card '.($ki + 1).'.';
                     $messages["members.{$index}.kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for Member #'.($index + 1).' Card '.($ki + 1).'.';
+                    $messages["uploadedDocuments.114_member_{$index}_kcc_{$ki}.required"] = 'Document upload is required for Member #'.($index + 1).' Card '.($ki + 1).'.';
                 }
 
                 foreach ($member['dbt_benefits'] ?? [] as $i => $benefit) {
@@ -2611,10 +3350,121 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.vaccination_status.required"] = 'Vaccination status selection is required for child Member #'.($index + 1).'.';
                 $messages["members.{$index}.vaccination_card_id.required"] = 'Vaccination Card ID is required for child Member #'.($index + 1).'.';
                 $messages["members.{$index}.vaccination_skip_reason_or_date.required"] = 'Last vaccination date or skip reason is required for child Member #'.($index + 1).'.';
+                $messages["uploadedDocuments.109_member_{$index}.required"] = 'Child Member #'.($index + 1).' Vaccination card document upload is required.';
             }
         }
 
         return $messages;
+    }
+
+    private function checkAadhaarUniqueGlobally($aadhaar)
+    {
+        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            ->where('aadhaar_no', $aadhaar)
+            ->where('is_deleted', 0);
+        if ($this->familyId) {
+            $query->where('family_id', '!=', $this->familyId);
+        }
+        return !$query->exists();
+    }
+
+    private function checkAadhaarLocalCount($aadhaar)
+    {
+        $count = 0;
+        if (!empty($this->formData['hof_aadhaar']) && $this->formData['hof_aadhaar'] === $aadhaar) {
+            $count++;
+        }
+        foreach ($this->members as $member) {
+            if (!empty($member['aadhaar']) && $member['aadhaar'] === $aadhaar) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    private function checkPanUniqueGlobally($pan)
+    {
+        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            ->where('pan_no', $pan)
+            ->where('is_deleted', 0);
+        if ($this->familyId) {
+            $query->where('family_id', '!=', $this->familyId);
+        }
+        return !$query->exists();
+    }
+
+    private function checkPanLocalCount($pan)
+    {
+        $count = 0;
+        if (!empty($this->formData['hof_pan_no']) && $this->formData['hof_pan_no'] === $pan) {
+            $count++;
+        }
+        foreach ($this->members as $member) {
+            if (!empty($member['pan_no']) && $member['pan_no'] === $pan) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    private function checkBankAccUniqueGlobally($accNo)
+    {
+        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            ->where('bank_account_no', $accNo)
+            ->where('is_deleted', 0);
+        if ($this->familyId) {
+            $query->where('family_id', '!=', $this->familyId);
+        }
+        return !$query->exists();
+    }
+
+    private function checkBankAccLocalCount($accNo)
+    {
+        $count = 0;
+        if (!empty($this->formData['hof_acc_no']) && $this->formData['hof_acc_no'] === $accNo) {
+            $count++;
+        }
+        foreach ($this->members as $member) {
+            if (!empty($member['acc_no']) && $member['acc_no'] === $accNo) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    private function checkRationCardHouseholdIdUniqueGlobally($rcId)
+    {
+        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.families')
+            ->where('ration_card_household_id', $rcId);
+        if ($this->familyId) {
+            $query->where('id', '!=', $this->familyId);
+        }
+        return !$query->exists();
+    }
+
+    private function checkRationCardNoUniqueGlobally($rcNo)
+    {
+        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            ->where('digital_ration_card_no', $rcNo)
+            ->where('is_deleted', 0);
+        if ($this->familyId) {
+            $query->where('family_id', '!=', $this->familyId);
+        }
+        return !$query->exists();
+    }
+
+    private function checkRationCardLocalCount($rcNo)
+    {
+        $count = 0;
+        if (!empty($this->formData['hof_ration_card_id']) && $this->formData['hof_ration_card_id'] === $rcNo) {
+            $count++;
+        }
+        foreach ($this->members as $member) {
+            if (!empty($member['ration_card_no']) && $member['ration_card_no'] === $rcNo) {
+                $count++;
+            }
+        }
+        return $count;
     }
 
     public function validateSection($section)
@@ -2988,7 +3838,7 @@ class AnnapurnaYojanaForm extends Component
             $lgdGpWardCode = $lgdGpWardCode ? (int) $lgdGpWardCode : 0;
 
             // 2. Construct address string
-            $address = trim(($this->formData['house_no'] ? $this->formData['house_no'].', ' : '').$this->formData['village_town'].', P.O. '.$this->formData['post_office'].', P.S. '.$this->formData['police_station'].', PIN '.$this->formData['pincode']);
+            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
             // 3. Generate or reuse UUID for application_id
             if (! $this->appId) {
                 $this->appId = (string) Str::uuid();
@@ -3363,7 +4213,7 @@ class AnnapurnaYojanaForm extends Component
             $lgdGpWardCode = $lgdGpWardCode ? (int) $lgdGpWardCode : 0;
 
             // 2. Construct address string
-            $address = trim(($this->formData['house_no'] ? $this->formData['house_no'].', ' : '').$this->formData['village_town'].', P.O. '.$this->formData['post_office'].', P.S. '.$this->formData['police_station'].', PIN '.$this->formData['pincode']);
+            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
 
             // 3. Generate or reuse UUID for application_id
             if (! $this->appId) {
@@ -3965,6 +4815,32 @@ class AnnapurnaYojanaForm extends Component
                 ]);
             }
         }
+    }
+
+    private function checkAadhaarNameMatch($name, $aadhaar)
+    {
+        if (empty($aadhaar) || empty($name)) {
+            return true;
+        }
+
+        $record = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+            ->where('aadhaar_no', $aadhaar)
+            ->where('is_deleted', 0)
+            ->first();
+
+        if (!$record) {
+            return true;
+        }
+
+        $dbName = $record->member_name ?? '';
+        if (empty($dbName)) {
+            return true;
+        }
+
+        $normalizedInputName = strtolower(preg_replace('/\s+/', ' ', trim($name)));
+        $normalizedDbName = strtolower(preg_replace('/\s+/', ' ', trim($dbName)));
+
+        return $normalizedInputName === $normalizedDbName;
     }
 
     public function render()
