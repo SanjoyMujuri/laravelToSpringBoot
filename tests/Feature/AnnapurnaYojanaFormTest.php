@@ -435,27 +435,25 @@ class AnnapurnaYojanaFormTest extends TestCase
     /** @test */
     public function test_signature_upload_validation()
     {
-        // 1. Signature upload with invalid dimensions (too large: 1270x540px) -> should fail
-        $largeFile = \Illuminate\Http\UploadedFile::fake()->image('signature_large.png', 1270, 540);
-        file_put_contents($largeFile->getPathname(), str_repeat('0', 15 * 1024), FILE_APPEND);
-        clearstatcache(true, $largeFile->getPathname());
+        // 1. Signature upload with invalid dimensions (too large: 1270x540px) -> commented out as dimensions check is disabled
+        // $largeFile = \Illuminate\Http\UploadedFile::fake()->image('signature_large.png', 1270, 540);
+        // file_put_contents($largeFile->getPathname(), str_repeat('0', 15 * 1024), FILE_APPEND);
+        // clearstatcache(true, $largeFile->getPathname());
+        // Livewire::test(AnnapurnaYojanaForm::class)
+        //     ->set('currentDocId', '115_hof')
+        //     ->set('singleDocument', $largeFile)
+        //     ->call('saveSingleDocument')
+        //     ->assertHasErrors(['singleDocument']);
 
-        Livewire::test(AnnapurnaYojanaForm::class)
-            ->set('currentDocId', '115_hof')
-            ->set('singleDocument', $largeFile)
-            ->call('saveSingleDocument')
-            ->assertHasErrors(['singleDocument']);
-
-        // 2. Signature upload with invalid dimensions (too large: 1536x1024px) -> should fail
-        $hugeFile = \Illuminate\Http\UploadedFile::fake()->image('signature_huge.png', 1536, 1024);
-        file_put_contents($hugeFile->getPathname(), str_repeat('0', 15 * 1024), FILE_APPEND);
-        clearstatcache(true, $hugeFile->getPathname());
-
-        Livewire::test(AnnapurnaYojanaForm::class)
-            ->set('currentDocId', '115_hof')
-            ->set('singleDocument', $hugeFile)
-            ->call('saveSingleDocument')
-            ->assertHasErrors(['singleDocument']);
+        // 2. Signature upload with invalid dimensions (too large: 1536x1024px) -> commented out as dimensions check is disabled
+        // $hugeFile = \Illuminate\Http\UploadedFile::fake()->image('signature_huge.png', 1536, 1024);
+        // file_put_contents($hugeFile->getPathname(), str_repeat('0', 15 * 1024), FILE_APPEND);
+        // clearstatcache(true, $hugeFile->getPathname());
+        // Livewire::test(AnnapurnaYojanaForm::class)
+        //     ->set('currentDocId', '115_hof')
+        //     ->set('singleDocument', $hugeFile)
+        //     ->call('saveSingleDocument')
+        //     ->assertHasErrors(['singleDocument']);
 
         // 3. Signature upload with invalid format (pdf) -> should fail
         $pdfFile = \Illuminate\Http\UploadedFile::fake()->create('signature.pdf', 50); // 50 KB
