@@ -121,7 +121,7 @@ class AnnapurnaYojanaForm extends Component
             'hof_dob' => '',
             'hof_gender' => '',
             'hof_aadhaar' => '',
-            'hof_applying_for_ay' => 'Yes',
+            'hof_applying_for_ay' => '',
             'hof_ration_card_id' => '',
             'num_family_members' => 1,
             'contact_no' => '',
@@ -403,7 +403,9 @@ class AnnapurnaYojanaForm extends Component
 
         if ($field === 'hof_gender' || $field === 'hof_dob') {
             if (! $this->isHofFemale25to60()) {
-                $this->formData['hof_applying_for_ay'] = 'Yes';
+                $this->formData['hof_applying_for_ay'] = 'No';
+            } else {
+                $this->formData['hof_applying_for_ay'] = '';
             }
         }
 
@@ -457,10 +459,6 @@ class AnnapurnaYojanaForm extends Component
                             }
                         }
                     }
-                } elseif ($subField === 'applying_for_ay' && $value === 'No') {
-                    $this->members[$index]['bank_name'] = '';
-                    $this->members[$index]['acc_no'] = '';
-                    $this->members[$index]['ifsc'] = '';
                 } elseif ($subField === 'has_digital_ration_card' && $value === 'No') {
                     $this->members[$index]['ration_card_no'] = '';
                     $this->members[$index]['ration_card_type'] = '';
@@ -511,9 +509,8 @@ class AnnapurnaYojanaForm extends Component
                 } elseif ($subField === 'dob' || $subField === 'gender') {
                     if (! $this->isMemberFemale25to60($index)) {
                         $this->members[$index]['applying_for_ay'] = 'No';
-                        $this->members[$index]['bank_name'] = '';
-                        $this->members[$index]['acc_no'] = '';
-                        $this->members[$index]['ifsc'] = '';
+                    } else {
+                        $this->members[$index]['applying_for_ay'] = '';
                     }
                 }
             }
@@ -627,7 +624,7 @@ class AnnapurnaYojanaForm extends Component
             'gender' => '',
             'relation' => '',
             'aadhaar' => '',
-            'applying_for_ay' => 'No',
+            'applying_for_ay' => '',
             'bank_name' => '',
             'acc_no' => '',
             'ifsc' => '',
@@ -1807,6 +1804,9 @@ class AnnapurnaYojanaForm extends Component
                     $rules['formData.hof_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                     $rules['formData.hof_dob'] = 'required|date|before:today';
                     $rules['formData.hof_gender'] = 'required|in:M,F,Others';
+                    if ($this->isHofFemale25to60()) {
+                        $rules['formData.hof_applying_for_ay'] = 'required|in:Yes,No';
+                    }
                     $rules['formData.contact_no'] = 'required|digits:10';
                     $rules['formData.category'] = 'required';
                     $rules['formData.district_id'] = 'required';
@@ -1826,9 +1826,15 @@ class AnnapurnaYojanaForm extends Component
                             }
                         },
                     ];
-                    $rules['formData.hof_bank_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
-                    $rules['formData.hof_acc_no'] = 'required|digits_between:9,18';
-                    $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
+                    if ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) {
+                        $rules['formData.hof_bank_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
+                        $rules['formData.hof_acc_no'] = 'required|digits_between:9,18';
+                        $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
+                    } else {
+                        $rules['formData.hof_bank_name'] = ['nullable', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
+                        $rules['formData.hof_acc_no'] = 'nullable|digits_between:9,18';
+                        $rules['formData.hof_ifsc'] = ['nullable', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
+                    }
                     if ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) {
                         $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                         $rules['formData.hof_assembly_constituency'] = 'required';
@@ -1857,6 +1863,9 @@ class AnnapurnaYojanaForm extends Component
                     $rules["members.{$index}.dob"] = 'required|date|before:today';
                     $rules["members.{$index}.gender"] = 'required';
                     $rules["members.{$index}.relation"] = 'required';
+                    if ($this->isMemberFemale25to60($index)) {
+                        $rules["members.{$index}.applying_for_ay"] = 'required|in:Yes,No';
+                    }
 
                     if (($member['member_type'] ?? 'adult') === 'adult') {
                         $rules["members.{$index}.aadhaar"] = [
@@ -1880,10 +1889,14 @@ class AnnapurnaYojanaForm extends Component
                             }
                         }
 
-                        if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
+                        if ($this->getAgeFromDob($member['dob'] ?? '') >= 18) {
                             $rules["members.{$index}.bank_name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                             $rules["members.{$index}.acc_no"] = 'required|digits_between:9,18';
                             $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
+                        } else {
+                            $rules["members.{$index}.bank_name"] = ['nullable', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
+                            $rules["members.{$index}.acc_no"] = 'nullable|digits_between:9,18';
+                            $rules["members.{$index}.ifsc"] = ['nullable', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                         }
                     }
                 }
@@ -2095,9 +2108,6 @@ class AnnapurnaYojanaForm extends Component
                 'formData.has_digital_ration_card' => 'required',
                 'formData.is_lifting_ration' => 'required',
 
-                'formData.hof_bank_name' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'],
-                'formData.hof_acc_no' => 'required|digits_between:9,18',
-                'formData.hof_ifsc' => ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
                 'formData.has_pan_card' => 'required|in:Yes,No',
                 'formData.hof_epic_no' => ['nullable', $epicRegex],
 
@@ -2117,6 +2127,21 @@ class AnnapurnaYojanaForm extends Component
                 'formData.hof_literate_status' => 'required|in:Literate,Illiterate',
                 'formData.hof_has_dbt_benefits' => 'required|in:Yes,No',
             ];
+
+            $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
+            if ($isHof18Plus) {
+                $rules['formData.hof_bank_name'] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
+                $rules['formData.hof_acc_no'] = 'required|digits_between:9,18';
+                $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
+            } else {
+                $rules['formData.hof_bank_name'] = ['nullable', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
+                $rules['formData.hof_acc_no'] = 'nullable|digits_between:9,18';
+                $rules['formData.hof_ifsc'] = ['nullable', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
+            }
+
+            if ($this->isHofFemale25to60()) {
+                $rules['formData.hof_applying_for_ay'] = 'required|in:Yes,No';
+            }
 
             if (($this->formData['has_digital_ration_card'] ?? '') === 'Yes') {
                 $rules['formData.ration_card_type'] = 'required';
@@ -2205,6 +2230,9 @@ class AnnapurnaYojanaForm extends Component
                 $rules["members.{$index}.dob"] = 'required|date|before:today';
                 $rules["members.{$index}.gender"] = 'required';
                 $rules["members.{$index}.relation"] = 'required';
+                if ($this->isMemberFemale25to60($index)) {
+                    $rules["members.{$index}.applying_for_ay"] = 'required|in:Yes,No';
+                }
 
                 if (($member['member_type'] ?? 'adult') === 'adult') {
                     $rules["members.{$index}.aadhaar"] = [
@@ -2263,10 +2291,14 @@ class AnnapurnaYojanaForm extends Component
                         }
                     }
 
-                    if ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes')) {
+                    if ($this->getAgeFromDob($member['dob'] ?? '') >= 18) {
                         $rules["members.{$index}.bank_name"] = ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
                         $rules["members.{$index}.acc_no"] = 'required|digits_between:9,18';
                         $rules["members.{$index}.ifsc"] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
+                    } else {
+                        $rules["members.{$index}.bank_name"] = ['nullable', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\s.\-]+$/u'];
+                        $rules["members.{$index}.acc_no"] = 'nullable|digits_between:9,18';
+                        $rules["members.{$index}.ifsc"] = ['nullable', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
                     }
 
                     foreach ($member['kcc_cards'] ?? [] as $ki => $card) {
@@ -2313,6 +2345,9 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.hof_dob.required'] = 'HOF Date of Birth is required.';
                     $messages['formData.hof_dob.before'] = 'Date of Birth must be in the past.';
                     $messages['formData.hof_gender.required'] = 'HOF Gender is required.';
+                    if ($this->isHofFemale25to60()) {
+                        $messages['formData.hof_applying_for_ay.required'] = 'Please select if HOF is applying for Annapurna Yojana.';
+                    }
                     $messages['formData.contact_no.required'] = 'Contact number is required.';
                     $messages['formData.contact_no.digits'] = 'Contact must be exactly 10 digits (numbers only).';
                     $messages['formData.category.required'] = 'Category is required.';
@@ -2351,13 +2386,16 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.dob.before"] = 'Member Date of Birth must be in the past.';
                     $messages["members.{$index}.gender.required"] = 'Member Gender is required.';
                     $messages["members.{$index}.relation.required"] = 'Member Relation is required.';
+                    if ($this->isMemberFemale25to60($index)) {
+                        $messages["members.{$index}.applying_for_ay.required"] = 'Please select if member is applying for Annapurna Yojana.';
+                    }
                     $messages["members.{$index}.aadhaar.digits"] = 'Member Aadhaar must be 12 digits (numbers only).';
                     $messages["members.{$index}.epic_no.regex"] = 'Member Voter ID (EPIC) format is invalid (e.g. ABC1234567).';
-                    $messages["members.{$index}.bank_name.required"] = 'Member bank name is required since they are applying for AY.';
+                    $messages["members.{$index}.bank_name.required"] = 'Member #' . ($index + 1) . ' bank name is required since they are 18 or above.';
                     $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain letters only (no numbers).';
-                    $messages["members.{$index}.acc_no.required"] = 'Member bank account number is required since they are applying for AY.';
+                    $messages["members.{$index}.acc_no.required"] = 'Member #' . ($index + 1) . ' account number is required since they are 18 or above.';
                     $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits (numbers only).';
-                    $messages["members.{$index}.ifsc.required"] = 'Member IFSC is required since they are applying for AY.';
+                    $messages["members.{$index}.ifsc.required"] = 'Member #' . ($index + 1) . ' IFSC code is required since they are 18 or above.';
                     $messages["members.{$index}.ifsc.size"] = 'Member IFSC must be exactly 11 characters.';
                     $isMember18Plus = $this->getAgeFromDob($this->members[$index]['dob'] ?? '') >= 18;
                     $messages["members.{$index}.epic_no.required"] = $isMember18Plus ? 'Member Voter ID (EPIC) is required as age is 18 or above.' : 'Member Voter ID (EPIC) is required.';
@@ -2482,6 +2520,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.hof_dob.required' => 'HOF Date of Birth is required.',
                 'formData.hof_dob.before' => 'Date of Birth must be in the past.',
                 'formData.hof_gender.required' => 'HOF Gender is required.',
+                'formData.hof_applying_for_ay.required' => 'Please select if HOF is applying for Annapurna Yojana.',
                 'formData.contact_no.required' => 'Contact number is required.',
                 'formData.contact_no.digits' => 'Contact must be exactly 10 digits (numbers only).',
                 'formData.category.required' => 'Category is required.',
@@ -2572,6 +2611,7 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.dob.before"] = 'Member #' . ($index + 1) . ' Date of Birth must be in the past.';
                 $messages["members.{$index}.gender.required"] = 'Member #' . ($index + 1) . ' Gender is required.';
                 $messages["members.{$index}.relation.required"] = 'Member #' . ($index + 1) . ' Relation is required.';
+                $messages["members.{$index}.applying_for_ay.required"] = 'Please select if Member #' . ($index + 1) . ' is applying for Annapurna Yojana.';
 
                 $messages["members.{$index}.aadhaar.digits"] = 'Member #' . ($index + 1) . ' Aadhaar must be 12 digits (numbers only).';
                 $messages["members.{$index}.has_health_insurance.required"] = 'Member #' . ($index + 1) . ' health insurance selection is required.';
@@ -2596,11 +2636,11 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.highest_qualification.required"] = 'Highest Educational Qualification is required for Member #' . ($index + 1) . '.';
                 $messages["members.{$index}.has_dbt_benefits.required"] = 'DBT benefits selection is required for Member #' . ($index + 1) . '.';
 
-                $messages["members.{$index}.bank_name.required"] = 'Member #' . ($index + 1) . ' bank name is required since they are applying for AY.';
+                $messages["members.{$index}.bank_name.required"] = 'Member #' . ($index + 1) . ' bank name is required since they are 18 or above.';
                 $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain letters only (no numbers).';
-                $messages["members.{$index}.acc_no.required"] = 'Member #' . ($index + 1) . ' account number is required since they are applying for AY.';
+                $messages["members.{$index}.acc_no.required"] = 'Member #' . ($index + 1) . ' account number is required since they are 18 or above.';
                 $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits (numbers only).';
-                $messages["members.{$index}.ifsc.required"] = 'Member #' . ($index + 1) . ' bank account number is required since they are applying for AY.';
+                $messages["members.{$index}.ifsc.required"] = 'Member #' . ($index + 1) . ' IFSC code is required since they are 18 or above.';
                 $messages["members.{$index}.ifsc.size"] = 'Member #' . ($index + 1) . ' IFSC must be exactly 11 characters.';
                 $messages["members.{$index}.ifsc.regex"] = 'Member #' . ($index + 1) . ' IFSC format is invalid (e.g. SBIN0001234).';
                 $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
@@ -3070,8 +3110,8 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->exists()) {
-                DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
+            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->exists()) {
+                DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
@@ -3132,7 +3172,7 @@ class AnnapurnaYojanaForm extends Component
                 'is_govt_pensioner' => $hasPensioner,
                 'govt_pensioner_member_no' => $pensionerDetails,
                 'relation_with_head_of_family' => 'Self',
-                'applying_for_annapurna_bhandar' => $this->isHofFemale25to60() || (($this->formData['hof_applying_for_ay'] ?? '') === 'Yes'),
+                'applying_for_annapurna_bhandar' => $this->isHofFemale25to60() && (($this->formData['hof_applying_for_ay'] ?? '') === 'Yes'),
                 'has_pan_card' => (($this->formData['has_pan_card'] ?? '') === 'Yes'),
                 'has_three_pucca_rooms' => (($this->formData['has_pucca_rooms'] ?? '') === 'Yes'),
                 'owns_land' => $ownsLand,
@@ -3156,6 +3196,7 @@ class AnnapurnaYojanaForm extends Component
                 $hofMemberId = $hofMember->id;
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('id', $hofMemberId)
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($hofMemberData);
             } else {
                 $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -3197,10 +3238,9 @@ class AnnapurnaYojanaForm extends Component
                 $mRationCardNo = $mHasDigitalRationCard ? ($member['ration_card_no'] ?? null) : null;
                 $mRationCardType = $mHasDigitalRationCard ? ($member['ration_card_type'] ?? null) : null;
 
-                $mApplyingForAY = ! $isChild && ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes'));
-                $mBankName = $mApplyingForAY ? ($member['bank_name'] ?? null) : null;
-                $mAccNo = $mApplyingForAY ? ($member['acc_no'] ?? null) : null;
-                $mIfsc = $mApplyingForAY ? ($member['ifsc'] ?? null) : null;
+                $mBankName = $member['bank_name'] ?? null;
+                $mAccNo = $member['acc_no'] ?? null;
+                $mIfsc = $member['ifsc'] ?? null;
 
                 $mCaaStatus = $isChild ? 'Not Applicable' : ($member['caa_status'] ?? 'Not Applicable');
                 $mCaaAppNo = ! $isChild && $mCaaStatus === 'Applied' ? ($member['caa_app_no'] ?? null) : null;
@@ -3213,6 +3253,8 @@ class AnnapurnaYojanaForm extends Component
                 $mHasHealthInsurance = ! $isChild && ($mHealthInsuranceType !== 'No');
                 $mHealthInsurancePremium = ($mHasHealthInsurance && ! empty($member['health_insurance_premium'])) ? (float) $member['health_insurance_premium'] : null;
                 $mHealthInsuranceSumAssured = ($mHasHealthInsurance && ! empty($member['health_insurance_sum_assured'])) ? (float) $member['health_insurance_sum_assured'] : null;
+
+                $mApplyingForAY = $this->isMemberFemale25to60($index) && (($member['applying_for_ay'] ?? '') === 'Yes');
 
                 $memberData = [
                     'family_id' => $familyId,
@@ -3273,10 +3315,11 @@ class AnnapurnaYojanaForm extends Component
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 ];
 
-                if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->exists()) {
+                if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->where('lgd_district_code', $lgdDistrictCode)->exists()) {
                     $memberId = $member['id'];
                     DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->update($memberData);
                 } else {
                     if (! empty($member['id'])) {
@@ -3470,8 +3513,8 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->exists()) {
-                DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
+            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->exists()) {
+                DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
@@ -3532,7 +3575,7 @@ class AnnapurnaYojanaForm extends Component
                 'is_govt_pensioner' => $hasPensioner,
                 'govt_pensioner_member_no' => $pensionerDetails,
                 'relation_with_head_of_family' => 'Self',
-                'applying_for_annapurna_bhandar' => $this->isHofFemale25to60() || (($this->formData['hof_applying_for_ay'] ?? '') === 'Yes'),
+                'applying_for_annapurna_bhandar' => $this->isHofFemale25to60() && (($this->formData['hof_applying_for_ay'] ?? '') === 'Yes'),
                 'has_pan_card' => (($this->formData['has_pan_card'] ?? '') === 'Yes'),
                 'has_three_pucca_rooms' => (($this->formData['has_pucca_rooms'] ?? '') === 'Yes'),
                 'owns_land' => $ownsLand,
@@ -3556,6 +3599,7 @@ class AnnapurnaYojanaForm extends Component
                 $hofMemberId = $hofMember->id;
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('id', $hofMemberId)
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($hofMemberData);
             } else {
                 $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -3597,10 +3641,9 @@ class AnnapurnaYojanaForm extends Component
                 $mRationCardNo = $mHasDigitalRationCard ? ($member['ration_card_no'] ?? null) : null;
                 $mRationCardType = $mHasDigitalRationCard ? ($member['ration_card_type'] ?? null) : null;
 
-                $mApplyingForAY = ! $isChild && ($this->isMemberFemale25to60($index) || (($member['applying_for_ay'] ?? 'No') === 'Yes'));
-                $mBankName = $mApplyingForAY ? ($member['bank_name'] ?? null) : null;
-                $mAccNo = $mApplyingForAY ? ($member['acc_no'] ?? null) : null;
-                $mIfsc = $mApplyingForAY ? ($member['ifsc'] ?? null) : null;
+                $mBankName = $member['bank_name'] ?? null;
+                $mAccNo = $member['acc_no'] ?? null;
+                $mIfsc = $member['ifsc'] ?? null;
 
                 $mCaaStatus = $isChild ? 'Not Applicable' : ($member['caa_status'] ?? 'Not Applicable');
                 $mCaaAppNo = ! $isChild && $mCaaStatus === 'Applied' ? ($member['caa_app_no'] ?? null) : null;
@@ -3613,6 +3656,8 @@ class AnnapurnaYojanaForm extends Component
                 $mHasHealthInsurance = ! $isChild && ($mHealthInsuranceType !== 'No');
                 $mHealthInsurancePremium = ($mHasHealthInsurance && ! empty($member['health_insurance_premium'])) ? (float) $member['health_insurance_premium'] : null;
                 $mHealthInsuranceSumAssured = ($mHasHealthInsurance && ! empty($member['health_insurance_sum_assured'])) ? (float) $member['health_insurance_sum_assured'] : null;
+
+                $mApplyingForAY = $this->isMemberFemale25to60($index) && (($member['applying_for_ay'] ?? '') === 'Yes');
 
                 $memberData = [
                     'family_id' => $familyId,
@@ -3673,10 +3718,11 @@ class AnnapurnaYojanaForm extends Component
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 ];
 
-                if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->exists()) {
+                if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->where('lgd_district_code', $lgdDistrictCode)->exists()) {
                     $memberId = $member['id'];
                     DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->update($memberData);
                 } else {
                     if (! empty($member['id'])) {
@@ -3745,9 +3791,7 @@ class AnnapurnaYojanaForm extends Component
         if ($startPos === false || $endPos === false) {
             return [];
         }
-
         $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
-
         // Normalize JavaScript keys to valid double-quoted JSON keys
         $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
         // Remove trailing commas before closing braces/brackets

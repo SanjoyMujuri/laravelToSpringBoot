@@ -60,16 +60,9 @@
                 <select wire:model.live="formData.hof_gender"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">-- Select --</option>
-                    @foreach ($genders as $gender)
-                    <option value="{{ $gender }}">
-                        {{ $gender }}
-                        @if ($gender === 'Male')
-                        / পুরুষ
-                        @elseif($gender === 'Female')
-                        / মহিলা
-                        @elseif($gender === 'Other')
-                        / অন্যান্য
-                        @endif
+                    @foreach ($genders as $key => $val)
+                    <option value="{{ $key }}">
+                        {{ $val }}
                     </option>
                     @endforeach
                 </select>
@@ -83,11 +76,15 @@
                     Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য
                         আবেদন
                         করছেন?</span></label>
-                <select wire:model="formData.hof_applying_for_ay"
+                <select wire:model.live="formData.hof_applying_for_ay"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
                     <option value="No">No / না</option>
                 </select>
+                @error('formData.hof_applying_for_ay')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
             </div>
             @endif
         </div>
@@ -427,7 +424,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">HOF IFSC Code *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">HOF IFSC Code @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18) * @endif
                     <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
                         কোড</span></label>
                 <div class="relative" x-data="{
@@ -516,7 +513,7 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Bank Name *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Bank Name @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18) * @endif
                     <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
                         নাম</span></label>
                 <div x-data="{
@@ -550,7 +547,7 @@
             </div>
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Account
-                    Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
+                    Number @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18) * @endif <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
                         নম্বর</span></label>
                 <div x-data="{
                         val: @entangle('formData.hof_acc_no'),
@@ -755,16 +752,9 @@
                 <select wire:model.live="members.{{ $index }}.gender"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">-- Select --</option>
-                    @foreach ($genders as $gender)
-                    <option value="{{ $gender }}">
-                        {{ $gender }}
-                        @if ($gender === 'Male')
-                        / পুরুষ
-                        @elseif($gender === 'Female')
-                        / মহিলা
-                        @elseif($gender === 'Other')
-                        / অন্যান্য
-                        @endif
+                    @foreach ($genders as $key => $val)
+                    <option value="{{ $key }}">
+                        {{ $val }}
                     </option>
                     @endforeach
                 </select>
@@ -922,9 +912,13 @@
                         আবেদন করছেন কি?</span></label>
                 <select wire:model.live="members.{{ $index }}.applying_for_ay"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="No">No / না</option>
+                    <option value="">-- Select --</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
+                    <option value="No">No / না</option>
                 </select>
+                @error("members.{$index}.applying_for_ay")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
             </div>
             @endif
             <div>
@@ -1008,7 +1002,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">IFSC Code *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">IFSC Code @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18) * @endif
                     <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
                         কোড</span></label>
                 <div class="relative" x-data="{
@@ -1097,7 +1091,7 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Bank Name *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Bank Name @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18) * @endif
                     <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
                         নাম</span></label>
                 <div x-data="{
@@ -1130,7 +1124,7 @@
             </div>
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Account
-                    Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
+                    Number @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18) * @endif <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
                         নম্বর</span></label>
                 <div x-data="{
                     val: @entangle('members.' . $index . '.acc_no'),
