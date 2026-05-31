@@ -115,7 +115,6 @@ class AnnapurnaYojanaForm extends Component
 
     public $uploadedDocuments = [];
 
-    public $uploadedDocuments = [];
     public $conn = null;
     // Dirty tracking — true when any field has changed since last save
     public bool $isDirty = false;
@@ -1713,7 +1712,7 @@ class AnnapurnaYojanaForm extends Component
         }
     }
 
-    private function syncAllDocuments($hofMemberId)
+    private function syncAllDocuments($hofMemberId, $lgdDistrictCode)
     {
         $docsToInsert = [];
         $now = now();
@@ -1755,8 +1754,9 @@ class AnnapurnaYojanaForm extends Component
 
                 // Update database specifically for this doc type and member
                 if ($targetMemberId) {
-                    DB::connection('pgsql_annapurna')->table('dbt_apy.family_member_documents')
+                    DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                         ->where('family_member_id', $targetMemberId)
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('doc_type_id', (int)$docTypeId)
                         ->update(['is_deleted' => 1]);
                 }
@@ -1788,6 +1788,7 @@ class AnnapurnaYojanaForm extends Component
             if ($targetMemberId) {
                 $docsToInsert[] = [
                     'family_member_id' => $targetMemberId,
+                    'lgd_district_code' => $lgdDistrictCode,
                     'doc_type_id' => (int)$docTypeId,
                     'response_id' => (string)$responseId,
                     'created_at' => $now,
@@ -1804,6 +1805,7 @@ class AnnapurnaYojanaForm extends Component
                     ->updateOrInsert(
                         [
                             'family_member_id' => $doc['family_member_id'],
+                            'lgd_district_code' => $doc['lgd_district_code'],
                             'doc_type_id' => $doc['doc_type_id'],
                             'response_id' => $doc['response_id']
                         ],
@@ -1814,8 +1816,9 @@ class AnnapurnaYojanaForm extends Component
                     );
 
                 // Ensure any previous documents for this member and doc type are marked as deleted
-                DB::connection('pgsql_annapurna')->table('dbt_apy.family_member_documents')
+                DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                     ->where('family_member_id', $doc['family_member_id'])
+                    ->where('lgd_district_code', $doc['lgd_district_code'])
                     ->where('doc_type_id', $doc['doc_type_id'])
                     ->where('response_id', '!=', $doc['response_id'])
                     ->update(['is_deleted' => 1]);
@@ -2636,18 +2639,18 @@ class AnnapurnaYojanaForm extends Component
             // HOF Ration Card Check
             if (($this->formData['has_digital_ration_card'] ?? '') === 'Yes') {
                 $rules['formData.ration_card_type'] = 'required';
-                $rules['formData.hof_ration_card_id'] = [
-                    'required',
-                    'regex:/^\d{8,10}$/',
-                    function ($attribute, $value, $fail) {
-                        if ($this->checkRationCardLocalCount($value) > 1) {
-                            $fail('Duplicate Ration Card number detected within this family.');
-                        }
-                        if (! $this->checkRationCardHouseholdIdUniqueGlobally($value)) {
-                            $fail('This Ration Card Household ID is already registered in another family.');
-                        }
-                    },
-                ];
+                // $rules['formData.hof_ration_card_id'] = [
+                //     'required',
+                //     'regex:/^\d{8,10}$/',
+                //     function ($attribute, $value, $fail) {
+                //         if ($this->checkRationCardLocalCount($value) > 1) {
+                //             $fail('Duplicate Ration Card number detected within this family.');
+                //         }
+                //         if (! $this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                //             $fail('This Ration Card Household ID is already registered in another family.');
+                //         }
+                //     },
+                // ];
                 if (empty($this->uploadedDocuments['105_hof'])) {
                     $rules['uploadedDocuments.105_hof'] = 'required';
                 }
@@ -3537,7 +3540,7 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkAadhaarUniqueGlobally($aadhaar)
     {
-        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+        $query = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('aadhaar_no', $aadhaar)
             ->where('is_deleted', 0);
         if ($this->familyId) {
@@ -3564,7 +3567,7 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkPanUniqueGlobally($pan)
     {
-        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+        $query = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('pan_no', $pan)
             ->where('is_deleted', 0);
         if ($this->familyId) {
@@ -3591,7 +3594,7 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkBankAccUniqueGlobally($accNo)
     {
-        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+        $query = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('bank_account_no', $accNo)
             ->where('is_deleted', 0);
         if ($this->familyId) {
@@ -3618,7 +3621,7 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkRationCardHouseholdIdUniqueGlobally($rcId)
     {
-        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.families')
+        $query = DB::connection($this->conn)->table('dbt_apy.families')
             ->where('ration_card_household_id', $rcId);
         if ($this->familyId) {
             $query->where('id', '!=', $this->familyId);
@@ -3629,7 +3632,7 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkRationCardNoUniqueGlobally($rcNo)
     {
-        $query = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+        $query = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('digital_ration_card_no', $rcNo)
             ->where('is_deleted', 0);
         if ($this->familyId) {
@@ -4334,7 +4337,7 @@ class AnnapurnaYojanaForm extends Component
             if ($this->getErrorBag()->has('singleDocument')) {
                 throw new \Exception($this->getErrorBag()->first('singleDocument'));
             }
-            $this->syncAllDocuments($hofMemberId);
+            $this->syncAllDocuments($hofMemberId, $lgdDistrictCode);
             DB::connection($this->conn)->commit();
 
             $this->successMessage = 'Application submitted successfully! Application ID: ' . $appId;
@@ -4738,7 +4741,7 @@ class AnnapurnaYojanaForm extends Component
             if ($this->getErrorBag()->has('singleDocument')) {
                 throw new \Exception($this->getErrorBag()->first('singleDocument'));
             }
-            $this->syncAllDocuments($hofMemberId);
+            $this->syncAllDocuments($hofMemberId, $lgdDistrictCode);
             DB::connection($this->conn)->commit();
             // Update session data
             session([
@@ -5085,7 +5088,7 @@ class AnnapurnaYojanaForm extends Component
             return true;
         }
 
-        $record = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')
+        $record = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('aadhaar_no', $aadhaar)
             ->where('is_deleted', 0)
             ->first();
