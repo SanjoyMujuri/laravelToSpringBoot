@@ -39,7 +39,7 @@ prepare:
     - echo "Installing composer dependencies..."
   # - composer install --no-interaction --prefer-dist --optimize-autoloader
 
-deploy-staging:
+deploy-production:
   stage: deploy-prod
   tags:
     - annapurna_laravel_1.0_runner
