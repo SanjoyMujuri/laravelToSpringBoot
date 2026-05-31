@@ -32,56 +32,58 @@
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
-                        <input type="text" x-model="val"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                            <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
-                                Valid</span>
-                            <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
-                        </div>
-                    </div>
-                    @error('formData.hof_name')
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Date of Birth of
-                        HOF * <br><span class="text-xs text-gray-500 font-normal">জন্ম
-                            তারিখ</span></label>
-                    <input type="date" wire:model.live="formData.hof_dob"
+                    <input type="text" x-model="val"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    @error('formData.hof_dob')
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Gender of HOF *
-                        <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
-                    <select wire:model.live="formData.hof_gender"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">-- Select --</option>
-                        @foreach ($genders as $key => $label)
-                            <option value="{{ $key }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    @error('formData.hof_gender')
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
-                    @enderror
-                </div>
-                @if ($this->isHofFemale25to60())
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Applying for
-                            Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য
-                                আবেদন
-                                করছেন?</span></label>
-                        <select wire:model="formData.hof_applying_for_ay"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="Yes">Yes / হ্যাঁ</option>
-                            <option value="No">No / না</option>
-                        </select>
+                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
+                            Valid</span>
+                        <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
                     </div>
-                @endif
+                </div>
+                @error('formData.hof_name')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
             </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Date of Birth of
+                    HOF * <br><span class="text-xs text-gray-500 font-normal">জন্ম
+                        তারিখ</span></label>
+                <input type="date" wire:model.live="formData.hof_dob"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error('formData.hof_dob')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Gender of HOF *
+                    <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
+                <select wire:model.live="formData.hof_gender"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    @foreach ($genders as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
+                    @foreach ($genders as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('formData.hof_gender')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            @if ($this->isHofFemale25to60())
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Applying for
+                    Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য
+                        আবেদন
+                        করছেন?</span></label>
+                <select wire:model="formData.hof_applying_for_ay"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="Yes">Yes / হ্যাঁ</option>
+                    <option value="No">No / না</option>
+                </select>
+            </div>
+            @endif
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
             <div>
@@ -610,52 +612,52 @@
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
-                        <input type="text" x-model="val" maxlength="10"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
-                        <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                            <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
-                                Valid EPIC</span>
-                            <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
-                        </div>
+                    <input type="text" x-model="val" maxlength="10"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
+                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
+                            Valid EPIC</span>
+                        <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
                     </div>
-                    @error('formData.hof_epic_no')
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
-                    @enderror
-                    <x-upload-button doc-id="102_hof" />
                 </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
-                        @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
-                            *
-                        @endif <br><span class="text-xs text-gray-500 font-normal">বিধানসভা
-                            নং</span>
-                    </label>
-                    <select wire:model.live="formData.hof_assembly_constituency"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">-- Select AC --</option>
-                        @foreach ($this->getFilteredAssemblies() as $assembly)
-                            <option value="{{ $assembly['id'] }}">{{ $assembly['text'] }}</option>
-                        @endforeach
-                    </select>
-                    @error('formData.hof_assembly_constituency')
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
-                        @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
-                            *
-                        @endif <br><span class="text-xs text-gray-500 font-normal">পার্ট
-                            নং</span>
-                    </label>
-                    <input type="text" wire:model.live="formData.hof_part_no"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    @error('formData.hof_part_no')
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
-                    @enderror
-                </div>
+                @error('formData.hof_epic_no')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+                <x-upload-button doc-id="102_hof" />
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
+                    @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
+                    *
+                    @endif <br><span class="text-xs text-gray-500 font-normal">বিধানসভা
+                        নং</span>
+                </label>
+                <select wire:model.live="formData.hof_assembly_constituency"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select AC --</option>
+                    @foreach ($this->getFilteredAssemblies() as $assembly)
+                    <option value="{{ $assembly['id'] }}">{{ $assembly['text'] }}</option>
+                    @endforeach
+                </select>
+                @error('formData.hof_assembly_constituency')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
+                    @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
+                    *
+                    @endif <br><span class="text-xs text-gray-500 font-normal">পার্ট
+                        নং</span>
+                </label>
+                <input type="text" wire:model.live="formData.hof_part_no"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error('formData.hof_part_no')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
             </div>
         </div>
+    </div>
     @else
     {{-- Member Basic Identity --}}
     @php
@@ -741,26 +743,26 @@
             </div>
         </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Gender *
-                        <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
-                    <select wire:model.live="members.{{ $index }}.gender"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">-- Select --</option>
-                        @foreach ($genders as $key => $label)
-                            <option value="{{ $key }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    @error("members.{$index}.gender")
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Relation to HOF *
-                        <br><span class="text-xs text-gray-500 font-normal">পরিবার প্রধানের সাথে
-                            সম্পর্ক</span></label>
-                    <div x-data="{
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Gender *
+                    <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
+                <select wire:model.live="members.{{ $index }}.gender"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    @foreach ($genders as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error("members.{$index}.gender")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Relation to HOF *
+                    <br><span class="text-xs text-gray-500 font-normal">পরিবার প্রধানের সাথে
+                        সম্পর্ক</span></label>
+                <div x-data="{
                         realVal: @entangle('members.' . $index . '.relation'),
                         selectVal: '',
                         customVal: '',
@@ -983,24 +985,24 @@
         @endif
     </div>
 
-        @if (($members[$index]['member_type'] ?? 'adult') === 'adult')
-            {{-- Member Bank details --}}
-            <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-4"
-                wire:key="member-bank-{{ $index }}">
-                <div class="border-b-2 border-indigo-900 pb-2 mb-4">
-                    <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
-                        <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                            style="background-color: #78350f;">M2</span>
-                        Member Bank Details (For Cash Transfer) | সদস্যের ব্যাংক বিবরণী
-                    </h3>
-                </div>
+    @if (($members[$index]['member_type'] ?? 'adult') === 'adult')
+    {{-- Member Bank details --}}
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-4"
+        wire:key="member-bank-{{ $index }}">
+        <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+            <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
+                <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                    style="background-color: #78350f;">M2</span>
+                Member Bank Details (For Cash Transfer) | সদস্যের ব্যাংক বিবরণী
+            </h3>
+        </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">IFSC Code *
-                            <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
-                                কোড</span></label>
-                        <div class="relative" x-data="{
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">IFSC Code *
+                    <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
+                        কোড</span></label>
+                <div class="relative" x-data="{
                             val: @entangle('members.' . $index . '.ifsc'),
                             index: {{ $index }},
                             error: '',
@@ -1058,39 +1060,39 @@
                             }
                         }" x-init="check();
                         $watch('val', () => check())"
-                            @click.outside="suggestions = []">
-                            <input type="text" x-model="val" maxlength="11" placeholder="e.g. SBIN0001234"
-                                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
+                    @click.outside="suggestions = []">
+                    <input type="text" x-model="val" maxlength="11" placeholder="e.g. SBIN0001234"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
 
-                            <!-- Suggestions Dropdown -->
-                            <ul x-show="suggestions.length > 0"
-                                class="absolute z-50 w-full bg-white border border-gray-300 rounded mt-1 max-h-60 overflow-y-auto shadow-lg text-sm"
-                                style="display: none;">
-                                <template x-for="item in suggestions" :key="item.ifsc">
-                                    <li @click="selectSuggestion(item)"
-                                        class="p-2 hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-b-0">
-                                        <div class="font-bold text-amber-800" x-text="item.ifsc"></div>
-                                        <div class="text-[11px] text-gray-600" x-text="item.bankName"></div>
-                                        <div class="text-[10px] text-gray-400 italic" x-text="item.branchName"></div>
-                                    </li>
-                                </template>
-                            </ul>
+                    <!-- Suggestions Dropdown -->
+                    <ul x-show="suggestions.length > 0"
+                        class="absolute z-50 w-full bg-white border border-gray-300 rounded mt-1 max-h-60 overflow-y-auto shadow-lg text-sm"
+                        style="display: none;">
+                        <template x-for="item in suggestions" :key="item.ifsc">
+                            <li @click="selectSuggestion(item)"
+                                class="p-2 hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-b-0">
+                                <div class="font-bold text-amber-800" x-text="item.ifsc"></div>
+                                <div class="text-[11px] text-gray-600" x-text="item.bankName"></div>
+                                <div class="text-[10px] text-gray-400 italic" x-text="item.branchName"></div>
+                            </li>
+                        </template>
+                    </ul>
 
-                            <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                                <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
-                                <span x-show="error" x-text="error"
-                                    class="text-red-500 text-xs font-semibold"></span>
-                            </div>
-                        </div>
-                        @error("members.{$index}.ifsc")
-                            <span class="text-red-600 text-xs">{{ $message }}</span>
-                        @enderror
+                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
+                        <span x-show="error" x-text="error"
+                            class="text-red-500 text-xs font-semibold"></span>
                     </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Bank Name *
-                            <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
-                                নাম</span></label>
-                        <div x-data="{
+                </div>
+                @error("members.{$index}.ifsc")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Bank Name *
+                    <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
+                        নাম</span></label>
+                <div x-data="{
                             val: @entangle('members.' . $index . '.bank_name'),
                             error: '',
                             valid: false,
@@ -1107,23 +1109,23 @@
                             }
                         }" x-init="check();
                         $watch('val', () => check())">
-                            <input type="text" x-model="val"
-                                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                                <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
-                                <span x-show="error" x-text="error"
-                                    class="text-red-500 text-xs font-semibold"></span>
-                            </div>
-                        </div>
-                        @error("members.{$index}.bank_name")
-                            <span class="text-red-600 text-xs">{{ $message }}</span>
-                        @enderror
+                    <input type="text" x-model="val"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
+                        <span x-show="error" x-text="error"
+                            class="text-red-500 text-xs font-semibold"></span>
                     </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Account
-                            Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
-                                নম্বর</span></label>
-                        <div x-data="{
+                </div>
+                @error("members.{$index}.bank_name")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Account
+                    Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
+                        নম্বর</span></label>
+                <div x-data="{
                             val: @entangle('members.' . $index . '.acc_no'),
                             error: '',
                             valid: false,
@@ -1140,32 +1142,32 @@
                             }
                         }" x-init="check();
                         $watch('val', () => check())">
-                            <input type="text" x-model="val" maxlength="18"
-                                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
-                            <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                                <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
-                                <span x-show="error" x-text="error"
-                                    class="text-red-500 text-xs font-semibold"></span>
-                            </div>
-                        </div>
-                        @error("members.{$index}.acc_no")
-                            <span class="text-red-600 text-xs">{{ $message }}</span>
-                        @enderror
-
-                        <x-upload-button doc-id="104_member_{{ $index }}" />
+                    <input type="text" x-model="val" maxlength="18"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
+                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
+                        <span x-show="error" x-text="error"
+                            class="text-red-500 text-xs font-semibold"></span>
                     </div>
                 </div>
                 @error("members.{$index}.acc_no")
-                    <span class="text-red-600 text-xs">{{ $message }}</span>
+                <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
+
+                <x-upload-button doc-id="104_member_{{ $index }}" />
             </div>
-        @else
-            <div class="bg-amber-50 border border-amber-200 rounded-lg p-5 mt-4 text-center text-amber-900 shadow-sm">
-                <p class="text-xs font-semibold">Note: Bank account and Voter details are not
-                    required for child members.</p>
-                <p class="text-[10px] text-amber-700 mt-1"> sishu sadoshoder jonyo bank account abong voter biboronir
-                    proyojon nei.</p>
-            </div>
-        @endif
+        </div>
+        @error("members.{$index}.acc_no")
+        <span class="text-red-600 text-xs">{{ $message }}</span>
+        @enderror
+    </div>
+    @else
+    <div class="bg-amber-50 border border-amber-200 rounded-lg p-5 mt-4 text-center text-amber-900 shadow-sm">
+        <p class="text-xs font-semibold">Note: Bank account and Voter details are not
+            required for child members.</p>
+        <p class="text-[10px] text-amber-700 mt-1"> sishu sadoshoder jonyo bank account abong voter biboronir
+            proyojon nei.</p>
+    </div>
+    @endif
     @endif
 </div>
