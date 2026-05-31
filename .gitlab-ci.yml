@@ -71,7 +71,7 @@ deploy-staging:
     - php artisan view:cache
     - php artisan octane:reload
     - chown -R frankenphp:frankenphp storage bootstrap/cache || true
-    - service frankenphp restart
+    - sudo systemctl restart frankenphp
     - echo "✅ Deployment complete!"
   only:
     - prod-deployment
