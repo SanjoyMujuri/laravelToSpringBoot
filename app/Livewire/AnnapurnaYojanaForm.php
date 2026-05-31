@@ -3632,22 +3632,18 @@ class AnnapurnaYojanaForm extends Component
                         ->insertGetId($memberData, 'id');
                     $this->members[$index]['id'] = $memberId;
                 }
-
                 // Member employment nature
                 $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? [$member['employment_nature']] : [];
                 $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
-
                 // Member govt schemes
                 $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
                 $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
-
                 // Member credit card / other id
                 $memberKcc = (! $isChild && ! empty($member['kcc_cards'])) ? $member['kcc_cards'] : [];
                 $this->syncMemberOtherIds($memberId, $memberKcc, $lgdDistrictCode);
             }
             $this->syncAllDocuments($hofMemberId);
             DB::connection($this->conn)->commit();
-
             // Update session data
             session([
                 'annapurna_form_data' => $this->formData,
