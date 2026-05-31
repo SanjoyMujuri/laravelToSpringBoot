@@ -748,17 +748,8 @@
                     <select wire:model.live="members.{{ $index }}.gender"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">-- Select --</option>
-                        @foreach ($genders as $gender)
-                            <option value="{{ $gender }}">
-                                {{ $gender }}
-                                @if ($gender === 'Male')
-                                    / পুরুষ
-                                @elseif($gender === 'Female')
-                                    / মহিলা
-                                @elseif($gender === 'Other')
-                                    / অন্যান্য
-                                @endif
-                            </option>
+                        @foreach ($genders as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
                     </select>
                     @error("members.{$index}.gender")
