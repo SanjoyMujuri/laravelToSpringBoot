@@ -3253,7 +3253,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.has_digital_ration_card.required'] = 'Ration card selection is required.';
                     $messages['formData.is_lifting_ration.required'] = 'Ration lifting status selection is required.';
                     $messages['formData.ration_card_type.required'] = 'Ration card type is required.';
-                    $messages['formData.hof_ration_card_id.required'] = 'Ration card Household ID is required.';
+                    $messages['formData.hof_ration_card_id.required'] = 'Ration card Household ID is required In Previous Tab.';
                     $messages['formData.hof_ration_card_id.regex'] = 'Ration card Household ID must be between 8 and 10 digits.';
                     $messages['uploadedDocuments.105_hof.required'] = 'HOF Digital Ration Card document upload is required.';
                 } else {
