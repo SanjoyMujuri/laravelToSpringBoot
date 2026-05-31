@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Facades\ZoneDB;
 use App\Livewire\AnnapurnaYojanaForm;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
@@ -16,11 +19,24 @@ class AnnapurnaYojanaFormTest extends TestCase
     {
         parent::setUp();
 
+        ZoneDB::shouldReceive('getWriteConnection')
+            ->zeroOrMoreTimes()
+            ->andReturn('pgsql_annapurna');
+
+        ZoneDB::shouldReceive('getReadConnection')
+            ->zeroOrMoreTimes()
+            ->andReturn('pgsql_annapurna');
+
+        session(['lgd_session' => [
+            'district_id' => Crypt::encryptString('312'),
+            'block_id' => Crypt::encryptString('2726'),
+        ]]);
+
         // Listen for database connections and automatically attach the in-memory schema
         Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event) {
             if ($event->connectionName === 'pgsql_annapurna') {
                 $event->connection->statement("ATTACH DATABASE ':memory:' AS dbt_apy");
-                $event->connection->statement("
+                $event->connection->statement('
                     CREATE TABLE IF NOT EXISTS dbt_apy.family_members (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         aadhaar_no VARCHAR,
@@ -31,13 +47,13 @@ class AnnapurnaYojanaFormTest extends TestCase
                         family_id INTEGER,
                         is_deleted INTEGER DEFAULT 0
                     )
-                ");
-                $event->connection->statement("
+                ');
+                $event->connection->statement('
                     CREATE TABLE IF NOT EXISTS dbt_apy.families (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         ration_card_household_id VARCHAR
                     )
-                ");
+                ');
             }
         });
 
@@ -48,7 +64,7 @@ class AnnapurnaYojanaFormTest extends TestCase
             'prefix' => '',
         ]);
 
-        session(['lgd_session' => ['district_id' => \Illuminate\Support\Facades\Crypt::encryptString('1')]]);
+        session(['lgd_session' => ['district_id' => Crypt::encryptString('1')]]);
 
         Config::set('zone_database.zones.zone1.zone_write', 'pgsql_annapurna');
         Config::set('zone_database.zones.zone1.zone_read', 'pgsql_annapurna');
@@ -189,7 +205,7 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->set('uploadedDocuments.104_hof', 'doc.pdf')
             ->call('validateSection', 'family_identity')
             ->assertHasNoErrors(['formData.hof_gender']);
-            
+
         Livewire::test(AnnapurnaYojanaForm::class)
             ->fill(['formData' => array_merge($this->getValidBaseData(), ['hof_gender' => 'F'])])
             ->set('uploadedDocuments.101_hof', 'doc.pdf')
@@ -212,7 +228,7 @@ class AnnapurnaYojanaFormTest extends TestCase
         Livewire::test(AnnapurnaYojanaForm::class)
             ->fill(['formData' => array_merge($this->getValidBaseData(), [
                 'hof_gender' => 'F',
-                'hof_applying_for_ay' => ''
+                'hof_applying_for_ay' => '',
             ])])
             ->set('uploadedDocuments.101_hof', 'doc.pdf')
             ->set('uploadedDocuments.104_hof', 'doc.pdf')
@@ -223,7 +239,7 @@ class AnnapurnaYojanaFormTest extends TestCase
         Livewire::test(AnnapurnaYojanaForm::class)
             ->fill(['formData' => array_merge($this->getValidBaseData(), [
                 'hof_gender' => 'F',
-                'hof_applying_for_ay' => 'Yes'
+                'hof_applying_for_ay' => 'Yes',
             ])])
             ->set('uploadedDocuments.101_hof', 'doc.pdf')
             ->set('uploadedDocuments.104_hof', 'doc.pdf')
@@ -306,7 +322,7 @@ class AnnapurnaYojanaFormTest extends TestCase
             'digital_ration_card_no' => '1234567890',
             'member_name' => 'Duplicate Name',
             'family_id' => 999,
-            'is_deleted' => 0
+            'is_deleted' => 0,
         ]);
 
         // 1. Aadhaar global duplicate -> should fail
@@ -329,7 +345,7 @@ class AnnapurnaYojanaFormTest extends TestCase
         Livewire::test(AnnapurnaYojanaForm::class)
             ->fill(['formData' => array_merge($this->getValidBaseData(), [
                 'hof_aadhaar' => '100000000004',
-                'hof_name' => 'Different Name' // DB has 'Duplicate Name'
+                'hof_name' => 'Different Name', // DB has 'Duplicate Name'
             ])])
             ->set('uploadedDocuments.101_hof', 'doc.pdf')
             ->set('uploadedDocuments.104_hof', 'doc.pdf')
@@ -352,7 +368,7 @@ class AnnapurnaYojanaFormTest extends TestCase
                     'gender' => 'Female',
                     'relation' => 'Spouse',
                     'aadhaar' => '100000000015', // Valid Verhoeff
-                ]
+                ],
             ])
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.dob']);
@@ -369,7 +385,7 @@ class AnnapurnaYojanaFormTest extends TestCase
                     'gender' => 'Female',
                     'relation' => 'Daughter',
                     'aadhaar' => '100000000015',
-                ]
+                ],
             ])
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.dob']);
@@ -386,7 +402,7 @@ class AnnapurnaYojanaFormTest extends TestCase
                     'gender' => 'Female',
                     'relation' => 'Daughter',
                     'aadhaar' => '100000000015',
-                ]
+                ],
             ])
             ->call('validateSection', 'family_identity')
             ->assertHasNoErrors(['members.0.dob']);
@@ -403,11 +419,11 @@ class AnnapurnaYojanaFormTest extends TestCase
                     'gender' => 'Female',
                     'relation' => 'Mother',
                     'aadhaar' => '100000000015',
-                ]
+                ],
             ])
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.dob']);
-            
+
         // 4. Son age greater than or equal to HOF age -> should fail
         Livewire::test(AnnapurnaYojanaForm::class)
             ->set('activeMemberIndex', 1)
@@ -420,7 +436,7 @@ class AnnapurnaYojanaFormTest extends TestCase
                     'gender' => 'Male',
                     'relation' => 'Son',
                     'aadhaar' => '100000000015',
-                ]
+                ],
             ])
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.dob']);
@@ -438,7 +454,7 @@ class AnnapurnaYojanaFormTest extends TestCase
                     'relation' => 'Spouse',
                     'aadhaar' => '100000000015',
                     'applying_for_ay' => '',
-                ]
+                ],
             ])
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.applying_for_ay']);
@@ -459,7 +475,7 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->set('formData.owns_4_wheeler', 'Yes')
             ->set('formData.num_vehicles', 1)
             ->set('formData.vehicles', [
-                ['reg_no' => 'INVALID_REG_NO', 'model' => 'Model']
+                ['reg_no' => 'INVALID_REG_NO', 'model' => 'Model'],
             ])
             ->call('validateSection', 'assets')
             ->assertHasErrors(['formData.vehicles.0.reg_no']);
@@ -524,7 +540,7 @@ class AnnapurnaYojanaFormTest extends TestCase
         //     ->assertHasErrors(['singleDocument']);
 
         // 3. Signature upload with invalid format (pdf) -> should fail
-        $pdfFile = \Illuminate\Http\UploadedFile::fake()->create('signature.pdf', 50); // 50 KB
+        $pdfFile = UploadedFile::fake()->create('signature.pdf', 50); // 50 KB
         Livewire::test(AnnapurnaYojanaForm::class)
             ->set('currentDocId', '115_hof')
             ->set('singleDocument', $pdfFile)
@@ -532,7 +548,7 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->assertHasErrors(['singleDocument']);
 
         // 4. Signature upload with valid dimensions (200x100px) and format -> should pass
-        $validFile = \Illuminate\Http\UploadedFile::fake()->image('signature_valid.png', 200, 100);
+        $validFile = UploadedFile::fake()->image('signature_valid.png', 200, 100);
         file_put_contents($validFile->getPathname(), str_repeat('0', 15 * 1024), FILE_APPEND);
         clearstatcache(true, $validFile->getPathname());
 
@@ -543,4 +559,3 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->assertHasNoErrors(['singleDocument']);
     }
 }
-

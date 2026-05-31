@@ -10,6 +10,7 @@
         'gps.js',
         'ulbs.js',
         'ulb_wards.js',
+        'police_stations.js',
         'rural_urban.js',
         'dynamic-form.js',
     ];

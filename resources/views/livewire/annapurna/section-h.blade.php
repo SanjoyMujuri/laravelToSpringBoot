@@ -34,7 +34,7 @@
 
             <div class="mt-6 border-t border-indigo-100 pt-6">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">
-                    Signature of HOF *
+                    Signature of HOF (Optional) | পরিবার প্রধানের স্বাক্ষর (ঐচ্ছিক)
                     <br>                  
                 </label>
                 <div class="max-w-xs mt-2">

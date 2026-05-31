@@ -47,10 +47,10 @@
                                     wire:model="formData.hof_dbt_benefits.{{ $i }}.scheme_name"
                                     class="w-full border border-gray-300 rounded p-1.5 text-xs focus:ring-indigo-500 focus:border-indigo-500">
                                     <option value="">-- Select Scheme --</option>
-                                    @foreach ($benefitSchemes as $scheme)
-                                        <option value="{{ $scheme }}">
-                                            {{ $scheme }}
-                                            @if ($scheme === 'Others')
+                                    @foreach ($benefitSchemes as $key => $label)
+                                        <option value="{{ $key }}">
+                                            {{ $label }}
+                                            @if ($key === 'Others')
                                                 / অন্যান্য
                                             @endif
                                         </option>
@@ -151,10 +151,10 @@
                                         wire:model="members.{{ $index }}.dbt_benefits.{{ $i }}.scheme_name"
                                         class="w-full border border-gray-300 rounded p-1.5 text-xs focus:ring-indigo-500 focus:border-indigo-500">
                                         <option value="">-- Select Scheme --</option>
-                                        @foreach ($benefitSchemes as $scheme)
-                                            <option value="{{ $scheme }}">
-                                                {{ $scheme }}
-                                                @if ($scheme === 'Others')
+                                        @foreach ($benefitSchemes as $key => $label)
+                                            <option value="{{ $key }}">
+                                                {{ $label }}
+                                                @if ($key === 'Others')
                                                     / অন্যান্য
                                                 @endif
                                             </option>

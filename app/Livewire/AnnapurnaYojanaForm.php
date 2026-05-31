@@ -20,6 +20,8 @@ class AnnapurnaYojanaForm extends Component
 
     public $pendingDocuments = [];
 
+    public $police_stations = [];
+
     public $schemeName;
 
     public $grievanceId;
@@ -307,9 +309,12 @@ class AnnapurnaYojanaForm extends Component
     {
         $this->formData['blockurban'] = '';
         $this->formData['gpward'] = '';
+        $this->formData['police_station'] = '';
         $this->blocks = [];
         $this->gps = [];
+        $this->police_stations = [];
         $this->loadBlocks();
+        $this->loadPoliceStations();
         $this->isDirty = true;
     }
 
@@ -599,6 +604,33 @@ class AnnapurnaYojanaForm extends Component
         });
 
         $this->blocks = $blocks;
+    }
+
+    public function loadPoliceStations()
+    {
+        $districtId = $this->formData['district_id'] ?? null;
+        if (! $districtId) {
+            $this->police_stations = [];
+
+            return;
+        }
+
+        $rawPoliceStations = $this->getMasterDataArray('police_stations.js', 'police_stations');
+        $police_stations = [];
+        foreach ($rawPoliceStations as $ps) {
+            if (isset($ps['district_code']) && (string) $ps['district_code'] === (string) $districtId) {
+                $obj = new \stdClass;
+                $obj->id = $ps['id'];
+                $obj->name = strtoupper($ps['text']);
+                $police_stations[] = $obj;
+            }
+        }
+
+        usort($police_stations, function ($a, $b) {
+            return strcmp($a->name, $b->name);
+        });
+
+        $this->police_stations = $police_stations;
     }
 
     public function loadGps()
@@ -1732,7 +1764,7 @@ class AnnapurnaYojanaForm extends Component
         $memberIdMap = ['hof' => $hofMemberId];
         foreach ($this->members as $index => $member) {
             if (! empty($member['id'])) {
-                $memberIdMap['member_' . $index] = $member['id'];
+                $memberIdMap['member_'.$index] = $member['id'];
             }
         }
 
@@ -1905,7 +1937,7 @@ class AnnapurnaYojanaForm extends Component
         $jsonRules = $this->getValidationRulesFromJson();
 
         $epicRegex = ! empty($jsonRules['epic']['regex'])
-            ? 'regex:/' . $jsonRules['epic']['regex'] . '/'
+            ? 'regex:/'.$jsonRules['epic']['regex'].'/'
             : 'regex:@^([A-Z]{3}[0-9]{7}|[A-Z0-9/]{8,25})$@';
 
         $panRegex = ! empty($jsonRules['pan']['regex'])
@@ -2870,9 +2902,7 @@ class AnnapurnaYojanaForm extends Component
             if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
                 $rules['uploadedDocuments.102_hof'] = 'required';
             }
-            if (empty($this->uploadedDocuments['115_hof'])) {
-                $rules['uploadedDocuments.115_hof'] = 'required';
-            }
+
 
             // 2. Validate all members rules
             foreach ($this->members as $index => $member) {
@@ -3561,14 +3591,14 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain alphanumeric characters only.';
                 $messages["members.{$index}.acc_no.required"] = 'Member #'.($index + 1).' account number is required since they are applying for AY.';
                 $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits.';
-                $messages["members.{$index}.ifsc.required"] = 'Member #' . ($index + 1) . ' bank account number is required since they are applying for AY.';
-                $messages["members.{$index}.ifsc.size"] = 'Member #' . ($index + 1) . ' IFSC must be exactly 11 characters.';
-                $messages["members.{$index}.ifsc.regex"] = 'Member #' . ($index + 1) . ' IFSC format is invalid (e.g. SBIN0001234).';
-                $messages["members.{$index}.assembly_constituency.required"] = 'Member #' . ($index + 1) . ' Assembly Constituency is required.';
-                $messages["members.{$index}.part_no.required"] = 'Member #' . ($index + 1) . ' Part Number of Electoral Roll is required.';
-                $messages["members.{$index}.part_no.regex"] = 'Member #' . ($index + 1) . ' Part Number must be numeric.';
+                $messages["members.{$index}.ifsc.required"] = 'Member #'.($index + 1).' bank account number is required since they are applying for AY.';
+                $messages["members.{$index}.ifsc.size"] = 'Member #'.($index + 1).' IFSC must be exactly 11 characters.';
+                $messages["members.{$index}.ifsc.regex"] = 'Member #'.($index + 1).' IFSC format is invalid (e.g. SBIN0001234).';
+                $messages["members.{$index}.assembly_constituency.required"] = 'Member #'.($index + 1).' Assembly Constituency is required.';
+                $messages["members.{$index}.part_no.required"] = 'Member #'.($index + 1).' Part Number of Electoral Roll is required.';
+                $messages["members.{$index}.part_no.regex"] = 'Member #'.($index + 1).' Part Number must be numeric.';
                 if ($this->isMemberFemale25to60($index)) {
-                    $messages["members.{$index}.applying_for_ay.required"] = 'Please select if Member #' . ($index + 1) . ' is applying for Annapurna Yojana.';
+                    $messages["members.{$index}.applying_for_ay.required"] = 'Please select if Member #'.($index + 1).' is applying for Annapurna Yojana.';
                 }
 
                 $messages["uploadedDocuments.101_member_{$index}.required"] = 'Member #'.($index + 1).' Aadhaar card document upload is required.';
@@ -4014,11 +4044,11 @@ class AnnapurnaYojanaForm extends Component
     public function openPreview()
     {
         $this->dispatch('openFormPreview', [
-            'formData'   => $this->formData,
-            'members'    => $this->members,
-            'districts'  => $this->districts,
-            'blocks'     => $this->blocks,
-            'gps'        => $this->gps,
+            'formData' => $this->formData,
+            'members' => $this->members,
+            'districts' => $this->districts,
+            'blocks' => $this->blocks,
+            'gps' => $this->gps,
             'assemblies' => $this->assemblies,
         ]);
     }
@@ -4961,12 +4991,14 @@ class AnnapurnaYojanaForm extends Component
     public function getMemberMaxDob($index)
     {
         $mType = $this->members[$index]['member_type'] ?? 'adult';
+
         return ($mType === 'adult') ? date('Y-m-d', strtotime('-18 years')) : date('Y-m-d');
     }
 
     public function getMemberMinDob($index)
     {
         $mType = $this->members[$index]['member_type'] ?? 'adult';
+
         return ($mType === 'child') ? date('Y-m-d', strtotime('-18 years')) : null;
     }
 
