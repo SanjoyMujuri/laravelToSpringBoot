@@ -1685,7 +1685,7 @@ class AnnapurnaYojanaForm extends Component
         session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
     }
 
-private function syncAllDocuments($hofMemberId)
+   private function syncAllDocuments($hofMemberId)
     {
         $docsToInsert = [];
         $now = now();
@@ -1704,13 +1704,13 @@ private function syncAllDocuments($hofMemberId)
 
             foreach ($this->removedDocuments as $docKey => $removedResponseId) {
                 // Try deleting from storage API only if no other active doc uses this responseId
-                if (!in_array($removedResponseId, $activeResponseIds)) {
-                    try {
-                        $documentService->deleteDocument($removedResponseId);
-                    } catch (\Exception $e) {
-                        // Ignore API delete error silently
-                    }
-                }
+                // if (!in_array($removedResponseId, $activeResponseIds)) {
+                //     try {
+                //         $documentService->deleteDocument($removedResponseId);
+                //     } catch (\Exception $e) {
+                //         // Ignore API delete error silently
+                //     }
+                // }
 
                 $parts = explode('_', $docKey);
                 $docTypeId = $parts[0];
@@ -1776,13 +1776,21 @@ private function syncAllDocuments($hofMemberId)
                     ->updateOrInsert(
                         [
                             'family_member_id' => $doc['family_member_id'],
-                            'doc_type_id' => $doc['doc_type_id']
+                            'doc_type_id' => $doc['doc_type_id'],
+                            'response_id' => $doc['response_id']
                         ],
                         [
-                            'response_id' => $doc['response_id'],
+                            'is_deleted' => 0,
                             'updated_at' => $now
                         ]
                     );
+
+                // Ensure any previous documents for this member and doc type are marked as deleted
+                DB::connection('pgsql_annapurna')->table('dbt_apy.family_member_documents')
+                    ->where('family_member_id', $doc['family_member_id'])
+                    ->where('doc_type_id', $doc['doc_type_id'])
+                    ->where('response_id', '!=', $doc['response_id'])
+                    ->update(['is_deleted' => 1]);
             }
         }
     }
