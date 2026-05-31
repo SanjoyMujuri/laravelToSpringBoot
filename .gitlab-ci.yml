@@ -22,7 +22,7 @@ stages:
 
 variables:
   APP_ENV: Prod
-  DEPLOY_DIR: "/data/application/annapurna"
+ # DEPLOY_DIR: "/data/application/annapurna"
   GIT_STRATEGY: clone
   GIT_SUBMODULE_STRATEGY: recursive
 
@@ -45,7 +45,7 @@ deploy-production:
     - annapurna_laravel_1.0_runner
   script:
      # Zone-1-APP-VM-2##########################################
-    - echo "Deploying latest code to $Z1APPVM1 - $DEPLOY_DIR ...";
+    - echo "Deploying latest code to ZONE-1-APP-VM-2 - $DEPLOY_DIR ...";
     - sudo chown -R gitlab-runner:gitlab-runner $DEPLOY_DIR ;
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
@@ -73,11 +73,11 @@ deploy-production:
     #- php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
     - sudo systemctl restart laravel-octane 
-    - echo "✅ Deployment complete! at $Z1APPVM2"
+    - echo "✅ Deployment complete! at ZONE-1-APP-VM-2"
 
     # Zone-1-APP-VM-1##########################################
     - ssh -i $SSHCERTPATH root@$Z1APPVM1
-    - echo "Deploying latest code to $Z1APPVM1 - $DEPLOY_DIR ...";
+    - echo "Deploying latest code to ZONE-1-APP-VM-1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
         rm -rf $DEPLOY_DIR/*;
@@ -104,12 +104,12 @@ deploy-production:
     #- php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
     - sudo systemctl restart laravel-octane
-    - exit
-    - echo "✅ Deployment complete! at $Z1APPVM1"
+    - logout
+    - echo "✅ Deployment complete! at ZONE-1-APP-VM-1"
 
     # Zone-2-APP-VM-1########################################## 
     - ssh -i $SSHCERTPATH root@$Z2APPVM1
-    - echo "Deploying latest code to $Z2APPVM1 - $DEPLOY_DIR ...";
+    - echo "Deploying latest code to ZONE-2-APP-VM-1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
         rm -rf $DEPLOY_DIR/*;
@@ -136,43 +136,11 @@ deploy-production:
     #- php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
     - sudo systemctl restart laravel-octane
-    - exit
-    - echo "✅ Deployment complete! at $Z2APPVM1"
-    # Zone-2-APP-VM-1########################################## 
-    - ssh -i $SSHCERTPATH root@$Z2APPVM1
-    - echo "Deploying latest code to $Z2APPVM1 - $DEPLOY_DIR ...";
-    - if [ ! -d "$DEPLOY_DIR/.git" ]; then
-        echo "No git repository found — cloning fresh...";
-        rm -rf $DEPLOY_DIR/*;
-        mkdir -p "$DEPLOY_DIR";
-        git clone https://gitlab+deploy-token-1:gldt-PCCwTqnKyxiojcKiBwhe@repository.wb.gov.in:dbt/abh/annapura-yojana-application-processing.git "$DEPLOY_DIR";
-        cd "$DEPLOY_DIR";
-        git checkout prod-deployment;
-      else
-        echo "Existing repo found — pulling latest changes...";
-        cd "$DEPLOY_DIR";
-        git config --global --add safe.directory "$DEPLOY_DIR";
-        git checkout prod-deployment;
-        git pull origin prod-deployment;
-      fi
-    - sudo chown -R frankenphp:frankenphp $DEPLOY_DIR ;
-    - sudo chmod -R 777 $DEPLOY_DIR/storage;
-    - cd "$DEPLOY_DIR" ;
-    - echo "Running Laravel optimization..."
-   # - composer install --no-dev --optimize-autoloader
-    - php artisan optimize:clear
-    - php artisan config:cache
-    - php artisan route:cache
-    - php artisan view:cache
-  #  - php artisan octane:reload
-    - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
-    - sudo systemctl restart laravel-octane
-    - exit
-    - echo "✅ Deployment complete! at $Z2APPVM1"
-
+    - logout
+    - echo "✅ Deployment complete! at ZONE-2-APP-VM-1"
     # Zone-2-APP-VM-2########################################## 
     - ssh -i $SSHCERTPATH root@$Z2APPVM2
-    - echo "Deploying latest code to $Z2APPVM2 - $DEPLOY_DIR ...";
+    - echo "Deploying latest code to ZONE-2-APP-VM-2 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
         rm -rf $DEPLOY_DIR/*;
@@ -199,7 +167,7 @@ deploy-production:
    # - php artisan octane:reload
     - sudo chown -R frankenphp:frankenphp storage bootstrap/cache || true
     - sudo systemctl restart laravel-octane
-    - exit
+    - logout
     - echo "✅ Deployment complete! at "$Z2APPVM2
 
 
