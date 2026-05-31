@@ -38,7 +38,7 @@
                         @error('formData.hof_caa_app_no')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="111" />
+                        <x-upload-button doc-id="111_hof_applied" />
                     </div>
                 @elseif ($formData['hof_caa_status'] === 'Issued')
                     <div>
@@ -51,7 +51,7 @@
                         @error('formData.hof_caa_cert_no')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="111" />
+                        <x-upload-button doc-id="111_hof_issued" />
                     </div>
                 @endif
             </div>
@@ -92,21 +92,31 @@
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700 mb-1">Card Type
                                     <br><span class="text-xs text-gray-500 font-normal">কার্ডের প্রকার</span></label>
+                                @php
+                                    $selectedHofTypes = [];
+                                    foreach ($formData['hof_kcc_cards'] ?? [] as $index => $c) {
+                                        if ($index !== $ki && !empty($c['type'])) {
+                                            $selectedHofTypes[] = $c['type'];
+                                        }
+                                    }
+                                @endphp
                                 <select wire:model.live="formData.hof_kcc_cards.{{ $ki }}.type"
                                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                                     <option value="">-- Select Card Type --</option>
                                     <option value="None">None / কোনোটিই নয়</option>
                                     @foreach ($documentTypes as $docType)
-                                        <option value="{{ $docType['value'] }}">
-                                            {{ $docType['label'] }}
-                                            @if ($docType['value'] === 'Artisan Credit Card')
-                                                / কারিগর ক্রেডিট কার্ড
-                                            @elseif($docType['value'] === 'Student CC')
-                                                / স্টুডেন্ট ক্রেডিট কার্ড
-                                            @elseif($docType['value'] === 'Others')
-                                                / অন্যান্য
-                                            @endif
-                                        </option>
+                                        @if (!in_array($docType['value'], $selectedHofTypes))
+                                            <option value="{{ $docType['value'] }}">
+                                                {{ $docType['label'] }}
+                                                @if ($docType['value'] === 'Artisan Credit Card')
+                                                    / কারিগর ক্রেডিট কার্ড
+                                                @elseif($docType['value'] === 'Student CC')
+                                                    / স্টুডেন্ট ক্রেডিট কার্ড
+                                                @elseif($docType['value'] === 'Others')
+                                                    / অন্যান্য
+                                                @endif
+                                            </option>
+                                        @endif
                                     @endforeach
                                 </select>
                                 @error("formData.hof_kcc_cards.{$ki}.type")
@@ -140,12 +150,15 @@
                                 </div>
                             @endif
                         </div>
+
+                        @if (!empty($card['type']) && $card['type'] !== 'None')
+                            <div class="mt-4 pt-4 border-t border-gray-100">
+                                <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
+                                <x-upload-button doc-id="114_hof_kcc_{{ $ki }}" />
+                            </div>
+                        @endif
                     </div>
                 @endforeach
-            </div>
-            <div class="mt-4 pt-4 border-t border-gray-100">
-                <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
-                <x-upload-button doc-id="114" />
             </div>
         </div>
 
@@ -188,7 +201,7 @@
                         @error('formData.hof_sir_case_details')
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                        <x-upload-button doc-id="110" />
+                        <x-upload-button doc-id="110_hof" />
                     </div>
                 @endif
             </div>
@@ -241,7 +254,7 @@
                             @error("members.{$index}.caa_app_no")
                                 <span class="text-red-600 text-xs">{{ $message }}</span>
                             @enderror
-                            <x-upload-button doc-id="111" />
+                            <x-upload-button doc-id="111_member_{{ $index }}_applied" />
                         </div>
                     @elseif (($members[$index]['caa_status'] ?? '') === 'Issued')
                         <div>
@@ -255,7 +268,7 @@
                             @error("members.{$index}.caa_cert_no")
                                 <span class="text-red-600 text-xs">{{ $message }}</span>
                             @enderror
-                            <x-upload-button doc-id="111" />
+                            <x-upload-button doc-id="111_member_{{ $index }}_issued" />
                         </div>
                     @endif
                 </div>
@@ -292,21 +305,31 @@
                                     <div>
                                         <label class="block text-sm font-semibold text-gray-700 mb-1">Card Type
                                             <br><span class="text-xs text-gray-500 font-normal">কার্ডের প্রকার</span></label>
+                                        @php
+                                            $selectedMemberTypes = [];
+                                            foreach ($members[$index]['kcc_cards'] ?? [] as $index2 => $c) {
+                                                if ($index2 !== $ci && !empty($c['type'])) {
+                                                    $selectedMemberTypes[] = $c['type'];
+                                                }
+                                            }
+                                        @endphp
                                         <select wire:model.live="members.{{ $index }}.kcc_cards.{{ $ci }}.type"
                                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                                             <option value="">-- Select Card Type --</option>
                                             <option value="None">None / কোনোটিই নয়</option>
                                             @foreach ($documentTypes as $docType)
-                                                <option value="{{ $docType['value'] }}">
-                                                    {{ $docType['label'] }}
-                                                    @if ($docType['value'] === 'Artisan Credit Card')
-                                                        / কারিগর ক্রেডিট কার্ড
-                                                    @elseif($docType['value'] === 'Student CC')
-                                                        / স্টুডেন্ট ক্রেডিট কার্ড
-                                                    @elseif($docType['value'] === 'Others')
-                                                        / অন্যান্য
-                                                    @endif
-                                                </option>
+                                                @if (!in_array($docType['value'], $selectedMemberTypes))
+                                                    <option value="{{ $docType['value'] }}">
+                                                        {{ $docType['label'] }}
+                                                        @if ($docType['value'] === 'Artisan Credit Card')
+                                                            / কারিগর ক্রেডিট কার্ড
+                                                        @elseif($docType['value'] === 'Student CC')
+                                                            / স্টুডেন্ট ক্রেডিট কার্ড
+                                                        @elseif($docType['value'] === 'Others')
+                                                            / অন্যান্য
+                                                        @endif
+                                                    </option>
+                                                @endif
                                             @endforeach
                                         </select>
                                         @error("members.{$index}.kcc_cards.{$ci}.type")
@@ -340,12 +363,15 @@
                                         </div>
                                     @endif
                                 </div>
+
+                                @if (!empty($card['type']) && $card['type'] !== 'None')
+                                    <div class="mt-4 pt-4 border-t border-gray-100">
+                                        <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
+                                        <x-upload-button doc-id="114_member_{{ $index }}_kcc_{{ $ci }}" />
+                                    </div>
+                                @endif
                             </div>
                         @endforeach
-                    </div>
-                    <div class="mt-4 pt-4 border-t border-gray-100">
-                        <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
-                        <x-upload-button doc-id="114" />
                     </div>
                 </div>
 
@@ -380,7 +406,7 @@
                             @error("members.{$index}.sir_case_details")
                                 <span class="text-red-600 text-xs">{{ $message }}</span>
                             @enderror
-                            <x-upload-button doc-id="110" />
+                            <x-upload-button doc-id="110_member_{{ $index }}" />
                         </div>
                     @endif
                 </div>

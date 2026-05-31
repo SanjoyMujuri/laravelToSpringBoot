@@ -52,7 +52,7 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
 
-                    <x-upload-button doc-id="108" />
+                    <x-upload-button doc-id="108_hof" />
                 </div>
                 @endif
             </div>
@@ -198,7 +198,7 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
 
-                    <x-upload-button doc-id="107" />
+                    <x-upload-button doc-id="107_hof" />
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Annual Premium
@@ -266,7 +266,7 @@
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
 
-                        <x-upload-button doc-id="107" />
+                        <x-upload-button doc-id="107_member_{{ $index }}" />
                     </div>
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Annual

@@ -63,7 +63,7 @@
                     @enderror
 
                     @if (($formData['has_digital_ration_card'] ?? '') === 'Yes')
-                        <x-upload-button doc-id="105" />
+                        <x-upload-button doc-id="105_hof" />
                     @endif
                 </div>
                 <div>
@@ -155,7 +155,7 @@
                     @enderror
 
                     @if (($members[$index]['has_digital_ration_card'] ?? '') === 'Yes')
-                        <x-upload-button doc-id="105" />
+                        <x-upload-button doc-id="105_member_{{ $index }}" />
                     @endif
                 </div>
             </div>

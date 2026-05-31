@@ -27,6 +27,26 @@ $menuItems = [
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 ],
 [
+            'label' => 'Permission',
+            'key' => 'CreatePermission',
+            'icon' => $icons['default'] . $icons['dashboard_smile'],
+            'permission' => 'canUserPermission',
+            'children' => [
+                [
+                    'label' => 'Role Rank Management',
+                    'route' => 'role-rank-management',
+                    'permission' => 'canRoleRankManagement',
+                ],
+                ['label' => 'Create Permission', 'route' => 'permission', 'permission' => 'canViewPermission'],
+                ['label' => 'Assign Permission', 'route' => 'user-permission', 'permission' => 'canViewUserPermisson'],
+                [
+                    'label' => 'Role Permission Management',
+                    'route' => 'role-permission-management',
+                    'permission' => 'canRolePermissionManagement',
+                ],
+            ],
+        ],
+[
 'label' => 'ANNAPURNA Yojana',
 'key' => 'LBFrom',
 'icon' => $icons['default'] . $icons['dashboard_smile'],

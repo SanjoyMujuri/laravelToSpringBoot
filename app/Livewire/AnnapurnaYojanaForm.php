@@ -83,6 +83,7 @@ class AnnapurnaYojanaForm extends Component
     public $singleDocument;
     public $showUploadModal = false;
     public $currentDocId = null;
+    public $currentDocMinSize = '50 KB';
     public $currentDocMaxSize = '2048 KB';
     public $currentDocExtensions = 'JPG, PNG, PDF';
     public $uploadedDocuments = [];
@@ -698,6 +699,13 @@ class AnnapurnaYojanaForm extends Component
 
     public function addMember()
     {
+        try {
+            $this->validateMember($this->activeMemberIndex);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        }
+
         // Adding a member is always a structural change — force save
         $this->isDirty = true;
         $this->saveDraft();
@@ -724,6 +732,27 @@ class AnnapurnaYojanaForm extends Component
         // Recalculate literacy counts
         $this->calculateAdultLiteracyCounts();
 
+        // Adjust uploaded documents for shifted members
+        $newDocs = [];
+        foreach ($this->uploadedDocuments as $key => $val) {
+            if (preg_match('/^(\d+)_member_(\d+)(.*)$/', $key, $matches)) {
+                $baseId = $matches[1];
+                $mIdx = (int) $matches[2];
+                $suffix = $matches[3];
+                if ($mIdx === $index) {
+                    continue;
+                } elseif ($mIdx > $index) {
+                    $newDocs["{$baseId}_member_" . ($mIdx - 1) . $suffix] = $val;
+                } else {
+                    $newDocs[$key] = $val;
+                }
+            } else {
+                $newDocs[$key] = $val;
+            }
+        }
+        $this->uploadedDocuments = $newDocs;
+        session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
+
         // Removing a member is always a structural change — force save
         $this->isDirty = true;
         $this->saveDraft();
@@ -746,10 +775,31 @@ class AnnapurnaYojanaForm extends Component
         if (count($this->formData['hof_kcc_cards']) > 1) {
             unset($this->formData['hof_kcc_cards'][$index]);
             $this->formData['hof_kcc_cards'] = array_values($this->formData['hof_kcc_cards']);
+
+            $prefix = "114_hof_kcc_";
+            $newDocs = [];
+            foreach ($this->uploadedDocuments as $key => $val) {
+                if (str_starts_with($key, $prefix)) {
+                    $kIndex = (int) substr($key, strlen($prefix));
+                    if ($kIndex === $index) {
+                        continue;
+                    } elseif ($kIndex > $index) {
+                        $newDocs[$prefix . ($kIndex - 1)] = $val;
+                    } else {
+                        $newDocs[$key] = $val;
+                    }
+                } else {
+                    $newDocs[$key] = $val;
+                }
+            }
+            $this->uploadedDocuments = $newDocs;
+            session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
         } else {
             $this->formData['hof_kcc_cards'] = [
                 ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
             ];
+            unset($this->uploadedDocuments["114_hof_kcc_0"]);
+            session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
         }
         $this->isDirty = true;
     }
@@ -773,10 +823,31 @@ class AnnapurnaYojanaForm extends Component
             if (count($this->members[$mIndex]['kcc_cards']) > 1) {
                 unset($this->members[$mIndex]['kcc_cards'][$cIndex]);
                 $this->members[$mIndex]['kcc_cards'] = array_values($this->members[$mIndex]['kcc_cards']);
+
+                $prefix = "114_member_{$mIndex}_kcc_";
+                $newDocs = [];
+                foreach ($this->uploadedDocuments as $key => $val) {
+                    if (str_starts_with($key, $prefix)) {
+                        $kIndex = (int) substr($key, strlen($prefix));
+                        if ($kIndex === $cIndex) {
+                            continue;
+                        } elseif ($kIndex > $cIndex) {
+                            $newDocs[$prefix . ($kIndex - 1)] = $val;
+                        } else {
+                            $newDocs[$key] = $val;
+                        }
+                    } else {
+                        $newDocs[$key] = $val;
+                    }
+                }
+                $this->uploadedDocuments = $newDocs;
+                session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
             } else {
                 $this->members[$mIndex]['kcc_cards'] = [
                     ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
                 ];
+                unset($this->uploadedDocuments["114_member_{$mIndex}_kcc_0"]);
+                session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
             }
             $this->isDirty = true;
         }
@@ -870,6 +941,15 @@ class AnnapurnaYojanaForm extends Component
     {
         try {
             if ($index > $this->activeMemberIndex) {
+                // Going forwards: validate current and intermediate members first
+                for ($m = $this->activeMemberIndex; $m < $index; $m++) {
+                    try {
+                        $this->validateMember($m);
+                    } catch (\Illuminate\Validation\ValidationException $e) {
+                        throw $e;
+                    }
+                }
+
                 // Check if target member is clickable
                 if (! $this->isMemberClickable($index)) {
                     $this->dispatch('toastr', [
@@ -877,10 +957,6 @@ class AnnapurnaYojanaForm extends Component
                         'message' => 'Please fill and save the current member details first.',
                     ]);
                     return;
-                }
-                // Going forwards: validate intermediate members
-                for ($m = $this->activeMemberIndex; $m < $index; $m++) {
-                    $this->validateMember($m);
                 }
             }
 
@@ -928,8 +1004,20 @@ class AnnapurnaYojanaForm extends Component
                 }
             }
 
-            if ($section === 'declaration' && ! $this->areAllMembersFullyFilled()) {
-                return;
+            if ($section === 'declaration') {
+                try {
+                    $this->validateMember($this->activeMemberIndex);
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    throw $e;
+                }
+
+                if (! $this->areAllMembersFullyFilled()) {
+                    $this->dispatch('toastr', [
+                        'type' => 'error',
+                        'message' => 'Please fill all family member details first.',
+                    ]);
+                    return;
+                }
             }
             // Only hit DB if something actually changed
             if ($this->isDirty) {
@@ -975,7 +1063,6 @@ class AnnapurnaYojanaForm extends Component
             'other_docs' => ['label' => 'E. Other Identity Documents', 'bengali' => 'অন্যান্য পরিচয়পত্র'],
             'social_dependents' => ['label' => 'F. Social Status & Dependents', 'bengali' => 'সামাজিক মর্যাদা ও নির্ভরশীল সদস্য'],
             'gov_benefits' => ['label' => 'G. Gov Benefits', 'bengali' => 'সরকারি প্রকল্পের সুবিধা'],
-            'declaration' => ['label' => 'H. Declaration & Consent', 'bengali' => 'ঘোষণা ও সম্মতি'],
         ];
 
         $isMember = ($this->activeMemberIndex > 0);
@@ -986,18 +1073,18 @@ class AnnapurnaYojanaForm extends Component
             $isChild = $member && ($member['member_type'] ?? 'adult') === 'child';
 
             if ($isChild) {
-                // Child members only need A, F, H
+                // Child members only need A, F
                 unset($sections['ration_subsidy']);
                 unset($sections['assets']);
                 unset($sections['income_profession']);
                 unset($sections['other_docs']);
                 unset($sections['gov_benefits']);
             } else {
-                // Adult members need A, B, C, D, E, G, H (F is hidden)
+                // Adult members need A, B, C, D, E, G (F is hidden)
                 unset($sections['social_dependents']);
             }
         } else {
-            // HOF needs A, B, C, D, E, G, H (F is hidden)
+            // HOF needs A, B, C, D, E, G (F is hidden)
             unset($sections['social_dependents']);
         }
 
@@ -1390,6 +1477,15 @@ class AnnapurnaYojanaForm extends Component
         }
     }
 
+    public function canShowAddMemberButton($memberIndex)
+    {
+        if ($this->activeSection !== 'declaration') {
+            return false;
+        }
+
+        return $this->areAllMembersFullyFilled();
+    }
+
     public function areAllMembersFullyFilled()
     {
         if (! $this->isMemberFullyFilled(0)) {
@@ -1412,6 +1508,17 @@ class AnnapurnaYojanaForm extends Component
             $this->saveDraft();
         }
 
+        if ($this->activeSection === 'declaration') {
+            if (count($this->members) > 0) {
+                $this->activeMemberIndex = count($this->members);
+            } else {
+                $this->activeMemberIndex = 0;
+            }
+            $sections = array_keys($this->getSections());
+            $this->activeSection = end($sections);
+            return;
+        }
+
         $sections = array_keys($this->getSections());
         $currentIndex = array_search($this->activeSection, $sections);
 
@@ -1421,6 +1528,11 @@ class AnnapurnaYojanaForm extends Component
     }
     private function getDocumentRules($docTypeId)
     {
+        $baseDocId = $docTypeId;
+        if (is_string($docTypeId) && strpos($docTypeId, '_') !== false) {
+            $baseDocId = explode('_', $docTypeId)[0];
+        }
+
         $jsonPath = public_path('js/document-master.json');
         $validations = [];
         if (file_exists($jsonPath)) {
@@ -1433,8 +1545,9 @@ class AnnapurnaYojanaForm extends Component
             }
         }
 
-        return $validations[$docTypeId] ?? [
+        return $validations[$baseDocId] ?? [
             'maxSize' => 2048,
+            'minSize' => 50,
             'extensions' => 'jpg,jpeg,png,pdf',
             'displayExtensions' => 'JPG, PNG, PDF'
         ];
@@ -1452,6 +1565,7 @@ class AnnapurnaYojanaForm extends Component
 
         $docRules = $this->getDocumentRules($docTypeId);
 
+        $this->currentDocMinSize = ($docRules['minSize'] ?? 50) . ' KB';
         $this->currentDocMaxSize = $docRules['maxSize'] . ' KB';
         $this->currentDocExtensions = $docRules['displayExtensions'];
     }
@@ -1466,7 +1580,7 @@ class AnnapurnaYojanaForm extends Component
         $docRules = $this->getDocumentRules($this->currentDocId);
 
         $this->validate([
-            'singleDocument' => 'required|file|max:' . $docRules['maxSize'] . '|mimes:' . $docRules['extensions'],
+            'singleDocument' => 'required|file|min:' . ($docRules['minSize'] ?? 50) . '|max:' . $docRules['maxSize'] . '|mimes:' . $docRules['extensions'],
         ]);
 
         $baseUrl = env('DOC_STORAGE_BASE_URL');
@@ -1508,6 +1622,9 @@ class AnnapurnaYojanaForm extends Component
 
     public function downloadDocument($documentId)
     {
+        // Resolve key to documentId if it matches a key in uploadedDocuments
+        $actualDocId = $this->uploadedDocuments[$documentId] ?? $documentId;
+
         $baseUrl = env('DOC_STORAGE_BASE_URL');
         $appId = env('DOC_STORAGE_APP_ID');
         $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
@@ -1515,7 +1632,7 @@ class AnnapurnaYojanaForm extends Component
         $response = Http::withHeaders([
             'app_id' => $appId,
             'client_secret' => $clientSecret,
-        ])->get($baseUrl . "/api/Documents/{$documentId}/download");
+        ])->get($baseUrl . "/api/Documents/{$actualDocId}/download");
 
         if ($response->successful()) {
             $contentType = $response->header('Content-Type');

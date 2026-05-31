@@ -131,7 +131,7 @@
                         <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
                     @enderror
 
-                    <x-upload-button doc-id="109" />
+                    <x-upload-button doc-id="109_member_{{ $index }}" />
                 </div>
                 @endif
                 @if (($members[$index]['vaccination_status'] ?? '') === 'No' || ($members[$index]['vaccination_status'] ?? '') === 'Partial')
