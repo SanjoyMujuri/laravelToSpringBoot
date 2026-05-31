@@ -124,5 +124,14 @@
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Certificate / সংশাপত্র আপলোড করুন"
+    },
+    {
+        "doc_type_id": 115,
+        "doc_name": "Signature Upload",
+        "maxSize": 200,
+        "minSize": 10,
+        "extensions": "jpg,jpeg,png",
+        "displayExtensions": "JPG, PNG",
+        "button_text": "Upload Signature / স্বাক্ষর আপলোড করুন"
     }
 ]

@@ -38,5 +38,7 @@
         <span class="text-xs text-green-600 font-bold">✓ Uploaded</span>
         <button type="button" wire:click="downloadDocument('{{ $docId }}')"
             class="text-blue-600 underline text-xs font-medium">Download</button>
+        <button type="button" wire:click="removeDocument('{{ $docId }}')"
+            class="text-red-600 underline text-xs font-medium ml-2">Remove</button>
     </div>
 </div>

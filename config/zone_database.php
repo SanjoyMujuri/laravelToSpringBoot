@@ -25,7 +25,7 @@ return [
     |
     */
 
-    'active_zones' => (int) env('ZONE_DB_ACTIVE_ZONES', 2),
+    'active_zones' => (int) env('ZONE_DB_ACTIVE_ZONES', 1),
 
     /*
     |--------------------------------------------------------------------------
