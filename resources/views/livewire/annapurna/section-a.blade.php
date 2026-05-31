@@ -741,28 +741,26 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Gender *
-                    <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
-                <select wire:model.live="members.{{ $index }}.gender"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="">-- Select --</option>
-                    @foreach ($genders as $key => $val)
-                    <option value="{{ $key }}">
-                        {{ $val }}
-                    </option>
-                    @endforeach
-                </select>
-                @error("members.{$index}.gender")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Relation to HOF *
-                    <br><span class="text-xs text-gray-500 font-normal">পরিবার প্রধানের সাথে
-                        সম্পর্ক</span></label>
-                <div x-data="{
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Gender *
+                        <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
+                    <select wire:model.live="members.{{ $index }}.gender"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">-- Select --</option>
+                        @foreach ($genders as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error("members.{$index}.gender")
+                        <span class="text-red-600 text-xs">{{ $message }}</span>
+                    @enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Relation to HOF *
+                        <br><span class="text-xs text-gray-500 font-normal">পরিবার প্রধানের সাথে
+                            সম্পর্ক</span></label>
+                    <div x-data="{
                         realVal: @entangle('members.' . $index . '.relation'),
                         selectVal: '',
                         customVal: '',

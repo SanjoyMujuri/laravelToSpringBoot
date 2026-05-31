@@ -4780,7 +4780,7 @@ private function syncAllDocuments($hofMemberId)
         $dob = $this->formData['hof_dob'] ?? '';
         $age = $this->getAgeFromDob($dob);
 
-        return $gender === 'F' && $age >= 25 && $age <= 60;
+        return ($gender === 'F' || $gender === 'Female') && $age >= 25 && $age <= 60;
     }
 
     public function isMemberFemale25to60($index)
@@ -4793,7 +4793,7 @@ private function syncAllDocuments($hofMemberId)
         $dob = $member['dob'] ?? '';
         $age = $this->getAgeFromDob($dob);
 
-        return $gender === 'F' && $age >= 25 && $age <= 60;
+        return ($gender === 'F' || $gender === 'F') && $age >= 25 && $age <= 60;
     }
 
     public function calculateAdultLiteracyCounts()
