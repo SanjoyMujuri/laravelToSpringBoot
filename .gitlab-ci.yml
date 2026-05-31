@@ -16,67 +16,43 @@
 # This specific template is located at:
 # https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
 
-stages:
-  - deploy-prod
+script:
+  - |
+    for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
+      echo "🚀 Deploying to $HOST..."
 
-variables:
-  APP_ENV: Prod
-  DEPLOY_DIR: "/data/application/annapurna"
-  GIT_STRATEGY: none   # we don't need GitLab clone
+      ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa root@$HOST << 'EOF'
 
-deploy-production:
-  stage: deploy-prod
-  tags:
-    - annapurna_laravel_1.0_runner
+      set -e
 
-  before_script:
-    - echo "Running on $(hostname)"
+      DEPLOY_DIR="/data/application/annapurna"
 
-    # Setup SSH
-    - mkdir -p ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
+      echo "📦 Deploying on $(hostname)"
 
-  script:
-    - |
-      for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
-        echo "🚀 Deploying to $HOST..."
+      if [ ! -d "$DEPLOY_DIR/.git" ]; then
+        echo "Cloning fresh repository..."
+        rm -rf $DEPLOY_DIR/*
+        mkdir -p $DEPLOY_DIR
+        git clone https://gitlab+deploy-token-1:YOUR_TOKEN@repository.wb.gov.in/dbt/abh/annapura-yojana-application-processing.git $DEPLOY_DIR
+        cd $DEPLOY_DIR
+        git checkout prod-deployment
+      else
+        echo "Updating existing repository..."
+        cd $DEPLOY_DIR
+        git config --global --add safe.directory $DEPLOY_DIR
+        git checkout prod-deployment
+        git pull origin prod-deployment
+      fi
 
-        ssh -o StrictHostKeyChecking=no -i $SSHCERTPATH root@$HOST << EOF
+      php artisan optimize:clear
+      php artisan config:cache
+      php artisan route:cache
+      php artisan view:cache
 
-        set -e
+      systemctl restart laravel-octane
 
-        echo "📦 Deploying on \$(hostname)"
-
-        if [ ! -d "$DEPLOY_DIR/.git" ]; then
-          echo "Cloning fresh repository..."
-          sudo rm -rf $DEPLOY_DIR/*
-          mkdir -p $DEPLOY_DIR
-          git clone https://gitlab+deploy-token-1:YOUR_TOKEN@repository.wb.gov.in/dbt/abh/annapura-yojana-application-processing.git $DEPLOY_DIR
-          cd $DEPLOY_DIR
-          git checkout prod-deployment
-        else
-          echo "Updating existing repository..."
-          cd $DEPLOY_DIR
-          git config --global --add safe.directory $DEPLOY_DIR
-          git checkout prod-deployment
-          git pull origin prod-deployment
-        fi
-
-        echo "⚙️ Running Laravel optimizations..."
-        php artisan optimize:clear
-        php artisan config:cache
-        php artisan route:cache
-        php artisan view:cache
-
-        echo "🔄 Restarting Octane..."
-        sudo systemctl restart laravel-octane
-
-        echo "✅ Deployment completed on $HOST"
+      echo "✅ Done on $(hostname)"
 
 EOF
 
-      done
-
-  only:
-    - prod-deployment
+    done
