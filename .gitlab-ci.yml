@@ -16,43 +16,37 @@
 # This specific template is located at:
 # https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
 
-script:
-  - |
-    for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
-      echo "🚀 Deploying to $HOST..."
+deploy-production:
+  stage: deploy-prod
+  tags:
+    - annapurna_laravel_1.0_runner
 
-      ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa root@$HOST << 'EOF'
+  script:
+    - |
+      for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
+        echo "🚀 Deploying to $HOST..."
 
-      set -e
+        ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa root@$HOST "
+          set -e
+          cd /data/application/annapurna
 
-      DEPLOY_DIR="/data/application/annapurna"
+          if [ ! -d .git ]; then
+            git clone https://gitlab+deploy-token-1:YOUR_TOKEN@repository.wb.gov.in/dbt/abh/annapura-yojana-application-processing.git .
+            git checkout prod-deployment
+          else
+            git checkout prod-deployment
+            git pull origin prod-deployment
+          fi
 
-      echo "📦 Deploying on $(hostname)"
+          php artisan optimize:clear
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
 
-      if [ ! -d "$DEPLOY_DIR/.git" ]; then
-        echo "Cloning fresh repository..."
-        rm -rf $DEPLOY_DIR/*
-        mkdir -p $DEPLOY_DIR
-        git clone https://gitlab+deploy-token-1:YOUR_TOKEN@repository.wb.gov.in/dbt/abh/annapura-yojana-application-processing.git $DEPLOY_DIR
-        cd $DEPLOY_DIR
-        git checkout prod-deployment
-      else
-        echo "Updating existing repository..."
-        cd $DEPLOY_DIR
-        git config --global --add safe.directory $DEPLOY_DIR
-        git checkout prod-deployment
-        git pull origin prod-deployment
-      fi
+          systemctl restart laravel-octane
+        "
 
-      php artisan optimize:clear
-      php artisan config:cache
-      php artisan route:cache
-      php artisan view:cache
+      done
 
-      systemctl restart laravel-octane
-
-      echo "✅ Done on $(hostname)"
-
-    EOF
-
-    done
+  only:
+    - prod-deployment
