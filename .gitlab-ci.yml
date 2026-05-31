@@ -75,7 +75,7 @@ deploy-staging:
     - echo "✅ Deployment complete! at $Z1APPVM2"
 
     # Zone-1-APP-VM-1##########################################
-    - ssh -i $SSHCERTPATH root@$Z1APPVM1
+    - ssh -i /home/gitlab-runner/.ssh/id_rsa root@$Z1APPVM1
     - echo "Deploying latest code to $Z1APPVM1 - $DEPLOY_DIR ...";
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
