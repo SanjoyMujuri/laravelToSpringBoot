@@ -58,7 +58,7 @@ $menuItems = [
 ],
 ],
 [
-'label' => 'ANNAPURNA Yojana',
+'label' => 'ANNAPURNA YOJANA',
 'key' => 'LBFrom',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'permission' => 'canAnyLbMenu',
@@ -68,41 +68,6 @@ $menuItems = [
 'label' => 'Process Application',
 'route' => 'application-lists',
 'permission' => 'canViewLbApplications',
-],
-],
-],
-[
-'label' => 'Duty Management',
-'key' => 'DutyManagement',
-'icon' => $icons['default'],
-'permission' => 'canDutyManagement',
-'children' => [
-[
-'label' => 'Role Office Type Mapping',
-'route' => 'role-office-master-mappings',
-'permission' => 'canRoleMapping',
-],
-['label' => 'Office Masters', 'route' => 'officemasters', 'permission' => 'canViewOffices'],
-['label' => 'Users', 'route' => 'user-managements', 'permission' => 'canViewUser'],
-],
-],
-[
-'label' => 'Permission',
-'key' => 'CreatePermission',
-'icon' => $icons['default'] . $icons['dashboard_smile'],
-'permission' => 'canUserPermission',
-'children' => [
-[
-'label' => 'Role Rank Management',
-'route' => 'role-rank-management',
-'permission' => 'canRoleRankManagement',
-],
-['label' => 'Create Permission', 'route' => 'permission', 'permission' => 'canViewPermission'],
-['label' => 'Assign Permission', 'route' => 'user-permission', 'permission' => 'canViewUserPermisson'],
-[
-'label' => 'Role Permission Management',
-'route' => 'role-permission-management',
-'permission' => 'canRolePermissionManagement',
 ],
 ],
 ],
