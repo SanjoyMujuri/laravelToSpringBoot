@@ -70,5 +70,15 @@
         "Nephew",
         "Niece",
         "Others"
+    ],
+    "qualifications": [
+        "Below Class 8",
+        "Class 8",
+        "X/Madhyamic",
+        "XII/Higher Secondary",
+        "Graduation",
+        "Post Graduation",
+        "Doctorate",
+        "Post Doctorate"
     ]
 }

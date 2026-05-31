@@ -47,6 +47,13 @@ class AnnapurnaYojanaFormTest extends TestCase
             'database' => ':memory:',
             'prefix' => '',
         ]);
+
+        session(['lgd_session' => ['district_id' => \Illuminate\Support\Facades\Crypt::encryptString('1')]]);
+
+        Config::set('zone_database.zones.zone1.zone_write', 'pgsql_annapurna');
+        Config::set('zone_database.zones.zone1.zone_read', 'pgsql_annapurna');
+        Config::set('zone_database.zones.zone2.zone_write', 'pgsql_annapurna');
+        Config::set('zone_database.zones.zone2.zone_read', 'pgsql_annapurna');
     }
 
     private function getValidBaseData(): array
@@ -199,6 +206,32 @@ class AnnapurnaYojanaFormTest extends TestCase
     }
 
     /** @test */
+    public function test_hof_applying_for_ay_validation()
+    {
+        // HOF is eligible female (age 41) but hof_applying_for_ay is empty -> should fail
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->fill(['formData' => array_merge($this->getValidBaseData(), [
+                'hof_gender' => 'F',
+                'hof_applying_for_ay' => ''
+            ])])
+            ->set('uploadedDocuments.101_hof', 'doc.pdf')
+            ->set('uploadedDocuments.104_hof', 'doc.pdf')
+            ->call('validateSection', 'family_identity')
+            ->assertHasErrors(['formData.hof_applying_for_ay']);
+
+        // HOF is eligible female and selects Yes -> should pass
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->fill(['formData' => array_merge($this->getValidBaseData(), [
+                'hof_gender' => 'F',
+                'hof_applying_for_ay' => 'Yes'
+            ])])
+            ->set('uploadedDocuments.101_hof', 'doc.pdf')
+            ->set('uploadedDocuments.104_hof', 'doc.pdf')
+            ->call('validateSection', 'family_identity')
+            ->assertHasNoErrors(['formData.hof_applying_for_ay']);
+    }
+
+    /** @test */
     public function test_contact_number_validation()
     {
         // 1. Starts with 5 -> should fail
@@ -324,7 +357,24 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.dob']);
 
-        // 2. Child member 18 or older -> should fail
+        // 2. Child member older than 18 -> should fail
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->set('activeMemberIndex', 1)
+            ->set('formData.hof_dob', '1985-01-01')
+            ->set('members', [
+                [
+                    'member_type' => 'child',
+                    'name' => 'Member Name',
+                    'dob' => date('Y-m-d', strtotime('-18 years - 1 day')),
+                    'gender' => 'Female',
+                    'relation' => 'Daughter',
+                    'aadhaar' => '100000000015',
+                ]
+            ])
+            ->call('validateSection', 'family_identity')
+            ->assertHasErrors(['members.0.dob']);
+
+        // 2b. Child member exactly 18 -> should pass
         Livewire::test(AnnapurnaYojanaForm::class)
             ->set('activeMemberIndex', 1)
             ->set('formData.hof_dob', '1985-01-01')
@@ -339,7 +389,7 @@ class AnnapurnaYojanaFormTest extends TestCase
                 ]
             ])
             ->call('validateSection', 'family_identity')
-            ->assertHasErrors(['members.0.dob']);
+            ->assertHasNoErrors(['members.0.dob']);
 
         // 3. Mother age less than or equal to HOF age -> should fail
         Livewire::test(AnnapurnaYojanaForm::class)
@@ -374,6 +424,24 @@ class AnnapurnaYojanaFormTest extends TestCase
             ])
             ->call('validateSection', 'family_identity')
             ->assertHasErrors(['members.0.dob']);
+
+        // 5. Member is eligible female (age 41) but applying_for_ay is empty -> should fail
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->set('activeMemberIndex', 1)
+            ->set('formData.hof_dob', '1980-01-01')
+            ->set('members', [
+                [
+                    'member_type' => 'adult',
+                    'name' => 'Spouse Name',
+                    'dob' => '1985-01-01',
+                    'gender' => 'Female',
+                    'relation' => 'Spouse',
+                    'aadhaar' => '100000000015',
+                    'applying_for_ay' => '',
+                ]
+            ])
+            ->call('validateSection', 'family_identity')
+            ->assertHasErrors(['members.0.applying_for_ay']);
     }
 
     /** @test */
