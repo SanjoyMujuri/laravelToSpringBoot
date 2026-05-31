@@ -45,7 +45,7 @@ deploy-staging:
     - annapurna_laravel_1.0_runner
   script:
      # Zone-1-APP-VM-2##########################################
-    - echo "Deploying latest code to " $Z1APPVM1 - $DEPLOY_DIR ...";
+    - echo "Deploying latest code to $Z1APPVM1 - $DEPLOY_DIR ...";
     - sudo chown -R gitlab-runner:gitlab-runner $DEPLOY_DIR ;
     - if [ ! -d "$DEPLOY_DIR/.git" ]; then
         echo "No git repository found — cloning fresh...";
