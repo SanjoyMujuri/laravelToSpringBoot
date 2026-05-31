@@ -48,7 +48,7 @@ deploy-production:
 
         - ssh $HOST
           "
-            cd $DEPLOY_DIR; git pull; php artisan optimize:clear; php artisan optimize; composer dumpautoload;
+            cd $DEPLOY_DIR;git config --global --add safe.directory $DEPLOY_DIR; git checkout prod-deployment; git pull origin prod-deployment; php artisan optimize:clear; php artisan optimize; composer dumpautoload;
             chown -R $PROD_WEB_USER:$PROD_WEB_USER $DEPLOY_DIR;
             chmod 755 $DEPLOY_DIR;
             chmod -R 775 $DEPLOY_DIR/storage;
