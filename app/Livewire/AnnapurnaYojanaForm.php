@@ -1665,6 +1665,17 @@ class AnnapurnaYojanaForm extends Component
 
         $this->pendingDocuments = [];
         session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
+
+        if ($this->getErrorBag()->has('singleDocument')) {
+            $msg = $this->getErrorBag()->first('singleDocument');
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => $msg,
+            ]);
+            throw ValidationException::withMessages([
+                'singleDocument' => $msg,
+            ]);
+        }
     }
 
     private function syncAllDocuments($hofMemberId)
@@ -2904,6 +2915,10 @@ class AnnapurnaYojanaForm extends Component
         $this->successMessage = null;
         $this->errorMessage = null;
 
+        $originalFamilyId = $this->familyId;
+        $originalAppId = $this->appId;
+        $originalMembers = $this->members;
+
         // Run full validation inside save() to ensure zero database writes on outstanding errors
         $rules = $this->getValidationRules(null);
         $messages = $this->getValidationMessages(null);
@@ -2990,7 +3005,7 @@ class AnnapurnaYojanaForm extends Component
 
             // 2. Construct address string
             $address = trim(($this->formData['house_no'] ? $this->formData['house_no'] . ', ' : '') . $this->formData['village_town'] . ', P.O. ' . $this->formData['post_office'] . ', P.S. ' . $this->formData['police_station'] . ', PIN ' . $this->formData['pincode']);
-            // 3. Generate or reuse UUID for application_id
+            // 3. Generate or reuse UUID for tmp_application_id
             if (! $this->appId) {
                 $this->appId = (string) Str::uuid();
             }
@@ -3033,10 +3048,10 @@ class AnnapurnaYojanaForm extends Component
 
             // 5. Update or Insert family details into dbt_apy.families
             $familyData = [
-                'application_id' => $appId,
+                'tmp_application_id' => $appId,
                 'total_family_members' => (int) ($this->formData['num_family_members'] ?? 1),
                 'lifting_monthly_ration' => $liftingMonthlyRation,
-                'has_electricity_connection' => false,
+                // 'has_electricity_connection' => false,
                 'is_agreed' => (bool) ($this->formData['agree_consent'] ?? false),
                 'application_status' => 'SUBMITTED',
                 'lgd_district_code' => $lgdDistrictCode,
@@ -3055,13 +3070,19 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            if ($this->familyId) {
+            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->exists()) {
                 DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
-                $familyId = DB::connection($this->conn)->table('dbt_apy.families')->insertGetId($familyData, 'id');
-                $this->familyId = $familyId;
+                if ($this->familyId) {
+                    $familyData['id'] = $this->familyId;
+                    DB::connection($this->conn)->table('dbt_apy.families')->insert($familyData);
+                    $familyId = $this->familyId;
+                } else {
+                    $familyId = DB::connection($this->conn)->table('dbt_apy.families')->insertGetId($familyData, 'id');
+                    $this->familyId = $familyId;
+                }
             }
 
             // 6. Get or Create HOF in dbt_apy.family_members
@@ -3075,6 +3096,8 @@ class AnnapurnaYojanaForm extends Component
                 'gender' => $this->formData['hof_gender'] ?? null,
                 'digital_ration_card_no' => $rationCardHouseholdId,
                 'digital_ration_card_type' => $rationCardType,
+                'has_digital_ration_card' => $hasDigitalRationCard,
+                'lifting_monthly_ration' => $liftingMonthlyRation,
                 'social_category' => $this->formData['category'] ?? null,
                 'bank_name' => $this->formData['hof_bank_name'] ?? null,
                 'bank_account_no' => $this->formData['hof_acc_no'] ?? null,
@@ -3097,7 +3120,7 @@ class AnnapurnaYojanaForm extends Component
                 'health_insurance_annual_premium' => $healthInsurancePremium,
                 'literacy_status' => $this->formData['hof_literate_status'] ?? null,
                 'highest_educational_qualifications' => $this->formData['hof_highest_qualification'] ?? null,
-                'gross_annual_income' => ! empty($this->formData['total_annual_income']) ? (float) $this->formData['total_annual_income'] : null,
+                // 'gross_annual_income' => ! empty($this->formData['total_annual_income']) ? (float) $this->formData['total_annual_income'] : null,
                 'pays_income_or_professional_tax' => (($this->formData['pays_tax'] ?? '') === 'Yes'),
                 'pan_no' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_no'] ?? null) : null,
                 'pan_name' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_name'] ?? null) : null,
@@ -3193,6 +3216,7 @@ class AnnapurnaYojanaForm extends Component
 
                 $memberData = [
                     'family_id' => $familyId,
+                    'head_of_family_id' => $hofMemberId,
                     'is_hof' => false,
                     'member_name' => $member['name'] ?? '',
                     'aadhaar_no' => $member['aadhaar'] ?? '',
@@ -3201,6 +3225,8 @@ class AnnapurnaYojanaForm extends Component
                     'gender' => ! empty($member['gender']) ? $member['gender'] : null,
                     'digital_ration_card_no' => $mRationCardNo,
                     'digital_ration_card_type' => $mRationCardType,
+                    'has_digital_ration_card' => $mHasDigitalRationCard,
+                    'lifting_monthly_ration' => ! $isChild && $mHasDigitalRationCard && (($member['is_lifting_ration'] ?? '') === 'Yes'),
                     'social_category' => $this->formData['category'] ?? null,
                     'bank_name' => $mBankName,
                     'bank_account_no' => $mAccNo,
@@ -3220,7 +3246,7 @@ class AnnapurnaYojanaForm extends Component
                     'health_insurance_annual_premium' => $mHealthInsurancePremium,
                     'literacy_status' => $isChild ? null : (! empty($member['literate_status']) ? $member['literate_status'] : null),
                     'highest_educational_qualifications' => $isChild ? null : (! empty($member['highest_qualification']) ? $member['highest_qualification'] : null),
-                    'gross_annual_income' => null,
+                    // 'gross_annual_income' => null,
                     'pays_income_or_professional_tax' => false,
                     'pan_no' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_no'] ?? null),
                     'pan_name' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_name'] ?? null),
@@ -3247,15 +3273,21 @@ class AnnapurnaYojanaForm extends Component
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 ];
 
-                if (! empty($member['id'])) {
+                if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->exists()) {
                     $memberId = $member['id'];
                     DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
                         ->update($memberData);
                 } else {
-                    $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
-                        ->insertGetId($memberData, 'id');
-                    $this->members[$index]['id'] = $memberId;
+                    if (! empty($member['id'])) {
+                        $memberData['id'] = $member['id'];
+                        DB::connection($this->conn)->table('dbt_apy.family_members')->insert($memberData);
+                        $memberId = $member['id'];
+                    } else {
+                        $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
+                            ->insertGetId($memberData, 'id');
+                        $this->members[$index]['id'] = $memberId;
+                    }
                 }
 
                 // Member employment nature
@@ -3280,6 +3312,9 @@ class AnnapurnaYojanaForm extends Component
             $this->resetForm();
         } catch (\Exception $e) {
             DB::connection($this->conn)->rollBack();
+            $this->familyId = $originalFamilyId;
+            $this->appId = $originalAppId;
+            $this->members = $originalMembers;
             Log::error('Error saving Annapurna Yojana application: ' . $e->getMessage());
             $this->errorMessage = 'An error occurred while saving the application: ' . $e->getMessage();
             $this->dispatch('toastr', [
@@ -3298,6 +3333,10 @@ class AnnapurnaYojanaForm extends Component
         if (empty($this->formData['hof_name']) && empty($this->formData['contact_no'])) {
             return;
         }
+
+        $originalFamilyId = $this->familyId;
+        $originalAppId = $this->appId;
+        $originalMembers = $this->members;
 
         try {
             DB::connection($this->conn)->beginTransaction();
@@ -3366,7 +3405,7 @@ class AnnapurnaYojanaForm extends Component
             // 2. Construct address string
             $address = trim(($this->formData['house_no'] ? $this->formData['house_no'] . ', ' : '') . $this->formData['village_town'] . ', P.O. ' . $this->formData['post_office'] . ', P.S. ' . $this->formData['police_station'] . ', PIN ' . $this->formData['pincode']);
 
-            // 3. Generate or reuse UUID for application_id
+            // 3. Generate or reuse UUID for tmp_application_id
             if (! $this->appId) {
                 $this->appId = (string) Str::uuid();
             }
@@ -3409,10 +3448,10 @@ class AnnapurnaYojanaForm extends Component
 
             // 5. Update or Insert family details into dbt_apy.families
             $familyData = [
-                'application_id' => $appId,
+                'tmp_application_id' => $appId,
                 'total_family_members' => (int) ($this->formData['num_family_members'] ?? 1),
                 'lifting_monthly_ration' => $liftingMonthlyRation,
-                'has_electricity_connection' => false,
+                // 'has_electricity_connection' => false,
                 'is_agreed' => (bool) ($this->formData['agree_consent'] ?? false),
                 'application_status' => 'DRAFT',
                 'lgd_district_code' => $lgdDistrictCode,
@@ -3431,13 +3470,19 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            if ($this->familyId) {
+            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->exists()) {
                 DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
-                $familyId = DB::connection($this->conn)->table('dbt_apy.families')->insertGetId($familyData, 'id');
-                $this->familyId = $familyId;
+                if ($this->familyId) {
+                    $familyData['id'] = $this->familyId;
+                    DB::connection($this->conn)->table('dbt_apy.families')->insert($familyData);
+                    $familyId = $this->familyId;
+                } else {
+                    $familyId = DB::connection($this->conn)->table('dbt_apy.families')->insertGetId($familyData, 'id');
+                    $this->familyId = $familyId;
+                }
             }
 
             // 6. Get or Create HOF in dbt_apy.family_members
@@ -3451,6 +3496,8 @@ class AnnapurnaYojanaForm extends Component
                 'gender' => $this->formData['hof_gender'] ?? null,
                 'digital_ration_card_no' => $rationCardHouseholdId,
                 'digital_ration_card_type' => $rationCardType,
+                'has_digital_ration_card' => $hasDigitalRationCard,
+                'lifting_monthly_ration' => $liftingMonthlyRation,
                 'social_category' => $this->formData['category'] ?? null,
                 'bank_name' => $this->formData['hof_bank_name'] ?? null,
                 'bank_account_no' => $this->formData['hof_acc_no'] ?? null,
@@ -3473,7 +3520,7 @@ class AnnapurnaYojanaForm extends Component
                 'health_insurance_annual_premium' => $healthInsurancePremium,
                 'literacy_status' => $this->formData['hof_literate_status'] ?? null,
                 'highest_educational_qualifications' => $this->formData['hof_highest_qualification'] ?? null,
-                'gross_annual_income' => ! empty($this->formData['total_annual_income']) ? (float) $this->formData['total_annual_income'] : null,
+                // 'gross_annual_income' => ! empty($this->formData['total_annual_income']) ? (float) $this->formData['total_annual_income'] : null,
                 'pays_income_or_professional_tax' => (($this->formData['pays_tax'] ?? '') === 'Yes'),
                 'pan_no' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_no'] ?? null) : null,
                 'pan_name' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_name'] ?? null) : null,
@@ -3569,6 +3616,7 @@ class AnnapurnaYojanaForm extends Component
 
                 $memberData = [
                     'family_id' => $familyId,
+                    'head_of_family_id' => $hofMemberId,
                     'is_hof' => false,
                     'member_name' => $member['name'] ?? '',
                     'aadhaar_no' => $member['aadhaar'] ?? '',
@@ -3577,6 +3625,8 @@ class AnnapurnaYojanaForm extends Component
                     'gender' => ! empty($member['gender']) ? $member['gender'] : null,
                     'digital_ration_card_no' => $mRationCardNo,
                     'digital_ration_card_type' => $mRationCardType,
+                    'has_digital_ration_card' => $mHasDigitalRationCard,
+                    'lifting_monthly_ration' => ! $isChild && $mHasDigitalRationCard && (($member['is_lifting_ration'] ?? '') === 'Yes'),
                     'social_category' => $this->formData['category'] ?? null,
                     'bank_name' => $mBankName,
                     'bank_account_no' => $mAccNo,
@@ -3596,7 +3646,7 @@ class AnnapurnaYojanaForm extends Component
                     'health_insurance_annual_premium' => $mHealthInsurancePremium,
                     'literacy_status' => $isChild ? null : (! empty($member['literate_status']) ? $member['literate_status'] : null),
                     'highest_educational_qualifications' => $isChild ? null : (! empty($member['highest_qualification']) ? $member['highest_qualification'] : null),
-                    'gross_annual_income' => null,
+                    // 'gross_annual_income' => null,
                     'pays_income_or_professional_tax' => false,
                     'pan_no' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_no'] ?? null),
                     'pan_name' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_name'] ?? null),
@@ -3623,15 +3673,21 @@ class AnnapurnaYojanaForm extends Component
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 ];
 
-                if (! empty($member['id'])) {
+                if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->exists()) {
                     $memberId = $member['id'];
                     DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
                         ->update($memberData);
                 } else {
-                    $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
-                        ->insertGetId($memberData, 'id');
-                    $this->members[$index]['id'] = $memberId;
+                    if (! empty($member['id'])) {
+                        $memberData['id'] = $member['id'];
+                        DB::connection($this->conn)->table('dbt_apy.family_members')->insert($memberData);
+                        $memberId = $member['id'];
+                    } else {
+                        $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
+                            ->insertGetId($memberData, 'id');
+                        $this->members[$index]['id'] = $memberId;
+                    }
                 }
                 // Member employment nature
                 $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? [$member['employment_nature']] : [];
@@ -3657,11 +3713,16 @@ class AnnapurnaYojanaForm extends Component
             $this->isDirty = false;
         } catch (\Exception $e) {
             DB::connection($this->conn)->rollBack();
+            $this->familyId = $originalFamilyId;
+            $this->appId = $originalAppId;
+            $this->members = $originalMembers;
             Log::error('Error saving draft of Annapurna Yojana: ' . $e->getMessage());
-            session()->flash('error', 'Draft save failed. Please try again.');
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Draft save failed. Please try again.',
+            ]);
+            throw ValidationException::withMessages([
+                'draft' => 'Draft save failed: ' . $e->getMessage(),
             ]);
         } finally {
             $this->dispatch('hideLoader');
@@ -3820,49 +3881,66 @@ class AnnapurnaYojanaForm extends Component
 
     private function syncMemberEmploymentNatures($memberId, array $employmentNatures, $lgdDistrictCode)
     {
-        $activeTypes = [];
+        $hasActive = false;
+        $data = [
+            'government_sector' => false,
+            'private_sector' => false,
+            'formal_self_employed' => false,
+            'part_time' => false,
+            'informal_self_employed' => false,
+            'migrant_labourer' => false,
+            'unemployed' => false,
+            'others' => false,
+            'lgd_district_code' => $lgdDistrictCode,
+            'is_deleted' => false,
+            'deleted_at' => null,
+            'updated_at' => now(),
+            'created_by_dist_code' => $this->createdByDistCode,
+            'created_by_local_body_code' => $this->createdByLocalBodyCode,
+        ];
+
         foreach ($employmentNatures as $nature) {
-            if (! empty($nature)) {
-                $activeTypes[] = $nature;
+            if (empty($nature)) {
+                continue;
+            }
+            $hasActive = true;
+            if ($nature === 'Government Sector') {
+                $data['government_sector'] = true;
+            } elseif ($nature === 'Salaried in Private') {
+                $data['private_sector'] = true;
+            } elseif ($nature === 'Formal Sector Self-Employed') {
+                $data['formal_self_employed'] = true;
+            } elseif ($nature === 'Part-time job') {
+                $data['part_time'] = true;
+            } elseif ($nature === 'Informal Sector Self-Employed') {
+                $data['informal_self_employed'] = true;
+            } elseif ($nature === 'Migrant Labourer') {
+                $data['migrant_labourer'] = true;
+            } elseif ($nature === 'Unemployed') {
+                $data['unemployed'] = true;
+            } elseif ($nature === 'Others' || $nature === 'Housewife') {
+                $data['others'] = true;
             }
         }
-        $activeTypes = array_unique($activeTypes);
+
+        if (! $hasActive) {
+            $data['is_deleted'] = true;
+            $data['deleted_at'] = now();
+        }
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
             ->where('family_member_id', $memberId)
-            ->get()
-            ->keyBy('employment_type');
+            ->first();
 
-        // Soft delete those in DB but not active in input
-        $toDelete = $existing->keys()->diff($activeTypes);
-        if ($toDelete->isNotEmpty()) {
+        if ($existing) {
             DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->where('family_member_id', $memberId)
-                ->whereIn('employment_type', $toDelete)
-                ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-        }
-
-        // Restore or Insert active ones
-        foreach ($activeTypes as $type) {
-            if ($existing->has($type)) {
-                $record = $existing->get($type);
-                if ($record->is_deleted == 1 || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
-                    DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                        ->where('id', $record->id)
-                        ->update([
-                            'is_deleted' => 0,
-                            'deleted_at' => null,
-                            'lgd_district_code' => $lgdDistrictCode,
-                        ]);
-                }
-            } else {
-                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->insert([
-                    'family_member_id' => $memberId,
-                    'employment_type' => $type,
-                    'lgd_district_code' => $lgdDistrictCode,
-                    'is_deleted' => 0,
-                ]);
-            }
+                ->where('id', $existing->id)
+                ->update($data);
+        } else {
+            $data['id'] = (string) Str::uuid();
+            $data['family_member_id'] = $memberId;
+            $data['created_at'] = now();
+            DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->insert($data);
         }
     }
 
