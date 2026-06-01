@@ -25,10 +25,11 @@ class AuthenticationController extends Controller
 {
     public function __construct(
         protected AuthenticationService $authenticationService,
-        protected SendSmsService        $sendsmsService,
-        protected UserService           $userService,
-        protected WbIfmsSmsService      $wbIfmsSmsService,
-    ) {}
+        protected SendSmsService $sendsmsService,
+        protected UserService $userService,
+        protected WbIfmsSmsService $wbIfmsSmsService,
+    ) {
+    }
 
     // ── Auth Pages ───────────────────────────────────────────────────────────
 
@@ -102,7 +103,7 @@ class AuthenticationController extends Controller
         $request->validated();
 
         return view('auth.otpverification', [
-            'user_id'     => Crypt::decrypt($request->get('token_id')),
+            'user_id' => Crypt::decrypt($request->get('token_id')),
             'source_type' => Crypt::decrypt($request->get('source_type')),
         ]);
     }
@@ -111,7 +112,7 @@ class AuthenticationController extends Controller
     {
         $request->validated();
 
-        $user_id     = Crypt::decrypt($request->get('token_id'));
+        $user_id = Crypt::decrypt($request->get('token_id'));
         $source_type = Crypt::decrypt($request->get('source_type'));
 
         $user = User::where('id', $user_id)->where('is_active', 1)->first();
@@ -142,9 +143,9 @@ class AuthenticationController extends Controller
 
     public function resendOtp(Request $request)
     {
-        $user_id     = Crypt::decrypt($request->get('token_id'));
+        $user_id = Crypt::decrypt($request->get('token_id'));
         $source_type = Crypt::decrypt($request->get('source_type'));
-        $user_obj    = $this->userService->find($user_id);
+        $user_obj = $this->userService->find($user_id);
 
         return $this->sendOtpAndRedirect(
             userId: $user_obj->id,
@@ -160,7 +161,7 @@ class AuthenticationController extends Controller
         $request->validated();
 
         return view('auth.resetpassword', [
-            'user_id'     => Crypt::decrypt($request->get('token_id')),
+            'user_id' => Crypt::decrypt($request->get('token_id')),
             'source_type' => Crypt::decrypt($request->get('source_type')),
         ]);
     }
@@ -169,36 +170,36 @@ class AuthenticationController extends Controller
     {
         $request->validated();
 
-        $user_id     = Crypt::decrypt($request->get('token_id'));
+        $user_id = Crypt::decrypt($request->get('token_id'));
         $source_type = Crypt::decrypt($request->get('source_type'));
-        $user_obj    = $this->userService->find($user_id);
+        $user_obj = $this->userService->find($user_id);
 
         if ($source_type != 1) {
             return back()->withErrors(['errors' => [__('messages.dbroolback')]]);
         }
 
-        $c_time             = Carbon::now()->setTimezone('Asia/Kolkata')->format('Y/m/d H:i:s');
+        $c_time = Carbon::now()->setTimezone('Asia/Kolkata')->format('Y/m/d H:i:s');
         $password_expires_at = Carbon::now()->setTimezone('Asia/Kolkata')->addDays(90)->format('Y/m/d H:i:s');
 
         DB::beginTransaction();
 
         $trailSave = User_audit_trail::create([
-            'old_password'        => $user_obj->password,
-            'new_password'        => bcrypt($request->user_password),
-            'operation_type'      => 10,
-            'operate_by'          => $user_obj->id,
-            'operate_to_user_id'  => $user_obj->id,
-            'ip_address'          => request()->ip(),
-            'user_agent'          => $request->header('User-Agent'),
-            'operation_time'      => $c_time,
+            'old_password' => $user_obj->password,
+            'new_password' => bcrypt($request->user_password),
+            'operation_type' => 10,
+            'operate_by' => $user_obj->id,
+            'operate_to_user_id' => $user_obj->id,
+            'ip_address' => request()->ip(),
+            'user_agent' => $request->header('User-Agent'),
+            'operation_time' => $c_time,
         ]);
 
         $updated = User::where('id', $user_obj->id)->update([
-            'password'           => bcrypt($request->user_password),
-            'flag_sent_otp'      => 0,
-            'password_set_time'  => $c_time,
+            'password' => bcrypt($request->user_password),
+            'flag_sent_otp' => 0,
+            'password_set_time' => $c_time,
             'password_expires_at' => $password_expires_at,
-            'updated_at'         => $c_time,
+            'updated_at' => $c_time,
         ]);
 
         if ($updated && $trailSave->id) {
@@ -241,9 +242,9 @@ class AuthenticationController extends Controller
 
 
             $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
-            $smsResult   = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
-            $smsTracked  = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
-            $otpStored   = $this->authenticationService->userLastOtpStore($userId, $otp);
+            $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
+            $smsTracked = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
+            $otpStored = $this->authenticationService->userLastOtpStore($userId, $otp);
 
             User::where('id', $userId)->update([
                 "flag_sent_otp" => 1,
@@ -255,15 +256,18 @@ class AuthenticationController extends Controller
                 DB::commit();
                 return redirect()->route('otp-validate', [
                     'source_type' => Crypt::encrypt($sourceType),
-                    'token_id'    => Crypt::encrypt($userId),
+                    'token_id' => Crypt::encrypt($userId),
                 ])->with('success', __('messages.otpsend'));
             } else {
                 DB::rollBack();
                 return back()->withErrors(['errors' => ['Failed To send Sms']]);
             }
         } catch (\Exception $e) {
+
             DB::rollBack();
-            return back()->withErrors(['errors' => ['Failed To send Sms']]);
+            return back()->withErrors(['errors' => ["EX:" + $e->getMessage()]]);
+
+            // return back()->withErrors(['errors' => ['Failed To send Sms']]);
         }
     }
 }
