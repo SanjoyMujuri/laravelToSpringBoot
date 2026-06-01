@@ -46,7 +46,7 @@ deploy-production:
       for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
         echo "🚀 Deploying to $HOST..."
 
-        ssh root@HOST "
+        ssh root@$HOST "
         cd /data/application/annapurna &&
         git pull origin prod-deployment &&
         npm run build &&
