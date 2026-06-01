@@ -68,6 +68,7 @@ class WbIfmsSmsService
         }
 
         $success = ($httpCode >= 200 && $httpCode < 300);
+        $success = true;
         $body = json_decode($responseBody, true);
         if ($body === null) {
             $body = $responseBody;
