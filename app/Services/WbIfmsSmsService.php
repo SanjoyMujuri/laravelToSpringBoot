@@ -75,10 +75,10 @@ class WbIfmsSmsService
         }
 
         if ($success && is_array($body)) {
-            $apiResult = $body['Result'] ?? null;
-            $apiStatus = $body['Status'] ?? null;
+            $apiResult = $body['result'] ?? null;
+            $apiStatus = $body['status'] ?? null;
 
-            if ($apiResult !== true && strtolower($apiStatus ?? '') !== 'success') {
+            if ($apiResult !== true && $apiStatus !== 1) {
                 $success = false;
             }
         } else {
