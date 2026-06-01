@@ -257,13 +257,13 @@ class AuthenticationController extends Controller
                     'source_type' => Crypt::encrypt($sourceType),
                     'token_id'    => Crypt::encrypt($userId),
                 ])->with('success', __('messages.otpsend'));
+            } else {
+                DB::rollBack();
+                return back()->withErrors(['errors' => ['Failed To send Sms']]);
             }
-
-            DB::rollBack();
-            return back()->withErrors(['errors' => [__('messages.dbroolback')]]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withErrors(['errors' => [__('messages.dbroolback')]]);
+            return back()->withErrors(['errors' => ['Failed To send Sms']]);
         }
     }
 }
