@@ -113,29 +113,59 @@ class Users extends DataTableComponent
 
     public function builder(): Builder
     {
-        $query = User::query()
-            ->whereHas('RoleSchemeOfficeMappings.office', function ($q) {
-                $q->where('is_active', 1);
+        $lgd = session('lgd_session');
+        $fixedDistrict = !empty($lgd['district_id']) ? \Illuminate\Support\Facades\Crypt::decryptString($lgd['district_id']) : null;
+        $fixedBlock = !empty($lgd['block_id']) ? \Illuminate\Support\Facades\Crypt::decryptString($lgd['block_id']) : null;
+        $fixedSubdivision = !empty($lgd['subdivision_id']) ? \Illuminate\Support\Facades\Crypt::decryptString($lgd['subdivision_id']) : null;
+        
+        $scheme_ids = [];
+        if (!empty($lgd['scheme_id']) && count($lgd['scheme_id']) > 0) {
+            for ($i = 0; $i < count($lgd['scheme_id']); $i++) {
+                $scheme_ids[] = \Illuminate\Support\Facades\Crypt::decryptString($lgd['scheme_id'][$i]);
+            }
+        }
 
+        $query = User::query()
+            ->where('users.is_active', 1)
+            ->whereHas('RoleSchemeOfficeMappings', function ($q) use ($scheme_ids, $fixedDistrict, $fixedBlock, $fixedSubdivision) {
+                $q->where('is_active', 1);
                 if (!empty($this->role)) {
                     $q->where('role_id', $this->role);
                 }
-
                 if (!empty($this->office)) {
                     $q->where('office_id', $this->office);
                 }
-                if (!empty($this->selectedDistrict)) {
-                    $q->where('district_id', $this->selectedDistrict);
-                }
-                if (!empty($this->selectedMappingLevel)) {
-                    $q->where('office_type_id', $this->selectedMappingLevel);
-                }
                 if (!empty($this->scheme)) {
                     $q->where('scheme_id', $this->scheme);
+                } elseif (count($scheme_ids) > 0) {
+                    $q->whereIn('scheme_id', $scheme_ids);
                 }
+
+                $q->whereHas('office', function ($q2) use ($fixedDistrict, $fixedBlock, $fixedSubdivision) {
+                    $q2->where('is_active', 1);
+
+                    if (!empty($this->selectedDistrict)) {
+                        $q2->where('district_id', $this->selectedDistrict);
+                    } elseif ($fixedDistrict) {
+                        $q2->where('district_id', $fixedDistrict);
+                    }
+
+                    if (!empty($this->selectedMappingLevel)) {
+                        $q2->where('office_type_id', $this->selectedMappingLevel);
+                    }
+                    
+                    if ($fixedBlock) {
+                        $q2->where('block_id', $fixedBlock);
+                    }
+                    
+                    if ($fixedSubdivision) {
+                        $q2->where('subdivision_id', $fixedSubdivision);
+                    }
+                });
             })
             ->with(['mappedRoles', 'mappedPermissions', 'RoleSchemeOfficeMappings.scheme'])
             ->orderBy('id', 'asc');
+            
         return $query;
     }
     #[Loggable(level: 'C', nickname: 'Delete User')]
@@ -146,9 +176,19 @@ class Users extends DataTableComponent
         if ($user) {
             DB::beginTransaction();
             try {
-                UserRoleSchemeOfficeMapping::where('user_id', $id)->get()->each->delete();
-                UserPersonal::where('user_id', $id)->get()->each->delete();
-                $user->delete();
+                $mappings = UserRoleSchemeOfficeMapping::where('user_id', $id)->get();
+                foreach ($mappings as $mapping) {
+                    $scheme_id = (int) $mapping->scheme_id;
+                    app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($scheme_id);
+                    $role = \App\Models\Role::find($mapping->role_id);
+                    if ($role) {
+                        $user->removeRole($role);
+                    }
+                    $mapping->update(['is_active' => 0]);
+                }
+                
+                UserPersonal::where('user_id', $id)->update(['is_active' => 0]);
+                $user->update(['is_active' => 0]);
 
                 DB::commit();
 

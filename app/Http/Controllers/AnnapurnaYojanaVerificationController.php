@@ -219,17 +219,18 @@ class AnnapurnaYojanaVerificationController extends Controller
         $lgd_district_code = $request->input('lgd_district_code');
         $remarks = $request->input('remarks');
 
+        [$distCode, $localBodyCode] = $this->resolveLgdCodes();
+        $family_data = $this->snapshotFamilyData($familyId, $memberId);
+        // dd($family_data);
+
+        if (!$family_data['family']) {
+            return back()->with('error', 'Application not found.');
+        }
         // dd($request->all());
         DB::connection($this->conn)->beginTransaction();
 
         try {
-            [$distCode, $localBodyCode] = $this->resolveLgdCodes();
-            $family_data = $this->snapshotFamilyData($familyId, $memberId);
-            // dd($family_data);
 
-            if (!$family_data['family']) {
-                return back()->with('error', 'Application not found.');
-            }
             $old_data = [
                 'next_level_role_id' => 10,
                 'is_reverted' => 0,
@@ -237,7 +238,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $update = [
-                'next_level_role_id' => 50,
+                'next_level_role_id' => 20,
                 'is_reverted' => 0,
                 'verification_datetime' => now()
             ];
@@ -303,15 +304,15 @@ class AnnapurnaYojanaVerificationController extends Controller
         $remarks  = $request->input('remarks');
         $memberId = $request->input('member_id');
         $lgd_district_code = $request->input('lgd_district_code');
+        $family_data = $this->snapshotFamilyData($familyId, $memberId);
 
+        if (!$family_data['family']) {
+            return back()->with('error', 'Application not found.');
+        }
         DB::connection($this->conn)->beginTransaction();
 
         try {
-            $family_data = $this->snapshotFamilyData($familyId, $memberId);
 
-            if (!$family_data['family']) {
-                return back()->with('error', 'Application not found.');
-            }
 
             $currentRoleId = $family_data['family']['next_level_role_id'];
 
@@ -403,17 +404,17 @@ class AnnapurnaYojanaVerificationController extends Controller
         $memberId = $request->input('member_id');
         $remarks  = $request->input('remarks');
         $lgdDistrictCode  = $request->input('lgd_district_code');
+        [$distCode, $localBodyCode] = $this->resolveLgdCodes();
+        $family_data      = $this->snapshotFamilyData($familyId, $memberId);
+        $currentRoleId = (int) ($family_data['family']['next_level_role_id'] ?? 10);
 
+        if (!$family_data['family']) {
+            return back()->with('error', 'Application not found.');
+        }
         DB::connection($this->conn)->beginTransaction();
 
         try {
-            [$distCode, $localBodyCode] = $this->resolveLgdCodes();
-            $family_data      = $this->snapshotFamilyData($familyId, $memberId);
-            $currentRoleId = (int) ($family_data['family']['next_level_role_id'] ?? 10);
 
-            if (!$family_data['family']) {
-                return back()->with('error', 'Application not found.');
-            }
 
             // Approver reverts to verifier (20), verifier reverts to operator (10)
             $nextRoleId = $currentRoleId === 20 ? 20 : 10;
@@ -507,16 +508,17 @@ class AnnapurnaYojanaVerificationController extends Controller
         $remarks  = $request->input('remarks');
         $lgdDistrictCode  = $request->input('lgd_district_code');
 
+        [$distCode, $localBodyCode] = $this->resolveLgdCodes();
+        $family_data = $this->snapshotFamilyData($familyId, $memberId);
+        $currentRoleId = (int) ($family_data['family']['next_level_role_id'] ?? 10);
+
+        if (!$family_data['family']) {
+            return back()->with('error', 'Application not found.');
+        }
         DB::connection($this->conn)->beginTransaction();
 
         try {
-            [$distCode, $localBodyCode] = $this->resolveLgdCodes();
-            $family_data = $this->snapshotFamilyData($familyId, $memberId);
-            $currentRoleId = (int) ($family_data['family']['next_level_role_id'] ?? 10);
 
-            if (!$family_data['family']) {
-                return back()->with('error', 'Application not found.');
-            }
 
             $old_data = [
                 'next_level_role_id' => $currentRoleId,

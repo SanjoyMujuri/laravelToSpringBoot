@@ -335,11 +335,11 @@ class VerifierIndexTable extends Component
 
         foreach ($rows as $row) {
             if (!empty($row->created_by_dist_code)) $districtIds[] = $row->created_by_dist_code;
-            if ($row->area_type === 'Rural') {
+            if ($row->area_type === 'RURAL') {
                 if (!empty($row->created_by_local_body_code)) $blockIds[] = $row->created_by_local_body_code;
                 if (!empty($row->lgd_gp_ward_code)) $gpIds[] = $row->lgd_gp_ward_code;
             } else {
-                if (!empty($row->ulb)) $ulbIds[] = $row->ulb;
+                if (!empty($row->lgd_block_mc_code)) $ulbIds[] = $row->lgd_block_mc_code;
                 if (!empty($row->lgd_gp_ward_code)) $wardIds[] = $row->lgd_gp_ward_code;
             }
         }
@@ -351,16 +351,16 @@ class VerifierIndexTable extends Component
         $wards = !empty($wardIds) ? Ward::whereIn('id', array_unique($wardIds))->pluck('name', 'id') : collect();
 
         foreach ($rows as $row) {
-            $row->district = $districts[$row->created_by_dist_code] ?? null;
-            if ($row->area_type === 'Rural') {
-                $row->block = $blocks[$row->created_by_local_body_code] ?? null;
+            $row->district = $districts[$row->lgd_district_code] ?? null;
+            if ($row->area_type === 'RURAL') {
+                $row->block = $blocks[$row->lgd_block_mc_code] ?? null;
                 $row->gp = $gps[$row->lgd_gp_ward_code] ?? null;
                 $row->ward = null;
                 $row->ulb = null;
             } else {
                 $row->block = null;
                 $row->gp = null;
-                $row->ulb = $ulbs[$row->ulb] ?? null;
+                $row->ulb = $ulbs[$row->lgd_block_mc_code] ?? null;
                 $row->ward = $wards[$row->lgd_gp_ward_code] ?? null;
             }
             $row->status = $row->application_status ?? null;
