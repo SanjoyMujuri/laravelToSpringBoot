@@ -1691,17 +1691,17 @@ class AnnapurnaYojanaForm extends Component
             'singleDocument' => 'required|file|min:'.($docRules['minSize'] ?? 50).'|max:'.$docRules['maxSize'].'|mimes:'.$docRules['extensions'],
         ]);
 
-        $documentService = app(DocumentService::class);
         try {
-            $data = $documentService->uploadDocument($this->singleDocument);
-            $this->uploadedDocuments[$this->currentDocId] = $data['result']['documentId'] ?? true;
+            // Defer API call by adding the document to pendingDocuments
+            $this->pendingDocuments[$this->currentDocId] = $this->singleDocument;
+            $this->uploadedDocuments[$this->currentDocId] = 'pending';
             session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
 
             $docId = $this->currentDocId;
             $this->singleDocument = null;
             $this->currentDocId = null;
             $this->showUploadModal = false;
-            $this->dispatch('enclosure-saved', message: 'Document uploaded successfully.', docId: $docId);
+            $this->dispatch('enclosure-saved', message: 'Document saved successfully.', docId: $docId);
             $this->isDirty = true;
         } catch (\Exception $e) {
             $this->addError('singleDocument', $e->getMessage());
@@ -1717,6 +1717,9 @@ class AnnapurnaYojanaForm extends Component
             }
             unset($this->uploadedDocuments[$docId]);
             session(['annapurna_uploaded_documents' => $this->uploadedDocuments]);
+            if (isset($this->pendingDocuments[$docId])) {
+                unset($this->pendingDocuments[$docId]);
+            }
             $this->isDirty = true;
         }
     }
