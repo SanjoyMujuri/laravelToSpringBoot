@@ -2,6 +2,7 @@
 
 namespace App\Livewire\AnnapurnaYojana;
 
+use App\Facades\ZoneDB;
 use App\Models\Block;
 use App\Models\District;
 use App\Models\Municipality;
@@ -42,6 +43,8 @@ class VerifierIndexTable extends Component
     public string $modalRemarks = '';
     public $modalDocument = null;
 
+    public $conn = null;
+
     protected $queryString = [
         'search'            => ['except' => ''],
         'gender'            => ['except' => ''],
@@ -71,6 +74,9 @@ class VerifierIndexTable extends Component
 
     public function mount()
     {
+
+        $this->conn = ZoneDB::getWriteConnection();
+
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -224,7 +230,7 @@ class VerifierIndexTable extends Component
             WHERE  {$where}
         ";
 
-        $total = (int) DB::connection('pgsql_annapurna')
+        $total = (int) DB::connection($this->conn)
             ->selectOne($countSql, $bindings)
             ->total;
 
@@ -242,7 +248,7 @@ class VerifierIndexTable extends Component
         ";
 
         $familyIds = collect(
-            DB::connection('pgsql_annapurna')
+            DB::connection($this->conn)
                 ->select($familyIdSql, array_merge($bindings, [$this->perPage, $offset]))
         )->pluck('family_id')->toArray();
 
@@ -291,7 +297,7 @@ class VerifierIndexTable extends Component
                 ORDER  BY f.id ASC, fm.is_hof DESC, fm.id ASC
             ";
 
-            $rows = DB::connection('pgsql_annapurna')->select($membersSql, $memberBindings);
+            $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
             // Resolve location names and status dynamically
             $this->resolveLocationNames($rows);

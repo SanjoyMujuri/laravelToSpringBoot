@@ -13,9 +13,18 @@ use App\Models\Municipality;
 use App\Models\Panchayat;
 use App\Models\Ward;
 use Illuminate\Support\Facades\Log;
+use App\Facades\ZoneDB;
+
 
 class AnnapurnaYojanaVerificationController extends Controller
 {
+
+    public $conn = null;
+
+    public function __construct()
+    {
+        $this->conn = ZoneDB::getWriteConnection();
+    }
     // ── Index Pages ──────────────────────────────────────────────────────────
 
     public function verifierIndex(Request $request)
@@ -53,7 +62,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $familyParams[] = $distCode;
         }
 
-        $family = DB::connection('pgsql_annapurna')->selectOne($familyQuery, $familyParams);
+        $family = DB::connection($this->conn)->selectOne($familyQuery, $familyParams);
         // dd($family);
 
 
@@ -116,7 +125,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $memberParams[] = $distCode;
         }
 
-        $members = collect(DB::connection('pgsql_annapurna')->select(
+        $members = collect(DB::connection($this->conn)->select(
             $membersQuery . " ORDER BY is_hof DESC, id ASC",
             $memberParams
         ))->each(fn($m) => $m->is_hof = $m->is_hof ?? false);
@@ -174,7 +183,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $familyParams[] = $distCode;
         }
         // dd($familyQuery, $familyParams);
-        $family = DB::connection('pgsql_annapurna')->selectOne($familyQuery, $familyParams);
+        $family = DB::connection($this->conn)->selectOne($familyQuery, $familyParams);
 
         $memberQuery = "SELECT id, family_id, family_serial, next_level_role_id, created_by_dist_code, lgd_district_code, lgd_block_mc_code, lgd_gp_ward_code FROM dbt_apy.family_members WHERE id = ?::uuid";
         $memberParams = [$memberId];
@@ -182,7 +191,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $memberQuery .= " AND created_by_dist_code = ?";
             $memberParams[] = $distCode;
         }
-        $member = DB::connection('pgsql_annapurna')->selectOne($memberQuery, $memberParams);
+        $member = DB::connection($this->conn)->selectOne($memberQuery, $memberParams);
 
 
         // dd($family, $member);
@@ -211,7 +220,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $remarks = $request->input('remarks');
 
         // dd($request->all());
-        DB::connection('pgsql_annapurna')->beginTransaction();
+        DB::connection($this->conn)->beginTransaction();
 
         try {
             [$distCode, $localBodyCode] = $this->resolveLgdCodes();
@@ -233,7 +242,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'verification_datetime' => now()
             ];
 
-            $memberUpdateQuery = DB::connection('pgsql_annapurna')->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId);
+            $memberUpdateQuery = DB::connection($this->conn)->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId);
             if ($lgd_district_code) {
                 $memberUpdateQuery->where('lgd_district_code', $lgd_district_code);
             }
@@ -265,15 +274,15 @@ class AnnapurnaYojanaVerificationController extends Controller
             // dd($isLogSaved, $is_saved);
 
             if ($isLogSaved && $is_saved) {
-                DB::connection('pgsql_annapurna')->commit();
+                DB::connection($this->conn)->commit();
                 return redirect()->route('annapurna-yojana-verification')
                     ->with('success', 'Family application verified successfully. Family ID : ' . $family_data['family']['app_serial'] . ' Member ID: ' . $family_data['member']['family_serial']);
             } else {
-                DB::connection('pgsql_annapurna')->rollBack();
+                DB::connection($this->conn)->rollBack();
                 return back()->with('error', 'Failed to verify application.')->withInput();
             }
         } catch (\Exception $e) {
-            DB::connection('pgsql_annapurna')->rollBack();
+            DB::connection($this->conn)->rollBack();
             return back()->with('error', 'Failed to verify application: ' . $e->getMessage())->withInput();
         }
     }
@@ -295,7 +304,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $memberId = $request->input('member_id');
         $lgd_district_code = $request->input('lgd_district_code');
 
-        DB::connection('pgsql_annapurna')->beginTransaction();
+        DB::connection($this->conn)->beginTransaction();
 
         try {
             $family_data = $this->snapshotFamilyData($familyId, $memberId);
@@ -333,7 +342,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 $update['approval_datetime'] = now();
             }
 
-            $memberUpdateQuery = DB::connection('pgsql_annapurna')->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId);
+            $memberUpdateQuery = DB::connection($this->conn)->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId);
             if ($lgd_district_code) {
                 $memberUpdateQuery->where('lgd_district_code', $lgd_district_code);
             }
@@ -363,15 +372,15 @@ class AnnapurnaYojanaVerificationController extends Controller
             // dd($isLogSaved, $is_saved);
 
             if ($isLogSaved && $is_saved) {
-                DB::connection('pgsql_annapurna')->commit();
+                DB::connection($this->conn)->commit();
                 return redirect()->route('annapurna-yojana-approval')
                     ->with('success', 'Family application approved and finalized successfully. Family ID : ' . $family_data['family']['app_serial'] . ' Member ID: ' . $family_data['member']['family_serial']);
             } else {
-                DB::connection('pgsql_annapurna')->rollBack();
+                DB::connection($this->conn)->rollBack();
                 return back()->with('error', 'Failed to verify application.')->withInput();
             }
         } catch (\Exception $e) {
-            DB::connection('pgsql_annapurna')->rollBack();
+            DB::connection($this->conn)->rollBack();
             return back()->with('error', 'Failed to approve application: ' . $e->getMessage())->withInput();
         }
     }
@@ -395,7 +404,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $remarks  = $request->input('remarks');
         $lgdDistrictCode  = $request->input('lgd_district_code');
 
-        DB::connection('pgsql_annapurna')->beginTransaction();
+        DB::connection($this->conn)->beginTransaction();
 
         try {
             [$distCode, $localBodyCode] = $this->resolveLgdCodes();
@@ -435,7 +444,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
             }
 
-            $memberUpdateQuery = DB::connection('pgsql_annapurna')->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId)->where('created_by_dist_code', $distCode)->where('next_level_role_id', $currentRoleId);
+            $memberUpdateQuery = DB::connection($this->conn)->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId)->where('created_by_dist_code', $distCode)->where('next_level_role_id', $currentRoleId);
             // dd($memberUpdateQuery);
             if ($lgdDistrictCode) {
                 $memberUpdateQuery->where('lgd_district_code', $lgdDistrictCode);
@@ -471,14 +480,14 @@ class AnnapurnaYojanaVerificationController extends Controller
             // dd($is_logSaved, $is_saved);
 
             if ($is_saved && $is_logSaved) {
-                DB::connection('pgsql_annapurna')->commit();
+                DB::connection($this->conn)->commit();
                 return redirect()->route($successRoute)->with('success', $successMsg);
             } else {
-                DB::connection('pgsql_annapurna')->rollBack();
+                DB::connection($this->conn)->rollBack();
                 return back()->with('error', 'Failed to revert application.')->withInput();
             }
         } catch (\Exception $e) {
-            DB::connection('pgsql_annapurna')->rollBack();
+            DB::connection($this->conn)->rollBack();
             return back()->with('error', 'Failed to revert application: ' . $e->getMessage())->withInput();
         }
     }
@@ -498,7 +507,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $remarks  = $request->input('remarks');
         $lgdDistrictCode  = $request->input('lgd_district_code');
 
-        DB::connection('pgsql_annapurna')->beginTransaction();
+        DB::connection($this->conn)->beginTransaction();
 
         try {
             [$distCode, $localBodyCode] = $this->resolveLgdCodes();
@@ -520,7 +529,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'is_reverted' => 0
             ];
 
-            $memberUpdateQuery = DB::connection('pgsql_annapurna')->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId);
+            $memberUpdateQuery = DB::connection($this->conn)->table("dbt_apy.family_members")->where('id', $memberId)->where('family_id', $familyId);
             if ($lgdDistrictCode) {
                 $memberUpdateQuery->where('lgd_district_code', $lgdDistrictCode);
             }
@@ -561,15 +570,15 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             // dd($is_logSaved, $is_saved);
             if ($is_saved && $is_logSaved) {
-                DB::connection('pgsql_annapurna')->commit();
+                DB::connection($this->conn)->commit();
                 return redirect()->route($successRoute)
                     ->with('success', 'Family application rejected successfully.');
             } else {
-                DB::connection('pgsql_annapurna')->rollBack();
+                DB::connection($this->conn)->rollBack();
                 return back()->with('error', 'Failed to reject application.')->withInput();
             }
         } catch (\Exception $e) {
-            DB::connection('pgsql_annapurna')->rollBack();
+            DB::connection($this->conn)->rollBack();
             return back()->with('error', 'Failed to reject application: ' . $e->getMessage())->withInput();
         }
     }
