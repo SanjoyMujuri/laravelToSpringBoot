@@ -15,63 +15,49 @@
 # https://docs.gitlab.com/ee/development/cicd/templates.html
 # This specific template is located at:
 # https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
-
 stages:
   - prepare
   - deploy-prod
 
 variables:
   APP_ENV: Prod
-  DEPLOY_DIR: "/data/application/annapurna"
   GIT_STRATEGY: clone
   GIT_SUBMODULE_STRATEGY: recursive
 
 before_script:
-  - echo "Running on $(hostname)"
   - php -v
   - composer -V
 
 prepare:
   stage: prepare
   tags:
-    - annapurna_laravel_1.0_runner
+    - $DEPLOY_RUNNER
   script:
     - echo "Installing composer dependencies..."
   # - composer install --no-interaction --prefer-dist --optimize-autoloader
 
-deploy-staging:
+deploy-production:
   stage: deploy-prod
   tags:
-    - annapurna_laravel_1.0_runner
+    - $DEPLOY_RUNNER
+
   script:
-    - echo "Deploying latest code to $DEPLOY_DIR ...";
-    - sudo chown -R gitlab-runner:gitlab-runner $DEPLOY_DIR ;
-    - if [ ! -d "$DEPLOY_DIR/.git" ]; then
-        echo "No git repository found — cloning fresh...";
-        rm -rf $DEPLOY_DIR/*;
-        mkdir -p "$DEPLOY_DIR";
-        git clone https://gitlab+deploy-token-1:gldt-PCCwTqnKyxiojcKiBwhe@repository.wb.gov.in:dbt/abh/annapura-yojana-application-processing.git "$DEPLOY_DIR";
-        cd "$DEPLOY_DIR";
-        git checkout prod-deployment;
-      else
-        echo "Existing repo found — pulling latest changes...";
-        cd "$DEPLOY_DIR";
-        git config --global --add safe.directory "$DEPLOY_DIR";
-        git checkout prod-deployment;
-        git pull origin prod-deployment;
-      fi
-    - sudo chown -R frankenphp:frankenphp $DEPLOY_DIR ;
-    - sudo chmod -R 777 $DEPLOY_DIR/storage;
-    - cd "$DEPLOY_DIR" ;
-    - echo "Running Laravel optimization..."
-   # - composer install --no-dev --optimize-autoloader
-    - php artisan optimize:clear
-    - php artisan config:cache
-    - php artisan route:cache
-    - php artisan view:cache
-    - php artisan octane:reload
-    - chown -R frankenphp:frankenphp storage bootstrap/cache || true
-    - sudo systemctl restart frankenphp
-    - echo "✅ Deployment complete!"
+    - |
+      for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
+        echo "🚀 Deploying to $HOST..."
+
+        ssh $HOST
+          "
+            cd $DEPLOY_DIR;git config --global --add safe.directory $DEPLOY_DIR; git checkout prod-deployment; git pull origin prod-deployment; php artisan optimize:clear; php artisan optimize; composer dumpautoload;
+            chown -R $PROD_WEB_USER:$PROD_WEB_USER $DEPLOY_DIR;
+            chmod 755 $DEPLOY_DIR;
+            chmod -R 775 $DEPLOY_DIR/storage;
+            chmod -R 775 $DEPLOY_DIR/bootstrap/cache;
+            sudo systemctl restart laravel-octane
+          "
+        echo "Application Deployed successfully at Production"
+
+      done
+
   only:
     - prod-deployment
