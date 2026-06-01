@@ -62,8 +62,6 @@ class AppServiceProvider extends ServiceProvider
         // Force Livewire to use HTTPS
         // Livewire::forceHttps();
         // Important for rappasoft tables
-        config(['livewire.asset_url' => 'https://socialregistry.wb.gov.in/admin/']);
-
         // For rappasoft tables specifically
 // if ($this->app->environment('production')) {
         // \Rappasoft\LaravelLivewireTables\LaravelLivewireTables::forceHttps();
