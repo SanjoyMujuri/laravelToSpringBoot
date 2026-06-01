@@ -25,6 +25,7 @@ class GivePermissionToAdminSeeder extends Seeder
             'create offices',
             'view users',
             'create users',
+            'user create',
             'view user permission',
             'view permission',
             'master-tab',
