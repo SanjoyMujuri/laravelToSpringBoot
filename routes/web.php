@@ -50,14 +50,7 @@ use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/debug-url', function () {
-    return [
-        'secure' => request()->isSecure(),
-        'scheme' => request()->getScheme(),
-        'route' => route('login'),
-        'url' => url('/admin'),
-    ];
-});
+
 // Guest Routes
 Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
