@@ -48,6 +48,7 @@ deploy-production:
 
         ssh root@172.25.149.78 "
         cd /data/application/annapurna &&
+        rm -rf public/build/* &&
         git pull origin prod-deployment &&
         chown -R frankenphp:frankenphp /data/application/annapurna &&
         chmod -R 777 /data/application/annapurna/storage &&
