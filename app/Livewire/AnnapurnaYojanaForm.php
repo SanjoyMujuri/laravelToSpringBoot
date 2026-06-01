@@ -4457,7 +4457,14 @@ class AnnapurnaYojanaForm extends Component
             DB::connection($this->conn)->commit();
 
             // Capture data before reset
-            $savedAppId = $appId;
+            $savedFamily = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->first(['app_serial', 'created_by_dist_code']);
+
+            $appSerial = $savedFamily->app_serial ?? '';
+            $distCode = $savedFamily->created_by_dist_code ?? $this->createdByDistCode ?? '';
+
+            $savedAppId = ($distCode !== '' && $appSerial !== '') ? $distCode . $appSerial : $appId;
             $savedHofName = $this->formData['hof_name'] ?? '';
             $savedDate = now()->format('d M Y, h:i A');
 
