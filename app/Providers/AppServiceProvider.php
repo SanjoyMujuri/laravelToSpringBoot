@@ -66,7 +66,7 @@ class AppServiceProvider extends ServiceProvider
 
         // For rappasoft tables specifically
 // if ($this->app->environment('production')) {
-        \Rappasoft\LaravelLivewireTables\LaravelLivewireTables::forceHttps();
+        // \Rappasoft\LaravelLivewireTables\LaravelLivewireTables::forceHttps();
         // }
 
 
