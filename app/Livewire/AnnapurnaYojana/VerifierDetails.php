@@ -118,14 +118,14 @@ class VerifierDetails extends Component
         }
 
         // Dynamically compute verification status based on next_level_role_id
-        $roleId = isset($this->family->next_level_role_id) ? (int)$this->family->next_level_role_id : 0;
-        if ($roleId === 0) {
+        $roleId = isset($this->family->next_level_role_id) ? (int)$this->family->next_level_role_id : 10;
+        if ($roleId === 10) {
             $this->verificationStatus = 'Submitted';
-        } elseif ($roleId === 50) {
+        } elseif ($roleId === 20) {
             $this->verificationStatus = 'Verified';
-        } elseif ($roleId === 100) {
+        } elseif ($roleId === 30) {
             $this->verificationStatus = 'Approved';
-        } elseif ($roleId === -50 || (isset($this->family->status) && strtolower($this->family->status) === 'reverted')) {
+        } elseif ($roleId === -20 || (isset($this->family->status) && strtolower($this->family->status) === 'reverted')) {
             $this->verificationStatus = 'Reverted';
         } elseif ($roleId < 0 || (isset($this->family->status) && strtolower($this->family->status) === 'rejected')) {
             $this->verificationStatus = 'Rejected';

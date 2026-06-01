@@ -94,9 +94,9 @@ class AnnapurnaYojanaVerificationController extends Controller
         $roleId = (int) ($family->next_level_role_id ?? 10);
         $verificationStatus = match (true) {
             $roleId === 10                                                                     => 'Pending',
-            $roleId === 50                                                                    => 'Verified',
-            $roleId === 100                                                                   => 'Approved',
-            $roleId === -50 || strtolower((string) ($family->status ?? '')) === 'reverted'   => 'Reverted',
+            $roleId === 20                                                                    => 'Verified',
+            $roleId === 30                                                                   => 'Approved',
+            $roleId === -20 || strtolower((string) ($family->status ?? '')) === 'reverted'   => 'Reverted',
             $roleId < 0  || strtolower((string) ($family->status ?? '')) === 'rejected'      => 'Rejected',
             default                                                                           => $family->status ?? 'Pending',
         };
@@ -105,7 +105,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         if ($isApprover === null) {
             $isApprover = $request->has('type')
                 ? in_array(strtolower($request->query('type')), ['approver', 'approval'])
-                : $roleId === 50;
+                : $roleId === 20;
         }
 
         // Fetch all family members
@@ -306,15 +306,15 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $currentRoleId = $family_data['family']['next_level_role_id'];
 
-            if ($currentRoleId === 50) {
+            if ($currentRoleId === 20) {
                 $old_data = [
-                    'next_level_role_id' => 50,
+                    'next_level_role_id' => 20,
                     'is_reverted' => 0,
 
                 ];
             } else {
                 $old_data = [
-                    'next_level_role_id' => 0,
+                    'next_level_role_id' => 10,
                     'is_reverted' => 0,
                 ];
             }
@@ -325,11 +325,11 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'approval_datetime' => now()
             ];
 
-            if ($currentRoleId === 50) {
-                $update['next_level_role_id'] = -100;
+            if ($currentRoleId === 20) {
+                $update['next_level_role_id'] = -30;
                 $update['verification_datetime'] = now();
             } else {
-                $update['next_level_role_id'] = -50;
+                $update['next_level_role_id'] = -20;
                 $update['approval_datetime'] = now();
             }
 
@@ -406,12 +406,12 @@ class AnnapurnaYojanaVerificationController extends Controller
                 return back()->with('error', 'Application not found.');
             }
 
-            // Approver reverts to verifier (50), verifier reverts to operator (0)
-            $nextRoleId = $currentRoleId === 50 ? 50 : 0;
+            // Approver reverts to verifier (20), verifier reverts to operator (10)
+            $nextRoleId = $currentRoleId === 20 ? 20 : 10;
 
-            if ($currentRoleId == 50) {
+            if ($currentRoleId == 20) {
                 $old_data = [
-                    'next_level_role_id' => 50,
+                    'next_level_role_id' => 20,
                     'is_reverted' => 0,
                 ];
             } else {
@@ -421,7 +421,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
             }
 
-            if ($currentRoleId == 50) {
+            if ($currentRoleId == 20) {
                 $new_data = [
                     'next_level_role_id' => 10,
                     'is_reverted' => 1,
@@ -429,7 +429,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
             } else {
                 $new_data = [
-                    'next_level_role_id' => 50,
+                    'next_level_role_id' => 20,
                     'is_reverted' => 1,
                     'verification_datetime' => now(),
                 ];
@@ -515,7 +515,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $update = [
-                'next_level_role_id' => -100,
+                'next_level_role_id' => -30,
                 'verification_datetime' => now(),
                 'is_reverted' => 0
             ];
@@ -527,7 +527,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $is_saved = $memberUpdateQuery->update($update);
 
             $new_data = [
-                'next_level_role_id' => -100,
+                'next_level_role_id' => -30,
                 'remarks' => $remarks,
                 'verification_datetime' => now(),
             ];
@@ -557,7 +557,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'member_id'                  => $memberId
             ]);
 
-            $successRoute = $currentRoleId === 50 ? 'annapurna-yojana-approval' : 'annapurna-yojana-verification';
+            $successRoute = $currentRoleId === 20 ? 'annapurna-yojana-approval' : 'annapurna-yojana-verification';
 
             // dd($is_logSaved, $is_saved);
             if ($is_saved && $is_logSaved) {

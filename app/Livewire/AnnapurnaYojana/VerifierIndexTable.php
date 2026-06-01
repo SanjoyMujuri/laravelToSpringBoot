@@ -122,7 +122,7 @@ class VerifierIndexTable extends Component
         // Apply queue filtration directly on fm table
         if ($this->application_queue === 'reverted') {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 1';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Reverted by Approver to Verifier
+            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 20'; // Reverted by Approver to Verifier
         } else {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 0';
             $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 10'; // Pending verification
@@ -287,7 +287,7 @@ class VerifierIndexTable extends Component
                 FROM   dbt_apy.families f
                 INNER  JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE  fm.family_id IN ({$placeholders})
-                  AND  NOT (COALESCE(fm.next_level_role_id, 0) = 50 AND COALESCE(fm.is_reverted, 0) = 0)
+                  AND  NOT (COALESCE(fm.next_level_role_id, 0) = 20 AND COALESCE(fm.is_reverted, 0) = 0)
                 ORDER  BY f.id ASC, fm.is_hof DESC, fm.id ASC
             ";
 

@@ -123,10 +123,10 @@ class ApproverIndexTable extends Component
         // Apply queue filtration
         if ($this->application_queue === 'reverted') {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 1';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Reverted by Approver to Verifier
+            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 20'; // Reverted by Approver to Verifier
         } else {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 0';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Verified applications pending approval
+            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 20'; // Verified applications pending approval
         }
 
         if ($this->district_id) {
@@ -255,7 +255,7 @@ class ApproverIndexTable extends Component
             $placeholders   = implode(',', array_fill(0, count($familyIds), '?'));
 
             $revertedVal = $this->application_queue === 'reverted' ? 1 : 0;
-            $roleIdVal   = 50;
+            $roleIdVal   = 20;
 
             // Bind family IDs first, then queue values
             $memberBindings = array_merge($familyIds, [$revertedVal, $roleIdVal]);
