@@ -19,12 +19,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Completely exclude all routes from CSRF checking
-        $middleware->validateCsrfTokens(except: [
-            '*'
-        ]);
-    })
-    ->withMiddleware(function (Middleware $middleware) {
 
         // ✅ TRUST PROXY (FIXED FOR LARAVEL 12.61 + SYMFONY 7)
         $middleware->trustProxies(
@@ -36,6 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
             Request::HEADER_X_FORWARDED_PROTO |
             Request::HEADER_X_FORWARDED_PREFIX
         );
+
+        // ✅ CSRF: Only exclude the Livewire upload endpoint (signed URL protects it)
+        $middleware->validateCsrfTokens(except: [
+            'livewire/upload-file',
+        ]);
 
         // ✅ ALIASES
         $middleware->alias([
