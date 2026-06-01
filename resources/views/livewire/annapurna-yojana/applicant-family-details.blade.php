@@ -59,7 +59,7 @@ $roleId = isset($family->next_level_role_id) ? (int)$family->next_level_role_id 
             <div class="flex items-center justify-center gap-4 w-full md:w-auto overflow-x-auto py-2">
                 {{-- STEP 1: Submitted --}}
                 <div class="flex items-center gap-2">
-                    <div class="flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold {{ $roleId >= 0 ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-500' }}">
+                    <div class="flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold {{ $roleId >= 10 ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-500' }}">
                         <i class="fas fa-paper-plane"></i>
                     </div>
                     <div class="text-xs">
@@ -67,27 +67,27 @@ $roleId = isset($family->next_level_role_id) ? (int)$family->next_level_role_id 
                         <p class="text-[10px] text-gray-400">By Operator</p>
                     </div>
                 </div>
-                <div class="w-12 h-0.5 {{ $roleId >= 50 ? 'bg-indigo-600' : 'bg-gray-200' }}"></div>
+                <div class="w-12 h-0.5 {{ $roleId >= 20 ? 'bg-indigo-600' : 'bg-gray-200' }}"></div>
 
                 {{-- STEP 2: Verified --}}
                 <div class="flex items-center gap-2">
-                    <div class="flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold {{ $roleId >= 50 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500' }}">
+                    <div class="flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold {{ $roleId >= 20 ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500' }}">
                         <i class="fas fa-user-shield"></i>
                     </div>
                     <div class="text-xs">
-                        <p class="font-bold {{ $roleId >= 50 ? 'text-blue-600' : 'text-gray-400' }}">Verified</p>
+                        <p class="font-bold {{ $roleId >= 20 ? 'text-blue-600' : 'text-gray-400' }}">Verified</p>
                         <p class="text-[10px] text-gray-400">By Verifier</p>
                     </div>
                 </div>
-                <div class="w-12 h-0.5 {{ $roleId >= 100 ? 'bg-blue-600' : 'bg-gray-200' }}"></div>
+                <div class="w-12 h-0.5 {{ $roleId >= 30 ? 'bg-blue-600' : 'bg-gray-200' }}"></div>
 
                 {{-- STEP 3: Approved --}}
                 <div class="flex items-center gap-2">
-                    <div class="flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold {{ $roleId >= 100 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500' }}">
+                    <div class="flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold {{ $roleId >= 30 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500' }}">
                         <i class="fas fa-check-double"></i>
                     </div>
                     <div class="text-xs">
-                        <p class="font-bold {{ $roleId >= 100 ? 'text-emerald-600' : 'text-gray-400' }}">Approved</p>
+                        <p class="font-bold {{ $roleId >= 30 ? 'text-emerald-600' : 'text-gray-400' }}">Approved</p>
                         <p class="text-[10px] text-gray-400">By Approver</p>
                     </div>
                 </div>
@@ -328,7 +328,7 @@ $roleId = isset($family->next_level_role_id) ? (int)$family->next_level_role_id 
                             $mReverted = isset($m->is_reverted) ? (int)$m->is_reverted : 0;
                             $mStatus = 'Submitted';
                             $mBadgeColor = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50';
-                            if ($mRoleId === 50) {
+                            if ($mRoleId === 20) {
                             if ($mReverted === 1) {
                             $mStatus = 'Reverted';
                             $mBadgeColor = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50';
@@ -336,10 +336,10 @@ $roleId = isset($family->next_level_role_id) ? (int)$family->next_level_role_id 
                             $mStatus = 'Verified';
                             $mBadgeColor = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50';
                             }
-                            } elseif ($mRoleId === 100) {
+                            } elseif ($mRoleId === 30) {
                             $mStatus = 'Approved';
                             $mBadgeColor = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50';
-                            } elseif ($mRoleId === -100) {
+                            } elseif ($mRoleId === -30) {
                             $mStatus = 'Rejected';
                             $mBadgeColor = 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/50';
                             }

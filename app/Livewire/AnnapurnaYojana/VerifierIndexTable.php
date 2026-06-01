@@ -2,6 +2,7 @@
 
 namespace App\Livewire\AnnapurnaYojana;
 
+use App\Facades\ZoneDB;
 use App\Models\Block;
 use App\Models\District;
 use App\Models\Municipality;
@@ -42,6 +43,8 @@ class VerifierIndexTable extends Component
     public string $modalRemarks = '';
     public $modalDocument = null;
 
+    public $conn = null;
+
     protected $queryString = [
         'search'            => ['except' => ''],
         'gender'            => ['except' => ''],
@@ -71,6 +74,9 @@ class VerifierIndexTable extends Component
 
     public function mount()
     {
+
+        $this->conn = ZoneDB::getWriteConnection();
+
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -122,7 +128,7 @@ class VerifierIndexTable extends Component
         // Apply queue filtration directly on fm table
         if ($this->application_queue === 'reverted') {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 1';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Reverted by Approver to Verifier
+            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 20'; // Reverted by Approver to Verifier
         } else {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 0';
             $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 10'; // Pending verification
@@ -224,7 +230,7 @@ class VerifierIndexTable extends Component
             WHERE  {$where}
         ";
 
-        $total = (int) DB::connection('pgsql_annapurna')
+        $total = (int) DB::connection($this->conn)
             ->selectOne($countSql, $bindings)
             ->total;
 
@@ -242,7 +248,7 @@ class VerifierIndexTable extends Component
         ";
 
         $familyIds = collect(
-            DB::connection('pgsql_annapurna')
+            DB::connection($this->conn)
                 ->select($familyIdSql, array_merge($bindings, [$this->perPage, $offset]))
         )->pluck('family_id')->toArray();
 
@@ -287,11 +293,11 @@ class VerifierIndexTable extends Component
                 FROM   dbt_apy.families f
                 INNER  JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE  fm.family_id IN ({$placeholders})
-                  AND  NOT (COALESCE(fm.next_level_role_id, 0) = 50 AND COALESCE(fm.is_reverted, 0) = 0)
+                  AND  NOT (COALESCE(fm.next_level_role_id, 0) = 20 AND COALESCE(fm.is_reverted, 0) = 0)
                 ORDER  BY f.id ASC, fm.is_hof DESC, fm.id ASC
             ";
 
-            $rows = DB::connection('pgsql_annapurna')->select($membersSql, $memberBindings);
+            $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
             // Resolve location names and status dynamically
             $this->resolveLocationNames($rows);
@@ -329,11 +335,11 @@ class VerifierIndexTable extends Component
 
         foreach ($rows as $row) {
             if (!empty($row->created_by_dist_code)) $districtIds[] = $row->created_by_dist_code;
-            if ($row->area_type === 'Rural') {
+            if ($row->area_type === 'RURAL') {
                 if (!empty($row->created_by_local_body_code)) $blockIds[] = $row->created_by_local_body_code;
                 if (!empty($row->lgd_gp_ward_code)) $gpIds[] = $row->lgd_gp_ward_code;
             } else {
-                if (!empty($row->ulb)) $ulbIds[] = $row->ulb;
+                if (!empty($row->lgd_block_mc_code)) $ulbIds[] = $row->lgd_block_mc_code;
                 if (!empty($row->lgd_gp_ward_code)) $wardIds[] = $row->lgd_gp_ward_code;
             }
         }
@@ -345,16 +351,16 @@ class VerifierIndexTable extends Component
         $wards = !empty($wardIds) ? Ward::whereIn('id', array_unique($wardIds))->pluck('name', 'id') : collect();
 
         foreach ($rows as $row) {
-            $row->district = $districts[$row->created_by_dist_code] ?? null;
-            if ($row->area_type === 'Rural') {
-                $row->block = $blocks[$row->created_by_local_body_code] ?? null;
+            $row->district = $districts[$row->lgd_district_code] ?? null;
+            if ($row->area_type === 'RURAL') {
+                $row->block = $blocks[$row->lgd_block_mc_code] ?? null;
                 $row->gp = $gps[$row->lgd_gp_ward_code] ?? null;
                 $row->ward = null;
                 $row->ulb = null;
             } else {
                 $row->block = null;
                 $row->gp = null;
-                $row->ulb = $ulbs[$row->ulb] ?? null;
+                $row->ulb = $ulbs[$row->lgd_block_mc_code] ?? null;
                 $row->ward = $wards[$row->lgd_gp_ward_code] ?? null;
             }
             $row->status = $row->application_status ?? null;

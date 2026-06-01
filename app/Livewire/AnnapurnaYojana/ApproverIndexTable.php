@@ -2,6 +2,7 @@
 
 namespace App\Livewire\AnnapurnaYojana;
 
+use App\Facades\ZoneDB;
 use App\Models\Block;
 use App\Models\District;
 use App\Models\Municipality;
@@ -39,6 +40,8 @@ class ApproverIndexTable extends Component
     public string $modalOpType = 'Approve'; // 'Approve', 'Revert', 'Reject'
     public string $modalRemarks = '';
 
+    public $conn = null;
+
     protected $queryString = [
         'search'            => ['except' => ''],
         'gender'            => ['except' => ''],
@@ -68,6 +71,7 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
+        $this->conn = ZoneDB::getWriteConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -123,10 +127,10 @@ class ApproverIndexTable extends Component
         // Apply queue filtration
         if ($this->application_queue === 'reverted') {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 1';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Reverted by Approver to Verifier
+            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 20'; // Reverted by Approver to Verifier
         } else {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 0';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Verified applications pending approval
+            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 20'; // Verified applications pending approval
         }
 
         if ($this->district_id) {
@@ -225,7 +229,7 @@ class ApproverIndexTable extends Component
             WHERE  {$where}
         ";
 
-        $total = (int) DB::connection('pgsql_annapurna')
+        $total = (int) DB::connection($this->conn)
             ->selectOne($countSql, $bindings)
             ->total;
 
@@ -243,7 +247,7 @@ class ApproverIndexTable extends Component
         ";
 
         $familyIds = collect(
-            DB::connection('pgsql_annapurna')
+            DB::connection($this->conn)
                 ->select($familyIdSql, array_merge($bindings, [$this->perPage, $offset]))
         )->pluck('family_id')->toArray();
 
@@ -255,7 +259,7 @@ class ApproverIndexTable extends Component
             $placeholders   = implode(',', array_fill(0, count($familyIds), '?'));
 
             $revertedVal = $this->application_queue === 'reverted' ? 1 : 0;
-            $roleIdVal   = 50;
+            $roleIdVal   = 20;
 
             // Bind family IDs first, then queue values
             $memberBindings = array_merge($familyIds, [$revertedVal, $roleIdVal]);
@@ -297,7 +301,7 @@ class ApproverIndexTable extends Component
                 ORDER  BY f.id ASC, fm.next_level_role_id DESC, fm.id ASC
             ";
 
-            $rows = DB::connection('pgsql_annapurna')->select($membersSql, $memberBindings);
+            $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
             // Resolve location names dynamically
             $this->resolveLocationNames($rows);
@@ -335,11 +339,11 @@ class ApproverIndexTable extends Component
 
         foreach ($rows as $row) {
             if (!empty($row->lgd_district_code)) $districtIds[] = $row->lgd_district_code;
-            if ($row->area_type === 'Rural') {
+            if ($row->area_type === 'RURAL') {
                 if (!empty($row->lgd_block_mc_code)) $blockIds[] = $row->lgd_block_mc_code;
                 if (!empty($row->lgd_gp_ward_code)) $gpIds[] = $row->lgd_gp_ward_code;
             } else {
-                if (!empty($row->ulb)) $ulbIds[] = $row->ulb;
+                if (!empty($row->lgd_block_mc_code)) $ulbIds[] = $row->lgd_block_mc_code;
                 if (!empty($row->lgd_gp_ward_code)) $wardIds[] = $row->lgd_gp_ward_code;
             }
         }
@@ -351,16 +355,16 @@ class ApproverIndexTable extends Component
         $wards = !empty($wardIds) ? Ward::whereIn('lgd_code', array_unique($wardIds))->pluck('name', 'lgd_code') : collect();
 
         foreach ($rows as $row) {
-            $row->district = $districts[$row->created_by_dist_code] ?? null;
-            if ($row->area_type === 'Rural') {
-                $row->block = $blocks[$row->created_by_local_body_code] ?? null;
+            $row->district = $districts[$row->lgd_district_code] ?? null;
+            if ($row->area_type === 'RURAL') {
+                $row->block = $blocks[$row->lgd_block_mc_code] ?? null;
                 $row->gp = $gps[$row->lgd_gp_ward_code] ?? null;
                 $row->ward = null;
                 $row->ulb = null;
             } else {
                 $row->block = null;
                 $row->gp = null;
-                $row->ulb = $ulbs[$row->ulb] ?? null;
+                $row->ulb = $ulbs[$row->lgd_block_mc_code] ?? null;
                 $row->ward = $wards[$row->lgd_gp_ward_code] ?? null;
             }
             $row->status = $row->application_status ?? null;
