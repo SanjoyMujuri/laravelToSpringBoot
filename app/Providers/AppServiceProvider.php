@@ -71,13 +71,6 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        // if (!empty(config('app.proxy_url'))) {
-        //     URL::forceRootUrl(config('app.proxy_url'));
-
-        //     Livewire::setScriptRoute(function ($handle) {
-        //         return Route::get(config('app.proxy_url') . '/livewire/livewire.js', $handle);
-        //     });
-        // }
 
         URL::forceRootUrl(config('app.url'));
 
