@@ -416,11 +416,118 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
                 </div>
-                <div>
+                <div x-data="{
+                    val: @entangle('formData.post_office'),
+                    districtId: @entangle('formData.district_id'),
+                    pincodeVal: @entangle('formData.pincode'),
+                    pincodesList: [],
+                    suggestions: [],
+                    isOpen: false,
+                    highlightedIndex: -1,
+                    isLoading: false,
+                    async loadPincodes() {
+                        if (window.globalPincodesList) {
+                            this.pincodesList = window.globalPincodesList;
+                            return;
+                        }
+                        this.isLoading = true;
+                        try {
+                            let response = await fetch(window.pincodeUrl);
+                            if (response.ok) {
+                                window.globalPincodesList = await response.json();
+                                this.pincodesList = window.globalPincodesList;
+                            }
+                        } catch (e) {
+                            console.error('Error loading pincodes:', e);
+                        } finally {
+                            this.isLoading = false;
+                        }
+                    },
+                    async updateSuggestions() {
+                        if (!this.districtId) {
+                            this.suggestions = [];
+                            return;
+                        }
+                        if (this.pincodesList.length === 0) {
+                            await this.loadPincodes();
+                        }
+                        let searchVal = (this.val || '').trim().toLowerCase();
+                        let filtered = this.pincodesList.filter(b => b.district_id == this.districtId);
+                        if (searchVal) {
+                            filtered = filtered.filter(b => b.officename.toLowerCase().includes(searchVal));
+                        }
+                        let seen = new Set();
+                        this.suggestions = filtered.filter(b => {
+                            let key = `${b.officename.toLowerCase()}-${b.pincode}`;
+                            if (seen.has(key)) return false;
+                            seen.add(key);
+                            return true;
+                        }).slice(0, 50);
+                    },
+                    selectItem(item) {
+                        this.val = item.officename;
+                        this.pincodeVal = item.pincode.toString();
+                        this.isOpen = false;
+                        this.highlightedIndex = -1;
+                        this.$wire.set('formData.post_office', this.val);
+                        this.$wire.set('formData.pincode', this.pincodeVal);
+                    }
+                }" x-init="
+                    $watch('districtId', () => {
+                        val = '';
+                        pincodeVal = '';
+                        suggestions = [];
+                    });
+                    $watch('val', () => {
+                        updateSuggestions();
+                    });
+                " @click.away="isOpen = false" class="relative">
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Post Office *
                         <br><span class="text-xs text-gray-500 font-normal">ডাকঘর</span></label>
-                    <input type="text" wire:model="formData.post_office"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="text" 
+                           x-model="val" 
+                           @focus="isOpen = true; updateSuggestions();"
+                           @keydown.arrow-down.prevent="isOpen = true; highlightedIndex = Math.min(highlightedIndex + 1, suggestions.length - 1)"
+                           @keydown.arrow-up.prevent="isOpen = true; highlightedIndex = Math.max(highlightedIndex - 1, 0)"
+                           @keydown.enter.prevent="if (isOpen && highlightedIndex > -1) { selectItem(suggestions[highlightedIndex]); }"
+                           @keydown.escape="isOpen = false"
+                           class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                           placeholder="Type to search post office / ডাকঘর খুঁজতে টাইপ করুন...">
+                    
+                    <div x-show="isOpen && (suggestions.length > 0 || isLoading || !districtId)" 
+                         class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-y-auto"
+                         style="display: none;">
+                        <template x-if="isLoading">
+                            <div class="p-3 text-sm text-gray-500 flex items-center gap-2">
+                                <svg class="animate-spin h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                Loading post offices...
+                            </div>
+                        </template>
+                        <template x-if="!isLoading && !districtId">
+                            <div class="p-3 text-sm text-amber-600 font-semibold bg-amber-50">
+                                Please select a district first / প্রথমে জেলা নির্বাচন করুন
+                            </div>
+                        </template>
+                        <template x-if="!isLoading && districtId && suggestions.length === 0 && val">
+                            <div class="p-3 text-sm text-gray-500">
+                                No post offices found / কোন ডাকঘর পাওয়া যায়নি
+                            </div>
+                        </template>
+                        <template x-if="!isLoading && districtId">
+                            <template x-for="(item, index) in suggestions" :key="item.officename + '-' + item.pincode">
+                                <div @click="selectItem(item)"
+                                     @mouseenter="highlightedIndex = index"
+                                     :class="{ 'bg-indigo-600 text-white': highlightedIndex === index, 'text-gray-900 hover:bg-gray-100': highlightedIndex !== index }"
+                                     class="cursor-pointer select-none p-2.5 text-sm transition-colors duration-100 flex justify-between items-center">
+                                    <span x-text="item.officename" class="font-medium"></span>
+                                    <span class="text-xs" :class="{ 'text-indigo-200': highlightedIndex === index, 'text-gray-500': highlightedIndex !== index }" x-text="'Pin: ' + item.pincode"></span>
+                                </div>
+                            </template>
+                        </template>
+                    </div>
                     @error('formData.post_office')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
@@ -445,8 +552,9 @@
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
-                        <input type="text" x-model="val" maxlength="6"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
+                        <input type="text" x-model="val" maxlength="6" readonly
+                            class="w-full bg-gray-100 border border-gray-300 rounded p-2 text-sm cursor-not-allowed font-mono text-gray-600 focus:outline-none"
+                            placeholder="PIN CODEd">
                         <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
                             <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
                                 Valid</span>
@@ -485,7 +593,7 @@
                         async loadBanks() {
                             if (this.banksList.length > 0) return;
                             try {
-                                let response = await fetch('{{ asset('js/bank-ifsc-master.json') }}');
+                                let response = await fetch(window.bankIfscUrl);
                                 if (response.ok) {
                                     this.banksList = await response.json();
                                 }
@@ -1109,7 +1217,7 @@
                             async loadBanks() {
                                 if (this.banksList.length > 0) return;
                                 try {
-                                    let response = await fetch('{{ asset('js/bank-ifsc-master.json') }}');
+                                    let response = await fetch(window.bankIfscUrl);
                                     if (response.ok) {
                                         this.banksList = await response.json();
                                     }
