@@ -31,7 +31,7 @@ class WbIfmsSmsService
         ], $extra);
 
         $baseEndpoint = config('services.wb_ifms_sms.endpoint');
-        $endpoint = rtrim($baseEndpoint, '/') . '/api/Sms/SendAlternateSmsUsingQueue';
+        $endpoint = rtrim($baseEndpoint, '/') . '/Sms/SendAlternateSmsUsingQueue';
 
         $jsonData = json_encode($payload);
 
@@ -44,10 +44,10 @@ class WbIfmsSmsService
             'Content-Type: application/json',
             'Content-Length: ' . strlen($jsonData)
         ]);
-        dump($ch);
+        // dump($ch);
 
         $responseBody = curl_exec($ch);
-        dd($responseBody);
+        // dd($responseBody);
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
