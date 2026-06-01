@@ -29,13 +29,17 @@ class AnnapurnaYojanaFormTest extends TestCase
                         digital_ration_card_no VARCHAR,
                         member_name VARCHAR,
                         family_id INTEGER,
-                        is_deleted INTEGER DEFAULT 0
+                        is_deleted INTEGER DEFAULT 0,
+                        application_status VARCHAR,
+                        next_level_role_id INTEGER DEFAULT 0
                     )
                 ");
                 $event->connection->statement("
                     CREATE TABLE IF NOT EXISTS dbt_apy.families (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        ration_card_household_id VARCHAR
+                        ration_card_household_id VARCHAR,
+                        application_status VARCHAR,
+                        next_level_role_id INTEGER DEFAULT 0
                     )
                 ");
             }
@@ -541,6 +545,56 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->set('singleDocument', $validFile)
             ->call('saveSingleDocument')
             ->assertHasNoErrors(['singleDocument']);
+    }
+
+    /** @test */
+    public function test_save_and_save_draft_status_updates()
+    {
+        // Test save() - final submit
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->fill([
+                'formData' => array_merge($this->getValidBaseData(), [
+                    'agree_consent' => true,
+                    'num_family_members' => 1
+                ])
+            ])
+            ->set('uploadedDocuments.101_hof', 'doc.pdf')
+            ->set('uploadedDocuments.104_hof', 'doc.pdf')
+            ->call('save');
+
+        $family = DB::connection('pgsql_annapurna')->table('dbt_apy.families')->first();
+        $this->assertNotNull($family);
+        $this->assertEquals('SUBMITTED', $family->application_status);
+        $this->assertEquals(10, $family->next_level_role_id);
+
+        $member = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->first();
+        $this->assertNotNull($member);
+        $this->assertEquals('SUBMITTED', $member->application_status);
+        $this->assertEquals(10, $member->next_level_role_id);
+
+        // Test saveDraft() - save draft
+        // Reset DB tables first
+        DB::connection('pgsql_annapurna')->table('dbt_apy.families')->truncate();
+        DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->truncate();
+
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->fill([
+                'formData' => array_merge($this->getValidBaseData(), [
+                    'agree_consent' => false,
+                    'num_family_members' => 1
+                ])
+            ])
+            ->call('saveDraft');
+
+        $familyDraft = DB::connection('pgsql_annapurna')->table('dbt_apy.families')->first();
+        $this->assertNotNull($familyDraft);
+        $this->assertEquals('DRAFT', $familyDraft->application_status);
+        $this->assertEquals(0, $familyDraft->next_level_role_id);
+
+        $memberDraft = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->first();
+        $this->assertNotNull($memberDraft);
+        $this->assertEquals('DRAFT', $memberDraft->application_status);
+        $this->assertEquals(0, $memberDraft->next_level_role_id);
     }
 }
 
