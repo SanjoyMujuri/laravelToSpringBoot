@@ -25,9 +25,9 @@ class WbIfmsSmsService
     public function sendOtp(string $phoneNumber, string $message, array $extra = []): array
     {
         $payload = array_merge([
-            'FeedId'      => config('services.wb_ifms_sms.feed_id', '383807'),
+            'FeedId' => config('services.wb_ifms_sms.feed_id', '383807'),
             'PhoneNumber' => $phoneNumber,
-            'Message'     => $message,
+            'Message' => $message,
         ], $extra);
 
         $baseEndpoint = config('services.wb_ifms_sms.endpoint');
@@ -44,8 +44,11 @@ class WbIfmsSmsService
             'Content-Type: application/json',
             'Content-Length: ' . strlen($jsonData)
         ]);
+        dump($ch);
 
         $responseBody = curl_exec($ch);
+        dd($responseBody);
+
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
         curl_close($ch);
@@ -58,8 +61,8 @@ class WbIfmsSmsService
 
             return [
                 'success' => false,
-                'status'  => null,
-                'body'    => null,
+                'status' => null,
+                'body' => null,
                 'message' => 'Could not reach the SMS gateway: ' . $curlError,
             ];
         }
@@ -83,16 +86,16 @@ class WbIfmsSmsService
 
         if (!$success) {
             Log::warning('WbIfmsSmsService: API or HTTP error', [
-                'phone'  => $phoneNumber,
+                'phone' => $phoneNumber,
                 'status' => $httpCode,
-                'body'   => $body,
+                'body' => $body,
             ]);
         }
 
         return [
             'success' => $success,
-            'status'  => $httpCode,
-            'body'    => $body,
+            'status' => $httpCode,
+            'body' => $body,
             'message' => $success ? 'SMS sent successfully.' : 'SMS gateway returned an error.',
         ];
     }
