@@ -27,8 +27,8 @@ return [
     */
 
     'view_path' => resource_path('views/livewire'),
-    'asset_url' => env('APP_URL'),
-
+    'asset_url' => env('LIVEWIRE_ASSET_URL', null),
+    'force_https' => env('LIVEWIRE_FORCE_HTTPS', true),
     /*
     |---------------------------------------------------------------------------
     | Layout

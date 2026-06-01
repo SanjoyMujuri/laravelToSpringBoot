@@ -32,6 +32,7 @@ use App\Observers\BeneficiaryPersonalObserver;
 use App\Facades\ZoneDB;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -58,7 +59,20 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         URL::forceScheme('https');
+        // Force Livewire to use HTTPS
+        Livewire::forceHttps();
+        // Important for rappasoft tables
+        config(['livewire.asset_url' => 'https://socialregistry.wb.gov.in/admin/']);
+
+        // For rappasoft tables specifically
+// if ($this->app->environment('production')) {
+        \Rappasoft\LaravelLivewireTables\LaravelLivewireTables::forceHttps();
+        // }
+
+
         URL::forceRootUrl(config('app.url'));
+
+
         User::observe(UserObserver::class);
 
         if (app()->environment('local', 'staging')) {
