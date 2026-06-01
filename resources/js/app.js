@@ -5,6 +5,8 @@ import toastr from "toastr";
 import Sortable from 'sortablejs';
 import "toastr/build/toastr.min.css";
 import Highcharts from 'highcharts';
+import '../../vendor/rappasoft/laravel-livewire-tables/resources/imports/laravel-livewire-tables-all.js';
+
 
 window.Highcharts = Highcharts;
 
