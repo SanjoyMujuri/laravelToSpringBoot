@@ -44,10 +44,10 @@ class WbIfmsSmsService
             'Content-Type: application/json',
             'Content-Length: ' . strlen($jsonData)
         ]);
-        dump($ch);
+        // dump($ch);
 
         $responseBody = curl_exec($ch);
-        dd($responseBody);
+        // dd($responseBody);
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
