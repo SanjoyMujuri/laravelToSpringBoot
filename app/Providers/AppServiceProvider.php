@@ -66,7 +66,17 @@ class AppServiceProvider extends ServiceProvider
 // if ($this->app->environment('production')) {
         // \Rappasoft\LaravelLivewireTables\LaravelLivewireTables::forceHttps();
         // }
+    if (mb_strpos(env('APP_URL'), 'https') === 0) {
+            URL::forceScheme('https');
+        }
 
+        if (!empty(config('app.proxy_url'))) {
+            URL::forceRootUrl(config('app.proxy_url'));
+
+            Livewire::setScriptRoute(function ($handle) {
+                return Route::get(config('app.proxy_url') . '/livewire/livewire.js', $handle);
+            });
+        }
 
         URL::forceRootUrl(config('app.url'));
 
