@@ -65,7 +65,7 @@ class AppServiceProvider extends ServiceProvider
                 return true;
             });
         }
-        URL::forceScheme('https');
+        // URL::forceScheme('https');
         // DB Macros for Zone-Based Raw Queries
         DB::macro('zoneReadTable', function (string $table, ?int $districtId = null) {
             return DB::connection(ZoneDB::getReadConnection($districtId))->table($table);
