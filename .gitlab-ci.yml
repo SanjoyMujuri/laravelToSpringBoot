@@ -48,9 +48,7 @@ deploy-production:
 
         ssh root@$HOST "
         cd /data/application/annapurna &&
-        git stash &&
         git pull origin prod-deployment &&
-        git stash pop &&
         npm run build &&
         chown -R frankenphp:frankenphp /data/application/annapurna &&
         chmod -R 777 /data/application/annapurna/storage &&
