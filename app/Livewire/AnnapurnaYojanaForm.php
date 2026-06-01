@@ -4062,7 +4062,6 @@ class AnnapurnaYojanaForm extends Component
         $originalAppId = $this->appId;
         $originalMembers = $this->members;
 
-        // Run full validation inside save() to ensure zero database writes on outstanding errors
         $rules = $this->getValidationRules(null);
         $messages = $this->getValidationMessages(null);
         try {

@@ -41,5 +41,5 @@ return [
         'feed_id'     => env('WB_IFMS_SMS_FEED_ID', '383807'),
         'template_id_loginOtp' => env('WB_IFMS_SMS_TEMPLATE_ID_LOGIN_OTP', '1307173227275857263'),
     ],
-
+    
 ];
