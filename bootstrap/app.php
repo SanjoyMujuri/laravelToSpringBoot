@@ -9,6 +9,7 @@ use App\Http\Middleware\TwofaMiddleware;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,13 +18,16 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
+
     ->withMiddleware(function (Middleware $middleware) {
+
+        // ✅ TRUST PROXY (CRITICAL FOR HTTPS + LIVEWIRE)
         $middleware->trustProxies(
             at: '*',
-            headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_ALL
+            headers: Request::HEADER_X_FORWARDED_ALL
         );
-    })
-    ->withMiddleware(function (Middleware $middleware) {
+
+        // ✅ ALIASES
         $middleware->alias([
             '2fa' => TwofaMiddleware::class,
             'role' => RoleMiddleware::class,
@@ -32,14 +36,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission.redirect' => PermissionRedirectMiddleware::class,
             'jwt' => JwtMiddleware::class,
         ]);
-    })
-    ->withMiddleware(function (Middleware $middleware) {
+
+        // ✅ WEB MIDDLEWARE APPEND
         $middleware->web(append: [
             \App\Http\Middleware\PageVisitlog::class,
             \App\Http\Middleware\DetectSessionTimeout::class,
             \App\Http\Middleware\SetPermissionTeamId::class,
         ]);
     })
+
     ->withExceptions(function (Exceptions $exceptions) {
         //
-    })->create();
+    })
+
+    ->create();
