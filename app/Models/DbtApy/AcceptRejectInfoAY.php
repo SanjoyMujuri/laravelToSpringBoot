@@ -28,14 +28,4 @@ class AcceptRejectInfoAY extends Model
     /**
      * The attributes that should be cast.
      */
-    protected $casts = [
-        'old_data'                   => 'array',
-        'new_data'                   => 'array',
-        'family_id'                  => 'integer',
-        'created_by_dist_code'       => 'integer',
-        'created_by_local_body_code' => 'integer',
-        'user_id'                    => 'integer',
-        'created_at'                 => 'datetime',
-        'updated_at'                 => 'datetime',
-    ];
 }

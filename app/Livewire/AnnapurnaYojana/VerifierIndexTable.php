@@ -2,12 +2,18 @@
 
 namespace App\Livewire\AnnapurnaYojana;
 
+use App\Models\Block;
+use App\Models\District;
+use App\Models\Municipality;
+use App\Models\Panchayat;
+use App\Models\Ward;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\WithFileUploads;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Crypt;
 
 class VerifierIndexTable extends Component
 {
@@ -28,11 +34,12 @@ class VerifierIndexTable extends Component
     public string $application_queue = 'pending'; // 'pending' or 'reverted'
 
     // ── Modal action properties ─────────────────────────────────────────────
-    public $showActionModal = false;
-    public $selectedFamilyId = null;
-    public $selectedMemberId = null;
-    public $modalOpType = 'Verify'; // 'Verify', 'Revert', 'Reject'
-    public $modalRemarks = '';
+    public bool $showActionModal = false;
+    public ?string $selectedFamilyId = null;
+    public ?string $selectedLgdDistrictCode = null;
+    public ?string $selectedMemberId = null;
+    public string $modalOpType = 'Verify'; // 'Verify', 'Revert', 'Reject'
+    public string $modalRemarks = '';
     public $modalDocument = null;
 
     protected $queryString = [
@@ -64,92 +71,21 @@ class VerifierIndexTable extends Component
 
     public function mount()
     {
-        $this->ensureSchema();
-
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
         if (!empty($select_lgd['district_id'])) {
-            $this->district_id = (int) \Illuminate\Support\Facades\Crypt::decryptString($select_lgd['district_id']);
+            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
         }
 
         if (!empty($select_lgd['block_id'])) {
-            $this->blockurban = (int) \Illuminate\Support\Facades\Crypt::decryptString($select_lgd['block_id']);
+            $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
             $this->rural_urban = 2;
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
-            $this->subdivision_id = (int) \Illuminate\Support\Facades\Crypt::decryptString($select_lgd['subdivision_id']);
+            $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
             $this->rural_urban = 1;
-        }
-    }
-
-    /**
-     * Run dynamic ALTER TABLE commands to ensure verification/approval remarks and document columns exist.
-     */
-    protected function ensureSchema(): void
-    {
-        try {
-            $conn = DB::connection('pgsql_annapurna');
-
-            // Columns to add to families
-            $familiesCols = [
-                'next_level_role_id' => 'SMALLINT DEFAULT 0',
-                'is_reverted' => 'SMALLINT DEFAULT 0',
-                'verification_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'approval_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'verification_remarks' => 'TEXT',
-                'verification_doc_path' => 'TEXT',
-                'approval_remarks' => 'TEXT',
-                'approval_doc_path' => 'TEXT'
-            ];
-
-            foreach ($familiesCols as $colName => $colType) {
-                $exists = $conn->selectOne("
-                    SELECT 1 
-                    FROM information_schema.columns 
-                    WHERE table_schema = 'dbt_apy' 
-                      AND table_name = 'families' 
-                      AND column_name = ?
-                ", [$colName]);
-
-                if (!$exists) {
-                    $conn->statement("ALTER TABLE dbt_apy.families ADD COLUMN {$colName} {$colType}");
-                }
-            }
-
-            // Columns to add to family_members
-            $membersCols = [
-                'next_level_role_id' => 'SMALLINT DEFAULT 0',
-                'is_reverted' => 'SMALLINT DEFAULT 0',
-                'verification_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'approval_datetime' => 'TIMESTAMP WITHOUT TIME ZONE'
-            ];
-
-            foreach ($membersCols as $colName => $colType) {
-                $exists = $conn->selectOne("
-                    SELECT 1 
-                    FROM information_schema.columns 
-                    WHERE table_schema = 'dbt_apy' 
-                      AND table_name = 'family_members' 
-                      AND column_name = ?
-                ", [$colName]);
-
-                if (!$exists) {
-                    $conn->statement("ALTER TABLE dbt_apy.family_members ADD COLUMN {$colName} {$colType}");
-                }
-            }
-
-            // Clean up any non-applying members who accidentally got role ID updated
-            $conn->statement("
-                UPDATE dbt_apy.family_members 
-                SET    next_level_role_id = 0, 
-                       is_reverted = 0 
-                WHERE  COALESCE(applying_for_annapurna_bhandar, false) = false 
-                  AND  next_level_role_id != 0
-            ");
-        } catch (\Exception $e) {
-            \Log::warning('Dynamic schema update failed on index: ' . $e->getMessage());
         }
     }
 
@@ -189,7 +125,7 @@ class VerifierIndexTable extends Component
             $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Reverted by Approver to Verifier
         } else {
             $conditions[] = 'COALESCE(fm.is_reverted, 0) = 0';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 0'; // Pending verification
+            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 10'; // Pending verification
         }
         if ($this->district_id) {
             $conditions[] = 'fm.created_by_dist_code = ?';
@@ -235,11 +171,13 @@ class VerifierIndexTable extends Component
         }
 
         if ($this->search !== '') {
-            $conditions[] = '(CAST(f.application_id AS TEXT) ILIKE ?
+            $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
                               OR fm.member_name ILIKE ?
                               OR fm.aadhaar_no  ILIKE ?
-                              OR fm.mobile_no   ILIKE ?)';
+                              OR fm.mobile_no   ILIKE ?
+                              OR fm.family_serial ILIKE ?)';
             $term         = '%' . $this->search . '%';
+            $bindings[]   = $term;
             $bindings[]   = $term;
             $bindings[]   = $term;
             $bindings[]   = $term;
@@ -252,10 +190,11 @@ class VerifierIndexTable extends Component
     /**
      * Action Modal controls
      */
-    public function openActionModal($familyId, $opType = 'Verify', $memberId = null)
+    public function openActionModal($familyId, $opType = 'Verify', $memberId = null, $lgd_district_code = null)
     {
-        $this->selectedFamilyId = (int)$familyId;
-        $this->selectedMemberId = $memberId ? (int)$memberId : null;
+        $this->selectedFamilyId = $familyId;
+        $this->selectedMemberId = $memberId ? $memberId : null;
+        $this->selectedLgdDistrictCode = $lgd_district_code ? $lgd_district_code : null;
         $this->modalOpType = $opType;
         $this->modalRemarks = '';
         $this->modalDocument = null;
@@ -319,7 +258,7 @@ class VerifierIndexTable extends Component
             $membersSql = "
                 SELECT
                     f.id                                 AS family_id,
-                    CAST(f.application_id AS TEXT)       AS application_id,
+                    CAST(f.tmp_application_id AS TEXT)   AS application_id,
                     f.area_type,
                     f.lgd_gp_ward_code,
                     f.ulb,
@@ -331,6 +270,7 @@ class VerifierIndexTable extends Component
                     f.total_family_members,
                     fm.id                                AS member_id,
                     fm.member_name,
+                    fm.family_serial,
                     fm.is_hof,
                     fm.mobile_no,
                     fm.aadhaar_no,
@@ -340,14 +280,18 @@ class VerifierIndexTable extends Component
                     fm.digital_ration_card_no,
                     fm.applying_for_annapurna_bhandar,
                     fm.next_level_role_id                AS member_role_id,
-                    fm.is_reverted                       AS member_is_reverted
+                    fm.is_reverted                       AS member_is_reverted,
+                    fm.lgd_district_code,
+                    fm.lgd_block_mc_code,
+                    fm.lgd_gp_ward_code
                 FROM   dbt_apy.families f
                 INNER  JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE  fm.family_id IN ({$placeholders})
+                  AND  NOT (COALESCE(fm.next_level_role_id, 0) = 50 AND COALESCE(fm.is_reverted, 0) = 0)
                 ORDER  BY f.id ASC, fm.is_hof DESC, fm.id ASC
             ";
 
-            $rows     = DB::connection('pgsql_annapurna')->select($membersSql, $memberBindings);
+            $rows = DB::connection('pgsql_annapurna')->select($membersSql, $memberBindings);
 
             // Resolve location names and status dynamically
             $this->resolveLocationNames($rows);
@@ -394,11 +338,11 @@ class VerifierIndexTable extends Component
             }
         }
 
-        $districts = !empty($districtIds) ? \App\Models\District::whereIn('id', array_unique($districtIds))->pluck('name', 'id') : collect();
-        $blocks = !empty($blockIds) ? \App\Models\Block::whereIn('id', array_unique($blockIds))->pluck('name', 'id') : collect();
-        $gps = !empty($gpIds) ? \App\Models\Panchayat::whereIn('id', array_unique($gpIds))->pluck('name', 'id') : collect();
-        $ulbs = !empty($ulbIds) ? \App\Models\Municipality::whereIn('id', array_unique($ulbIds))->pluck('name', 'id') : collect();
-        $wards = !empty($wardIds) ? \App\Models\Ward::whereIn('id', array_unique($wardIds))->pluck('name', 'id') : collect();
+        $districts = !empty($districtIds) ? District::whereIn('id', array_unique($districtIds))->pluck('name', 'id') : collect();
+        $blocks = !empty($blockIds) ? Block::whereIn('id', array_unique($blockIds))->pluck('name', 'id') : collect();
+        $gps = !empty($gpIds) ? Panchayat::whereIn('id', array_unique($gpIds))->pluck('name', 'id') : collect();
+        $ulbs = !empty($ulbIds) ? Municipality::whereIn('id', array_unique($ulbIds))->pluck('name', 'id') : collect();
+        $wards = !empty($wardIds) ? Ward::whereIn('id', array_unique($wardIds))->pluck('name', 'id') : collect();
 
         foreach ($rows as $row) {
             $row->district = $districts[$row->created_by_dist_code] ?? null;
