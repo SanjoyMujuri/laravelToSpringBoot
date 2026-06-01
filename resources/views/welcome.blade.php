@@ -20,7 +20,8 @@
   <span class="font-medium">Info alert!</span> Change a few things up and try submitting again.
 </div>
 
-        <center> <livewire:counter /></center>
+        <!-- <center> <livewire:counter /></center> -->
+        @vite(['resources/js/app.js'])
         @livewireScripts
     </body>
 </html>
