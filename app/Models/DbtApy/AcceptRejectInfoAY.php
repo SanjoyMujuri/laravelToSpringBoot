@@ -2,19 +2,11 @@
 
 namespace App\Models\DbtApy;
 
+use App\Facades\ZoneDB;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Eloquent model for the `dbt_apy.accept_reject_info` table for Annapurna Yojana.
- * Connects to pgsql_annapurna database.
- */
 class AcceptRejectInfoAY extends Model
 {
-    /**
-     * The database connection to use for Annapurna Yojana.
-     */
-    protected $connection = 'pgsql_annapurna';
-
     /**
      * The table associated with the model.
      */
@@ -25,7 +17,10 @@ class AcceptRejectInfoAY extends Model
      */
     protected $guarded = [];
 
-    /**
-     * The attributes that should be cast.
-     */
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $this->setConnection(ZoneDB::getWriteConnection());
+    }
 }

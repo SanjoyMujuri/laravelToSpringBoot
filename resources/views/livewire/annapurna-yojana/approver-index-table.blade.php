@@ -198,11 +198,11 @@ $groupColors = [
 
                         // Sort: actionable (eligible + pending-approval) first, rest after
                         $sortedMembers=$members->sortBy(function($m) use ($eligibilityCheck) {
-                        $roleId = (int)($m->member_role_id ?? 0);
+                        $roleId = (int)($m->member_role_id ?? 10);
                         $reverted = (int)($m->member_is_reverted ?? 0);
                         $eligible = $eligibilityCheck($m);
-                        // pending for approver: role=50 and not reverted
-                        $actionable = $eligible && $roleId === 50 && $reverted === 0;
+                        // pending for approver: role=20 and not reverted
+                        $actionable = $eligible && $roleId === 20 && $reverted === 0;
                         return $actionable ? 0 : 1;
                         });
 
@@ -219,12 +219,12 @@ $groupColors = [
 
                         @foreach ($sortedMembers as $member)
                         @php
-                        $roleId = (int)($member->member_role_id ?? 0);
+                        $roleId = (int)($member->member_role_id ?? 10);
                         $reverted = (int)($member->member_is_reverted ?? 0);
                         $age = $member->date_of_birth ? \Carbon\Carbon::parse($member->date_of_birth)->age : null;
                         $isEligible = $eligibilityCheck($member);
-                        // Actionable in approver queue: role=50, reverted=0
-                        $isActionable = $isEligible && $roleId === 50 && $reverted === 0;
+                        // Actionable in approver queue: role=20, reverted=0
+                        $isActionable = $isEligible && $roleId === 20 && $reverted === 0;
                         @endphp
 
                         {{-- Segmentation subheader --}}
@@ -237,7 +237,7 @@ $groupColors = [
                         @elseif ($lastIsActionable === null && $isActionable)
                         {{-- Only show the "Pending" header if there are also non-actionable members in this family --}}
                         @if ($sortedMembers->contains(fn($m) => !(
-                        $eligibilityCheck($m) && (int)($m->member_role_id ?? 0) === 50 && (int)($m->member_is_reverted ?? 0) === 0
+                        $eligibilityCheck($m) && (int)($m->member_role_id ?? 10) === 20 && (int)($m->member_is_reverted ?? 0) === 0
                         )))
                         <tr>
                             <td colspan="9" class="px-4 py-1 text-[10px] font-black text-emerald-700 bg-emerald-50/30 uppercase tracking-wide border-b border-emerald-100">
@@ -382,7 +382,7 @@ $groupColors = [
                                         View Form
                                     </a>
 
-                                    {{-- Process Action: only for actionable members (role=50, not reverted) --}}
+                                    {{-- Process Action: only for actionable members (role=20, not reverted) --}}
                                     @if($isActionable)
                                     <button wire:click="openActionModal('{{ $member->family_id }}', 'Approve', '{{ $member->member_id }}', '{{ $member->lgd_district_code }}')"
                                         title="Process Decision"
@@ -394,22 +394,22 @@ $groupColors = [
                                         </svg>
                                         Process Action
                                     </button>
-                                    @elseif($isEligible && $roleId === 50 && $reverted === 1)
+                                    @elseif($isEligible && $roleId === 20 && $reverted === 1)
                                     <span class="inline-flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded">
                                         Reverted Queue
                                     </span>
-                                    @elseif($isEligible && $roleId === 100)
+                                    @elseif($isEligible && $roleId === 30)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded">
-                                        <svg class="w-3 h-3 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         Approved
                                     </span>
-                                    @elseif($isEligible && $roleId === -100)
+                                    @elseif($isEligible && $roleId === -30)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 rounded">
                                         Rejected
                                     </span>
-                                    @elseif($isEligible && $roleId === 0)
+                                    @elseif($isEligible && $roleId === 10)
                                     <span class="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded">
                                         Pending Verification
                                     </span>

@@ -198,11 +198,11 @@ $groupColors = [
 
                         // Sort: actionable (eligible + pending) first, rest after
                         $sortedMembers=$members->sortBy(function($m) use ($eligibilityCheck) {
-                        $roleId = (int)($m->member_role_id ?? 0);
+                        $roleId = (int)($m->member_role_id ?? 10);
                         $reverted = (int)($m->member_is_reverted ?? 0);
                         $eligible = $eligibilityCheck($m);
-                        // pending for verifier: role=0 and not reverted, OR role=50 reverted=1 (reverted back)
-                        $actionable = $eligible && (($roleId === 0 && $reverted === 0) || ($roleId === 50 && $reverted === 1));
+                        // pending for verifier: role=10 and not reverted, OR role=20 reverted=1 (reverted back)
+                        $actionable = $eligible && (($roleId === 10 && $reverted === 0) || ($roleId === 20 && $reverted === 1));
                         return $actionable ? 0 : 1;
                         });
 
@@ -219,16 +219,16 @@ $groupColors = [
 
                         @foreach ($sortedMembers as $member)
                         @php
-                        $roleId = (int)($member->member_role_id ?? 0);
+                        $roleId = (int)($member->member_role_id ?? 10);
                         $reverted = (int)($member->member_is_reverted ?? 0);
                         $age = $member->date_of_birth ? \Carbon\Carbon::parse($member->date_of_birth)->age : null;
                         $isEligible = $eligibilityCheck($member);
                         // Actionable in verifier queue:
-                        // pending queue → role=0, reverted=0
-                        // reverted queue → role=50, reverted=1
+                        // pending queue → role=10, reverted=0
+                        // reverted queue → role=20, reverted=1
                         $isActionable = $isEligible && (
-                        ($roleId === 0 && $reverted === 0) ||
-                        ($roleId === 50 && $reverted === 1)
+                        ($roleId === 10 && $reverted === 0) ||
+                        ($roleId === 20 && $reverted === 1)
                         );
                         @endphp
 
@@ -243,8 +243,8 @@ $groupColors = [
                         {{-- Only show the "Pending" header if there are also non-actionable members in this family --}}
                         @if ($sortedMembers->contains(fn($m) => !(
                         $eligibilityCheck($m) && (
-                        ((int)($m->member_role_id ?? 0) === 0 && (int)($m->member_is_reverted ?? 0) === 0) ||
-                        ((int)($m->member_role_id ?? 0) === 50 && (int)($m->member_is_reverted ?? 0) === 1)
+                        ((int)($m->member_role_id ?? 10) === 10 && (int)($m->member_is_reverted ?? 0) === 0) ||
+                        ((int)($m->member_role_id ?? 10) === 20 && (int)($m->member_is_reverted ?? 0) === 1)
                         )
                         )))
                         <tr>
@@ -402,18 +402,18 @@ $groupColors = [
                                         </svg>
                                         Process Action
                                     </button>
-                                    @elseif($isEligible && $roleId === 50 && $reverted === 0)
+                                    @elseif($isEligible && $roleId === 20 && $reverted === 0)
                                     <span class="inline-flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded">
                                         Forwarded
                                     </span>
-                                    @elseif($isEligible && $roleId === 100)
+                                    @elseif($isEligible && $roleId === 30)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded">
                                         <svg class="w-3 h-3 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         Approved
                                     </span>
-                                    @elseif($isEligible && $roleId === -100)
+                                    @elseif($isEligible && $roleId === -30)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 rounded">
                                         Rejected
                                     </span>

@@ -46,15 +46,19 @@ deploy-production:
       for HOST in $Z1APPVM1 $Z1APPVM2 $Z2APPVM1 $Z2APPVM2; do
         echo "🚀 Deploying to $HOST..."
 
-        ssh $HOST
-          "
-            cd $DEPLOY_DIR;git config --global --add safe.directory $DEPLOY_DIR; git checkout prod-deployment; git pull origin prod-deployment; php artisan optimize:clear; php artisan optimize; composer dumpautoload;
-            chown -R $PROD_WEB_USER:$PROD_WEB_USER $DEPLOY_DIR;
-            chmod 755 $DEPLOY_DIR;
-            chmod -R 775 $DEPLOY_DIR/storage;
-            chmod -R 775 $DEPLOY_DIR/bootstrap/cache;
-            sudo systemctl restart laravel-octane
-          "
+        ssh root@$HOST "
+        cd /data/application/annapurna &&
+        git pull origin prod-deployment &&
+        npm run build &&
+        chown -R frankenphp:frankenphp /data/application/annapurna &&
+        chmod -R 777 /data/application/annapurna/storage &&
+        sudo -u frankenphp bash -c '
+        php artisan optimize:clear &&
+        php artisan optimize &&
+        /usr/local/bin/composer dumpautoload
+        ' &&
+        systemctl restart laravel-octane
+        "
         echo "Application Deployed successfully at Production"
 
       done
