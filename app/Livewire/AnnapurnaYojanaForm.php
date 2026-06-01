@@ -303,7 +303,7 @@ class AnnapurnaYojanaForm extends Component
         if (!empty($selectLgd['subdivision_id'])) {
             $this->createdByLocalBodyCode = (int) Crypt::decryptString($selectLgd['subdivision_id']);
         }
-        dd($this->createdByDistCode, $this->createdByLocalBodyCode);
+        // dd($this->createdByDistCode, $this->createdByLocalBodyCode);
     }
 
     public function updatedFormDataDistrictId($value)
