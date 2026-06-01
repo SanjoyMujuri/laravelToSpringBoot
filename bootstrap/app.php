@@ -9,7 +9,7 @@ use App\Http\Middleware\TwofaMiddleware;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
-use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,10 +21,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
     ->withMiddleware(function (Middleware $middleware) {
 
-        // ✅ TRUST PROXY (CRITICAL FOR HTTPS + LIVEWIRE)
+        // ✅ TRUST PROXY (FIXED FOR LARAVEL 12.61 + SYMFONY 7)
         $middleware->trustProxies(
             at: '*',
-            headers: \Symfony\Component\HttpFoundation\Request::HEADER_X_FORWARDED_ALL
+            headers:
+            Request::HEADER_X_FORWARDED_FOR |
+            Request::HEADER_X_FORWARDED_HOST |
+            Request::HEADER_X_FORWARDED_PORT |
+            Request::HEADER_X_FORWARDED_PROTO
         );
 
         // ✅ ALIASES
@@ -37,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'jwt' => JwtMiddleware::class,
         ]);
 
-        // ✅ WEB MIDDLEWARE APPEND
+        // ✅ WEB MIDDLEWARE
         $middleware->web(append: [
             \App\Http\Middleware\PageVisitlog::class,
             \App\Http\Middleware\DetectSessionTimeout::class,
