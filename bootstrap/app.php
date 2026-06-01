@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // ✅ TRUST PROXY (CRITICAL FOR HTTPS + LIVEWIRE)
         $middleware->trustProxies(
             at: '*',
-            headers: Request::HEADER_X_FORWARDED_ALL
+            headers: \Symfony\Component\HttpFoundation\Request::HEADER_X_FORWARDED_ALL
         );
 
         // ✅ ALIASES
