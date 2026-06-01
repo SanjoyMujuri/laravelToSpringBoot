@@ -77,7 +77,6 @@ class DashboardController extends Controller
 
             $scheme = Scheme::where('short_name', 'AY')->first();
             $lgd_session['scheme_id'] = [Crypt::encryptString($scheme->id)];
-
             $lgd_session['office_type_id'] = Crypt::encryptString(151);
             $lgd_session['state_id'] = Crypt::encryptString(1);
         }
