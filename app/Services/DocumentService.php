@@ -37,11 +37,17 @@ class DocumentService
         if ($response->successful()) {
             $data = $response->json();
             if (isset($data['apiResponseStatus']) && $data['apiResponseStatus'] == 1) {
+                if ($file instanceof TemporaryUploadedFile) {
+                    $file->delete();
+                }
                 return $data;
             } else {
                 
                 // If it's a duplicate but returns documentId, we could potentially just use it.
                 if (isset($data['result']['documentId'])) {
+                    if ($file instanceof TemporaryUploadedFile) {
+                        $file->delete();
+                    }
                     return $data;
                 }
                 

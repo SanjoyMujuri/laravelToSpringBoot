@@ -2003,15 +2003,15 @@ class AnnapurnaYojanaForm extends Component
                         function ($attribute, $value, $fail) use ($category) {
                             if (in_array($category, ['SC', 'ST', 'OBC'])) {
                                 if (empty($this->uploadedDocuments['106_hof'])) {
-                                    $fail('Caste Certificate document upload is required for SC/ST/OBC category.');
+                                    // $fail('Caste Certificate document upload is required for SC/ST/OBC category.');
                                 }
                             } elseif ($category === 'UR-EWS') {
                                 if (empty($this->uploadedDocuments['106_hof'])) {
-                                    $fail('EWS Certificate document upload is required for UR-EWS category.');
+                                    // $fail('EWS Certificate document upload is required for UR-EWS category.');
                                 }
                             } elseif ($category === 'PVTG') {
                                 if (empty($this->uploadedDocuments['114_hof'])) {
-                                    $fail('PVTG Declaration document upload is required for PVTG category.');
+                                    // $fail('PVTG Declaration document upload is required for PVTG category.');
                                 }
                             }
                         },
@@ -2086,13 +2086,13 @@ class AnnapurnaYojanaForm extends Component
 
                     // HOF Document Upload Checks
                     if (empty($this->uploadedDocuments['101_hof'])) {
-                        $rules['uploadedDocuments.101_hof'] = 'required';
+                        // $rules['uploadedDocuments.101_hof'] = 'required';
                     }
                     if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
-                        $rules['uploadedDocuments.104_hof'] = 'required';
+                        // $rules['uploadedDocuments.104_hof'] = 'required';
                     }
-                    if (!empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
-                        $rules['uploadedDocuments.102_hof'] = 'required';
+                    if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
+                        // $rules['uploadedDocuments.102_hof'] = 'required';
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
@@ -2209,14 +2209,14 @@ class AnnapurnaYojanaForm extends Component
                         }
 
                         // Member Document Upload Checks
-                        if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
-                            $rules["uploadedDocuments.101_member_{$index}"] = 'required';
+                        if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                            // $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                         }
                         if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
-                            $rules["uploadedDocuments.104_member_{$index}"] = 'required';
+                            // $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                         }
-                        if (!empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
-                            $rules["uploadedDocuments.102_member_{$index}"] = 'required';
+                        if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                            // $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                         }
                     } else {
                         // Child under 5: Aadhaar optional, otherwise required
@@ -2267,7 +2267,7 @@ class AnnapurnaYojanaForm extends Component
                             },
                         ];
                         if (empty($this->uploadedDocuments['105_hof'])) {
-                            $rules['uploadedDocuments.105_hof'] = 'required';
+                            // $rules['uploadedDocuments.105_hof'] = 'required';
                         }
                     }
                 } else {
@@ -2291,7 +2291,7 @@ class AnnapurnaYojanaForm extends Component
                             ];
                             $rules["members.{$index}.ration_card_type"] = 'required';
                             if (empty($this->uploadedDocuments["105_member_{$index}"])) {
-                                $rules["uploadedDocuments.105_member_{$index}"] = 'required';
+                                // $rules["uploadedDocuments.105_member_{$index}"] = 'required';
                             }
                         }
                     }
@@ -2306,7 +2306,7 @@ class AnnapurnaYojanaForm extends Component
                     if (($this->formData['owns_land'] ?? '') === 'Yes') {
                         $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
                         if (empty($this->uploadedDocuments['108_hof'])) {
-                            $rules['uploadedDocuments.108_hof'] = 'required';
+                            // $rules['uploadedDocuments.108_hof'] = 'required';
                         }
                     }
 
@@ -2328,7 +2328,7 @@ class AnnapurnaYojanaForm extends Component
                             'regex:/^\d+(\.\d{1,2})?$/',
                         ];
                         if (empty($this->uploadedDocuments['107_hof'])) {
-                            $rules['uploadedDocuments.107_hof'] = 'required';
+                            // $rules['uploadedDocuments.107_hof'] = 'required';
                         }
                     }
                 } else {
@@ -2346,7 +2346,7 @@ class AnnapurnaYojanaForm extends Component
                                 'regex:/^\d+(\.\d{1,2})?$/',
                             ];
                             if (empty($this->uploadedDocuments["107_member_{$index}"])) {
-                                $rules["uploadedDocuments.107_member_{$index}"] = 'required';
+                                // $rules["uploadedDocuments.107_member_{$index}"] = 'required';
                             }
                         }
                     }
@@ -2371,7 +2371,7 @@ class AnnapurnaYojanaForm extends Component
                             },
                         ];
                         if (empty($this->uploadedDocuments['103_hof'])) {
-                            $rules['uploadedDocuments.103_hof'] = 'required';
+                            // $rules['uploadedDocuments.103_hof'] = 'required';
                         }
                     }
                     $rules['formData.has_constitutional_post'] = 'required|in:Yes,No';
@@ -2386,7 +2386,7 @@ class AnnapurnaYojanaForm extends Component
                     if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
                         $rules['formData.pensioner_details'] = 'required|string|max:255';
                         if (empty($this->uploadedDocuments['113_hof'])) {
-                            $rules['uploadedDocuments.113_hof'] = 'required';
+                            // $rules['uploadedDocuments.113_hof'] = 'required';
                         }
                     }
                     $rules['formData.hof_literate_status'] = 'required|in:Literate,Illiterate';
@@ -2446,7 +2446,7 @@ class AnnapurnaYojanaForm extends Component
                                 },
                             ];
                             if (empty($this->uploadedDocuments["103_member_{$index}"])) {
-                                $rules["uploadedDocuments.103_member_{$index}"] = 'required';
+                                // $rules["uploadedDocuments.103_member_{$index}"] = 'required';
                             }
                         }
                         $rules["members.{$index}.literate_status"] = 'required|in:Literate,Illiterate';
@@ -2472,7 +2472,7 @@ class AnnapurnaYojanaForm extends Component
                     } elseif (($this->formData['hof_caa_status'] ?? '') === 'Issued') {
                         $rules['formData.hof_caa_cert_no'] = 'required|string|max:100';
                         if (empty($this->uploadedDocuments['1150_hof'])) {
-                            $rules['uploadedDocuments.1150_hof'] = 'required';
+                            // $rules['uploadedDocuments.1150_hof'] = 'required';
                         }
                     }
 
@@ -2480,7 +2480,7 @@ class AnnapurnaYojanaForm extends Component
                     if (($this->formData['hof_sir_status'] ?? '') === 'Yes') {
                         $rules['formData.hof_sir_case_details'] = 'required|string|max:255';
                         if (empty($this->uploadedDocuments['110_hof'])) {
-                            $rules['uploadedDocuments.110_hof'] = 'required';
+                            // $rules['uploadedDocuments.110_hof'] = 'required';
                         }
                     }
 
@@ -2491,7 +2491,7 @@ class AnnapurnaYojanaForm extends Component
                             $rules["formData.hof_kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                             $rules["formData.hof_kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
                             if (empty($this->uploadedDocuments["114_hof_kcc_{$ki}"])) {
-                                $rules["uploadedDocuments.114_hof_kcc_{$ki}"] = 'required';
+                                // $rules["uploadedDocuments.114_hof_kcc_{$ki}"] = 'required';
                             }
                         }
                     }
@@ -2505,7 +2505,7 @@ class AnnapurnaYojanaForm extends Component
                         } elseif (($member['caa_status'] ?? '') === 'Issued') {
                             $rules["members.{$index}.caa_cert_no"] = 'required|string|max:100';
                             if (empty($this->uploadedDocuments["1150_member_{$index}"])) {
-                                $rules["uploadedDocuments.1150_member_{$index}"] = 'required';
+                                // $rules["uploadedDocuments.1150_member_{$index}"] = 'required';
                             }
                         }
 
@@ -2513,7 +2513,7 @@ class AnnapurnaYojanaForm extends Component
                         if (($member['sir_status'] ?? '') === 'Yes') {
                             $rules["members.{$index}.sir_case_details"] = 'required|string|max:255';
                             if (empty($this->uploadedDocuments["110_member_{$index}"])) {
-                                $rules["uploadedDocuments.110_member_{$index}"] = 'required';
+                                // $rules["uploadedDocuments.110_member_{$index}"] = 'required';
                             }
                         }
 
@@ -2524,7 +2524,7 @@ class AnnapurnaYojanaForm extends Component
                                 $rules["members.{$index}.kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                                 $rules["members.{$index}.kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
                                 if (empty($this->uploadedDocuments["114_member_{$index}_kcc_{$ki}"])) {
-                                    $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
+                                    // $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
                                 }
                             }
                         }
@@ -2545,7 +2545,7 @@ class AnnapurnaYojanaForm extends Component
                         if (in_array(($member['vaccination_status'] ?? ''), ['Yes', 'Partial'])) {
                             $rules["members.{$index}.vaccination_card_id"] = 'required|string|max:100';
                             if (empty($this->uploadedDocuments["109_member_{$index}"])) {
-                                $rules["uploadedDocuments.109_member_{$index}"] = 'required';
+                                // $rules["uploadedDocuments.109_member_{$index}"] = 'required';
                             }
                         }
                         if (in_array(($member['vaccination_status'] ?? ''), ['No', 'Partial'])) {
@@ -2700,15 +2700,15 @@ class AnnapurnaYojanaForm extends Component
                 function ($attribute, $value, $fail) use ($category) {
                     if (in_array($category, ['SC', 'ST', 'OBC'])) {
                         if (empty($this->uploadedDocuments['106_hof'])) {
-                            $fail('Caste Certificate document upload is required for SC/ST/OBC category.');
+                            // $fail('Caste Certificate document upload is required for SC/ST/OBC category.');
                         }
                     } elseif ($category === 'UR-EWS') {
                         if (empty($this->uploadedDocuments['106_hof'])) {
-                            $fail('EWS Certificate document upload is required for UR-EWS category.');
+                            // $fail('EWS Certificate document upload is required for UR-EWS category.');
                         }
                     } elseif ($category === 'PVTG') {
                         if (empty($this->uploadedDocuments['114_hof'])) {
-                            $fail('PVTG Declaration document upload is required for PVTG category.');
+                            // $fail('PVTG Declaration document upload is required for PVTG category.');
                         }
                     }
                 },
@@ -2738,7 +2738,7 @@ class AnnapurnaYojanaForm extends Component
                     },
                 ];
                 if (empty($this->uploadedDocuments['105_hof'])) {
-                    $rules['uploadedDocuments.105_hof'] = 'required';
+                    // $rules['uploadedDocuments.105_hof'] = 'required';
                 }
             }
 
@@ -2746,7 +2746,7 @@ class AnnapurnaYojanaForm extends Component
             if (($this->formData['owns_land'] ?? '') === 'Yes') {
                 $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
                 if (empty($this->uploadedDocuments['108_hof'])) {
-                    $rules['uploadedDocuments.108_hof'] = 'required';
+                    // $rules['uploadedDocuments.108_hof'] = 'required';
                 }
             }
 
@@ -2770,7 +2770,7 @@ class AnnapurnaYojanaForm extends Component
                     'regex:/^\d+(\.\d{1,2})?$/',
                 ];
                 if (empty($this->uploadedDocuments['107_hof'])) {
-                    $rules['uploadedDocuments.107_hof'] = 'required';
+                    // $rules['uploadedDocuments.107_hof'] = 'required';
                 }
             }
 
@@ -2790,7 +2790,7 @@ class AnnapurnaYojanaForm extends Component
                     },
                 ];
                 if (empty($this->uploadedDocuments['103_hof'])) {
-                    $rules['uploadedDocuments.103_hof'] = 'required';
+                    // $rules['uploadedDocuments.103_hof'] = 'required';
                 }
             }
 
@@ -2803,7 +2803,7 @@ class AnnapurnaYojanaForm extends Component
             if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
                 $rules['formData.pensioner_details'] = 'required|string|max:255';
                 if (empty($this->uploadedDocuments['113_hof'])) {
-                    $rules['uploadedDocuments.113_hof'] = 'required';
+                    // $rules['uploadedDocuments.113_hof'] = 'required';
                 }
             }
             if (($this->formData['hof_literate_status'] ?? '') === 'Literate') {
@@ -2829,7 +2829,7 @@ class AnnapurnaYojanaForm extends Component
             } elseif (($this->formData['hof_caa_status'] ?? '') === 'Issued') {
                 $rules['formData.hof_caa_cert_no'] = 'required|string|max:100';
                 if (empty($this->uploadedDocuments['1150_hof'])) {
-                    $rules['uploadedDocuments.1150_hof'] = 'required';
+                    // $rules['uploadedDocuments.1150_hof'] = 'required';
                 }
             }
 
@@ -2837,7 +2837,7 @@ class AnnapurnaYojanaForm extends Component
             if (($this->formData['hof_sir_status'] ?? '') === 'Yes') {
                 $rules['formData.hof_sir_case_details'] = 'required|string|max:255';
                 if (empty($this->uploadedDocuments['110_hof'])) {
-                    $rules['uploadedDocuments.110_hof'] = 'required';
+                    // $rules['uploadedDocuments.110_hof'] = 'required';
                 }
             }
 
@@ -2849,7 +2849,7 @@ class AnnapurnaYojanaForm extends Component
                     $rules["formData.hof_kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                     $rules["formData.hof_kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
                     if (empty($this->uploadedDocuments["114_hof_kcc_{$ki}"])) {
-                        $rules["uploadedDocuments.114_hof_kcc_{$ki}"] = 'required';
+                        // $rules["uploadedDocuments.114_hof_kcc_{$ki}"] = 'required';
                     }
                 }
             }
@@ -2898,13 +2898,13 @@ class AnnapurnaYojanaForm extends Component
 
             // Check HOF Core Documents
             if (empty($this->uploadedDocuments['101_hof'])) {
-                $rules['uploadedDocuments.101_hof'] = 'required';
+                // $rules['uploadedDocuments.101_hof'] = 'required';
             }
             if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
-                $rules['uploadedDocuments.104_hof'] = 'required';
+                // $rules['uploadedDocuments.104_hof'] = 'required';
             }
-            if (!empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
-                $rules['uploadedDocuments.102_hof'] = 'required';
+            if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
+                // $rules['uploadedDocuments.102_hof'] = 'required';
             }
 
 
@@ -3016,7 +3016,7 @@ class AnnapurnaYojanaForm extends Component
                         ];
                         $rules["members.{$index}.ration_card_type"] = 'required';
                         if (empty($this->uploadedDocuments["105_member_{$index}"])) {
-                            $rules["uploadedDocuments.105_member_{$index}"] = 'required';
+                            // $rules["uploadedDocuments.105_member_{$index}"] = 'required';
                         }
                     }
 
@@ -3036,7 +3036,7 @@ class AnnapurnaYojanaForm extends Component
                             },
                         ];
                         if (empty($this->uploadedDocuments["103_member_{$index}"])) {
-                            $rules["uploadedDocuments.103_member_{$index}"] = 'required';
+                            // $rules["uploadedDocuments.103_member_{$index}"] = 'required';
                         }
                     }
 
@@ -3051,7 +3051,7 @@ class AnnapurnaYojanaForm extends Component
                             'regex:/^\d+(\.\d{1,2})?$/',
                         ];
                         if (empty($this->uploadedDocuments["107_member_{$index}"])) {
-                            $rules["uploadedDocuments.107_member_{$index}"] = 'required';
+                            // $rules["uploadedDocuments.107_member_{$index}"] = 'required';
                         }
                     }
 
@@ -3061,7 +3061,7 @@ class AnnapurnaYojanaForm extends Component
                     } elseif (($member['caa_status'] ?? '') === 'Issued') {
                         $rules["members.{$index}.caa_cert_no"] = 'required|string|max:100';
                         if (empty($this->uploadedDocuments["1150_member_{$index}"])) {
-                            $rules["uploadedDocuments.1150_member_{$index}"] = 'required';
+                            // $rules["uploadedDocuments.1150_member_{$index}"] = 'required';
                         }
                     }
 
@@ -3069,7 +3069,7 @@ class AnnapurnaYojanaForm extends Component
                     if (($member['sir_status'] ?? '') === 'Yes') {
                         $rules["members.{$index}.sir_case_details"] = 'required|string|max:255';
                         if (empty($this->uploadedDocuments["110_member_{$index}"])) {
-                            $rules["uploadedDocuments.110_member_{$index}"] = 'required';
+                            // $rules["uploadedDocuments.110_member_{$index}"] = 'required';
                         }
                     }
 
@@ -3118,20 +3118,20 @@ class AnnapurnaYojanaForm extends Component
                             $rules["members.{$index}.kcc_cards.{$ki}.date"] = 'nullable|date|before:today';
                             $rules["members.{$index}.kcc_cards.{$ki}.issuing_authority"] = 'nullable|string|max:255';
                             if (empty($this->uploadedDocuments["114_member_{$index}_kcc_{$ki}"])) {
-                                $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
+                                // $rules["uploadedDocuments.114_member_{$index}_kcc_{$ki}"] = 'required';
                             }
                         }
                     }
 
                     // Documents for adult members
-                    if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
-                        $rules["uploadedDocuments.101_member_{$index}"] = 'required';
+                    if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                        // $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                     }
                     if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
-                        $rules["uploadedDocuments.104_member_{$index}"] = 'required';
+                        // $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                     }
-                    if (!empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
-                        $rules["uploadedDocuments.102_member_{$index}"] = 'required';
+                    if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                        // $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {
                     $rules["members.{$index}.school_grade"] = 'nullable|string|max:5';
@@ -3144,7 +3144,7 @@ class AnnapurnaYojanaForm extends Component
                     if (in_array(($member['vaccination_status'] ?? ''), ['Yes', 'Partial'])) {
                         $rules["members.{$index}.vaccination_card_id"] = 'required|string|max:100';
                         if (empty($this->uploadedDocuments["109_member_{$index}"])) {
-                            $rules["uploadedDocuments.109_member_{$index}"] = 'required';
+                            // $rules["uploadedDocuments.109_member_{$index}"] = 'required';
                         }
                     }
                     if (in_array(($member['vaccination_status'] ?? ''), ['No', 'Partial'])) {
@@ -3179,8 +3179,8 @@ class AnnapurnaYojanaForm extends Component
                         },
                     ];
 
-                    if (!empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
-                        $rules["uploadedDocuments.101_member_{$index}"] = 'required';
+                    if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["101_member_{$index}"])) {
+                        // $rules["uploadedDocuments.101_member_{$index}"] = 'required';
                     }
                 }
             }
