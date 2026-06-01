@@ -60,7 +60,7 @@ class AppServiceProvider extends ServiceProvider
     {
         URL::forceScheme('https');
         // Force Livewire to use HTTPS
-        Livewire::forceHttps();
+        // Livewire::forceHttps();
         // Important for rappasoft tables
         config(['livewire.asset_url' => 'https://socialregistry.wb.gov.in/admin/']);
 
