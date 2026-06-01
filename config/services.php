@@ -37,7 +37,8 @@ return [
         'password' => env('ELK_PASSWORD')
     ],
     'wb_ifms_sms' => [
-        'endpoint'    => env('WB_IFMS_SMS_ENDPOINT', 'https://train-ifms.wb.gov.in/notificationapi/api/Sms/SendSms'),
+        'endpoint'    => env('WB_IFMS_SMS_ENDPOINT', '172.25.157.68/notification/'),
+        'feed_id'     => env('WB_IFMS_SMS_FEED_ID', '383807'),
         'template_id_loginOtp' => env('WB_IFMS_SMS_TEMPLATE_ID_LOGIN_OTP', '1307173227275857263'),
     ],
 

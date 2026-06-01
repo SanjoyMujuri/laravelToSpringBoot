@@ -239,7 +239,9 @@ class AuthenticationController extends Controller
 
             DB::beginTransaction();
 
-            $smsResult   = $this->wbIfmsSmsService->sendOtp($mobileNo, $otp);
+
+            $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
+            $smsResult   = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
             $smsTracked  = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
             $otpStored   = $this->authenticationService->userLastOtpStore($userId, $otp);
 
