@@ -98,16 +98,16 @@ class Users extends DataTableComponent
                     return $schemes ?: 'N/A';
                 }),
 
-            Column::make('Actions')
-                ->label(fn($row) => view('coulmn_button.ConfirmDeleteButton', [
-                    'itemId' => $row->id,
-                    'action' => 'delete',
-                    'title' => 'Delete User',
-                    'message' => "This is $row->name , are you want to delete this User?",
-                    'tooltip' => 'Delete User',
+            // Column::make('Actions')
+            //     ->label(fn($row) => view('coulmn_button.ConfirmDeleteButton', [
+            //         'itemId' => $row->id,
+            //         'action' => 'delete',
+            //         'title' => 'Delete User',
+            //         'message' => "This is $row->name , are you want to delete this User?",
+            //         'tooltip' => 'Delete User',
 
-                ])->render())
-                ->html(),
+            //     ])->render())
+            //     ->html(),
         ];
     }
 
