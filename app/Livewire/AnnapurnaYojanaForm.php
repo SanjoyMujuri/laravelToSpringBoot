@@ -3795,6 +3795,8 @@ class AnnapurnaYojanaForm extends Component
         $this->submittedAppId = null;
         $this->submittedHofName = null;
         $this->submittedDate = null;
+
+        return redirect()->route('dashboard');
     }
 
     public function showConfirmation()
@@ -4439,6 +4441,7 @@ class AnnapurnaYojanaForm extends Component
                         $this->members[$index]['id'] = $memberId;
                     }
                 }
+
 
                 // Member employment nature
                 $memberEmployment = (!$isChild && !empty($member['employment_nature'])) ? [$member['employment_nature']] : [];
