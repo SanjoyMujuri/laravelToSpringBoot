@@ -50,7 +50,7 @@
                             <select wire:model.live="perPage"
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
                                 @foreach ([10, 15, 25, 50, 100] as $n)
-                                    <option value="{{ $n }}">{{ $n }}</option>
+                                <option value="{{ $n }}">{{ $n }}</option>
                                 @endforeach
                             </select>
                             <!-- Custom dropdown arrow SVG -->
@@ -92,33 +92,35 @@
                         </th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Saved Date
                         </th>
-                        <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Actions
-                        </th>
+                        <!-- <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Actions
+                        </th> -->
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
                     @forelse ($drafts as $draft)
-                        <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150">
-                            <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium">
-                                {{ $draft->hof_name }}
-                            </td>
-                            <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {{ $draft->hof_aadhaar ? substr($draft->hof_aadhaar, 0, 4) . ' - XXXX - ' . substr($draft->hof_aadhaar, -4) : 'N/A' }}
-                            </td>
-                            <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {{ $draft->contact_no ?: 'N/A' }}
-                            </td>
-                            <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
-                                <div class="font-semibold text-gray-800 dark:text-gray-200">
-                                    {{ $districtsMap[$draft->lgd_district_code] ?? 'N/A' }}</div>
-                                <div class="text-[11px] text-gray-500 dark:text-gray-400">
-                                    {{ $blocksMap[$draft->lgd_block_mc_code] ?? 'N/A' }} -
-                                    {{ $gpsMap[$draft->lgd_gp_ward_code] ?? 'N/A' }}</div>
-                            </td>
-                            <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
-                                {{ \Carbon\Carbon::parse($draft->created_at)->format('d M Y, h:i A') }}
-                            </td>
-                            <td class="px-6 py-4 text-center space-x-2 whitespace-nowrap">
+                    <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150">
+                        <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium">
+                            {{ $draft->hof_name }}
+                        </td>
+                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
+                            {{ $draft->hof_aadhaar ? substr($draft->hof_aadhaar, 0, 4) . ' - XXXX - ' . substr($draft->hof_aadhaar, -4) : 'N/A' }}
+                        </td>
+                        <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
+                            {{ $draft->contact_no ?: 'N/A' }}
+                        </td>
+                        <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
+                            <div class="font-semibold text-gray-800 dark:text-gray-200">
+                                {{ $districtsMap[$draft->lgd_district_code] ?? 'N/A' }}
+                            </div>
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400">
+                                {{ $blocksMap[$draft->lgd_block_mc_code] ?? 'N/A' }} -
+                                {{ $gpsMap[$draft->lgd_gp_ward_code] ?? 'N/A' }}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
+                            {{ \Carbon\Carbon::parse($draft->created_at)->format('d M Y, h:i A') }}
+                        </td>
+                        <!-- <td class="px-6 py-4 text-center space-x-2 whitespace-nowrap">
                                 <button wire:click="editDraft('{{ $draft->family_id }}')"
                                     class="inline-flex items-center px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition duration-150">
                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24"
@@ -128,99 +130,99 @@
                                     </svg>
                                     Edit Form
                                 </button>
-                            </td>
-                        </tr>
+                            </td> -->
+                    </tr>
                     @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
-                                <div class="flex flex-col items-center justify-center space-y-2">
-                                    <svg class="h-12 w-12 text-gray-300 dark:text-gray-600" fill="none"
-                                        viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                            d="M9 13h6m-3-3v6m-9 1V4a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-                                    </svg>
-                                    <span class="font-medium text-sm text-gray-400">No draft applications found.</span>
-                                </div>
-                            </td>
-                        </tr>
+                    <tr>
+                        <td colspan="6" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <div class="flex flex-col items-center justify-center space-y-2">
+                                <svg class="h-12 w-12 text-gray-300 dark:text-gray-600" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M9 13h6m-3-3v6m-9 1V4a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                                </svg>
+                                <span class="font-medium text-sm text-gray-400">No draft applications found.</span>
+                            </div>
+                        </td>
+                    </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
         <!-- Pagination Links Centered at Bottom -->
         @if ($drafts->hasPages())
-            <div
-                class="px-6 py-4 border-t border-gray-150 dark:border-gray-750 bg-gray-50/50 dark:bg-gray-900/30 flex justify-center">
-                <div class="text-xs">
-                    {{ $drafts->links('vendor.livewire.simple') }}
-                </div>
+        <div
+            class="px-6 py-4 border-t border-gray-150 dark:border-gray-750 bg-gray-50/50 dark:bg-gray-900/30 flex justify-center">
+            <div class="text-xs">
+                {{ $drafts->links('vendor.livewire.simple') }}
             </div>
+        </div>
         @endif
     </div>
 
     {{-- Delete Confirmation Modal --}}
     @if ($showDeleteModal)
-        <!-- Backdrop -->
-        <div class="fixed inset-0 transition-opacity backdrop-blur-xs"
-            style="background-color: rgba(0,0,0,0.5); z-index: 40;" wire:click="cancelDelete"></div>
+    <!-- Backdrop -->
+    <div class="fixed inset-0 transition-opacity backdrop-blur-xs"
+        style="background-color: rgba(0,0,0,0.5); z-index: 40;" wire:click="cancelDelete"></div>
 
-        <!-- Modal Wrapper -->
-        <div class="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto" style="z-index: 50;">
-            <!-- Modal Panel -->
+    <!-- Modal Wrapper -->
+    <div class="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto" style="z-index: 50;">
+        <!-- Modal Panel -->
+        <div
+            class="relative bg-white dark:bg-gray-800 rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all max-w-md w-full border border-orange-200 dark:border-gray-700">
+
+            {{-- Header Ribbon --}}
             <div
-                class="relative bg-white dark:bg-gray-800 rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all max-w-md w-full border border-orange-200 dark:border-gray-700">
+                class="px-6 py-4 flex items-center justify-between border-b border-orange-100 dark:border-gray-750 bg-orange-50/50 dark:bg-gray-900/40">
+                <h3 class="text-sm font-bold text-[#9a3412] dark:text-amber-400 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-500 animate-bounce" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    Confirm Delete | মুছে ফেলার নিশ্চিতকরণ
+                </h3>
+                <button type="button" wire:click="cancelDelete"
+                    class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
 
-                {{-- Header Ribbon --}}
-                <div
-                    class="px-6 py-4 flex items-center justify-between border-b border-orange-100 dark:border-gray-750 bg-orange-50/50 dark:bg-gray-900/40">
-                    <h3 class="text-sm font-bold text-[#9a3412] dark:text-amber-400 flex items-center gap-2">
-                        <svg class="w-5 h-5 text-amber-600 dark:text-amber-500 animate-bounce" fill="none"
-                            stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
-                        Confirm Delete | মুছে ফেলার নিশ্চিতকরণ
-                    </h3>
-                    <button type="button" wire:click="cancelDelete"
-                        class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
+            {{-- Modal Body --}}
+            <div class="px-6 py-6 bg-white dark:bg-gray-800 space-y-3">
+                <p class="text-sm text-gray-700 dark:text-gray-250 font-semibold leading-relaxed">
+                    Are you sure you want to delete the draft application of <span
+                        class="text-[#9a3412] dark:text-amber-400 font-bold">"{{ $deletingHofName }}"</span>?
+                </p>
+                <p
+                    class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed bg-amber-50/50 dark:bg-amber-950/20 p-3 rounded-lg border border-amber-100/50 dark:border-amber-900/30">
+                    আপনি কি নিশ্চিত যে আপনি <span
+                        class="font-semibold text-amber-900 dark:text-amber-300">"{{ $deletingHofName }}"</span>-এর
+                    খসড়া আবেদনটি মুছে ফেলতে চান? একবার মুছে ফেললে এই তথ্য আর পুনরুদ্ধার করা যাবে না।
+                </p>
+            </div>
 
-                {{-- Modal Body --}}
-                <div class="px-6 py-6 bg-white dark:bg-gray-800 space-y-3">
-                    <p class="text-sm text-gray-700 dark:text-gray-250 font-semibold leading-relaxed">
-                        Are you sure you want to delete the draft application of <span
-                            class="text-[#9a3412] dark:text-amber-400 font-bold">"{{ $deletingHofName }}"</span>?
-                    </p>
-                    <p
-                        class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed bg-amber-50/50 dark:bg-amber-950/20 p-3 rounded-lg border border-amber-100/50 dark:border-amber-900/30">
-                        আপনি কি নিশ্চিত যে আপনি <span
-                            class="font-semibold text-amber-900 dark:text-amber-300">"{{ $deletingHofName }}"</span>-এর
-                        খসড়া আবেদনটি মুছে ফেলতে চান? একবার মুছে ফেললে এই তথ্য আর পুনরুদ্ধার করা যাবে না।
-                    </p>
-                </div>
-
-                {{-- Footer Buttons --}}
-                <div
-                    class="px-6 py-4 bg-orange-50/20 dark:bg-gray-900/20 border-t border-orange-100 dark:border-gray-750 flex justify-end gap-3">
-                    <button type="button" wire:click="cancelDelete"
-                        class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs font-bold rounded-lg shadow-sm transition duration-150">
-                        Cancel / বাতিল
-                    </button>
-                    <button type="button" wire:click="deleteDraft"
-                        class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg shadow-sm transition duration-150 flex items-center gap-1.5">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                        Yes, Delete / হ্যাঁ, মুছুন
-                    </button>
-                </div>
+            {{-- Footer Buttons --}}
+            <div
+                class="px-6 py-4 bg-orange-50/20 dark:bg-gray-900/20 border-t border-orange-100 dark:border-gray-750 flex justify-end gap-3">
+                <button type="button" wire:click="cancelDelete"
+                    class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs font-bold rounded-lg shadow-sm transition duration-150">
+                    Cancel / বাতিল
+                </button>
+                <button type="button" wire:click="deleteDraft"
+                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg shadow-sm transition duration-150 flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Yes, Delete / হ্যাঁ, মুছুন
+                </button>
             </div>
         </div>
+    </div>
     @endif
 </div>
