@@ -22,7 +22,7 @@ class UserPermissionController extends Controller
     public function index()
     {
         if (WorkFlowPermissionHelper::canViewUserPermisson()) {
-            return view('UserPermissions.user_permission_index');
+            return view('Userpermissions.user_permission_index');
         } else {
             $header = 'Oops! You do not have permission to view user permission.';
             return view('CommonRestictedpage.index', compact('header'));
