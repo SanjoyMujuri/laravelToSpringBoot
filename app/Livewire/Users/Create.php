@@ -33,8 +33,8 @@ class Create extends Component
 
     protected $rules = [
         'name' => 'required|string|max:255',
-        'mobile' => 'required|digits:10|unique:users,mobile_no',
-        'email' => 'required|email|unique:users,email',
+        'mobile' => 'required|digits:10|unique:users,mobile_no,NULL,id,is_active,1',
+        'email' => 'required|email|unique:users,email,NULL,id,is_active,1',
         'password' => 'required|min:6',
         'role' => 'required|exists:roles,id',
         'scheme' => 'required|array|min:1',
