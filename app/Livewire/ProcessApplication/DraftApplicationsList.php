@@ -28,19 +28,19 @@ class DraftApplicationsList extends Component
 
     protected $conn;
 
-    public function confirmDelete($familyId, $hofName)
-    {
-        $this->deletingFamilyId = $familyId;
-        $this->deletingHofName = $hofName;
-        $this->showDeleteModal = true;
-    }
+    // public function confirmDelete($familyId, $hofName)
+    // {
+    //     $this->deletingFamilyId = $familyId;
+    //     $this->deletingHofName = $hofName;
+    //     $this->showDeleteModal = true;
+    // }
 
-    public function cancelDelete()
-    {
-        $this->showDeleteModal = false;
-        $this->deletingFamilyId = null;
-        $this->deletingHofName = '';
-    }
+    // public function cancelDelete()
+    // {
+    //     $this->showDeleteModal = false;
+    //     $this->deletingFamilyId = null;
+    //     $this->deletingHofName = '';
+    // }
 
     public function boot()
     {
@@ -645,7 +645,7 @@ class DraftApplicationsList extends Component
                     ->where('fm.is_deleted', '=', 0);
             })
             ->where('f.application_status', 'DRAFT')
-            ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 0)
+            ->whereIn(DB::raw('COALESCE(f.next_level_role_id, 0)'), [0, 10])
             ->select(
                 'f.id as family_id',
                 'f.tmp_application_id as application_id',
