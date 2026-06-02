@@ -691,6 +691,6 @@ class DraftApplicationsList extends Component
 
         return view('livewire.process-application.draft-applications-list', [
             'drafts' => $drafts
-        ])->layout('components.layouts.app');
+        ]);
     }
 }

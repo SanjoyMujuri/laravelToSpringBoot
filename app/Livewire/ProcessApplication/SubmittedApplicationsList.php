@@ -43,9 +43,9 @@ class SubmittedApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }
@@ -97,7 +97,7 @@ class SubmittedApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: '.$e->getMessage());
+            Log::error('Error loading locations map: ' . $e->getMessage());
         }
     }
 
@@ -126,25 +126,25 @@ class SubmittedApplicationsList extends Component
             ->orderBy('f.updated_at', 'desc');
 
         // Apply LGD Location session filter
-        // $selectLgd = session('lgd_session');
-        // if (! empty($selectLgd['district_id'])) {
-        //     $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-        //     $query->where('f.created_by_dist_code', $districtId);
-        // }
+        $selectLgd = session('lgd_session');
+        if (! empty($selectLgd['district_id'])) {
+            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+            $query->where('f.created_by_dist_code', $districtId);
+        }
 
-        // if (! empty($selectLgd['block_id'])) {
-        //     $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-        //     $query->where('f.created_by_local_body_code', $blockId);
-        // }
+        if (! empty($selectLgd['block_id'])) {
+            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
+            $query->where('f.created_by_local_body_code', $blockId);
+        }
 
-        // if (! empty($selectLgd['subdivision_id'])) {
-        //     $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-        //     $query->where('f.created_by_local_body_code', $subdivId);
-        // }
+        if (! empty($selectLgd['subdivision_id'])) {
+            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+            $query->where('f.created_by_local_body_code', $subdivId);
+        }
 
         // Apply search term
         if (! empty(trim($this->search))) {
-            $searchTerm = '%'.strtolower(trim($this->search)).'%';
+            $searchTerm = '%' . strtolower(trim($this->search)) . '%';
             $query->where(function ($q) use ($searchTerm) {
                 $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
                     ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
@@ -162,6 +162,6 @@ class SubmittedApplicationsList extends Component
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-        ])->layout('components.layouts.app');
+        ]);
     }
 }
