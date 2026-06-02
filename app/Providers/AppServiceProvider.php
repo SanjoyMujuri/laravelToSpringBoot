@@ -59,7 +59,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        URL::forceScheme('https');
+        //** */
+        // URL::forceScheme('https');
+
+
         // Force Livewire to use HTTPS
         // Livewire::forceHttps();
         // Important for rappasoft tables
@@ -67,9 +70,10 @@ class AppServiceProvider extends ServiceProvider
 // if ($this->app->environment('production')) {
         // \Rappasoft\LaravelLivewireTables\LaravelLivewireTables::forceHttps();
         // }
-        if (mb_strpos(env('APP_URL'), 'https') === 0) {
-            URL::forceScheme('https');
-        }
+        //*** */
+        // if (mb_strpos(env('APP_URL'), 'https') === 0) {
+        //     URL::forceScheme('https');
+        // }
 
 
         URL::forceRootUrl(config('app.url'));
