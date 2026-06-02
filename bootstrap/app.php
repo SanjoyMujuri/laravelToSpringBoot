@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->trustProxies(at: '*'); // Use '' to trust all proxies, or specify your LB IP
+    })
+    ->withMiddleware(function (Middleware $middleware) {
 
         // ✅ TRUST PROXY (FIXED FOR LARAVEL 12.61 + SYMFONY 7)
         $middleware->trustProxies(
