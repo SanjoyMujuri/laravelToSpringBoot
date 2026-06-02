@@ -50,20 +50,16 @@
                         @endforeach
                     </x-form.select>
 
-                    <x-form.select name="state" label="State" wire:model.live="selectedState" required :disabled="count($states) == 1">
-                        @if(count($states) != 1)
-                            <option value="">-- Select State --</option>
-                        @endif
+                    <x-form.select name="state" label="State" wire:model.live="selectedState" required>
+                        <option value="">-- Select State --</option>
                         @foreach ($states as $state)
                             <option value="{{ $state->id }}">{{ $state->name }}</option>
                         @endforeach
                     </x-form.select>
 
                     @if (in_array($selectedMappingLevel, [153, 154]))
-                        <x-form.select name="district" label="District" wire:model.live="selectedDistrict" required :disabled="count($districts) == 1">
-                            @if(count($districts) != 1)
-                                <option value="">-- Select District --</option>
-                            @endif
+                        <x-form.select name="district" label="District" wire:model.live="selectedDistrict" required>
+                            <option value="">-- Select District --</option>
                             @foreach ($districts as $district)
                                 <option value="{{ $district->id }}">{{ $district->name }}</option>
                             @endforeach
