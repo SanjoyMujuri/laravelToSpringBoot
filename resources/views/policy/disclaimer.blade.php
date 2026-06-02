@@ -1,0 +1,3 @@
+<x-layouts.public>
+    All efforts have been made to make the information as accurate as possible,Govt of West Bengal or National Informatics Centre (NIC), will not be responsible for any loss to any person caused by inaccuracy in the information available on this Website. Any discrepancy found may be brought to the notice of Govt of West Bengal or NIC. The content / information / data owned & maintained by Govt of West Bengal.
+</x-layouts.public>
