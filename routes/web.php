@@ -49,6 +49,7 @@ use App\Livewire\SchemeTabFieldManager;
 use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\ProcessApplication\DraftApplicationsList;
 
 
 // Guest Routes
@@ -163,7 +164,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/form', [Formcontroller::class, 'index'])->middleware('permission.redirect:canEntry')->name('form');
     Route::get('application-lists', [Formcontroller::class, 'applicationLists'])->name('application-lists');
     Route::get('/define-workflow1', [workflowmanagementController::class, 'index'])->name('define-workflow1');
-
+    Route::get('/form-edit', [Formcontroller::class, 'edit'])->middleware('permission.redirect:canEntry')->name('form-edit');
+    Route::get('/draft-applications', DraftApplicationsList::class)->name('draft-applications');
 
 
     // / Global Dynamic Workflow Routes
