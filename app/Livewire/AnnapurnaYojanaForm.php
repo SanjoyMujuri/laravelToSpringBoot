@@ -1988,9 +1988,9 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkRationCardLocalCount($value) > 1) {
                                     $fail('Duplicate Ration Card number detected within this family.');
                                 }
-                                if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
-                                    $fail('This Ration Card Household ID is already registered in another family.');
-                                }
+                                // if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                                //     $fail('This Ration Card Household ID is already registered in another family.');
+                                // }
                             }
                         },
                     ];
@@ -2261,9 +2261,9 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkRationCardLocalCount($value) > 1) {
                                     $fail('Duplicate Ration Card number detected within this family.');
                                 }
-                                if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
-                                    $fail('This Ration Card Household ID is already registered in another family.');
-                                }
+                                // if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                                //     $fail('This Ration Card Household ID is already registered in another family.');
+                                // }
                             },
                         ];
                         if (empty($this->uploadedDocuments['105_hof'])) {
@@ -2284,9 +2284,9 @@ class AnnapurnaYojanaForm extends Component
                                     if ($this->checkRationCardLocalCount($value) > 1) {
                                         $fail('Duplicate Ration Card number detected within this family.');
                                     }
-                                    if (!$this->checkRationCardNoUniqueGlobally($value)) {
-                                        $fail('This Ration Card number is already registered in the system.');
-                                    }
+                                    // if (!$this->checkRationCardNoUniqueGlobally($value)) {
+                                    //     $fail('This Ration Card number is already registered in the system.');
+                                    // }
                                 },
                             ];
                             $rules["members.{$index}.ration_card_type"] = 'required';
@@ -2365,9 +2365,9 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkPanLocalCount($value) > 1) {
                                     $fail('Duplicate PAN number detected within this family.');
                                 }
-                                if (!$this->checkPanUniqueGlobally($value)) {
-                                    $fail('This PAN number is already registered in the system.');
-                                }
+                                // if (!$this->checkPanUniqueGlobally($value)) {
+                                //     $fail('This PAN number is already registered in the system.');
+                                // }
                             },
                         ];
                         if (empty($this->uploadedDocuments['103_hof'])) {
@@ -2440,9 +2440,9 @@ class AnnapurnaYojanaForm extends Component
                                     if ($this->checkPanLocalCount($value) > 1) {
                                         $fail('Duplicate PAN number detected within this family.');
                                     }
-                                    if (!$this->checkPanUniqueGlobally($value)) {
-                                        $fail('This PAN number is already registered in the system.');
-                                    }
+                                    // if (!$this->checkPanUniqueGlobally($value)) {
+                                    //     $fail('This PAN number is already registered in the system.');
+                                    // }
                                 },
                             ];
                             if (empty($this->uploadedDocuments["103_member_{$index}"])) {
@@ -2732,9 +2732,9 @@ class AnnapurnaYojanaForm extends Component
                         if ($this->checkRationCardLocalCount($value) > 1) {
                             $fail('Duplicate Ration Card number detected within this family.');
                         }
-                        if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
-                            $fail('This Ration Card Household ID is already registered in another family.');
-                        }
+                        // if (!$this->checkRationCardHouseholdIdUniqueGlobally($value)) {
+                        //     $fail('This Ration Card Household ID is already registered in another family.');
+                        // }
                     },
                 ];
                 if (empty($this->uploadedDocuments['105_hof'])) {
@@ -3009,9 +3009,9 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkRationCardLocalCount($value) > 1) {
                                     $fail('Duplicate Ration Card number detected within this family.');
                                 }
-                                if (!$this->checkRationCardNoUniqueGlobally($value)) {
-                                    $fail('This Ration Card number is already registered in the system.');
-                                }
+                                // if (!$this->checkRationCardNoUniqueGlobally($value)) {
+                                //     $fail('This Ration Card number is already registered in the system.');
+                                // }
                             },
                         ];
                         $rules["members.{$index}.ration_card_type"] = 'required';
@@ -3030,9 +3030,9 @@ class AnnapurnaYojanaForm extends Component
                                 if ($this->checkPanLocalCount($value) > 1) {
                                     $fail('Duplicate PAN number detected within this family.');
                                 }
-                                if (!$this->checkPanUniqueGlobally($value)) {
-                                    $fail('This PAN number is already registered in the system.');
-                                }
+                                // if (!$this->checkPanUniqueGlobally($value)) {
+                                //     $fail('This PAN number is already registered in the system.');
+                                // }
                             },
                         ];
                         if (empty($this->uploadedDocuments["103_member_{$index}"])) {
