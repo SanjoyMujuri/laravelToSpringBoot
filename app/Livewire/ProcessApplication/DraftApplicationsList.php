@@ -645,7 +645,7 @@ class DraftApplicationsList extends Component
                     ->where('fm.is_deleted', '=', 0);
             })
             ->where('f.application_status', 'DRAFT')
-            ->whereIn(DB::raw('COALESCE(f.next_level_role_id, 0)'), [0, 10])
+            ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 0)
             ->select(
                 'f.id as family_id',
                 'f.tmp_application_id as application_id',

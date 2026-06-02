@@ -65,8 +65,9 @@ $menuItems = [
 'children' => [
 ['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
 ['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canEntry'],
-[
-'label' => 'Process Application',
+['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canEntry'],
+
+['label' => 'Process Application',
 'route' => 'application-lists',
 'permission' => 'canViewLbApplications',
 ],
