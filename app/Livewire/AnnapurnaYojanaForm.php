@@ -677,7 +677,7 @@ class AnnapurnaYojanaForm extends Component
     {
         $assemblies = $this->getMasterDataArray('assemblies.js', 'assemblies');
         usort($assemblies, function ($a, $b) {
-            return strcmp($a['text'] ?? '', $b['text'] ?? '');
+            return ($a['id'] ?? 0) <=> ($b['id'] ?? 0);
         });
 
         return array_values($assemblies);
