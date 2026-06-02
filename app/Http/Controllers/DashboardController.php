@@ -7,6 +7,7 @@ use App\Models\UserRoleSchemeOfficeMapping;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -26,7 +27,17 @@ class DashboardController extends Controller
         Session::put('scheme_ids', $scheme_ids);
 
         $lgd_session = [];
-
+        $results = DB::table('users')
+            ->join('user_role_scheme_office_mappings', 'users.id', '=', 'user_role_scheme_office_mappings.user_id')
+            ->join('roles', 'user_role_scheme_office_mappings.role_id', '=', 'roles.id')
+            ->join('office_masters', 'user_role_scheme_office_mappings.office_id', '=', 'office_masters.id')
+            ->select(
+                'users.name as user_name',
+                'roles.name as role_name',
+                'office_masters.name as office_name'
+            )
+            ->where('users.id', $user_id)
+            ->first();
         if (!is_null($roleSchemeOfficeMappings)) {
 
             if (! empty($scheme_ids)) {
@@ -87,6 +98,6 @@ class DashboardController extends Controller
 
         $dashBoardVisible = ($roleID == 1) ? 1 : 0;
 
-        return view('admin.index', compact('dashBoardVisible'));
+        return view('admin.index', compact('dashBoardVisible', 'results'));
     }
 }

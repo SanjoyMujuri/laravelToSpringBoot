@@ -51,7 +51,7 @@ use App\Livewire\Users\Create as UsersCreate;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
-
+use App\Http\Controllers\PrivacyController;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -74,6 +74,17 @@ Route::controller(AuthenticationController::class)->group(function () {
     Route::post('/resetPasswordPost', 'resetPasswordPost')->middleware('2fa')->name('resetPasswordPost');
     Route::post('/logout', 'logout')->name('logout');
 });
+
+
+
+Route::controller(PrivacyController::class)->group(function () {
+    Route::get('legal-disclaimer', 'disclaimer')->name('legal-disclaimer');
+    Route::get('privacy-policy', 'privacyPolicy')->name('privacy-policy');
+    Route::get('terms-and-conditions', 'termsAndConditions')->name('terms-and-conditions');
+    Route::get('copyright-policy', 'copyrightPolicy')->name('copyright-policy');
+    Route::get('hyperlink-policy', 'hyperlinkPolicy')->name('hyperlink-policy');
+});
+
 
 // Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
