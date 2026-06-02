@@ -89,67 +89,87 @@
 
             {{-- Dynamic vehicle detail rows — one row per vehicle --}}
             @if (!empty($formData['vehicles']) && count($formData['vehicles']) > 0)
-                <div class="mt-4 space-y-2">
-                    <p class="text-sm font-semibold text-gray-600 mb-2">Vehicle Details / গাড়ির
-                        বিবরণ</p>
+                <div class="mt-4 space-y-3">
+                    <p class="text-sm font-semibold text-gray-700 mb-1.5">Vehicle Details / গাড়ির বিবরণ</p>
                     @foreach ($formData['vehicles'] as $vi => $vehicle)
                         <div wire:key="hof-vehicle-{{ $vi }}"
-                            class="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 border border-amber-200 rounded-lg bg-amber-50 items-center">
-                            <div class="flex items-center gap-2">
-                                <span
-                                    class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-700 text-white text-xs font-bold">{{ $vi + 1 }}</span>
-                                <span class="text-sm text-gray-700 font-medium">Vehicle
-                                    {{ $vi + 1 }}</span>
+                            class="flex flex-col md:flex-row md:items-start gap-4 p-4 border border-amber-200 rounded-xl bg-amber-50/40 shadow-sm transition-all duration-200">
+                            
+                            {{-- Badge and label aligned vertically with inputs --}}
+                            <div class="flex items-center gap-3 md:w-32 flex-shrink-0 md:mt-8">
+                                <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-700 text-white text-xs font-bold shadow-sm">
+                                    {{ $vi + 1 }}
+                                </span>
+                                <span class="text-sm font-semibold text-amber-900">Vehicle {{ $vi + 1 }}</span>
                             </div>
-                            <div>
-                                <label
-                                    class="block text-xs font-semibold text-gray-600 mb-1">Registration
-                                    No. / রেজিস্ট্রেশন নম্বর</label>
-                                <div x-data="{
-                                    val: @entangle('formData.vehicles.' . $vi . '.reg_no'),
-                                    error: '',
-                                    valid: false,
-                                    check() {
-                                        if (!this.val) {
-                                            this.valid = false;
-                                            this.error = '';
-                                            return;
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-grow">
+                                {{-- Registration No --}}
+                                <div>
+                                    <label class="block text-xs font-bold text-amber-900 uppercase tracking-wider mb-1.5">
+                                        Registration No. * <span class="text-gray-500 font-normal">/ রেজিস্ট্রেশন নম্বর</span>
+                                    </label>
+                                    <div x-data="{
+                                        val: @entangle('formData.vehicles.' . $vi . '.reg_no'),
+                                        error: '',
+                                        valid: false,
+                                        check() {
+                                            if (!this.val) {
+                                                this.valid = false;
+                                                this.error = '';
+                                                return;
+                                            }
+                                            let cleaned = window.cleanInput.vehicleReg(this.val);
+                                            if (this.val !== cleaned) {
+                                                this.val = cleaned;
+                                            }
+                                            this.valid = window.checkValid.vehicle(this.val);
+                                            this.error = this.val.length > 0 && !this.valid ? 'Format: WB-01-AB-1234' : '';
                                         }
-                                        let cleaned = window.cleanInput.alphaNumericUpper(this.val, 10);
-                                        if (this.val !== cleaned) { this.val = cleaned; }
-                                        this.valid = window.checkValid.vehicle(this.val);
-                                        this.error = this.val.length > 0 && !this.valid ? 'Format: WB01AB1234' : '';
-                                    }
-                                }" x-init="check();
-                                $watch('val', () => check())">
-                                    <input type="text" x-model="val" maxlength="10"
-                                        placeholder="e.g. WB-01-AB-1234"
-                                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-amber-500 focus:border-amber-500 uppercase font-mono">
-                                    <div class="flex items-center gap-2 mt-0.5"
-                                        style="min-height: 1.25rem;">
-                                        <span x-show="valid"
-                                            class="text-xs text-green-600 font-semibold">✓
-                                            Valid</span>
-                                        <span x-show="error" x-text="error"
-                                            class="text-red-500 text-xs font-semibold"></span>
+                                    }" x-init="check(); $watch('val', () => check())">
+                                        <input type="text"
+                                            x-model="val"
+                                            maxlength="13"
+                                            @paste.prevent="val = window.cleanInput.vehicleReg($event.clipboardData.getData('text'))"
+                                            @keydown="
+                                                let allowed = /^[A-Za-z0-9\-\ ]$/;
+                                                let ctrl = ['Backspace','Delete','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Enter'].includes($event.key);
+                                                if (!ctrl && !allowed.test($event.key)) $event.preventDefault();
+                                            "
+                                            placeholder="e.g. WB-01-AB-1234"
+                                            class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-amber-500 focus:border-amber-500 focus:outline-none uppercase font-mono shadow-sm bg-white">
+                                        <div class="flex items-center gap-1.5 mt-1" style="min-height: 1.25rem;">
+                                            <span x-show="valid" class="text-xs text-green-600 font-bold flex items-center gap-0.5">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                                Valid
+                                            </span>
+                                            <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
+                                        </div>
+                                        @error("formData.vehicles.{$vi}.reg_no")
+                                            <span class="text-red-600 text-xs block mt-1 font-semibold">{{ $message }}</span>
+                                        @enderror
                                     </div>
-                                    @error("formData.vehicles.{$vi}.reg_no")
-                                        <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
+                                </div>
+
+                                {{-- Vehicle Model --}}
+                                <div>
+                                    <label class="block text-xs font-bold text-amber-900 uppercase tracking-wider mb-1.5">
+                                        Vehicle Model * <span class="text-gray-500 font-normal">/ মডেল নাম</span>
+                                    </label>
+                                    <input type="text"
+                                        wire:model="formData.vehicles.{{ $vi }}.model"
+                                        placeholder="e.g. Maruti Swift"
+                                        class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-amber-500 focus:border-amber-500 focus:outline-none shadow-sm bg-white">
+                                    {{-- Spacing div to align perfectly with the registration column's validation helper --}}
+                                    <div class="mt-1" style="min-height: 1.25rem;"></div>
+                                    @error("formData.vehicles.{$vi}.model")
+                                        <span class="text-red-600 text-xs block mt-1 font-semibold">{{ $message }}</span>
                                     @enderror
                                 </div>
                             </div>
-                            <div>
-                                <label
-                                    class="block text-xs font-semibold text-gray-600 mb-1">Vehicle
-                                    Model / মডেল নাম</label>
-                                <input type="text"
-                                    wire:model="formData.vehicles.{{ $vi }}.model"
-                                    placeholder="e.g. Maruti Swift"
-                                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-amber-500 focus:border-amber-500">
-                                @error("formData.vehicles.{$vi}.model")
-                                    <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
-                                @enderror
-                            </div>
+
                         </div>
                     @endforeach
                 </div>

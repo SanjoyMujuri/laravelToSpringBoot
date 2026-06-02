@@ -139,7 +139,7 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
 
-                    <x-upload-button doc-id="101_hof" />
+                    <x-upload-button doc-id="1050_hof" />
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Household ID of
@@ -1091,7 +1091,7 @@
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
 
-                        <x-upload-button doc-id="101_member_{{ $index }}" />
+                        <x-upload-button doc-id="1050_member_{{ $index }}" />
                     </div>
                     @error("members.{$index}.aadhaar")
                         <span class="text-red-600 text-xs">{{ $message }}</span>

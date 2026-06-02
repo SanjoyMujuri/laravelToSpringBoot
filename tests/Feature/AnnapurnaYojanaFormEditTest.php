@@ -248,7 +248,7 @@ class AnnapurnaYojanaFormEditTest extends TestCase
 
         // 3. Test Livewire component of Edit mode
         Livewire::test(AnnapurnaYojanaFormEdit::class)
-            ->set('uploadedDocuments.101_hof', 'doc.pdf')
+            ->set('uploadedDocuments.1050_hof', 'doc.pdf')
             ->set('uploadedDocuments.104_hof', 'doc.pdf')
             // Set the name to corrected name "John Doe" (different from 'John D' in DB)
             ->set('formData.hof_name', 'John Doe')

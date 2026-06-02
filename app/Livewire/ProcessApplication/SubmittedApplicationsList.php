@@ -110,7 +110,7 @@ class SubmittedApplicationsList extends Component
                     ->where('fm.is_deleted', '=', 0);
             })
             ->where('f.application_status', 'SUBMITTED')
-            ->where('f.next_level_role_id', 10)
+            ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 10)
             ->select(
                 'f.id as family_id',
                 'f.tmp_application_id as application_id',
@@ -162,6 +162,8 @@ class SubmittedApplicationsList extends Component
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-        ]);
+        ])
+            // ->layout('components.layouts.app')
+        ;
     }
 }

@@ -319,22 +319,38 @@ class DraftApplicationsList extends Component
                     $formData['hof_dbt_benefits'] = $benefits;
                 }
 
-                // HOF Credit cards
-                $hofKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                // HOF Credit cards and Certificates
+                $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
                     ->get();
-                if ($hofKccs->count() > 0) {
+                if ($hofOtherIds->count() > 0) {
                     $cards = [];
-                    foreach ($hofKccs as $kcc) {
-                        $cards[] = [
-                            'type' => $kcc->id_type === 'Other' ? 'Others' : $kcc->id_type,
-                            'id_no' => $kcc->id_no ?? '',
-                            'date' => $kcc->issue_date,
-                            'issuing_authority' => $kcc->issuing_authority ?? '',
-                        ];
+                    foreach ($hofOtherIds as $kcc) {
+                        if ($kcc->id_type === 'Caste Certificate') {
+                            $formData['caste_certificate_no'] = $kcc->id_no ?? '';
+                        } elseif ($kcc->id_type === 'EWS Certificate') {
+                            $formData['ews_certificate_no'] = $kcc->id_no ?? '';
+                        } elseif ($kcc->id_type === 'PVTG Certificate') {
+                            $formData['pvtg_certificate_no'] = $kcc->id_no ?? '';
+                        } else {
+                            $cardType = $kcc->id_type;
+                            if ($cardType === 'Other') {
+                                $cardType = 'Others';
+                            } elseif ($cardType === 'KCC ARD') {
+                                $cardType = 'ARD KCC';
+                            }
+                            $cards[] = [
+                                'type' => $cardType,
+                                'id_no' => $kcc->id_no ?? '',
+                                'date' => $kcc->issue_date,
+                                'issuing_authority' => $kcc->issuing_authority ?? '',
+                            ];
+                        }
                     }
-                    $formData['hof_kcc_cards'] = $cards;
+                    if (!empty($cards)) {
+                        $formData['hof_kcc_cards'] = $cards;
+                    }
                 }
             }
 
@@ -450,8 +466,14 @@ class DraftApplicationsList extends Component
                 if ($mKccs->count() > 0) {
                     $mCards = [];
                     foreach ($mKccs as $mKcc) {
+                        $cardType = $mKcc->id_type;
+                        if ($cardType === 'Other') {
+                            $cardType = 'Others';
+                        } elseif ($cardType === 'KCC ARD') {
+                            $cardType = 'ARD KCC';
+                        }
                         $mCards[] = [
-                            'type' => $mKcc->id_type === 'Other' ? 'Others' : $mKcc->id_type,
+                            'type' => $cardType,
                             'id_no' => $mKcc->id_no ?? '',
                             'date' => $mKcc->issue_date,
                             'issuing_authority' => $mKcc->issuing_authority ?? '',
@@ -470,17 +492,81 @@ class DraftApplicationsList extends Component
                 ->where('is_deleted', 0)
                 ->get();
 
+            $getCardType = function ($docTypeId) {
+                switch ($docTypeId) {
+                    case 116:
+                        return 'KCC';
+                    case 117:
+                        return 'ARD KCC';
+                    case 118:
+                        return 'MJCC';
+                    case 119:
+                        return 'Disability Certificate';
+                    case 120:
+                        return 'Fisherman Registration Card';
+                    case 121:
+                        return 'Student CC';
+                    case 122:
+                        return 'Artisan Credit Card';
+                    default:
+                        return 'Others';
+                }
+            };
+
             $uploadedDocuments = [];
             foreach ($dbDocs as $doc) {
                 $docKey = '';
+                $isKccDoc = (($doc->doc_type_id >= 116 && $doc->doc_type_id <= 122)
+                    || ($doc->doc_type_id == 114 && ($formData['category'] ?? '') !== 'PVTG')
+                    || ($doc->doc_type_id == 114 && isset($uploadedDocuments['114_hof'])));
+
                 if ($doc->family_member_id === $hof->id) {
-                    $docKey = $doc->doc_type_id . '_hof';
+                    if ($isKccDoc) {
+                        $cardType = $getCardType($doc->doc_type_id);
+                        $foundIndex = -1;
+                        foreach ($formData['hof_kcc_cards'] ?? [] as $ki => $card) {
+                            if ($card['type'] === $cardType) {
+                                $potentialKey = "114_hof_kcc_{$ki}";
+                                if (!isset($uploadedDocuments[$potentialKey])) {
+                                    $foundIndex = $ki;
+                                    break;
+                                }
+                            }
+                        }
+                        if ($foundIndex !== -1) {
+                            $docKey = "114_hof_kcc_{$foundIndex}";
+                        } else {
+                            $docKey = "114_hof_kcc_0";
+                        }
+                    } else {
+                        $docKey = $doc->doc_type_id . '_hof';
+                    }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
                         return $item->id === $doc->family_member_id;
                     });
                     if ($mIdx !== false) {
-                        $docKey = $doc->doc_type_id . '_member_' . $mIdx;
+                        if (($doc->doc_type_id >= 116 && $doc->doc_type_id <= 122) || $doc->doc_type_id == 114) {
+                            $cardType = $getCardType($doc->doc_type_id);
+                            $foundIndex = -1;
+                            $memberCards = $members[$mIdx]['kcc_cards'] ?? [];
+                            foreach ($memberCards as $ci => $card) {
+                                if ($card['type'] === $cardType) {
+                                    $potentialKey = "114_member_{$mIdx}_kcc_{$ci}";
+                                    if (!isset($uploadedDocuments[$potentialKey])) {
+                                        $foundIndex = $ci;
+                                        break;
+                                    }
+                                }
+                            }
+                            if ($foundIndex !== -1) {
+                                $docKey = "114_member_{$mIdx}_kcc_{$foundIndex}";
+                            } else {
+                                $docKey = "114_member_{$mIdx}_kcc_0";
+                            }
+                        } else {
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
+                        }
                     }
                 }
 
@@ -691,6 +777,8 @@ class DraftApplicationsList extends Component
 
         return view('livewire.process-application.draft-applications-list', [
             'drafts' => $drafts
-        ]);
+        ])
+            // ->layout('components.layouts.app')
+        ;
     }
 }

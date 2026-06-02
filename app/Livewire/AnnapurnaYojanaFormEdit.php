@@ -380,22 +380,38 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     $formData['hof_dbt_benefits'] = $benefits;
                 }
 
-                // HOF Credit cards
-                $hofKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                // HOF Credit cards and Certificates
+                $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
                     ->get();
-                if ($hofKccs->count() > 0) {
+                if ($hofOtherIds->count() > 0) {
                     $cards = [];
-                    foreach ($hofKccs as $kcc) {
-                        $cards[] = [
-                            'type' => $kcc->id_type === 'Other' ? 'Others' : $kcc->id_type,
-                            'id_no' => $kcc->id_no ?? '',
-                            'date' => $kcc->issue_date,
-                            'issuing_authority' => $kcc->issuing_authority ?? '',
-                        ];
+                    foreach ($hofOtherIds as $kcc) {
+                        if ($kcc->id_type === 'Caste Certificate') {
+                            $formData['caste_certificate_no'] = $kcc->id_no ?? '';
+                        } elseif ($kcc->id_type === 'EWS Certificate') {
+                            $formData['ews_certificate_no'] = $kcc->id_no ?? '';
+                        } elseif ($kcc->id_type === 'PVTG Certificate') {
+                            $formData['pvtg_certificate_no'] = $kcc->id_no ?? '';
+                        } else {
+                            $cardType = $kcc->id_type;
+                            if ($cardType === 'Other') {
+                                $cardType = 'Others';
+                            } elseif ($cardType === 'KCC ARD') {
+                                $cardType = 'ARD KCC';
+                            }
+                            $cards[] = [
+                                'type' => $cardType,
+                                'id_no' => $kcc->id_no ?? '',
+                                'date' => $kcc->issue_date,
+                                'issuing_authority' => $kcc->issuing_authority ?? '',
+                            ];
+                        }
                     }
-                    $formData['hof_kcc_cards'] = $cards;
+                    if (!empty($cards)) {
+                        $formData['hof_kcc_cards'] = $cards;
+                    }
                 }
             }
 
@@ -520,8 +536,14 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 if ($mKccs->count() > 0) {
                     $mCards = [];
                     foreach ($mKccs as $mKcc) {
+                        $cardType = $mKcc->id_type;
+                        if ($cardType === 'Other') {
+                            $cardType = 'Others';
+                        } elseif ($cardType === 'KCC ARD') {
+                            $cardType = 'ARD KCC';
+                        }
                         $mCards[] = [
-                            'type' => $mKcc->id_type === 'Other' ? 'Others' : $mKcc->id_type,
+                            'type' => $cardType,
                             'id_no' => $mKcc->id_no ?? '',
                             'date' => $mKcc->issue_date,
                             'issuing_authority' => $mKcc->issuing_authority ?? '',
@@ -543,14 +565,57 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $uploadedDocuments = [];
             foreach ($dbDocs as $doc) {
                 $docKey = '';
+                $isKccDoc = (($doc->doc_type_id >= 116 && $doc->doc_type_id <= 122) 
+                    || ($doc->doc_type_id == 114 && ($formData['category'] ?? '') !== 'PVTG')
+                    || ($doc->doc_type_id == 114 && isset($uploadedDocuments['114_hof'])));
+
                 if ($doc->family_member_id === $hof->id) {
-                    $docKey = $doc->doc_type_id.'_hof';
+                    if ($isKccDoc) {
+                        $cardType = $this->getCardTypeForDocTypeId($doc->doc_type_id);
+                        $foundIndex = -1;
+                        foreach ($formData['hof_kcc_cards'] ?? [] as $ki => $card) {
+                            if ($card['type'] === $cardType) {
+                                $potentialKey = "114_hof_kcc_{$ki}";
+                                if (!isset($uploadedDocuments[$potentialKey])) {
+                                    $foundIndex = $ki;
+                                    break;
+                                }
+                            }
+                        }
+                        if ($foundIndex !== -1) {
+                            $docKey = "114_hof_kcc_{$foundIndex}";
+                        } else {
+                            $docKey = "114_hof_kcc_0";
+                        }
+                    } else {
+                        $docKey = $doc->doc_type_id . '_hof';
+                    }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
                         return $item->id === $doc->family_member_id;
                     });
                     if ($mIdx !== false) {
-                        $docKey = $doc->doc_type_id.'_member_'.$mIdx;
+                        if (($doc->doc_type_id >= 116 && $doc->doc_type_id <= 122) || $doc->doc_type_id == 114) {
+                            $cardType = $this->getCardTypeForDocTypeId($doc->doc_type_id);
+                            $foundIndex = -1;
+                            $memberCards = $members[$mIdx]['kcc_cards'] ?? [];
+                            foreach ($memberCards as $ci => $card) {
+                                if ($card['type'] === $cardType) {
+                                    $potentialKey = "114_member_{$mIdx}_kcc_{$ci}";
+                                    if (!isset($uploadedDocuments[$potentialKey])) {
+                                        $foundIndex = $ci;
+                                        break;
+                                    }
+                                }
+                            }
+                            if ($foundIndex !== -1) {
+                                $docKey = "114_member_{$mIdx}_kcc_{$foundIndex}";
+                            } else {
+                                $docKey = "114_member_{$mIdx}_kcc_0";
+                            }
+                        } else {
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
+                        }
                     }
                 }
 
@@ -636,6 +701,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         if ($hof) {
             $this->syncMemberOtherIdsManually($hof->id, $formData['hof_kcc_cards'] ?? [], $lgdDistrictCode);
+            $this->syncHofCategoryCertificatesManually($hof->id, $formData, $lgdDistrictCode);
         }
 
         // 2. Save members credit cards
@@ -682,8 +748,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             ->get()
             ->keyBy('id_type');
 
-        // Soft delete those in DB but not active in input
+        // Soft delete those in DB but not active in input (excluding category certificates)
+        $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
         $toDelete = array_diff($existing->keys()->toArray(), array_keys($activeCards));
+        $toDelete = array_diff($toDelete, $certTypes);
+
         if (! empty($toDelete)) {
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
@@ -722,6 +791,70 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'id_no' => $idNo,
                     'issue_date' => $issueDate,
                     'issuing_authority' => $issuingAuthority,
+                    'lgd_district_code' => $lgdDistrictCode,
+                    'is_deleted' => 0,
+                ]);
+            }
+        }
+    }
+
+    protected function syncHofCategoryCertificatesManually($hofMemberId, array $formData, $lgdDistrictCode)
+    {
+        $casteNo = $formData['caste_certificate_no'] ?? '';
+        $ewsNo = $formData['ews_certificate_no'] ?? '';
+        $pvtgNo = $formData['pvtg_certificate_no'] ?? '';
+
+        $activeCerts = [];
+        if (! empty($casteNo)) {
+            $activeCerts['Caste Certificate'] = $casteNo;
+        }
+        if (! empty($ewsNo)) {
+            $activeCerts['EWS Certificate'] = $ewsNo;
+        }
+        if (! empty($pvtgNo)) {
+            $activeCerts['PVTG Certificate'] = $pvtgNo;
+        }
+
+        $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
+
+        $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+            ->where('family_member_id', $hofMemberId)
+            ->whereIn('id_type', $certTypes)
+            ->get()
+            ->keyBy('id_type');
+
+        // Soft delete those that are not active/applicable
+        $toDelete = array_diff($certTypes, array_keys($activeCerts));
+        foreach ($toDelete as $type) {
+            if ($existing->has($type)) {
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->where('family_member_id', $hofMemberId)
+                    ->where('id_type', $type)
+                    ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+            }
+        }
+
+        // Restore, Update or Insert active ones
+        foreach ($activeCerts as $idType => $idNo) {
+            if ($existing->has($idType)) {
+                $record = $existing->get($idType);
+                if ($record->is_deleted == 1 
+                    || (string) $record->id_no !== (string) $idNo 
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                        ->where('id', $record->id)
+                        ->update([
+                            'id_no' => $idNo,
+                            'is_deleted' => 0,
+                            'deleted_at' => null,
+                            'lgd_district_code' => $lgdDistrictCode,
+                        ]);
+                }
+            } else {
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
+                    'family_member_id' => $hofMemberId,
+                    'id_type' => $idType,
+                    'id_no' => $idNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
                 ]);

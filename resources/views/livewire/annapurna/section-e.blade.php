@@ -38,7 +38,7 @@
                 @error('formData.hof_caa_app_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="111_hof_applied" />
+                <x-upload-button doc-id="1150_hof" />
             </div>
             @elseif ($formData['hof_caa_status'] === 'Issued')
             <div>
@@ -51,7 +51,7 @@
                 @error('formData.hof_caa_cert_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="111_hof_issued" />
+                <x-upload-button doc-id="1150_hof" />
             </div>
             @endif
         </div>
@@ -165,7 +165,6 @@
 
                 @if (!empty($card['type']) && $card['type'] !== 'None')
                 <div class="mt-4 pt-4 border-t border-gray-100">
-                    <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
                     <x-upload-button doc-id="114_hof_kcc_{{ $ki }}" />
                 </div>
                 @endif
@@ -266,7 +265,7 @@
                 @error("members.{$index}.caa_app_no")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="111_member_{{ $index }}_applied" />
+                <x-upload-button doc-id="1150_member_{{ $index }}" />
             </div>
             @elseif (($members[$index]['caa_status'] ?? '') === 'Issued')
             <div>
@@ -280,7 +279,7 @@
                 @error("members.{$index}.caa_cert_no")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="111_member_{{ $index }}_issued" />
+                <x-upload-button doc-id="1150_member_{{ $index }}" />
             </div>
             @endif
         </div>
@@ -390,7 +389,6 @@
 
                     @if (!empty($card['type']) && $card['type'] !== 'None')
                     <div class="mt-4 pt-4 border-t border-gray-100">
-                        <p class="text-xs font-semibold text-gray-600 mb-1">Upload KCC/Artisan Card Document (if any):</p>
                         <x-upload-button doc-id="114_member_{{ $index }}_kcc_{{ $ci }}" />
                     </div>
                     @endif

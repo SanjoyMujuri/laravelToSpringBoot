@@ -22,10 +22,18 @@
     ],
     "documentTypes": [
         { "value": "KCC", "label": "Kisan Credit Card (KCC)" },
-        { "value": "KCC ARD", "label": "KCC ARD" },
+        { "value": "ARD KCC", "label": "ARD KCC" },
         { "value": "Artisan Credit Card", "label": "Artisan Credit Card" },
         { "value": "MJCC", "label": "MGNREGA Job Card (MJCC)" },
         { "value": "Student CC", "label": "Student Credit Card" },
+        {
+            "value": "Disability Certificate",
+            "label": "Disability Certificate"
+        },
+        {
+            "value": "Fisherman Registration Card",
+            "label": "Fisherman Registration Card"
+        },
         { "value": "Others", "label": "Others" }
     ],
     "schoolTypes": [
@@ -113,13 +121,13 @@
         "Others"
     ],
     "qualifications": [
-        "Below Class 8",
-        "Class 8",
-        "X/Madhyamic",
-        "XII/Higher Secondary",
+        "Lower than 10th /Madhyamik",
+        "10th /Madhyamik",
+        "Diploma",
+        "12th /Higher Secondary",
         "Graduation",
         "Post Graduation",
         "Doctorate",
-        "Post Doctorate"
+        "Post Doctorate and Higher"
     ]
 }

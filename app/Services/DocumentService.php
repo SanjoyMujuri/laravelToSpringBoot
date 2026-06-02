@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Http\UploadedFile;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Exception;
+use Illuminate\Support\Facades\Auth;
 
 class DocumentService
 {
@@ -19,6 +20,7 @@ class DocumentService
      */
     public function uploadDocument($file, $createdBy = null)
     {
+        // dd('ok');
         $baseUrl = env('DOC_STORAGE_BASE_URL');
         $appId = env('DOC_STORAGE_APP_ID');
         $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
@@ -31,26 +33,26 @@ class DocumentService
             file_get_contents($file->getRealPath()),
             $file->getClientOriginalName()
         )->post($baseUrl . '/api/Documents/upload', [
-            'CreatedBy' => $createdBy ?? auth()->id() ?? 1
+            'CreatedBy' => $createdBy ?? Auth::id() ?? 1
         ]);
 
         if ($response->successful()) {
             $data = $response->json();
             if (isset($data['apiResponseStatus']) && $data['apiResponseStatus'] == 1) {
-                if ($file instanceof TemporaryUploadedFile) {
-                    $file->delete();
-                }
+                // if ($file instanceof TemporaryUploadedFile) {
+                //     $file->delete();
+                // }
                 return $data;
             } else {
-                
+
                 // If it's a duplicate but returns documentId, we could potentially just use it.
                 if (isset($data['result']['documentId'])) {
-                    if ($file instanceof TemporaryUploadedFile) {
-                        $file->delete();
-                    }
+                    // if ($file instanceof TemporaryUploadedFile) {
+                    //     $file->delete();
+                    // }
                     return $data;
                 }
-                
+
                 throw new Exception('Upload failed: ' . ($data['message'] ?? 'Unknown API error'));
             }
         } else {
