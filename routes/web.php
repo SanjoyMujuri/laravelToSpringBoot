@@ -180,7 +180,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/draft-applications', DraftApplicationsList::class)->name('draft-applications');
     Route::get('/submitted-applications', SubmittedApplicationsList::class)->name('submitted-applications');
 
-
     // / Global Dynamic Workflow Routes
     Route::get('dynamic-workflow-config', WorkflowWizard::class)->middleware('permission.redirect:canDynamicWorkflowManagement')->name('dynamic-workflow-config');
     // Route::get('dynamic-workflow-request', RequestUpdateBeneficiary::class)->name('dynamic-workflow-request');
