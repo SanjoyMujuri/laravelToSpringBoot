@@ -82,7 +82,7 @@
 <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">Lakshmir Bhandar Portal</h1>
 @endif -->
                     <h1 class="text-2xl sm:text-3xl font-bold gradient-text">{{ config('jblbConf.headLine') }}</h1>
-                    <p class="text-[11px] md:text-xs font-medium text-gray-800">Department Officer Login</p>
+                    <p class="text-[16px] md:text-xl font-medium text-gray-500">Department Officer Login</p>
                 </div>
                 {{ $slot }}
             </div>
