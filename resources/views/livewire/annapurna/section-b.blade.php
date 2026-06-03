@@ -34,29 +34,8 @@
                         <select wire:model.live="formData.ration_card_type"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                             <option value="">-- Select --</option>
-                            @foreach ($rcTypes as $type)
-                                @php
-                                    $val = $type;
-                                    if ($type === 'RKSY-I') {
-                                        $val = 'RKSY1';
-                                    } elseif ($type === 'RKSY-II') {
-                                        $val = 'RKSY2';
-                                    } elseif ($type === 'Non-Subsidized') {
-                                        $val = 'Non-subsidized';
-                                    }
-                                @endphp
-                                <option value="{{ $val }}">
-                                    {{ $type }}
-                                    @if ($type === 'AAY')
-                                        (Antyodaya Anna Yojana)
-                                    @elseif($type === 'PHH')
-                                        (Priority Household)
-                                    @elseif($type === 'SPHH')
-                                        (Special Priority Household)
-                                    @elseif($type === 'Non-Subsidized')
-                                        / ভর্তুকিহীন
-                                    @endif
-                                </option>
+                            @foreach ($rcTypes as $val => $label)
+                                <option value="{{ $val }}">{{ $label }}</option>
                             @endforeach
                         </select>
                         @error('formData.ration_card_type')
@@ -68,7 +47,7 @@
                         @endif
                     </div>
                 @endif
-                <div>
+                {{-- <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Lifting Monthly
                         Ration? * <br><span class="text-xs text-gray-500 font-normal">রেশন পাচ্ছেন
                             কি?</span></label>
@@ -81,7 +60,7 @@
                     @error('formData.is_lifting_ration')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
-                </div>
+                </div> --}}
             </div>
         </div>
     @else
@@ -134,23 +113,8 @@
                         <select wire:model.live="members.{{ $index }}.ration_card_type"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                             <option value="">-- Select --</option>
-                            @foreach ($rcTypes as $type)
-                                @php
-                                    $val = $type;
-                                    if ($type === 'RKSY-I') {
-                                        $val = 'RKSY1';
-                                    } elseif ($type === 'RKSY-II') {
-                                        $val = 'RKSY2';
-                                    } elseif ($type === 'Non-Subsidized') {
-                                        $val = 'Non-subsidized';
-                                    }
-                                @endphp
-                                <option value="{{ $val }}">
-                                    {{ $type }}
-                                    @if ($type === 'Non-Subsidized')
-                                        / ভর্তুকিহীন
-                                    @endif
-                                </option>
+                            @foreach ($rcTypes as $val => $label)
+                                <option value="{{ $val }}">{{ $label }}</option>
                             @endforeach
                         </select>
                         @error("members.{$index}.ration_card_type")

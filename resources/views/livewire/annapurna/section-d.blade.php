@@ -41,7 +41,7 @@
                 </div>
 
                 @if (($formData['has_pan_card'] ?? '') === 'Yes')
-                <div>
+                {{-- <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Name On PAN Card *
                         <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড অনুযায়ী নাম</span></label>
                     <div x-data="{
@@ -73,7 +73,7 @@
                     @error('formData.hof_pan_name')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
-                </div>
+                </div> --}}
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">PAN Card No. (HOF) *
                         <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড নং</span></label>
@@ -194,7 +194,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 gap-6 mt-4">
+            {{-- <div class="grid grid-cols-1 gap-6 mt-4">
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Total Annual
                         Family Income (INR) * <br><span
@@ -206,7 +206,7 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
                 </div>
-            </div>
+            </div> --}}
         </div>
 
         {{-- Literacy & Education for HOF --}}
@@ -228,30 +228,18 @@
                     <select wire:model.live="formData.hof_literate_status"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">-- Select --</option>
-                        <option value="Literate">Literate / সাক্ষর</option>
                         <option value="Illiterate">Illiterate / নিরক্ষর</option>
-                    </select>
-                </div>
-                @if (($formData['hof_literate_status'] ?? '') === 'Literate')
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Highest
-                        Educational Qualification <br><span
-                            class="text-xs text-gray-500 font-normal">সর্বোচ্চ শিক্ষাগত
-                            যোগ্যতা</span></label>
-                    <select wire:model="formData.hof_highest_qualification"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">-- Select --</option>
-                        @foreach ($qualifications as $qual)
-                            <option value="{{ $qual }}">{{ $qual }}</option>
+                        @foreach ($qualifications as $key => $qual)
+                            <option value="{{ $key }}">{{ $qual }}</option>
                         @endforeach
                     </select>
-                    @error('formData.hof_highest_qualification')
+                    @error('formData.hof_literate_status')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
                 </div>
-                @endif
             </div>
 
+            {{--
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 border-t border-gray-200 pt-4">
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Literate
@@ -269,6 +257,7 @@
                         class="w-full border border-gray-300 rounded p-2 text-sm bg-gray-100 cursor-not-allowed font-semibold text-gray-700">
                 </div>
             </div>
+            --}}
         </div>
 
         {{-- Other Income Filters --}}
@@ -296,6 +285,7 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
                 </div>
+                {{--
                 @if (($formData['has_constitutional_post'] ?? '') === 'Yes')
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Member No. who was holding the position
@@ -310,6 +300,7 @@
                     @enderror
                 </div>
                 @endif
+                --}}
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
@@ -339,7 +330,7 @@
                 </div>
 
                 {{-- Pensioner Section --}}
-                <div class="grid grid-cols-1 {{ (($formData['has_pensioner'] ?? '') === 'Yes') ? 'md:grid-cols-2' : '' }} gap-6">
+                <div class="grid grid-cols-1 gap-6">
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Is Government Pensioner?
                             <br><span class="text-xs text-gray-500 font-normal">সরকারি পেনশনভোগী কি?</span></label>
@@ -350,6 +341,7 @@
                             <option value="No">No / না</option>
                         </select>
                     </div>
+                    {{--
                     @if (($formData['has_pensioner'] ?? '') === 'Yes')
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Government Pensioner Details *
@@ -364,6 +356,7 @@
                         <x-upload-button doc-id="113_hof" />
                     </div>
                     @endif
+                    --}}
                 </div>
             </div>
         </div>
@@ -401,7 +394,7 @@
                     </div>
 
                     @if (($members[$index]['has_pan_card'] ?? '') === 'Yes')
-                    <div>
+                    {{-- <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">Name On PAN Card *
                             <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড অনুযায়ী নাম</span></label>
                         <div x-data="{
@@ -433,7 +426,7 @@
                         @error("members.{$index}.pan_name")
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
-                    </div>
+                    </div> --}}
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">PAN Card Number *
                             <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড নম্বর</span></label>
@@ -548,8 +541,8 @@
                         <select wire:model="members.{{ $index }}.highest_qualification"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                             <option value="">-- Select --</option>
-                            @foreach ($qualifications as $qual)
-                                <option value="{{ $qual }}">{{ $qual }}</option>
+                            @foreach ($qualifications as $key => $qual)
+                                <option value="{{ $key }}">{{ $qual }}</option>
                             @endforeach
                         </select>
                         @error("members.{$index}.highest_qualification")

@@ -141,7 +141,7 @@
 
                 <x-upload-button doc-id="1050_hof" />
             </div>
-            <div>
+            {{-- <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Household ID of
                     Digital Ration Card, if any <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
                         গৃহস্থালি
@@ -174,7 +174,7 @@
                 @error('formData.hof_ration_card_id')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-            </div>
+            </div> --}}
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Family
                     Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য
@@ -569,6 +569,7 @@
     </div>
 
     {{-- HOF Bank Details --}}
+    {{--
     <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
         <div class="border-b-2 border-indigo-900 pb-2 mb-4">
             <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
@@ -752,6 +753,7 @@
             </div>
         </div>
     </div>
+    --}}
 
     {{-- HOF EPIC / Voter Details --}}
     <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">

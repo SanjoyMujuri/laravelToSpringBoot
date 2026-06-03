@@ -203,6 +203,7 @@ class AnnapurnaYojanaForm extends Component
             'health_insurance_type' => '',
             'health_insurance_premium' => '',
             'health_insurance_sum_assured' => '',
+            'swasthya_sathi_urn' => '',
 
             // Income / Profession details (Section D)
             'pays_tax' => '',
@@ -411,6 +412,9 @@ class AnnapurnaYojanaForm extends Component
             $this->formData['health_insurance_type'] = '';
             $this->formData['health_insurance_premium'] = '';
             $this->formData['health_insurance_sum_assured'] = '';
+            $this->formData['swasthya_sathi_urn'] = '';
+        } elseif ($field === 'health_insurance_type' && $value !== 'Government') {
+            $this->formData['swasthya_sathi_urn'] = '';
         } elseif ($field === 'has_constitutional_post' && $value !== 'Yes') {
             $this->formData['constitutional_post_details'] = '';
         } elseif ($field === 'has_gst_reg' && $value !== 'Yes') {
@@ -450,8 +454,10 @@ class AnnapurnaYojanaForm extends Component
         }
 
         if ($field === 'hof_literate_status') {
-            if ($value !== 'Literate') {
+            if ($value === 'Illiterate') {
                 $this->formData['hof_highest_qualification'] = '';
+            } else {
+                $this->formData['hof_highest_qualification'] = $value;
             }
             $this->calculateAdultLiteracyCounts();
         }
@@ -506,6 +512,9 @@ class AnnapurnaYojanaForm extends Component
                     $this->members[$index]['health_insurance_type'] = '';
                     $this->members[$index]['health_insurance_premium'] = '';
                     $this->members[$index]['health_insurance_sum_assured'] = '';
+                    $this->members[$index]['swasthya_sathi_urn'] = '';
+                } elseif ($subField === 'health_insurance_type' && $value !== 'Government') {
+                    $this->members[$index]['swasthya_sathi_urn'] = '';
                 } elseif ($subField === 'has_pan_card' && $value === 'No') {
                     $this->members[$index]['pan_name'] = '';
                     $this->members[$index]['pan_no'] = '';
@@ -719,6 +728,7 @@ class AnnapurnaYojanaForm extends Component
             'health_insurance_type' => '',
             'health_insurance_premium' => '',
             'health_insurance_sum_assured' => '',
+            'swasthya_sathi_urn' => '',
 
             // Section D (Income/PAN/Education)
             'has_pan_card' => '',
@@ -1283,12 +1293,15 @@ class AnnapurnaYojanaForm extends Component
                         return false;
                     }
                     foreach ($this->formData['vehicles'] ?? [] as $vehicle) {
-                        if (empty($vehicle['reg_no']) || empty($vehicle['model'])) {
+                        if (empty($vehicle['reg_no'])) {
                             return false;
                         }
                     }
                 }
                 if ($this->formData['has_health_insurance'] === 'Yes' && empty($this->formData['health_insurance_type'])) {
+                    return false;
+                }
+                if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
                     return false;
                 }
 
@@ -1298,8 +1311,6 @@ class AnnapurnaYojanaForm extends Component
             if ($section === 'income_profession') {
                 if (
                     empty($this->formData['pays_tax']) ||
-                    !isset($this->formData['total_annual_income']) ||
-                    !is_numeric($this->formData['total_annual_income']) ||
                     empty($this->formData['has_pan_card']) ||
                     empty($this->formData['has_constitutional_post']) ||
                     empty($this->formData['has_gst_reg']) ||
@@ -1309,19 +1320,19 @@ class AnnapurnaYojanaForm extends Component
                     return false;
                 }
                 if ($this->formData['has_pan_card'] === 'Yes') {
-                    if (empty($this->formData['hof_pan_name']) || empty($this->formData['hof_pan_no'])) {
+                    if (empty($this->formData['hof_pan_no'])) {
                         return false;
                     }
                 }
                 if ($this->formData['has_gst_reg'] === 'Yes' && empty($this->formData['gstin'])) {
                     return false;
                 }
-                if ($this->formData['has_pensioner'] === 'Yes' && empty($this->formData['pensioner_details'])) {
-                    return false;
-                }
-                if ($this->formData['hof_literate_status'] === 'Literate' && empty($this->formData['hof_highest_qualification'])) {
-                    return false;
-                }
+                // if ($this->formData['has_pensioner'] === 'Yes' && empty($this->formData['pensioner_details'])) {
+                //     return false;
+                // }
+                // if ($this->formData['hof_literate_status'] === 'Literate' && empty($this->formData['hof_highest_qualification'])) {
+                //     return false;
+                // }
 
                 return true;
             }
@@ -1459,7 +1470,7 @@ class AnnapurnaYojanaForm extends Component
                     return false;
                 }
                 if ($member['has_pan_card'] === 'Yes') {
-                    if (empty($member['pan_name']) || empty($member['pan_no'])) {
+                    if (empty($member['pan_no'])) {
                         return false;
                     }
                 }
@@ -2302,6 +2313,7 @@ class AnnapurnaYojanaForm extends Component
                     $rules['formData.owns_land'] = 'required|in:Yes,No';
                     $rules['formData.owns_4_wheeler'] = 'required|in:Yes,No';
                     $rules['formData.has_health_insurance'] = 'required|in:Yes,No';
+                    $rules['formData.total_annual_income'] = 'required|numeric|min:0|max:100000000';
 
                     if (($this->formData['owns_land'] ?? '') === 'Yes') {
                         $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
@@ -2354,7 +2366,6 @@ class AnnapurnaYojanaForm extends Component
             } elseif ($section === 'income_profession') {
                 if ($this->activeMemberIndex === 0) {
                     $rules['formData.pays_tax'] = 'required|in:Yes,No';
-                    $rules['formData.total_annual_income'] = 'required|numeric|min:0|max:100000000';
                     $rules['formData.has_pan_card'] = 'required|in:Yes,No';
                     if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
                         $rules['formData.hof_pan_name'] = ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s.\-]+$/'];
@@ -2375,24 +2386,22 @@ class AnnapurnaYojanaForm extends Component
                         }
                     }
                     $rules['formData.has_constitutional_post'] = 'required|in:Yes,No';
-                    if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
-                        $rules['formData.constitutional_post_details'] = 'nullable|regex:/^[0-9]+$/|max:255';
-                    }
+                    // if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
+                    //     $rules['formData.constitutional_post_details'] = 'nullable|regex:/^[0-9]+$/|max:255';
+                    // }
                     $rules['formData.has_gst_reg'] = 'required|in:Yes,No';
                     if (($this->formData['has_gst_reg'] ?? '') === 'Yes') {
                         $rules['formData.gstin'] = ['required', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'];
                     }
                     $rules['formData.has_pensioner'] = 'required|in:Yes,No';
-                    if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
-                        $rules['formData.pensioner_details'] = 'required|string|max:255';
-                        if (empty($this->uploadedDocuments['113_hof'])) {
-                            // $rules['uploadedDocuments.113_hof'] = 'required';
-                        }
-                    }
-                    $rules['formData.hof_literate_status'] = 'required|in:Literate,Illiterate';
-                    if (($this->formData['hof_literate_status'] ?? '') === 'Literate') {
-                        $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
-                    }
+                    // if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
+                    //     $rules['formData.pensioner_details'] = 'required|string|max:255';
+                    //     if (empty($this->uploadedDocuments['113_hof'])) {
+                    //         // $rules['uploadedDocuments.113_hof'] = 'required';
+                    //     }
+                    // }
+                    $rules['formData.hof_literate_status'] = 'required|in:Illiterate,' . implode(',', array_keys($this->qualifications));
+                    // $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
 
                     $rules['formData.hof_employment_nature'] = [
                         'nullable',
@@ -2663,7 +2672,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.has_pensioner' => 'required|in:Yes,No',
                 'formData.hof_caa_status' => 'required|in:Not Applicable,Applied,Issued',
                 'formData.hof_sir_status' => 'required|in:Not Applicable,No,Yes',
-                'formData.hof_literate_status' => 'required|in:Literate,Illiterate',
+                'formData.hof_literate_status' => 'required|in:Illiterate,' . implode(',', array_keys($this->qualifications)),
                 'formData.hof_has_dbt_benefits' => 'required|in:Yes,No',
             ];
 
@@ -2794,21 +2803,21 @@ class AnnapurnaYojanaForm extends Component
                 }
             }
 
-            if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
-                $rules['formData.constitutional_post_details'] = 'nullable|regex:/^[0-9]+$/|max:255';
-            }
+            // if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
+            //     $rules['formData.constitutional_post_details'] = 'nullable|regex:/^[0-9]+$/|max:255';
+            // }
             if (($this->formData['has_gst_reg'] ?? '') === 'Yes') {
                 $rules['formData.gstin'] = ['required', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'];
             }
-            if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
-                $rules['formData.pensioner_details'] = 'required|string|max:255';
-                if (empty($this->uploadedDocuments['113_hof'])) {
-                    // $rules['uploadedDocuments.113_hof'] = 'required';
-                }
-            }
-            if (($this->formData['hof_literate_status'] ?? '') === 'Literate') {
-                $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
-            }
+            // if (($this->formData['has_pensioner'] ?? '') === 'Yes') {
+            //     $rules['formData.pensioner_details'] = 'required|string|max:255';
+            //     if (empty($this->uploadedDocuments['113_hof'])) {
+            //         // $rules['uploadedDocuments.113_hof'] = 'required';
+            //     }
+            // }
+            // if (($this->formData['hof_literate_status'] ?? '') === 'Literate') {
+            //     $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
+            // }
 
             $rules['formData.hof_employment_nature'] = [
                 'nullable',
@@ -3202,6 +3211,16 @@ class AnnapurnaYojanaForm extends Component
                     }
                 },
             ];
+        }
+
+        // Comment out health insurance premium, sum assured, vehicle model, and PAN name validations dynamically
+        foreach ($rules as $key => $rule) {
+            if (strpos($key, 'health_insurance_premium') !== false 
+                || strpos($key, 'health_insurance_sum_assured') !== false 
+                || (strpos($key, 'vehicles') !== false && strpos($key, 'model') !== false)
+                || strpos($key, 'pan_name') !== false) {
+                unset($rules[$key]);
+            }
         }
 
         return $rules;
@@ -4166,13 +4185,13 @@ class AnnapurnaYojanaForm extends Component
             $liftingMonthlyRation = $hasDigitalRationCard && (($this->formData['is_lifting_ration'] ?? '') === 'Yes');
 
             $hasConstitutionalPost = (($this->formData['has_constitutional_post'] ?? '') === 'Yes');
-            $constitutionalPostDetails = $hasConstitutionalPost ? ($this->formData['constitutional_post_details'] ?? null) : null;
+            $constitutionalPostDetails = null;
 
             $hasGstReg = (($this->formData['has_gst_reg'] ?? '') === 'Yes');
             $gstin = $hasGstReg ? ($this->formData['gstin'] ?? null) : null;
 
             $hasPensioner = (($this->formData['has_pensioner'] ?? '') === 'Yes');
-            $pensionerDetails = $hasPensioner ? ($this->formData['pensioner_details'] ?? null) : null;
+            $pensionerDetails = null;
 
             $caaStatus = $this->formData['hof_caa_status'] ?? 'Not Applicable';
             $caaAppNo = $caaStatus === 'Applied' ? ($this->formData['hof_caa_app_no'] ?? null) : null;
@@ -4234,6 +4253,16 @@ class AnnapurnaYojanaForm extends Component
                 }
             }
 
+            $hofLiteracyStatus = $this->formData['hof_literate_status'] ?? '';
+            $literacyStatus = null;
+            $highestQual = null;
+            if ($hofLiteracyStatus === 'Illiterate') {
+                $literacyStatus = 'Illiterate';
+            } elseif ($hofLiteracyStatus !== '') {
+                $literacyStatus = 'Literate';
+                $highestQual = $hofLiteracyStatus;
+            }
+
             // 6. Get or Create HOF in dbt_apy.family_members
             $hofMemberData = [
                 'family_id' => $familyId,
@@ -4267,14 +4296,15 @@ class AnnapurnaYojanaForm extends Component
                 'vehicle_model' => $vehicleModel,
                 'has_health_insurance' => $hasHealthInsurance,
                 'health_insurance_type' => $healthInsuranceType === 'None' ? null : $healthInsuranceType,
+                'insurance_no' => ($hasHealthInsurance && $healthInsuranceType === 'Government') ? ($this->formData['swasthya_sathi_urn'] ?? null) : null,
                 'health_insurance_sum_assured' => $healthInsuranceSumAssured,
                 'health_insurance_annual_premium' => $healthInsurancePremium,
-                'literacy_status' => $this->formData['hof_literate_status'] ?? null,
-                'highest_educational_qualifications' => $this->formData['hof_highest_qualification'] ?? null,
+                'literacy_status' => $literacyStatus,
+                'highest_educational_qualifications' => $highestQual,
                 // 'gross_annual_income' => ! empty($this->formData['total_annual_income']) ? (float) $this->formData['total_annual_income'] : null,
                 'pays_income_or_professional_tax' => (($this->formData['pays_tax'] ?? '') === 'Yes'),
                 'pan_no' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_no'] ?? null) : null,
-                'pan_name' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_name'] ?? null) : null,
+                // 'pan_name' => null,
                 'holds_constitutional_post' => $hasConstitutionalPost,
                 'constitutional_post_member_no' => $constitutionalPostDetails,
                 'is_registered_gst' => $hasGstReg,
@@ -4393,6 +4423,7 @@ class AnnapurnaYojanaForm extends Component
                     'has_four_wheeler' => false,
                     'has_health_insurance' => $mHasHealthInsurance,
                     'health_insurance_type' => $mHealthInsuranceType === 'No' ? null : $mHealthInsuranceType,
+                    'insurance_no' => ($mHasHealthInsurance && $mHealthInsuranceType === 'Government') ? ($member['swasthya_sathi_urn'] ?? null) : null,
                     'health_insurance_sum_assured' => $mHealthInsuranceSumAssured,
                     'health_insurance_annual_premium' => $mHealthInsurancePremium,
                     'literacy_status' => $isChild ? null : (!empty($member['literate_status']) ? $member['literate_status'] : null),
@@ -4400,7 +4431,7 @@ class AnnapurnaYojanaForm extends Component
                     // 'gross_annual_income' => null,
                     'pays_income_or_professional_tax' => false,
                     'pan_no' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_no'] ?? null),
-                    'pan_name' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_name'] ?? null),
+                    // 'pan_name' => null,
                     'holds_constitutional_post' => false,
                     'is_registered_gst' => false,
                     'is_child' => $isChild,
@@ -4592,13 +4623,13 @@ class AnnapurnaYojanaForm extends Component
             $liftingMonthlyRation = $hasDigitalRationCard && (($this->formData['is_lifting_ration'] ?? '') === 'Yes');
 
             $hasConstitutionalPost = (($this->formData['has_constitutional_post'] ?? '') === 'Yes');
-            $constitutionalPostDetails = $hasConstitutionalPost ? ($this->formData['constitutional_post_details'] ?? null) : null;
+            $constitutionalPostDetails = null;
 
             $hasGstReg = (($this->formData['has_gst_reg'] ?? '') === 'Yes');
             $gstin = $hasGstReg ? ($this->formData['gstin'] ?? null) : null;
 
             $hasPensioner = (($this->formData['has_pensioner'] ?? '') === 'Yes');
-            $pensionerDetails = $hasPensioner ? ($this->formData['pensioner_details'] ?? null) : null;
+            $pensionerDetails = null;
 
             $caaStatus = $this->formData['hof_caa_status'] ?? 'Not Applicable';
             $caaAppNo = $caaStatus === 'Applied' ? ($this->formData['hof_caa_app_no'] ?? null) : null;
@@ -4660,6 +4691,16 @@ class AnnapurnaYojanaForm extends Component
                 }
             }
 
+            $hofLiteracyStatus = $this->formData['hof_literate_status'] ?? '';
+            $literacyStatus = null;
+            $highestQual = null;
+            if ($hofLiteracyStatus === 'Illiterate') {
+                $literacyStatus = 'Illiterate';
+            } elseif ($hofLiteracyStatus !== '') {
+                $literacyStatus = 'Literate';
+                $highestQual = $hofLiteracyStatus;
+            }
+
             // 6. Get or Create HOF in dbt_apy.family_members
             $hofMemberData = [
                 'family_id' => $familyId,
@@ -4693,14 +4734,15 @@ class AnnapurnaYojanaForm extends Component
                 'vehicle_model' => $vehicleModel,
                 'has_health_insurance' => $hasHealthInsurance,
                 'health_insurance_type' => $healthInsuranceType === 'None' ? null : $healthInsuranceType,
+                'insurance_no' => ($hasHealthInsurance && $healthInsuranceType === 'Government') ? ($this->formData['swasthya_sathi_urn'] ?? null) : null,
                 'health_insurance_sum_assured' => $healthInsuranceSumAssured,
                 'health_insurance_annual_premium' => $healthInsurancePremium,
-                'literacy_status' => $this->formData['hof_literate_status'] ?? null,
-                'highest_educational_qualifications' => $this->formData['hof_highest_qualification'] ?? null,
+                'literacy_status' => $literacyStatus,
+                'highest_educational_qualifications' => $highestQual,
                 // 'gross_annual_income' => ! empty($this->formData['total_annual_income']) ? (float) $this->formData['total_annual_income'] : null,
                 'pays_income_or_professional_tax' => (($this->formData['pays_tax'] ?? '') === 'Yes'),
                 'pan_no' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_no'] ?? null) : null,
-                'pan_name' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_name'] ?? null) : null,
+                // 'pan_name' => null,
                 'holds_constitutional_post' => $hasConstitutionalPost,
                 'constitutional_post_member_no' => $constitutionalPostDetails,
                 'is_registered_gst' => $hasGstReg,
@@ -4823,6 +4865,7 @@ class AnnapurnaYojanaForm extends Component
                     'has_four_wheeler' => false,
                     'has_health_insurance' => $mHasHealthInsurance,
                     'health_insurance_type' => $mHealthInsuranceType === 'No' ? null : $mHealthInsuranceType,
+                    'insurance_no' => ($mHasHealthInsurance && $mHealthInsuranceType === 'Government') ? ($member['swasthya_sathi_urn'] ?? null) : null,
                     'health_insurance_sum_assured' => $mHealthInsuranceSumAssured,
                     'health_insurance_annual_premium' => $mHealthInsurancePremium,
                     'literacy_status' => $isChild ? null : (!empty($member['literate_status']) ? $member['literate_status'] : null),
@@ -4830,7 +4873,7 @@ class AnnapurnaYojanaForm extends Component
                     // 'gross_annual_income' => null,
                     'pays_income_or_professional_tax' => false,
                     'pan_no' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_no'] ?? null),
-                    'pan_name' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_name'] ?? null),
+                    // 'pan_name' => null,
                     'holds_constitutional_post' => false,
                     'is_registered_gst' => false,
                     'is_child' => $isChild,
@@ -5054,10 +5097,10 @@ class AnnapurnaYojanaForm extends Component
 
         // Check HOF
         $hofStatus = $this->formData['hof_literate_status'] ?? '';
-        if ($hofStatus === 'Literate') {
-            $literate++;
-        } elseif ($hofStatus === 'Illiterate') {
+        if ($hofStatus === 'Illiterate') {
             $illiterate++;
+        } elseif ($hofStatus !== '') {
+            $literate++;
         }
 
         // Check members

@@ -5,7 +5,14 @@
         "Others": "Others / অন্যান্য"
     },
     "categories": ["UR", "EWS", "SC", "ST", "OBC"],
-    "rcTypes": ["AAY", "PHH", "SPHH", "RKSY-I", "RKSY-II", "Non-Subsidized"],
+    "rcTypes": {
+        "AAY": "AAY (Antyodaya Anna Yojana)",
+        "PHH": "PHH (Priority Household)",
+        "SPHH": "SPHH (Special Priority Household)",
+        "RKSY1": "RKSY-I",
+        "RKSY2": "RKSY-II",
+        "Non-subsidized": "Non-Subsidized / ভর্তুকিহীন"
+    },
     "liftingStatuses": ["Lifting Regularly", "Not Lifting", "Surrendered"],
     "landOwnershipTypes": ["Own", "Leased", "Both"],
     "electricityProviders": ["WBSEDCL", "CESC"],
@@ -120,14 +127,14 @@
         "Niece",
         "Others"
     ],
-    "qualifications": [
-        "Lower than 10th /Madhyamik",
-        "10th /Madhyamik",
-        "Diploma",
-        "12th /Higher Secondary",
-        "Graduation",
-        "Post Graduation",
-        "Doctorate",
-        "Post Doctorate and Higher"
-    ]
+    "qualifications": {
+        "Lower than 10th /Madhyamik": "Lower than 10th /Madhyamik",
+        "10th /Madhyamik": "10th /Madhyamik",
+        "Diploma": "Diploma",
+        "12th /Higher Secondary": "12th /Higher Secondary",
+        "Graduation": "Graduation",
+        "Post Graduation": "Post Graduation",
+        "Doctorate": "Doctorate",
+        "Post Doctorate and Higher": "Post Doctorate and Higher"
+    }
 }

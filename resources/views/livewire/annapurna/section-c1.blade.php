@@ -94,7 +94,7 @@
                         বিবরণ</p>
                     @foreach ($formData['vehicles'] as $vi => $vehicle)
                         <div wire:key="hof-vehicle-{{ $vi }}"
-                            class="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 border border-amber-200 rounded-lg bg-amber-50 items-center">
+                            class="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border border-amber-200 rounded-lg bg-amber-50 items-center">
                             <div class="flex items-center gap-2">
                                 <span
                                     class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-700 text-white text-xs font-bold">{{ $vi + 1 }}</span>
@@ -138,6 +138,8 @@
                                     @enderror
                                 </div>
                             </div>
+                            {{-- Vehicle Model Commented out --}}
+                            {{--
                             <div>
                                 <label
                                     class="block text-xs font-semibold text-gray-600 mb-1">Vehicle
@@ -150,12 +152,28 @@
                                     <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
                                 @enderror
                             </div>
+                            --}}
                         </div>
                     @endforeach
                 </div>
-            @endif
-
+        {{-- Total Annual Family Income --}}
+        <div class="border-t border-gray-200 pt-4 mt-4">
+            <div class="grid grid-cols-1 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Total Annual
+                        Family Income (INR) * <br><span
+                            class="text-xs text-gray-500 font-normal">বার্ষিক মোট পারিবারিক
+                            আয়</span></label>
+                    <input type="number" wire:model="formData.total_annual_income"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    @error('formData.total_annual_income')
+                        <span class="text-red-600 text-xs">{{ $message }}</span>
+                    @enderror
+                </div>
+            </div>
         </div>
+
+    </div>
 
         {{-- Health Insurance for HOF --}}
         <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
@@ -188,7 +206,7 @@
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Health Insurance
                         Type * <br><span class="text-xs text-gray-500 font-normal">বীমার
                             প্রকার</span></label>
-                    <select wire:model="formData.health_insurance_type"
+                    <select wire:model.live="formData.health_insurance_type"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">-- Select Type --</option>
                         <option value="Government">Government / সরকারি (যেমন স্বাস্থ্যসাথী)</option>
@@ -200,20 +218,18 @@
 
                     <x-upload-button doc-id="107_hof" />
                 </div>
+                @if (($formData['health_insurance_type'] ?? '') === 'Government')
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Annual Premium
-                        (INR) <br><span class="text-xs text-gray-500 font-normal">বার্ষিক
-                            প্রিমিয়াম</span></label>
-                    <input type="number" wire:model="formData.health_insurance_premium"
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
+                        <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
+                    <input type="text" wire:model="formData.swasthya_sathi_urn"
+                        maxlength="17"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    @error('formData.swasthya_sathi_urn')
+                    <span class="text-red-600 text-xs">{{ $message }}</span>
+                    @enderror
                 </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Sum Assured (INR)
-                        <br><span class="text-xs text-gray-500 font-normal">বীমাকৃত
-                            রাশি</span></label>
-                    <input type="number" wire:model="formData.health_insurance_sum_assured"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                </div>
+                @endif
                 @endif
             </div>
         </div>
@@ -256,7 +272,7 @@
                             Insurance Type * <br><span
                                 class="text-xs text-gray-500 font-normal">বীমার
                                 প্রকার</span></label>
-                        <select wire:model="members.{{ $index }}.health_insurance_type"
+                        <select wire:model.live="members.{{ $index }}.health_insurance_type"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                             <option value="">-- Select Type --</option>
                             <option value="Government">Government / সরকারি (যেমন স্বাস্থ্যসাথী)</option>
@@ -268,23 +284,18 @@
 
                         <x-upload-button doc-id="107_member_{{ $index }}" />
                     </div>
+                    @if (($members[$index]['health_insurance_type'] ?? '') === 'Government')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Annual
-                            Premium (INR) <br><span
-                                class="text-xs text-gray-500 font-normal">বার্ষিক
-                                প্রিমিয়াম</span></label>
-                        <input type="number"
-                            wire:model="members.{{ $index }}.health_insurance_premium"
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
+                            <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
+                        <input type="text" wire:model="members.{{ $index }}.swasthya_sathi_urn"
+                            maxlength="17"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        @error("members.{$index}.swasthya_sathi_urn")
+                        <span class="text-red-600 text-xs">{{ $message }}</span>
+                        @enderror
                     </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Sum Assured
-                            (INR) <br><span class="text-xs text-gray-500 font-normal">বীমাকৃত
-                                রাশি</span></label>
-                        <input type="number"
-                            wire:model="members.{{ $index }}.health_insurance_sum_assured"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    </div>
+                    @endif
                     @endif
                 </div>
             </div>
