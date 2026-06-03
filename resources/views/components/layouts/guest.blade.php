@@ -82,6 +82,7 @@
 <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">Lakshmir Bhandar Portal</h1>
 @endif -->
                     <h1 class="text-2xl sm:text-3xl font-bold gradient-text">{{ config('jblbConf.headLine') }}</h1>
+                    <p class="text-[11px] md:text-xs font-medium text-gray-800">Department Officer Login</p>
                 </div>
                 {{ $slot }}
             </div>
@@ -93,8 +94,7 @@
                 <div class="flex flex-col items-center gap-3 text-center">
                     <!-- Copyright -->
                     <p class="text-[11px] md:text-xs font-medium text-white leading-relaxed drop-shadow-sm">
-                        This site is architected and designed by <a href="https://www.nic.in/"
-                            target="_blank">National Informatics Centre (NIC)</a>. Content, DATA, Process and Operation owned and maintained by Government of West Bengal.
+                        This website is designed and developed by NIC. Website Content and data is maintained by Government of West Bengal.
                     </p>
 
                     <!-- Links -->
