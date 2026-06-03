@@ -1010,11 +1010,8 @@
     <header class="site-header">
         <div class="header-inner">
             <div class="emblem-wrap">
-<img
-    src="{{ asset('images/Emblem_of_India.png') }}"
-    alt="State Emblem of India"
-    onerror="this.outerHTML='<div class=&quot;emblem-fallback&quot; aria-hidden=&quot;true&quot;>⚖️</div>'"
-/>
+                <img src="{{ asset('images/Emblem_of_India.png') }}" alt="State Emblem of India"
+                    onerror="this.outerHTML='<div class=&quot;emblem-fallback&quot; aria-hidden=&quot;true&quot;>⚖️</div>'" />
             </div>
             <div class="header-identity">
                 <div class="dept-label">Government of West Bengal</div>
@@ -1080,7 +1077,8 @@
 
                 </div>
                 <div class="card-footer">
-                    <button class="portal-btn" onclick="window.location.href='https://socialregistry.wb.gov.in/admintest/login'"
+                    <button class="portal-btn"
+                        onclick="window.location.href='https://socialregistry.wb.gov.in/admintest/login'"
                         aria-label="Access Citizen Portal">
                         Access Department Officer
                         <svg class="btn-arrow" width="16" height="16" fill="currentColor" viewBox="0 0 24 24"
@@ -1137,6 +1135,11 @@
                     Secured with 256-bit TLS encryption &nbsp;·&nbsp; NIC hosted infrastructure
                 </div>
             </div>
+        </div>
+        <div class="w-full text-center">
+            <p>
+                {{ env('APP_SERVER') }}
+            </p>
         </div>
     </div>
 
@@ -1274,7 +1277,7 @@
             alert('Login connects to NIC State SSO / Government Identity Provider backend.');
         }
 
-        document.getElementById('modalWrap').addEventListener('click', function(e) {
+        document.getElementById('modalWrap').addEventListener('click', function (e) {
             if (e.target === this) closeModal();
         });
         document.addEventListener('keydown', e => {

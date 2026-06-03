@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" x-data x-init="$watch('$store.app.mode', mode => document.documentElement.classList.toggle('dark', mode === 'dark'))">
+<html lang="en" x-data
+    x-init="$watch('$store.app.mode', mode => document.documentElement.classList.toggle('dark', mode === 'dark'))">
 
 <head>
     <meta charset="UTF-8" />
@@ -16,7 +17,7 @@
 
     <!-- Styles -->
     @livewireStyles
-    @vite(['resources/css/app.css', 'resources/js/app.js'])   
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('js/chart.js') }}"></script>
 </head>
 
@@ -46,6 +47,11 @@
 
                 <!-- Footer -->
                 <x-layouts.das_footer />
+                <div class="w-full text-center">
+                    <p>
+                        {{ env('APP_SERVER') }}
+                    </p>
+                </div>
             </div>
         </div>
     </div>
@@ -67,7 +73,7 @@
     @livewireScripts
     @if (session()->has('toastr'))
         <script>
-            document.addEventListener("DOMContentLoaded", function() {
+            document.addEventListener("DOMContentLoaded", function () {
                 window.dispatchEvent(new CustomEvent('toastr', {
                     detail: [@json(session('toastr'))]
                 }));

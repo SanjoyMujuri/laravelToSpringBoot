@@ -39,7 +39,7 @@
                 <!-- <img class="w-64 mb-6" src="https://c.animaapp.com/mdn4r47eB5hzlO/img/biswo-1.png" alt="Logo"> -->
                 <div class="flex justify-center items-center ">
                     {{-- <img src="{{ asset('images/' . config('jblbConf.logo')) }}" alt="Logo"
-                    class="{{ config('jblbConf.logo_class') }}"> --}}
+                        class="{{ config('jblbConf.logo_class') }}"> --}}
                 </div>
                 <div class="flex justify-center items-center ">
                     <!-- <div class="w-48 sm:w-64 mb-4 flex items-center justify-center text-center text-2xl sm:text-3xl font-bold text-green-800">
@@ -55,7 +55,9 @@
                     </div>
                 </div>
                 <div class="flex justify-center items-center mt-6 ">
-                    <a href="https://socialregistry.wb.gov.in/citizen" class="w-full h-12 bg-[#fa8943] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3 p-4">Apply In Citizen Portal</a>
+                    <a href="https://socialregistry.wb.gov.in/citizen"
+                        class="w-full h-12 bg-[#fa8943] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3 p-4">Apply
+                        In Citizen Portal</a>
                 </div>
             </div>
             <!-- Form Section -->
@@ -73,7 +75,7 @@
 @endif -->
                     <!-- <h2 class="text-2xl lg:text-3xl text-center text-[#003974] font-bold">Lakshmir Bhandar Portal</h2> -->
                     {{-- <img src="{{ asset('images/' . config('jblbConf.headerlogo')) }}" alt="Centered Logo"
-                    class="w-24 h-auto sm:block"> --}}
+                        class="w-24 h-auto sm:block"> --}}
                 </div>
                 <div class="text-center mb-2">
                     <!-- @if (config('app.jblb_logo') == 1)
@@ -94,7 +96,8 @@
                 <div class="flex flex-col items-center gap-3 text-center">
                     <!-- Copyright -->
                     <p class="text-[11px] md:text-xs font-medium text-white leading-relaxed drop-shadow-sm">
-                        This website is designed and developed by NIC. Website Content and data is maintained by Government of West Bengal.
+                        This website is designed and developed by NIC. Website Content and data is maintained by
+                        Government of West Bengal.
                     </p>
 
                     <!-- Links -->
@@ -106,15 +109,23 @@
                         <a href="{{route('copyright-policy')}}"
                             class="text-indigo-100 hover:text-white transition-colors duration-200">Copyright Policy</a>
                         <span class="text-white/30">|</span>
-                        <a href="{{route('privacy-policy')}}" class="text-indigo-100 hover:text-white transition-colors duration-200">Privacy
+                        <a href="{{route('privacy-policy')}}"
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Privacy
                             Policy</a>
                         <span class="text-white/30">|</span>
-                        <a href="{{route('hyperlink-policy')}}" class="text-indigo-100 hover:text-white transition-colors duration-200">Hyperlink
+                        <a href="{{route('hyperlink-policy')}}"
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Hyperlink
                             Policy</a>
                         <span class="text-white/30">|</span>
                         <a href="{{route('terms-and-conditions')}}"
-                            class="text-indigo-100 hover:text-white transition-colors duration-200">Terms & Condition</a>
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Terms &
+                            Condition</a>
                     </nav>
+                </div>
+                <div class="w-full text-center">
+                    <p>
+                        {{ env('APP_SERVER') }}
+                    </p>
                 </div>
             </div>
         </footer>
