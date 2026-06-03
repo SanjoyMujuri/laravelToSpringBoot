@@ -29,7 +29,7 @@
     <div class="min-h-screen flex flex-col items-center justify-center px-4 py-8">
         <div class="bg-white/80 rounded-2xl shadow-xl w-full max-w-6xl overflow-hidden flex flex-col lg:flex-row">
             <!-- Left Image Section -->
-            <div class="lg:flex lg:w-1/2 flex-col justify-center items-center p-4 relative rounded-l-2xl">
+            <div class="flex lg:w-1/2 flex-col justify-center items-center p-4 relative rounded-l-2xl">
                 <a href="{{ route('/') }}" class="absolute top-4 left-4 bg-green-800 p-3 rounded-full">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" class="w-5 h-5 fill-white text-white">
                         <path
@@ -54,8 +54,7 @@
                         Government of West Bengal
                     </div>
                 </div>
-                <a href="https://socialregistry.wb.gov.in/citizen" class="w-full h-12 bg-[#f56105] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3">Apply In Citizen Portal</a>
-
+                <a href="https://socialregistry.wb.gov.in/citizen" class="w-full max-w-sm mt-6 h-12 bg-[#f56105] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3">Apply In Citizen Portal</a>
             </div>
             <!-- Form Section -->
             <div class="w-full lg:w-1/2 p-18 relative bg-white" x-data="{ showPassword: false }">
