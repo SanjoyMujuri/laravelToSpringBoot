@@ -60,7 +60,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         //** */
-        URL::forceScheme('https');
+        // URL::forceScheme('https');
 
 
         // Force Livewire to use HTTPS
@@ -76,10 +76,26 @@ class AppServiceProvider extends ServiceProvider
         // }
 
 
-        URL::forceRootUrl(config('app.url'));
+        if (mb_strpos(env('APP_URL'), 'https') === 0) {
+            URL::forceScheme('https');
+        }
+
+        if (!empty(config('app.proxy_url'))) {
+            URL::forceRootUrl(config('app.proxy_url'));
+
+            Livewire::setScriptRoute(function ($handle) {
+                return Route::get(config('app.proxy_url') . '/livewire/livewire.js', $handle);
+            });
+        }
 
 
-        User::observe(UserObserver::class);
+
+
+
+        //        URL::forceRootUrl(config('app.url'));
+
+
+        // User::observe(UserObserver::class);
 
         if (app()->environment('local', 'staging')) {
             \Illuminate\Support\Facades\Validator::extend('captcha', function ($attribute, $value, $parameters, $validator) {
