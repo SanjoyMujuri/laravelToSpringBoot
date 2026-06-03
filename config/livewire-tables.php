@@ -38,7 +38,7 @@ return [
     /**
      * Customise Script & Styles Paths
      */
-    'script_base_path' => '/rappasoft/laravel-livewire-tables',
+    'script_base_path' => env('APP_URL').'/rappasoft/laravel-livewire-tables',
 
     /**
      * Filter Default Configuration Options
