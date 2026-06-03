@@ -18,6 +18,8 @@ class AnnapurnaYojanaForm extends Component
 
     public $schemeId;
 
+    public $aadhaarDuplicateMessage = '';
+
     public $pendingDocuments = [];
 
     public $police_stations = [];
@@ -2091,7 +2093,7 @@ class AnnapurnaYojanaForm extends Component
                                 $fail('Duplicate Aadhaar number detected within this family.');
                             }
                             if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                $fail('This Aadhaar number is already registered in the system.');
+                                $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
                             }
                         },
                     ];
@@ -2216,7 +2218,7 @@ class AnnapurnaYojanaForm extends Component
                                     $fail('Duplicate Aadhaar number detected within this family.');
                                 }
                                 if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                    $fail('This Aadhaar number is already registered in the system.');
+                                    $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
                                 }
                             },
                         ];
@@ -2285,7 +2287,7 @@ class AnnapurnaYojanaForm extends Component
                                         $fail('Duplicate Aadhaar number detected within this family.');
                                     }
                                     if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                        $fail('This Aadhaar number is already registered in the system.');
+                                        $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
                                     }
                                 }
                             },
@@ -2682,7 +2684,7 @@ class AnnapurnaYojanaForm extends Component
                             $fail('Duplicate Aadhaar number detected within this family.');
                         }
                         if (! $this->checkAadhaarUniqueGlobally($value)) {
-                            $fail('This Aadhaar number is already registered in the system.');
+                            $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
                         }
                     },
                 ],
@@ -3039,7 +3041,7 @@ class AnnapurnaYojanaForm extends Component
                                 $fail('Duplicate Aadhaar number detected within this family.');
                             }
                             if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                $fail('This Aadhaar number is already registered in the system.');
+                                $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
                             }
                         },
                     ];
@@ -3227,7 +3229,7 @@ class AnnapurnaYojanaForm extends Component
                                     $fail('Duplicate Aadhaar number detected within this family.');
                                 }
                                 if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                    $fail('This Aadhaar number is already registered in the system.');
+                                    $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
                                 }
                             }
                         },
@@ -3693,15 +3695,42 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkAadhaarUniqueGlobally($aadhaar)
     {
-        $query = DB::connection($this->conn)->table('dbt_apy.family_members')
-            ->where('aadhaar_no', $aadhaar)
-            ->where('is_deleted', 0);
-        if ($this->familyId) {
-            $query->where('family_id', '!=', $this->familyId);
+        $curl = curl_init();
+        curl_setopt_array($curl, [
+            CURLOPT_URL => "http://172.25.157.68/dupcheck/api/check-duplicate",
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => "",
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => "POST",
+            CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
+            CURLOPT_HTTPHEADER => [
+                "Content-Type: application/json",
+                "x-api-key: c6e1c4b2-4f3f-4d2e-b3fb-7c9f0c8f6a51"
+            ],
+        ]);
+        $response = curl_exec($curl);
+
+        if (curl_errno($curl)) {
+            $error_msg = curl_error($curl);
+            Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
+            curl_close($curl);
+            $this->aadhaarDuplicateMessage = '';
+            return true;
+        }
+        curl_close($curl);
+        $response = json_decode($response, true);
+        if (!empty($response['is_duplicate'])) {
+            $msg = 'This Aadhaar number is already registered.';
+            $this->aadhaarDuplicateMessage = $msg;
+            return false;
         }
 
-        return ! $query->exists();
+        $this->aadhaarDuplicateMessage = '';
+        return true;
     }
+
 
     private function checkAadhaarLocalCount($aadhaar)
     {
@@ -4534,10 +4563,10 @@ class AnnapurnaYojanaForm extends Component
             $this->appId = $originalAppId;
             $this->members = $originalMembers;
             Log::error('Error saving Annapurna Yojana application: ' . $e->getMessage());
-            $this->errorMessage = 'An error occurred while saving the application: ' . $e->getMessage();
+            $this->errorMessage = 'An error occurred while saving the application.';
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'An error occurred while saving the application: ' . $e->getMessage(),
+                'message' => 'An error occurred while saving the application',
             ]);
             $this->showSubmitModal = false;
         } finally {
@@ -4939,7 +4968,7 @@ class AnnapurnaYojanaForm extends Component
             // Mark as clean — no unsaved changes anymore
             $this->isDirty = false;
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            // dd($e->getMessage());
             DB::connection($this->conn)->rollBack();
             $this->familyId = $originalFamilyId;
             $this->appId = $originalAppId;
@@ -4950,7 +4979,7 @@ class AnnapurnaYojanaForm extends Component
                 'message' => 'Draft save failed. Please try again.',
             ]);
             throw ValidationException::withMessages([
-                'draft' => 'Draft save failed: ' . $e->getMessage(),
+                'draft' => 'Draft save failed.',
             ]);
         } finally {
             $this->dispatch('hideLoader');
