@@ -2116,9 +2116,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($this->uploadedDocuments['1050_hof'])) {
                         $rules['uploadedDocuments.1050_hof'] = 'required';
                     }
-                    if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
-                        $rules['uploadedDocuments.104_hof'] = 'required';
-                    }
+                    // if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
+                    //     $rules['uploadedDocuments.104_hof'] = 'required';
+                    // }
                     if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
                         $rules['uploadedDocuments.102_hof'] = 'required';
                     }
@@ -2887,9 +2887,9 @@ class AnnapurnaYojanaForm extends Component
             if (empty($this->uploadedDocuments['1050_hof'])) {
                 $rules['uploadedDocuments.1050_hof'] = 'required';
             }
-            if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
-                $rules['uploadedDocuments.104_hof'] = 'required';
-            }
+            // if ((($this->formData['hof_applying_for_ay'] ?? '') === 'Yes') && empty($this->uploadedDocuments['104_hof'])) {
+            //     $rules['uploadedDocuments.104_hof'] = 'required';
+            // }
             if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
                 $rules['uploadedDocuments.102_hof'] = 'required';
             }
@@ -3252,7 +3252,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.hof_part_no.regex'] = 'HOF Part Number must be numeric.';
 
                     $messages['uploadedDocuments.1050_hof.required'] = 'HOF Aadhaar card document upload is required.';
-                    $messages['uploadedDocuments.104_hof.required'] = 'HOF Bank passbook document upload is required since HOF is applying for AY.';
+                    // $messages['uploadedDocuments.104_hof.required'] = 'HOF Bank passbook document upload is required since HOF is applying for AY.';
                     $messages['uploadedDocuments.102_hof.required'] = 'HOF Voter card (EPIC) document upload is required.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
@@ -3500,7 +3500,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.agree_consent.accepted' => 'You must accept the declaration and consent.',
 
                 'uploadedDocuments.1050_hof.required' => 'HOF Aadhaar card document upload is required.',
-                'uploadedDocuments.104_hof.required' => 'HOF Bank passbook document upload is required since HOF is applying for AY.',
+                // 'uploadedDocuments.104_hof.required' => 'HOF Bank passbook document upload is required since HOF is applying for AY.',
                 'uploadedDocuments.102_hof.required' => 'HOF Voter card (EPIC) document upload is required.',
                 'uploadedDocuments.105_hof.required' => 'HOF Digital Ration Card document upload is required.',
                 'uploadedDocuments.108_hof.required' => 'HOF Land documents upload is required.',
