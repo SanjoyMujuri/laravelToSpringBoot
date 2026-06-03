@@ -528,28 +528,15 @@
                         <select wire:model.live="members.{{ $index }}.literate_status"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                             <option value="">-- Select --</option>
-                            <option value="Literate">Literate / সাক্ষর</option>
                             <option value="Illiterate">Illiterate / নিরক্ষর</option>
-                        </select>
-                    </div>
-                    @if (($members[$index]['literate_status'] ?? '') === 'Literate')
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Highest
-                            Educational Qualification <br><span
-                                class="text-xs text-gray-500 font-normal">সর্বোচ্চ শিক্ষাগত
-                                যোগ্যতা</span></label>
-                        <select wire:model="members.{{ $index }}.highest_qualification"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="">-- Select --</option>
                             @foreach ($qualifications as $key => $qual)
                                 <option value="{{ $key }}">{{ $qual }}</option>
                             @endforeach
                         </select>
-                        @error("members.{$index}.highest_qualification")
+                        @error("members.{$index}.literate_status")
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
                     </div>
-                    @endif
                 </div>
             </div>
         @endif
