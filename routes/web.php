@@ -52,6 +52,8 @@ use Illuminate\Support\Facades\Route;
 use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
 use App\Http\Controllers\PrivacyController;
+use App\Http\Controllers\WelcomeController;
+
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -62,7 +64,7 @@ Route::get('/session-expired', function () {
 Route::get('refresh-captcha', [CaptchaController::class, 'refreshCaptcha'])->name('refresh-captcha');
 
 Route::controller(AuthenticationController::class)->group(function () {
-    Route::get('/', 'login')->name('/');
+    // Route::get('/', 'login')->name('/');
     Route::get('/login', 'login')->name('login');
     Route::post('/loginPost', 'loginCheck')->name('loginPost');
     Route::post('/resendOtp', 'resendOtp')->name('resendOtp');
@@ -84,6 +86,11 @@ Route::controller(PrivacyController::class)->group(function () {
     Route::get('copyright-policy', 'copyrightPolicy')->name('copyright-policy');
     Route::get('hyperlink-policy', 'hyperlinkPolicy')->name('hyperlink-policy');
 });
+Route::controller(WelcomeController::class)->group(function () {
+    Route::get('/', 'welcome')->name('/');
+});
+
+
 
 
 // Authenticated Routes
