@@ -2,7 +2,7 @@
     <x-errors class="mt-6" />
     <x-success class="mt-6" />
 
-    <form class="mt-4 space-y-4" action="{{ url('/loginPost') }}" method="POST">
+    <form class="mt-4 space-y-4" action="{{ route('loginPost') }}" method="POST">
         @csrf
         <div>
             <x-publicForm.text-input id="mobile" name="mobile_no" placeholder="Mobile Number" maxlength="12" autofocus
