@@ -670,7 +670,7 @@
 
                     <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
                         <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
-                            Valid</span>
+                            Valid </span>
 
                         <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
                     </div>
@@ -682,7 +682,8 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Bank Name *
                     <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
-                        নাম</span></label>
+                        নাম</span><br><span class="text-xs font-semibold" style="color: #ea580c;">This Field is
+                        Auto fetched by IFSC Code</span></label>
                 <div x-data="{
                         val: @entangle('formData.hof_bank_name'),
                         error: '',
