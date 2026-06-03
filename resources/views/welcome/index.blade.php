@@ -1080,7 +1080,7 @@
 
                 </div>
                 <div class="card-footer">
-                    <button class="portal-btn" onclick="window.location.href='https://socialregistry.wb.gov.in/login'"
+                    <button class="portal-btn" onclick="window.location.href='https://socialregistry.wb.gov.in/admintest/login'"
                         aria-label="Access Citizen Portal">
                         Access Department Officer
                         <svg class="btn-arrow" width="16" height="16" fill="currentColor" viewBox="0 0 24 24"
