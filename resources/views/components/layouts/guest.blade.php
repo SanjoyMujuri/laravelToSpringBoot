@@ -54,8 +54,8 @@
                         Government of West Bengal
                     </div>
                 </div>
-                <div class="flex justify-center items-center mt-6 p-6">
-                    <a href="https://socialregistry.wb.gov.in/citizen" class="w-full max-w-sm mt-6 h-12 bg-[#f56105] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3">Apply In Citizen Portal</a>
+                <div class="flex justify-center items-center mt-6 ">
+                    <a href="https://socialregistry.wb.gov.in/citizen" class="w-full h-12 bg-[#fa8943] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3 p-4">Apply In Citizen Portal</a>
                 </div>
             </div>
             <!-- Form Section -->
