@@ -840,7 +840,7 @@ class AnnapurnaYojanaForm extends Component
                 if ($mIdx === $index) {
                     continue;
                 } elseif ($mIdx > $index) {
-                    $newDocs["{$baseId}_member_".($mIdx - 1).$suffix] = $val;
+                    $newDocs["{$baseId}_member_" . ($mIdx - 1) . $suffix] = $val;
                 } else {
                     $newDocs[$key] = $val;
                 }
@@ -882,7 +882,7 @@ class AnnapurnaYojanaForm extends Component
                     if ($kIndex === $index) {
                         continue;
                     } elseif ($kIndex > $index) {
-                        $newDocs[$prefix.($kIndex - 1)] = $val;
+                        $newDocs[$prefix . ($kIndex - 1)] = $val;
                     } else {
                         $newDocs[$key] = $val;
                     }
@@ -930,7 +930,7 @@ class AnnapurnaYojanaForm extends Component
                         if ($kIndex === $cIndex) {
                             continue;
                         } elseif ($kIndex > $cIndex) {
-                            $newDocs[$prefix.($kIndex - 1)] = $val;
+                            $newDocs[$prefix . ($kIndex - 1)] = $val;
                         } else {
                             $newDocs[$key] = $val;
                         }
@@ -1270,11 +1270,11 @@ class AnnapurnaYojanaForm extends Component
                     strlen($this->formData['pincode']) === 6 &&
                     ! empty($this->formData['hof_aadhaar']) &&
                     strlen($this->formData['hof_aadhaar']) === 12;
-                    //  &&
-                    // ! empty($this->formData['hof_bank_name']) &&
-                    // ! empty($this->formData['hof_acc_no']) &&
-                    // ! empty($this->formData['hof_ifsc']) &&
-                    // strlen($this->formData['hof_ifsc']) === 11;
+                //  &&
+                // ! empty($this->formData['hof_bank_name']) &&
+                // ! empty($this->formData['hof_acc_no']) &&
+                // ! empty($this->formData['hof_ifsc']) &&
+                // strlen($this->formData['hof_ifsc']) === 11;
             }
 
             if ($section === 'ration_subsidy') {
@@ -1681,8 +1681,8 @@ class AnnapurnaYojanaForm extends Component
 
         $docRules = $this->getDocumentRules($docTypeId);
 
-        $this->currentDocMinSize = ($docRules['minSize'] ?? 50).' KB';
-        $this->currentDocMaxSize = $docRules['maxSize'].' KB';
+        $this->currentDocMinSize = ($docRules['minSize'] ?? 50) . ' KB';
+        $this->currentDocMaxSize = $docRules['maxSize'] . ' KB';
         $this->currentDocExtensions = $docRules['displayExtensions'];
     }
 
@@ -1697,7 +1697,7 @@ class AnnapurnaYojanaForm extends Component
         $docRules = $this->getDocumentRules($this->currentDocId);
 
         $this->validate([
-            'singleDocument' => 'required|file|min:'.($docRules['minSize'] ?? 50).'|max:'.$docRules['maxSize'].'|mimes:'.$docRules['extensions'],
+            'singleDocument' => 'required|file|min:' . ($docRules['minSize'] ?? 50) . '|max:' . $docRules['maxSize'] . '|mimes:' . $docRules['extensions'],
         ]);
 
         try {
@@ -1778,7 +1778,7 @@ class AnnapurnaYojanaForm extends Component
         $memberIdMap = ['hof' => $hofMemberId];
         foreach ($this->members as $index => $member) {
             if (! empty($member['id'])) {
-                $memberIdMap['member_'.$index] = $member['id'];
+                $memberIdMap['member_' . $index] = $member['id'];
             }
         }
 
@@ -1803,7 +1803,7 @@ class AnnapurnaYojanaForm extends Component
 
                 $targetMemberId = $hofMemberId; // Default
                 if (count($parts) >= 3 && $parts[1] === 'member') {
-                    $mIndex = 'member_'.$parts[2];
+                    $mIndex = 'member_' . $parts[2];
                     if (isset($memberIdMap[$mIndex])) {
                         $targetMemberId = $memberIdMap[$mIndex];
                     }
@@ -1836,7 +1836,7 @@ class AnnapurnaYojanaForm extends Component
 
             // Check if key contains 'member_X' or 'hof'
             if (count($parts) >= 3 && $parts[1] === 'member') {
-                $mIndex = 'member_'.$parts[2];
+                $mIndex = 'member_' . $parts[2];
                 if (isset($memberIdMap[$mIndex])) {
                     $targetMemberId = $memberIdMap[$mIndex];
                 }
@@ -1967,11 +1967,11 @@ class AnnapurnaYojanaForm extends Component
         $jsonRules = $this->getValidationRulesFromJson();
 
         $epicRegex = ! empty($jsonRules['epic']['regex'])
-            ? 'regex:/'.$jsonRules['epic']['regex'].'/'
+            ? 'regex:/' . $jsonRules['epic']['regex'] . '/'
             : 'regex:@^([A-Z]{3}[0-9]{7}|[A-Z0-9/]{8,25})$@';
 
         $panRegex = ! empty($jsonRules['pan']['regex'])
-            ? 'regex:/'.$jsonRules['pan']['regex'].'/'
+            ? 'regex:/' . $jsonRules['pan']['regex'] . '/'
             : 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/';
 
         if ($section !== null) {
@@ -2054,7 +2054,7 @@ class AnnapurnaYojanaForm extends Component
                         'string',
                         'max:200',
                         function ($attribute, $value, $fail) {
-                            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
+                            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'] . ', ' : '') . ($this->formData['village_town'] ?? '') . ', P.O. ' . ($this->formData['post_office'] ?? '') . ', P.S. ' . ($this->formData['police_station'] ?? '') . ', PIN ' . ($this->formData['pincode'] ?? ''));
                             if (strlen($address) > 300) {
                                 $fail('The total address length must not exceed 300 characters.');
                             }
@@ -2217,7 +2217,7 @@ class AnnapurnaYojanaForm extends Component
                         if ($this->isMemberFemale25to60($index)) {
                             $rules["members.{$index}.applying_for_ay"] = 'required|in:Yes,No';
                         }
-                        
+
                         $rules["members.{$index}.contact_no"] = ['required', 'regex:/^[6-9]\d{9}$/'];
 
                         // Bank details required for ALL adult members (18+)
@@ -2419,7 +2419,7 @@ class AnnapurnaYojanaForm extends Component
                     //         $rules['uploadedDocuments.113_hof'] = 'required';
                     //     }
                     // }
-                    $rules['formData.hof_literate_status'] = 'required|in:Illiterate,'.implode(',', array_keys($this->qualifications));
+                    $rules['formData.hof_literate_status'] = 'required|in:Illiterate,' . implode(',', array_keys($this->qualifications));
                     // $rules['formData.hof_highest_qualification'] = 'required|string|max:255';
 
                     $rules['formData.hof_employment_nature'] = [
@@ -2592,7 +2592,7 @@ class AnnapurnaYojanaForm extends Component
                     'string',
                     'max:200',
                     function ($attribute, $value, $fail) {
-                        $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
+                        $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'] . ', ' : '') . ($this->formData['village_town'] ?? '') . ', P.O. ' . ($this->formData['post_office'] ?? '') . ', P.S. ' . ($this->formData['police_station'] ?? '') . ', PIN ' . ($this->formData['pincode'] ?? ''));
                         if (strlen($address) > 300) {
                             $fail('The total address length must not exceed 300 characters.');
                         }
@@ -2644,7 +2644,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.has_pensioner' => 'required|in:Yes,No',
                 'formData.hof_caa_applied' => 'required|in:Yes,No',
                 'formData.hof_sir_tribunal_pending' => 'required|in:Yes,No',
-                'formData.hof_literate_status' => 'required|in:Illiterate,'.implode(',', array_keys($this->qualifications)),
+                'formData.hof_literate_status' => 'required|in:Illiterate,' . implode(',', array_keys($this->qualifications)),
                 'formData.hof_has_dbt_benefits' => 'required|in:Yes,No',
             ];
 
@@ -2984,7 +2984,7 @@ class AnnapurnaYojanaForm extends Component
                     } else {
                         $rules["members.{$index}.epic_no"] = ['nullable', $epicRegex];
                     }
-                    
+
                     $rules["members.{$index}.contact_no"] = ['required', 'regex:/^[6-9]\d{9}$/'];
 
                     $rules["members.{$index}.has_digital_ration_card"] = 'required|in:Yes,No';
@@ -3327,10 +3327,10 @@ class AnnapurnaYojanaForm extends Component
                     // $messages['uploadedDocuments.107_hof.required'] = 'HOF Health insurance document upload is required.';
 
                     foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
-                        $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle '.($vi + 1).' is required.';
-                        $messages["formData.vehicles.{$vi}.reg_no.regex"] = 'Registration format for Vehicle '.($vi + 1).' is invalid (e.g. WB-01-AB-1234).';
-                        $messages["formData.vehicles.{$vi}.model.required"] = 'Model name for Vehicle '.($vi + 1).' is required.';
-                        $messages["formData.vehicles.{$vi}.model.max"] = 'Model name for Vehicle '.($vi + 1).' must not exceed 50 characters.';
+                        $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle ' . ($vi + 1) . ' is required.';
+                        $messages["formData.vehicles.{$vi}.reg_no.regex"] = 'Registration format for Vehicle ' . ($vi + 1) . ' is invalid (e.g. WB-01-AB-1234).';
+                        $messages["formData.vehicles.{$vi}.model.required"] = 'Model name for Vehicle ' . ($vi + 1) . ' is required.';
+                        $messages["formData.vehicles.{$vi}.model.max"] = 'Model name for Vehicle ' . ($vi + 1) . ' must not exceed 50 characters.';
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
@@ -3403,13 +3403,13 @@ class AnnapurnaYojanaForm extends Component
                 if ($this->activeMemberIndex === 0) {
                     $messages['formData.hof_has_dbt_benefits.required'] = 'Please select if HOF receives DBT benefits.';
                     foreach ($this->formData['hof_dbt_benefits'] ?? [] as $i => $benefit) {
-                        $messages["formData.hof_dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for HOF scheme row '.($i + 1).'.';
+                        $messages["formData.hof_dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for HOF scheme row ' . ($i + 1) . '.';
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.has_dbt_benefits.required"] = 'Please select if member receives DBT benefits.';
                     foreach ($this->members[$index]['dbt_benefits'] ?? [] as $i => $benefit) {
-                        $messages["members.{$index}.dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for member scheme row '.($i + 1).'.';
+                        $messages["members.{$index}.dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for member scheme row ' . ($i + 1) . '.';
                     }
                 }
             }
@@ -3515,95 +3515,95 @@ class AnnapurnaYojanaForm extends Component
 
             // HOF cards validation messages
             foreach ($this->formData['hof_kcc_cards'] ?? [] as $ki => $card) {
-                $messages["formData.hof_kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for HOF Card '.($ki + 1).'.';
-                $messages["formData.hof_kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for HOF Card '.($ki + 1).'.';
-                $messages["formData.hof_kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for HOF Card '.($ki + 1).'.';
-                $messages["uploadedDocuments.114_hof_kcc_{$ki}.required"] = 'Document upload is required for HOF Card '.($ki + 1).'.';
+                $messages["formData.hof_kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for HOF Card ' . ($ki + 1) . '.';
+                $messages["formData.hof_kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for HOF Card ' . ($ki + 1) . '.';
+                $messages["formData.hof_kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for HOF Card ' . ($ki + 1) . '.';
+                $messages["uploadedDocuments.114_hof_kcc_{$ki}.required"] = 'Document upload is required for HOF Card ' . ($ki + 1) . '.';
             }
 
             // HOF DBT messages
             foreach ($this->formData['hof_dbt_benefits'] ?? [] as $i => $benefit) {
-                $messages["formData.hof_dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for HOF scheme row '.($i + 1).'.';
+                $messages["formData.hof_dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for HOF scheme row ' . ($i + 1) . '.';
             }
 
             foreach ($this->members as $index => $member) {
-                $messages["members.{$index}.member_type.required"] = 'Member #'.($index + 1).' category is required.';
-                $messages["members.{$index}.name.required"] = 'Member #'.($index + 1).' name is required.';
-                $messages["members.{$index}.name.min"] = 'Member #'.($index + 1).' name must be at least 2 characters.';
-                $messages["members.{$index}.name.max"] = 'Member #'.($index + 1).' name must not exceed 100 characters.';
-                $messages["members.{$index}.name.regex"] = 'Member #'.($index + 1).' name should contain letters, spaces, dots, and hyphens only.';
-                $messages["members.{$index}.dob.required"] = 'Member #'.($index + 1).' DOB is required.';
-                $messages["members.{$index}.dob.before_or_equal"] = 'Member #'.($index + 1).' Date of Birth must be in the past or today.';
-                $messages["members.{$index}.gender.required"] = 'Member #'.($index + 1).' Gender is required.';
-                $messages["members.{$index}.relation.required"] = 'Member #'.($index + 1).' Relation is required.';
-                $messages["members.{$index}.aadhaar.required"] = 'Member #'.($index + 1).' Aadhaar number is required.';
-                $messages["members.{$index}.aadhaar.regex"] = 'Member #'.($index + 1).' Aadhaar must be exactly 12 digits and cannot start with zero.';
-                $messages["members.{$index}.contact_no.required"] = 'Member #'.($index + 1).' Contact number is required for adult members.';
-                $messages["members.{$index}.contact_no.regex"] = 'Member #'.($index + 1).' Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
-                $messages["members.{$index}.has_health_insurance.required"] = 'Member #'.($index + 1).' health insurance selection is required.';
-                $messages["members.{$index}.health_insurance_type.required"] = 'Member #'.($index + 1).' health insurance type selection is required.';
-                $messages["members.{$index}.health_insurance_premium.required"] = 'Member #'.($index + 1).' premium is required.';
-                $messages["members.{$index}.health_insurance_premium.regex"] = 'Member #'.($index + 1).' premium must have at most 2 decimal places.';
-                $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Member #'.($index + 1).' sum assured is required.';
-                $messages["members.{$index}.health_insurance_sum_assured.gt"] = 'Member #'.($index + 1).' sum assured must be greater than the premium.';
-                $messages["members.{$index}.health_insurance_sum_assured.regex"] = 'Member #'.($index + 1).' sum assured must have at most 2 decimal places.';
-                $messages["members.{$index}.epic_no.required"] = 'Member #'.($index + 1).' Voter ID (EPIC) is required.';
-                $messages["members.{$index}.epic_no.regex"] = 'Member #'.($index + 1).' Voter ID (EPIC) format is invalid (e.g. ABC1234567).';
-                $messages["members.{$index}.has_pan_card.required"] = 'Member #'.($index + 1).' PAN Card selection is required.';
-                $messages["members.{$index}.pan_name.required"] = 'Member #'.($index + 1).' Name on PAN Card is required.';
-                $messages["members.{$index}.pan_name.regex"] = 'Member #'.($index + 1).' Name on PAN Card should contain letters, spaces, dots, and hyphens only.';
-                $messages["members.{$index}.pan_no.required"] = 'Member #'.($index + 1).' PAN Card Number is required.';
-                $messages["members.{$index}.pan_no.regex"] = 'Member #'.($index + 1).' PAN format is invalid (e.g. ABCDE1234F).';
-                $messages["members.{$index}.has_digital_ration_card.required"] = 'Ration card selection is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.ration_card_no.required"] = 'Ration card number is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.ration_card_type.required"] = 'Ration card type is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.caa_status.required"] = 'CAA status is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.caa_app_no.required"] = 'CAA application number is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.caa_cert_no.required"] = 'CAA certificate number is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.sir_status.required"] = 'SIR status is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.sir_case_details.required"] = 'SIR case details are required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.literate_status.required"] = 'Literacy status is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.has_dbt_benefits.required"] = 'DBT benefits selection is required for Member #'.($index + 1).'.';
-                $messages["members.{$index}.bank_name.required"] = 'Member #'.($index + 1).' bank name is required since they are applying for AY.';
+                $messages["members.{$index}.member_type.required"] = 'Member #' . ($index + 1) . ' category is required.';
+                $messages["members.{$index}.name.required"] = 'Member #' . ($index + 1) . ' name is required.';
+                $messages["members.{$index}.name.min"] = 'Member #' . ($index + 1) . ' name must be at least 2 characters.';
+                $messages["members.{$index}.name.max"] = 'Member #' . ($index + 1) . ' name must not exceed 100 characters.';
+                $messages["members.{$index}.name.regex"] = 'Member #' . ($index + 1) . ' name should contain letters, spaces, dots, and hyphens only.';
+                $messages["members.{$index}.dob.required"] = 'Member #' . ($index + 1) . ' DOB is required.';
+                $messages["members.{$index}.dob.before_or_equal"] = 'Member #' . ($index + 1) . ' Date of Birth must be in the past or today.';
+                $messages["members.{$index}.gender.required"] = 'Member #' . ($index + 1) . ' Gender is required.';
+                $messages["members.{$index}.relation.required"] = 'Member #' . ($index + 1) . ' Relation is required.';
+                $messages["members.{$index}.aadhaar.required"] = 'Member #' . ($index + 1) . ' Aadhaar number is required.';
+                $messages["members.{$index}.aadhaar.regex"] = 'Member #' . ($index + 1) . ' Aadhaar must be exactly 12 digits and cannot start with zero.';
+                $messages["members.{$index}.contact_no.required"] = 'Member #' . ($index + 1) . ' Contact number is required for adult members.';
+                $messages["members.{$index}.contact_no.regex"] = 'Member #' . ($index + 1) . ' Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
+                $messages["members.{$index}.has_health_insurance.required"] = 'Member #' . ($index + 1) . ' health insurance selection is required.';
+                $messages["members.{$index}.health_insurance_type.required"] = 'Member #' . ($index + 1) . ' health insurance type selection is required.';
+                $messages["members.{$index}.health_insurance_premium.required"] = 'Member #' . ($index + 1) . ' premium is required.';
+                $messages["members.{$index}.health_insurance_premium.regex"] = 'Member #' . ($index + 1) . ' premium must have at most 2 decimal places.';
+                $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Member #' . ($index + 1) . ' sum assured is required.';
+                $messages["members.{$index}.health_insurance_sum_assured.gt"] = 'Member #' . ($index + 1) . ' sum assured must be greater than the premium.';
+                $messages["members.{$index}.health_insurance_sum_assured.regex"] = 'Member #' . ($index + 1) . ' sum assured must have at most 2 decimal places.';
+                $messages["members.{$index}.epic_no.required"] = 'Member #' . ($index + 1) . ' Voter ID (EPIC) is required.';
+                $messages["members.{$index}.epic_no.regex"] = 'Member #' . ($index + 1) . ' Voter ID (EPIC) format is invalid (e.g. ABC1234567).';
+                $messages["members.{$index}.has_pan_card.required"] = 'Member #' . ($index + 1) . ' PAN Card selection is required.';
+                $messages["members.{$index}.pan_name.required"] = 'Member #' . ($index + 1) . ' Name on PAN Card is required.';
+                $messages["members.{$index}.pan_name.regex"] = 'Member #' . ($index + 1) . ' Name on PAN Card should contain letters, spaces, dots, and hyphens only.';
+                $messages["members.{$index}.pan_no.required"] = 'Member #' . ($index + 1) . ' PAN Card Number is required.';
+                $messages["members.{$index}.pan_no.regex"] = 'Member #' . ($index + 1) . ' PAN format is invalid (e.g. ABCDE1234F).';
+                $messages["members.{$index}.has_digital_ration_card.required"] = 'Ration card selection is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.ration_card_no.required"] = 'Ration card number is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.ration_card_type.required"] = 'Ration card type is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.caa_status.required"] = 'CAA status is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.caa_app_no.required"] = 'CAA application number is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.caa_cert_no.required"] = 'CAA certificate number is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.sir_status.required"] = 'SIR status is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.sir_case_details.required"] = 'SIR case details are required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.literate_status.required"] = 'Literacy status is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.has_dbt_benefits.required"] = 'DBT benefits selection is required for Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.bank_name.required"] = 'Member #' . ($index + 1) . ' bank name is required since they are applying for AY.';
                 $messages["members.{$index}.bank_name.regex"] = 'Bank Name should contain alphanumeric characters only.';
-                $messages["members.{$index}.acc_no.required"] = 'Member #'.($index + 1).' account number is required since they are applying for AY.';
+                $messages["members.{$index}.acc_no.required"] = 'Member #' . ($index + 1) . ' account number is required since they are applying for AY.';
                 $messages["members.{$index}.acc_no.digits_between"] = 'Account Number must be 9 to 18 digits.';
-                $messages["members.{$index}.ifsc.required"] = 'Member #'.($index + 1).' bank account number is required since they are applying for AY.';
-                $messages["members.{$index}.ifsc.size"] = 'Member #'.($index + 1).' IFSC must be exactly 11 characters.';
-                $messages["members.{$index}.ifsc.regex"] = 'Member #'.($index + 1).' IFSC format is invalid (e.g. SBIN0001234).';
-                $messages["members.{$index}.assembly_constituency.required"] = 'Member #'.($index + 1).' Assembly Constituency is required.';
-                $messages["members.{$index}.part_no.required"] = 'Member #'.($index + 1).' Part Number of Electoral Roll is required.';
-                $messages["members.{$index}.part_no.regex"] = 'Member #'.($index + 1).' Part Number must be numeric.';
+                $messages["members.{$index}.ifsc.required"] = 'Member #' . ($index + 1) . ' bank account number is required since they are applying for AY.';
+                $messages["members.{$index}.ifsc.size"] = 'Member #' . ($index + 1) . ' IFSC must be exactly 11 characters.';
+                $messages["members.{$index}.ifsc.regex"] = 'Member #' . ($index + 1) . ' IFSC format is invalid (e.g. SBIN0001234).';
+                $messages["members.{$index}.assembly_constituency.required"] = 'Member #' . ($index + 1) . ' Assembly Constituency is required.';
+                $messages["members.{$index}.part_no.required"] = 'Member #' . ($index + 1) . ' Part Number of Electoral Roll is required.';
+                $messages["members.{$index}.part_no.regex"] = 'Member #' . ($index + 1) . ' Part Number must be numeric.';
                 if ($this->isMemberFemale25to60($index)) {
-                    $messages["members.{$index}.applying_for_ay.required"] = 'Please select if Member #'.($index + 1).' is applying for Annapurna Yojana.';
+                    $messages["members.{$index}.applying_for_ay.required"] = 'Please select if Member #' . ($index + 1) . ' is applying for Annapurna Yojana.';
                 }
 
-                $messages["uploadedDocuments.1050_member_{$index}.required"] = 'Member #'.($index + 1).' Aadhaar card document upload is required.';
+                $messages["uploadedDocuments.1050_member_{$index}.required"] = 'Member #' . ($index + 1) . ' Aadhaar card document upload is required.';
                 // $messages["uploadedDocuments.104_member_{$index}.required"] = 'Member #'.($index + 1).' Bank passbook document upload is required.';
-                $messages["uploadedDocuments.102_member_{$index}.required"] = 'Member #'.($index + 1).' Voter card (EPIC) document upload is required.';
+                $messages["uploadedDocuments.102_member_{$index}.required"] = 'Member #' . ($index + 1) . ' Voter card (EPIC) document upload is required.';
                 // $messages["uploadedDocuments.105_member_{$index}.required"] = 'Member #'.($index + 1).' Digital Ration Card document upload is required.';
                 // $messages["uploadedDocuments.103_member_{$index}.required"] = 'Member #'.($index + 1).' PAN card document upload is required.';
                 // $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member #'.($index + 1).' Health insurance document upload is required.';
-                $messages["uploadedDocuments.1150_member_{$index}.required"] = 'Member #'.($index + 1).' CAA document upload is required.';
-                $messages["uploadedDocuments.110_member_{$index}.required"] = 'Member #'.($index + 1).' SIR document upload is required.';
+                $messages["uploadedDocuments.1150_member_{$index}.required"] = 'Member #' . ($index + 1) . ' CAA document upload is required.';
+                $messages["uploadedDocuments.110_member_{$index}.required"] = 'Member #' . ($index + 1) . ' SIR document upload is required.';
 
                 foreach ($member['kcc_cards'] ?? [] as $ki => $card) {
-                    $messages["members.{$index}.kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for Member #'.($index + 1).' Card '.($ki + 1).'.';
-                    $messages["members.{$index}.kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for Member #'.($index + 1).' Card '.($ki + 1).'.';
-                    $messages["members.{$index}.kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for Member #'.($index + 1).' Card '.($ki + 1).'.';
-                    $messages["uploadedDocuments.114_member_{$index}_kcc_{$ki}.required"] = 'Document upload is required for Member #'.($index + 1).' Card '.($ki + 1).'.';
+                    $messages["members.{$index}.kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for Member #' . ($index + 1) . ' Card ' . ($ki + 1) . '.';
+                    $messages["members.{$index}.kcc_cards.{$ki}.id_no.required"] = 'Card ID Number is required for Member #' . ($index + 1) . ' Card ' . ($ki + 1) . '.';
+                    $messages["members.{$index}.kcc_cards.{$ki}.date.before"] = 'Issue Date must be in the past for Member #' . ($index + 1) . ' Card ' . ($ki + 1) . '.';
+                    $messages["uploadedDocuments.114_member_{$index}_kcc_{$ki}.required"] = 'Document upload is required for Member #' . ($index + 1) . ' Card ' . ($ki + 1) . '.';
                 }
 
                 foreach ($member['dbt_benefits'] ?? [] as $i => $benefit) {
-                    $messages["members.{$index}.dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for Member #'.($index + 1).' scheme row '.($i + 1).'.';
+                    $messages["members.{$index}.dbt_benefits.{$i}.scheme_name.required"] = 'Please select a scheme name for Member #' . ($index + 1) . ' scheme row ' . ($i + 1) . '.';
                 }
 
                 // Child specific messages
-                $messages["members.{$index}.school_type_other.required"] = 'Please enter the School Type Name for child Member #'.($index + 1).'.';
-                $messages["members.{$index}.vaccination_status.required"] = 'Vaccination status selection is required for child Member #'.($index + 1).'.';
-                $messages["members.{$index}.vaccination_card_id.required"] = 'Vaccination Card ID is required for child Member #'.($index + 1).'.';
-                $messages["members.{$index}.vaccination_skip_reason_or_date.required"] = 'Last vaccination date or skip reason is required for child Member #'.($index + 1).'.';
-                $messages["uploadedDocuments.109_member_{$index}.required"] = 'Child Member #'.($index + 1).' Vaccination card document upload is required.';
+                $messages["members.{$index}.school_type_other.required"] = 'Please enter the School Type Name for child Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.vaccination_status.required"] = 'Vaccination status selection is required for child Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.vaccination_card_id.required"] = 'Vaccination Card ID is required for child Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.vaccination_skip_reason_or_date.required"] = 'Last vaccination date or skip reason is required for child Member #' . ($index + 1) . '.';
+                $messages["uploadedDocuments.109_member_{$index}.required"] = 'Child Member #' . ($index + 1) . ' Vaccination card document upload is required.';
             }
         }
 
@@ -4153,7 +4153,7 @@ class AnnapurnaYojanaForm extends Component
             $lgdGpWardCode = $lgdGpWardCode ? (int) $lgdGpWardCode : 0;
 
             // 2. Construct address string
-            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
+            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'] . ', ' : '') . ($this->formData['village_town'] ?? '') . ', P.O. ' . ($this->formData['post_office'] ?? '') . ', P.S. ' . ($this->formData['police_station'] ?? '') . ', PIN ' . ($this->formData['pincode'] ?? ''));
             // 3. Generate or reuse UUID for application_id
             if (! $this->appId) {
                 $this->appId = (string) Str::uuid();
@@ -4485,7 +4485,7 @@ class AnnapurnaYojanaForm extends Component
             $appSerial = $savedFamily->app_serial ?? '';
             $distCode = $savedFamily->created_by_dist_code ?? $this->createdByDistCode ?? '';
 
-            $savedAppId = ($distCode !== '' && $appSerial !== '') ? $distCode.$appSerial : $appId;
+            $savedAppId = ($distCode !== '' && $appSerial !== '') ? $distCode . $appSerial : $appId;
             $savedHofName = $this->formData['hof_name'] ?? '';
             $savedDate = now()->format('d M Y, h:i A');
 
@@ -4504,7 +4504,7 @@ class AnnapurnaYojanaForm extends Component
             $this->familyId = $originalFamilyId;
             $this->appId = $originalAppId;
             $this->members = $originalMembers;
-            Log::error('Error saving Annapurna Yojana application: '.$e->getMessage());
+            Log::error('Error saving Annapurna Yojana application: ' . $e->getMessage());
             $this->errorMessage = 'An error occurred while saving the application.';
             $this->dispatch('toastr', [
                 'type' => 'error',
@@ -4592,7 +4592,7 @@ class AnnapurnaYojanaForm extends Component
             $lgdGpWardCode = $lgdGpWardCode ? (int) $lgdGpWardCode : 0;
 
             // 2. Construct address string
-            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'].', ' : '').($this->formData['village_town'] ?? '').', P.O. '.($this->formData['post_office'] ?? '').', P.S. '.($this->formData['police_station'] ?? '').', PIN '.($this->formData['pincode'] ?? ''));
+            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'] . ', ' : '') . ($this->formData['village_town'] ?? '') . ', P.O. ' . ($this->formData['post_office'] ?? '') . ', P.S. ' . ($this->formData['police_station'] ?? '') . ', PIN ' . ($this->formData['pincode'] ?? ''));
 
             // 3. Generate or reuse UUID for tmp_application_id
             if (! $this->appId) {
@@ -4927,10 +4927,10 @@ class AnnapurnaYojanaForm extends Component
             $this->familyId = $originalFamilyId;
             $this->appId = $originalAppId;
             $this->members = $originalMembers;
-            Log::error('Error saving draft of Annapurna Yojana: '.$e->getMessage());
+            Log::error('Error saving draft of Annapurna Yojana: ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Draft save failed. Please try again.'.$e->getMessage(),
+                'message' => 'Draft save failed. Please try again.' . $e->getMessage(),
             ]);
             throw ValidationException::withMessages([
                 'draft' => 'Draft save failed.',
@@ -4942,9 +4942,9 @@ class AnnapurnaYojanaForm extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }
