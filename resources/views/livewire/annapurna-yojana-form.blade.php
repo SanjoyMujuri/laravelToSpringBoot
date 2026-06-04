@@ -292,10 +292,8 @@
                     @if ($activeSection === 'declaration')
                     {{-- Preview Form Button --}}
                     <button type="button" wire:click="openPreview" id="preview-form-btn"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150"
-                        style="background:rgba(255,255,255,0.15);color:#fef3c7;border:1px solid rgba(255,255,255,0.3);"
-                        onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        class="hover:bg-amber-100 text-amber-900 font-bold px-6 py-3 rounded-lg shadow-sm hover:shadow-md transition flex items-center gap-2 text-sm uppercase tracking-wider bg-white border-2 border-amber-500">
+                        <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
