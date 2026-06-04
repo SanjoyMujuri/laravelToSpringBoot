@@ -93,7 +93,7 @@
         body {
             font-family: var(--font-body);
             color: var(--ink);
-            background-image: url('{{ asset('images/bg.webp') }}');
+            background-image: url('{{ asset(' images/bg.webp') }}');
             background-repeat: no-repeat;
             background-position: center center;
             background-attachment: fixed;
@@ -1136,9 +1136,10 @@
                 </div>
             </div>
         </div>
-        <div class="w-full text-center">
-            <p>
-                {{ env('APP_SERVER') }}
+        <div style="position: absolute; bottom: 2rem; left: 0; width: 100%; text-align: center; pointer-events: none;">
+            <p style="display: inline-flex; align-items: center; justify-content: center; background: rgba(10, 20, 40, 0.4); padding: 0.4rem 1rem; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.1); font-family: var(--font-mono, monospace); font-size: 0.7rem; color: rgba(255, 255, 255, 0.7); letter-spacing: 0.1em; text-transform: uppercase; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);">
+                <span style="display: inline-block; width: 6px; height: 6px; background: #2ecc71; border-radius: 50%; margin-right: 8px; box-shadow: 0 0 8px #2ecc71;"></span>
+                NODE: {{ env('APP_SERVER', 'LOCAL') }}
             </p>
         </div>
     </div>
@@ -1277,7 +1278,7 @@
             alert('Login connects to NIC State SSO / Government Identity Provider backend.');
         }
 
-        document.getElementById('modalWrap').addEventListener('click', function (e) {
+        document.getElementById('modalWrap').addEventListener('click', function(e) {
             if (e.target === this) closeModal();
         });
         document.addEventListener('keydown', e => {

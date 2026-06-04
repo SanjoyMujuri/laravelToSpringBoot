@@ -47,11 +47,7 @@
 
                 <!-- Footer -->
                 <x-layouts.das_footer />
-                <div class="w-full text-center">
-                    <p>
-                        {{ env('APP_SERVER') }}
-                    </p>
-                </div>
+                
             </div>
         </div>
     </div>

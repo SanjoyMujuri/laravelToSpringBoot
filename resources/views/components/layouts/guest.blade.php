@@ -39,7 +39,7 @@
                 <!-- <img class="w-64 mb-6" src="https://c.animaapp.com/mdn4r47eB5hzlO/img/biswo-1.png" alt="Logo"> -->
                 <div class="flex justify-center items-center ">
                     {{-- <img src="{{ asset('images/' . config('jblbConf.logo')) }}" alt="Logo"
-                        class="{{ config('jblbConf.logo_class') }}"> --}}
+                    class="{{ config('jblbConf.logo_class') }}"> --}}
                 </div>
                 <div class="flex justify-center items-center ">
                     <!-- <div class="w-48 sm:w-64 mb-4 flex items-center justify-center text-center text-2xl sm:text-3xl font-bold text-green-800">
@@ -75,7 +75,7 @@
 @endif -->
                     <!-- <h2 class="text-2xl lg:text-3xl text-center text-[#003974] font-bold">Lakshmir Bhandar Portal</h2> -->
                     {{-- <img src="{{ asset('images/' . config('jblbConf.headerlogo')) }}" alt="Centered Logo"
-                        class="w-24 h-auto sm:block"> --}}
+                    class="w-24 h-auto sm:block"> --}}
                 </div>
                 <div class="text-center mb-2">
                     <!-- @if (config('app.jblb_logo') == 1)
@@ -122,7 +122,7 @@
                             Condition</a>
                     </nav>
                 </div>
-                <div class="w-full text-center">
+                <div class="w-full text-white/30 text-center">
                     <p>
                         {{ env('APP_SERVER') }}
                     </p>
