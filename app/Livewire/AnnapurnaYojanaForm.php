@@ -1235,14 +1235,7 @@ class AnnapurnaYojanaForm extends Component
         if ($memberIndex === 0) {
             if ($section === 'family_identity') {
                 $category = $this->formData['category'] ?? '';
-                $certOk = true;
-                if (in_array($category, ['SC', 'ST', 'OBC'])) {
-                    $certOk = ! empty($this->formData['caste_certificate_no']);
-                } elseif ($category === 'UR-EWS') {
-                    $certOk = ! empty($this->formData['ews_certificate_no']);
-                } elseif ($category === 'PVTG') {
-                    $certOk = ! empty($this->formData['pvtg_certificate_no']);
-                }
+                $certOk = true; // Made optional as requested
 
                 $epicOk = true;
                 if ($this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18) {
@@ -2105,11 +2098,11 @@ class AnnapurnaYojanaForm extends Component
                     }
 
                     if (in_array($category, ['SC', 'ST', 'OBC'])) {
-                        $rules['formData.caste_certificate_no'] = 'required|string|max:100';
+                        $rules['formData.caste_certificate_no'] = 'nullable|string|max:100'; // Made optional as requested
                     } elseif ($category == 'UR-EWS') {
-                        $rules['formData.ews_certificate_no'] = 'required|string|max:100';
+                        $rules['formData.ews_certificate_no'] = 'nullable|string|max:100'; // Made optional as requested
                     } elseif ($category == 'PVTG') {
-                        $rules['formData.pvtg_certificate_no'] = 'required|string|max:100';
+                        $rules['formData.pvtg_certificate_no'] = 'nullable|string|max:100'; // Made optional as requested
                     }
 
                     // HOF Document Upload Checks
@@ -2698,11 +2691,11 @@ class AnnapurnaYojanaForm extends Component
             ];
 
             if (in_array($category, ['SC', 'ST', 'OBC'])) {
-                $rules['formData.caste_certificate_no'] = 'required|string|max:100';
+                $rules['formData.caste_certificate_no'] = 'nullable|string|max:100'; // Made optional as requested
             } elseif ($category == 'UR-EWS') {
-                $rules['formData.ews_certificate_no'] = 'required|string|max:100';
+                $rules['formData.ews_certificate_no'] = 'nullable|string|max:100'; // Made optional as requested
             } elseif ($category == 'PVTG') {
-                $rules['formData.pvtg_certificate_no'] = 'required|string|max:100';
+                $rules['formData.pvtg_certificate_no'] = 'nullable|string|max:100'; // Made optional as requested
             }
 
             // HOF Ration Card Check
@@ -4212,7 +4205,7 @@ class AnnapurnaYojanaForm extends Component
                 'lgd_gp_ward_code' => $lgdGpWardCode,
                 'address' => $address,
                 'has_digital_ration_card' => $hasDigitalRationCard,
-                // 'ration_card_household_id' => $rationCardHouseholdId,
+                'ration_card_household_id' => $rationCardHouseholdId,
                 'no_of_illiterate_adults' => ! empty($this->formData['num_illiterate_adults']) ? (int) $this->formData['num_illiterate_adults'] : null,
                 'no_of_literate_adults' => ! empty($this->formData['num_literate_adults']) ? (int) $this->formData['num_literate_adults'] : null,
                 'total_annual_family_income' => ! empty($this->formData['total_annual_income']) ? (int) $this->formData['total_annual_income'] : null,
@@ -4259,7 +4252,7 @@ class AnnapurnaYojanaForm extends Component
                 'mobile_no' => $this->formData['contact_no'] ?? null,
                 'date_of_birth' => ! empty($this->formData['hof_dob']) ? $this->formData['hof_dob'] : null,
                 'gender' => $this->formData['hof_gender'] ?? null,
-                // 'digital_ration_card_no' => $rationCardHouseholdId,
+                'digital_ration_card_no' => $rationCardHouseholdId,
                 'digital_ration_card_type' => $rationCardType,
                 'has_digital_ration_card' => $hasDigitalRationCard,
                 // 'lifting_monthly_ration' => $liftingMonthlyRation,
@@ -4386,7 +4379,7 @@ class AnnapurnaYojanaForm extends Component
                     'is_hof' => false,
                     'member_name' => $member['name'] ?? '',
                     'aadhaar_no' => $member['aadhaar'] ?? '',
-                    'mobile_no' => null,
+                    'mobile_no' => $member['contact_no'] ?? null,
                     'date_of_birth' => ! empty($member['dob']) ? $member['dob'] : null,
                     'gender' => ! empty($member['gender']) ? $member['gender'] : null,
                     'digital_ration_card_no' => $mRationCardNo,
@@ -4650,7 +4643,7 @@ class AnnapurnaYojanaForm extends Component
                 'lgd_gp_ward_code' => $lgdGpWardCode,
                 'address' => $address,
                 'has_digital_ration_card' => $hasDigitalRationCard,
-                // 'ration_card_household_id' => $rationCardHouseholdId,
+                'ration_card_household_id' => $rationCardHouseholdId,
                 'no_of_illiterate_adults' => ! empty($this->formData['num_illiterate_adults']) ? (int) $this->formData['num_illiterate_adults'] : null,
                 'no_of_literate_adults' => ! empty($this->formData['num_literate_adults']) ? (int) $this->formData['num_literate_adults'] : null,
                 'total_annual_family_income' => ! empty($this->formData['total_annual_income']) ? (int) $this->formData['total_annual_income'] : null,
@@ -4695,7 +4688,7 @@ class AnnapurnaYojanaForm extends Component
                 'mobile_no' => $this->formData['contact_no'] ?? null,
                 'date_of_birth' => ! empty($this->formData['hof_dob']) ? $this->formData['hof_dob'] : null,
                 'gender' => $this->formData['hof_gender'] ?? null,
-                // 'digital_ration_card_no' => $rationCardHouseholdId,
+                'digital_ration_card_no' => $rationCardHouseholdId,
                 'digital_ration_card_type' => $rationCardType,
                 'has_digital_ration_card' => $hasDigitalRationCard,
                 // 'lifting_monthly_ration' => $liftingMonthlyRation,
@@ -4828,7 +4821,7 @@ class AnnapurnaYojanaForm extends Component
                     'is_hof' => false,
                     'member_name' => $member['name'] ?? '',
                     'aadhaar_no' => $member['aadhaar'] ?? '',
-                    'mobile_no' => null,
+                    'mobile_no' => $member['contact_no'] ?? null,
                     'date_of_birth' => ! empty($member['dob']) ? $member['dob'] : null,
                     'gender' => ! empty($member['gender']) ? $member['gender'] : null,
                     'digital_ration_card_no' => $mRationCardNo,
