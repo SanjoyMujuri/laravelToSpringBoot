@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class AuthenticationController extends Controller
 {
@@ -28,8 +29,7 @@ class AuthenticationController extends Controller
         protected SendSmsService $sendsmsService,
         protected UserService $userService,
         protected WbIfmsSmsService $wbIfmsSmsService,
-    ) {
-    }
+    ) {}
 
     // ── Auth Pages ───────────────────────────────────────────────────────────
 
@@ -42,7 +42,7 @@ class AuthenticationController extends Controller
         return view('auth.index');
     }
 
-    public function forgetPassword(): \Illuminate\View\View
+    public function forgetPassword(): View
     {
         return view('auth.forgetpassword');
     }
@@ -117,7 +117,7 @@ class AuthenticationController extends Controller
 
         $user = User::where('id', $user_id)->where('is_active', 1)->first();
 
-        if (!$user) {
+        if (! $user) {
             return redirect('login')->withErrors(['errors' => [__('messages.invalidSignature')]]);
         }
 
@@ -126,7 +126,7 @@ class AuthenticationController extends Controller
         }
 
         if ($source_type == 1) {
-            return redirect('reset-password?token_id=' . Crypt::encrypt($user_id) . '&source_type=' . Crypt::encrypt($source_type));
+            return redirect('reset-password?token_id='.Crypt::encrypt($user_id).'&source_type='.Crypt::encrypt($source_type));
         }
 
         if ($source_type == 2) {
@@ -136,6 +136,7 @@ class AuthenticationController extends Controller
                 $user = User::where('id', $user_id)->where('is_active', 1)->first();
                 $request->session()->flush();
                 Auth::login($user);
+
                 return redirect('/dashboard');
             }
         }
@@ -204,10 +205,12 @@ class AuthenticationController extends Controller
 
         if ($updated && $trailSave->id) {
             DB::commit();
+
             return redirect('login')->with('success', __('messages.passwordsucessfullyreset'));
         }
 
         DB::rollback();
+
         return back()->withErrors(['errors' => [__('messages.dbroolback')]]);
     }
 
@@ -227,10 +230,48 @@ class AuthenticationController extends Controller
     /**
      * Generate OTP, send via WB IFMS SMS gateway, track it, and redirect to OTP validation page.
      *
-     * @param  int    $userId      ID of the user
-     * @param  string $mobileNo    Mobile number to send OTP to
-     * @param  int    $sourceType  1 = forget-password flow, 2 = login flow
+     * @param  int  $userId  ID of the user
+     * @param  string  $mobileNo  Mobile number to send OTP to
+     * @param  int  $sourceType  1 = forget-password flow, 2 = login flow
      */
+    // private function sendOtpAndRedirect(int $userId, string $mobileNo, int $sourceType): RedirectResponse
+    // {
+    //     try {
+    //         $otp = app()->isLocal() || app()->environment('staging')
+    //             ? '123456'
+    //             : (string) rand(111111, 999999);
+
+    //         DB::beginTransaction();
+
+    //         $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
+    //         $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
+    //         $smsTracked = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
+    //         $otpStored = $this->authenticationService->userLastOtpStore($userId, $otp);
+
+    //         User::where('id', $userId)->update([
+    //             "flag_sent_otp" => 1,
+    //             "last_otp" => md5($otp),
+    //             "updated_at" => date('Y-m-d H:i:s')
+    //         ]);
+
+    //         if ($smsResult['success'] && $smsTracked && $otpStored) {
+    //             DB::commit();
+    //             return redirect()->route('otp-validate', [
+    //                 'source_type' => Crypt::encrypt($sourceType),
+    //                 'token_id' => Crypt::encrypt($userId),
+    //             ])->with('success', __('messages.otpsend'));
+    //         } else {
+    //             DB::rollBack();
+    //             return back()->withErrors(['errors' => ['Failed To send Sms']]);
+    //         }
+    //     } catch (\Exception $e) {
+
+    //         DB::rollBack();
+    //         return back()->withErrors(['errors' => ["EX:" + $e->getMessage()]]);
+
+    //         // return back()->withErrors(['errors' => ['Failed To send Sms']]);
+    //     }
+    // }
     private function sendOtpAndRedirect(int $userId, string $mobileNo, int $sourceType): RedirectResponse
     {
         try {
@@ -240,32 +281,40 @@ class AuthenticationController extends Controller
 
             DB::beginTransaction();
 
-
             $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
-            $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
+            $smsResult = null;
+
+            if (app()->environment('staging')) {
+                $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
+            } else {
+                $smsResult = (['success' => true]);
+            }
             $smsTracked = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
             $otpStored = $this->authenticationService->userLastOtpStore($userId, $otp);
 
             User::where('id', $userId)->update([
-                "flag_sent_otp" => 1,
-                "last_otp" => md5($otp),
-                "updated_at" => date('Y-m-d H:i:s')
+                'flag_sent_otp' => 1,
+                'last_otp' => md5($otp),
+                'updated_at' => date('Y-m-d H:i:s'),
             ]);
 
             if ($smsResult['success'] && $smsTracked && $otpStored) {
                 DB::commit();
+
                 return redirect()->route('otp-validate', [
                     'source_type' => Crypt::encrypt($sourceType),
                     'token_id' => Crypt::encrypt($userId),
                 ])->with('success', __('messages.otpsend'));
             } else {
                 DB::rollBack();
+
                 return back()->withErrors(['errors' => ['Failed To send Sms']]);
             }
         } catch (\Exception $e) {
 
             DB::rollBack();
-            return back()->withErrors(['errors' => ["EX:" + $e->getMessage()]]);
+
+            return back()->withErrors(['errors' => ['EX:' + $e->getMessage()]]);
 
             // return back()->withErrors(['errors' => ['Failed To send Sms']]);
         }

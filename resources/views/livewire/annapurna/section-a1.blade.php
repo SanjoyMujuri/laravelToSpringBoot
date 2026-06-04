@@ -569,6 +569,7 @@
         </div>
 
         {{-- HOF Bank Details --}}
+        {{--
         <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
             <div class="border-b-2 border-indigo-900 pb-2 mb-4">
                 <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
@@ -751,6 +752,7 @@
                 </div>
             </div>
         </div>
+        --}}
 
         {{-- HOF EPIC / Voter Details --}}
         <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">

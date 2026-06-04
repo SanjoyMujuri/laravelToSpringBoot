@@ -91,6 +91,7 @@ class AnnapurnaYojanaFormEditTest extends TestCase
                         vehicle_registration_no VARCHAR,
                         vehicle_model VARCHAR,
                         has_health_insurance BOOLEAN,
+                        insurance_no VARCHAR,
                         health_insurance_type VARCHAR,
                         health_insurance_sum_assured NUMERIC,
                         health_insurance_annual_premium NUMERIC,
