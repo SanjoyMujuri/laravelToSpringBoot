@@ -2,36 +2,22 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
+use App\Facades\ZoneDB;
 use App\Interfaces\AuthenticationInterface;
-use App\Services\AuthenticationService;
-
-
-use App\Interfaces\SendSmsInterface;
-use App\Services\SendSmsService;
-
-use App\Interfaces\UserInterface;
-use App\Services\UserService;
-
 use App\Interfaces\DuplicatecheckInterface;
-use App\Services\DuplicatecheckService;
-
-use App\Services\ZoneDatabaseManager;
-
+use App\Interfaces\SendSmsInterface;
+use App\Interfaces\UserInterface;
 use App\Models\User;
 use App\Observers\UserObserver;
-use App\Models\AcceptRejectInfo;
-use App\Observers\AcceptRejectInfoObserver;
-use App\Models\DraftBeneficiaryPersonal;
-use App\Observers\DraftBeneficiaryPersonalObserver;
-use App\Models\BenRejectDetails;
-use App\Observers\BenRejectDetailsObserver;
-use App\Models\BeneficiaryPersonal;
-use App\Observers\BeneficiaryPersonalObserver;
-
-use App\Facades\ZoneDB;
+use App\Services\AuthenticationService;
+use App\Services\DuplicatecheckService;
+use App\Services\SendSmsService;
+use App\Services\UserService;
+use App\Services\ZoneDatabaseManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Illuminate\Support\Facades\Route;
 
@@ -67,10 +53,10 @@ class AppServiceProvider extends ServiceProvider
         // Livewire::forceHttps();
         // Important for rappasoft tables
         // For rappasoft tables specifically
-// if ($this->app->environment('production')) {
+        // if ($this->app->environment('production')) {
         // \Rappasoft\LaravelLivewireTables\LaravelLivewireTables::forceHttps();
         // }
-        //*** */
+        // *** */
         // if (mb_strpos(env('APP_URL'), 'https') === 0) {
         //     URL::forceScheme('https');
         // }
@@ -98,7 +84,7 @@ class AppServiceProvider extends ServiceProvider
         // User::observe(UserObserver::class);
 
         if (app()->environment('local', 'staging')) {
-            \Illuminate\Support\Facades\Validator::extend('captcha', function ($attribute, $value, $parameters, $validator) {
+            Validator::extend('captcha', function ($attribute, $value, $parameters, $validator) {
                 return true;
             });
         }

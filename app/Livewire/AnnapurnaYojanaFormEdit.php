@@ -285,9 +285,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['hof_caa_status'] = $hof->caa_application_status ?: 'Not Applicable';
                 $formData['hof_caa_app_no'] = $hof->caa_application_no;
                 $formData['hof_caa_cert_no'] = $hof->caa_certificate_no;
+                // Map to new UI field: 'Applied' or any truthy caa_status means Yes
+                $formData['hof_caa_applied'] = (! empty($hof->caa_application_status) && $hof->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No';
 
                 $formData['hof_sir_status'] = $hof->sir2026tribunal_status ?: 'Not Applicable';
                 $formData['hof_sir_case_details'] = $hof->sir2026case_details;
+                // Map to new UI field: 'Yes' means tribunal pending
+                $formData['hof_sir_tribunal_pending'] = ($hof->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No';
 
                 $formData['owns_4_wheeler'] = $hof->has_four_wheeler ? 'Yes' : 'No';
                 $formData['num_vehicles'] = $hof->vehicle_count;
@@ -309,6 +313,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['health_insurance_type'] = $hof->health_insurance_type ?: '';
                 $formData['health_insurance_sum_assured'] = $hof->health_insurance_sum_assured;
                 $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium;
+                $formData['swasthya_sathi_urn'] = $hof->insurance_no ?: '';
 
                 $formData['hof_literate_status'] = $hof->literacy_status;
                 $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications;
@@ -460,6 +465,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'health_insurance_type' => $dbm->health_insurance_type ?: '',
                     'health_insurance_premium' => $dbm->health_insurance_annual_premium,
                     'health_insurance_sum_assured' => $dbm->health_insurance_sum_assured,
+                    'swasthya_sathi_urn' => $dbm->insurance_no ?: '',
 
                     // Section D
                     'has_pan_card' => $dbm->has_pan_card ? 'Yes' : 'No',
@@ -469,15 +475,18 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'literate_status' => $dbm->literacy_status,
                     'highest_qualification' => $dbm->highest_educational_qualifications,
 
-                    // Section E
+                    // Section E — Other docs (new UI field names)
+                    'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+                    'sir_tribunal_pending' => ($dbm->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No',
+                    // Legacy fields kept for reference
                     'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
                     'caa_app_no' => $dbm->caa_application_no,
                     'caa_cert_no' => $dbm->caa_certificate_no,
+                    'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
+                    'sir_case_details' => $dbm->sir2026case_details,
                     'kcc_cards' => [
                         ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
                     ],
-                    'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
-                    'sir_case_details' => $dbm->sir2026case_details,
 
                     // Section G
                     'has_dbt_benefits' => '',
@@ -864,6 +873,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
     protected function preprocessBeforeSave()
     {
+        // Clear PAN names as they are no longer used
+        $this->formData['hof_pan_name'] = '';
+
         // HOF digital ration card
         if (! empty($this->formData['hof_ration_card_id'])) {
             $this->formData['has_digital_ration_card'] = 'Yes';
@@ -874,11 +886,16 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $this->formData['health_insurance_type'] = 'None';
             $this->formData['health_insurance_premium'] = '';
             $this->formData['health_insurance_sum_assured'] = '';
+            $this->formData['swasthya_sathi_urn'] = '';
+        } elseif (($this->formData['health_insurance_type'] ?? '') !== 'Government') {
+            $this->formData['swasthya_sathi_urn'] = '';
         }
 
         // Members digital ration card and health insurance
         if (is_array($this->members)) {
             foreach ($this->members as $index => $member) {
+                $this->members[$index]['pan_name'] = '';
+
                 if (! empty($member['ration_card_no'])) {
                     $this->members[$index]['has_digital_ration_card'] = 'Yes';
                 }
@@ -886,6 +903,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     $this->members[$index]['health_insurance_type'] = 'No';
                     $this->members[$index]['health_insurance_premium'] = '';
                     $this->members[$index]['health_insurance_sum_assured'] = '';
+                    $this->members[$index]['swasthya_sathi_urn'] = '';
+                } elseif (($member['health_insurance_type'] ?? '') !== 'Government') {
+                    $this->members[$index]['swasthya_sathi_urn'] = '';
                 }
             }
         }

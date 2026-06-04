@@ -1,6 +1,6 @@
 <div class="space-y-6">
     @if ($activeMemberIndex === 0)
-        {{-- HOF Benefits --}}
+        <!-- HOF Benefits -->
         <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
             <div class="border-b-2 border-indigo-900 pb-2 mb-4">
                 <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
@@ -101,7 +101,7 @@
             @endif
         </div>
     @else
-        {{-- Member Benefits --}}
+        <!-- Member Benefits -->
         @php
             $index = $activeMemberIndex - 1;
         @endphp

@@ -59,7 +59,40 @@
                     @include('livewire.partials.preview-row', ['label'=>'Village/Town',           'value'=>$formData['village_town'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Post Office',            'value'=>$formData['post_office'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'PIN Code',               'value'=>$formData['pincode'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Police Station',         'value'=>$formData['police_station'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Applying for AY?',       'value'=>$formData['hof_applying_for_ay'] ?? '—'])
+                </div>
+            </section>
+
+            {{-- ══════════════ HOF ADDITIONAL INFO ══════════════ --}}
+            <section>
+                <h3 class="text-xs font-bold uppercase tracking-widest mb-3 px-2 py-1 rounded"
+                    style="background:#f3e8ff;color:#6b21a8;border-left:4px solid #9333ea;">
+                    Additional Info / অতিরিক্ত তথ্য
+                </h3>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2">
+                    @include('livewire.partials.preview-row', ['label'=>'Ration Card Type',      'value'=>$formData['ration_card_type'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Lifting Ration?',       'value'=>$formData['is_lifting_ration'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Swasthya Sathi URN',    'value'=>$formData['swasthya_sathi_urn'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Highest Qualification', 'value'=>$formData['hof_highest_qualification'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Total Annual Income',   'value'=>$formData['total_annual_income'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'PAN Card',              'value'=>$formData['hof_pan_no'] ?? '—'])
+                </div>
+            </section>
+
+            {{-- ══════════════ HOF VOTER & CAA INFO ══════════════ --}}
+            <section>
+                <h3 class="text-xs font-bold uppercase tracking-widest mb-3 px-2 py-1 rounded"
+                    style="background:#e0f2fe;color:#0369a1;border-left:4px solid #0284c7;">
+                    Voter & CAA Details / ভোটার ও নাগরিকত্ব তথ্য
+                </h3>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2">
+                    @include('livewire.partials.preview-row', ['label'=>'EPIC / Voter ID',       'value'=>$formData['hof_epic_no'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Assembly Constituency', 'value'=>$formData['hof_assembly_constituency'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Part No.',              'value'=>$formData['hof_part_no'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'CAA Applied?',          'value'=>$formData['hof_caa_applied'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'CAA App No.',           'value'=>$formData['hof_caa_app_no'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'SIR Status',            'value'=>$formData['hof_sir_status'] ?? '—'])
                 </div>
             </section>
 
@@ -73,7 +106,6 @@
                     @include('livewire.partials.preview-row', ['label'=>'Bank Name',     'value'=>$formData['hof_bank_name'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Account No.',   'value'=>$formData['hof_acc_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'IFSC Code',     'value'=>$formData['hof_ifsc'] ?? '—'])
-                    @include('livewire.partials.preview-row', ['label'=>'EPIC / Voter ID','value'=>$formData['hof_epic_no'] ?? '—'])
                 </div>
             </section>
 
