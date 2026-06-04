@@ -2150,11 +2150,11 @@ class AnnapurnaYojanaForm extends Component
                         'min:2',
                         'max:100',
                         'regex:/^[A-Za-z\s.\-]+$/',
-                        function ($attribute, $value, $fail) use ($member) {
-                            if (! $this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
-                                $fail('Member name must match the name associated with this Aadhaar in the system.');
-                            }
-                        },
+                        // function ($attribute, $value, $fail) use ($member) {
+                        //     if (! $this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
+                        //         $fail('Member name must match the name associated with this Aadhaar in the system.');
+                        //     }
+                        // },
                     ];
                     $rules["members.{$index}.dob"] = [
                         'required',
@@ -2325,7 +2325,7 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.has_digital_ration_card"] = 'required|in:Yes,No';
                         if (($member['has_digital_ration_card'] ?? '') === 'Yes') {
                             $rules["members.{$index}.ration_card_no"] = [
-                                'required',
+                                'nullable',
                                 'string',
                                 'max:100',
                                 function ($attribute, $value, $fail) {
@@ -2586,11 +2586,11 @@ class AnnapurnaYojanaForm extends Component
                     'min:2',
                     'max:100',
                     'regex:/^[A-Za-z\s.\-]+$/',
-                    function ($attribute, $value, $fail) {
-                        if (! $this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
-                            $fail('HOF name must match the name associated with this Aadhaar in the system.');
-                        }
-                    },
+                    // function ($attribute, $value, $fail) {
+                    //     if (! $this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
+                    //         $fail('HOF name must match the name associated with this Aadhaar in the system.');
+                    //     }
+                    // },
                 ],
                 'formData.hof_dob' => [
                     'required',
@@ -2755,10 +2755,10 @@ class AnnapurnaYojanaForm extends Component
             }
 
             // HOF Vehicles Check
-            if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
+           if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
                 $rules['formData.num_vehicles'] = 'required|integer|min:1|max:9';
                 foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
-                    $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'regex:/^[A-Z]{2}[ -]?[0-9]{2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$/i'];
+                    $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'size:10'];
                     // $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:50';
                 }
             }
@@ -2924,11 +2924,11 @@ class AnnapurnaYojanaForm extends Component
                     'min:2',
                     'max:100',
                     'regex:/^[A-Za-z\s.\-]+$/',
-                    function ($attribute, $value, $fail) use ($member) {
-                        if (! $this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
-                            $fail('Member name must match the name associated with this Aadhaar in the system.');
-                        }
-                    },
+                    // function ($attribute, $value, $fail) use ($member) {
+                    //     if (! $this->checkAadhaarNameMatch($value, $member['aadhaar'] ?? '')) {
+                    //         $fail('Member name must match the name associated with this Aadhaar in the system.');
+                    //     }
+                    // },
                 ];
                 $rules["members.{$index}.dob"] = [
                     'required',
@@ -3349,7 +3349,8 @@ class AnnapurnaYojanaForm extends Component
 
                     foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                         $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle ' . ($vi + 1) . ' is required.';
-                        $messages["formData.vehicles.{$vi}.reg_no.regex"] = 'Registration format for Vehicle ' . ($vi + 1) . ' is invalid (e.g. WB-01-AB-1234).';
+                       $messages["formData.vehicles.{$vi}.reg_no.alpha_num"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be alphanumeric.';
+                        $messages["formData.vehicles.{$vi}.reg_no.size"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be exactly 10 characters.';
                         $messages["formData.vehicles.{$vi}.model.required"] = 'Model name for Vehicle ' . ($vi + 1) . ' is required.';
                         $messages["formData.vehicles.{$vi}.model.max"] = 'Model name for Vehicle ' . ($vi + 1) . ' must not exceed 50 characters.';
                     }
@@ -4964,10 +4965,10 @@ class AnnapurnaYojanaForm extends Component
             $this->familyId = $originalFamilyId;
             $this->appId = $originalAppId;
             $this->members = $originalMembers;
-            Log::error('Error saving draft of Annapurna Yojana: ' . $e->getMessage());
+            Log::error('Error saving draft of Annapurna Yojana: ');
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Draft save failed. Please try again.' . $e->getMessage(),
+                'message' => 'Draft save failed. Please try again.',
             ]);
             throw ValidationException::withMessages([
                 'draft' => 'Draft save failed.',
@@ -5492,31 +5493,31 @@ public function getSecureDocumentUrl($documentId)
         return $docTypeId;
     }
 
-    private function checkAadhaarNameMatch($name, $aadhaar)
-    {
-        if (empty($aadhaar) || empty($name)) {
-            return true;
-        }
+    // private function checkAadhaarNameMatch($name, $aadhaar)
+    // {
+    //     if (empty($aadhaar) || empty($name)) {
+    //         return true;
+    //     }
 
-        $record = DB::connection($this->conn)->table('dbt_apy.family_members')
-            ->where('aadhaar_no', $aadhaar)
-            ->where('is_deleted', 0)
-            ->first();
+    //     $record = DB::connection($this->conn)->table('dbt_apy.family_members')
+    //         ->where('aadhaar_no', $aadhaar)
+    //         ->where('is_deleted', 0)
+    //         ->first();
 
-        if (! $record) {
-            return true;
-        }
+    //     if (! $record) {
+    //         return true;
+    //     }
 
-        $dbName = $record->member_name ?? '';
-        if (empty($dbName)) {
-            return true;
-        }
+    //     $dbName = $record->member_name ?? '';
+    //     if (empty($dbName)) {
+    //         return true;
+    //     }
 
-        $normalizedInputName = strtolower(preg_replace('/\s+/', ' ', trim($name)));
-        $normalizedDbName = strtolower(preg_replace('/\s+/', ' ', trim($dbName)));
+    //     $normalizedInputName = strtolower(preg_replace('/\s+/', ' ', trim($name)));
+    //     $normalizedDbName = strtolower(preg_replace('/\s+/', ' ', trim($dbName)));
 
-        return $normalizedInputName === $normalizedDbName;
-    }
+    //     return $normalizedInputName === $normalizedDbName;
+    // }
 
     public function render()
     {
