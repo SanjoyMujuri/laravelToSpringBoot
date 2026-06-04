@@ -62,14 +62,12 @@
                     @include('livewire.partials.preview-row', ['label'=>'Police Station',         'value'=>$formData['police_station'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Applying for AY?',       'value'=>$formData['hof_applying_for_ay'] ?? '—'])
                     
-                    @include('livewire.partials.preview-row', ['label'=>'Digital Ration Card?',  'value'=>$formData['has_digital_ration_card'] ?? '—'])
-                    @include('livewire.partials.preview-row', ['label'=>'Ration Card No.',       'value'=>$formData['ration_card_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Ration Card Type',      'value'=>$formData['ration_card_type'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Lifting Ration?',       'value'=>$formData['is_lifting_ration'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Swasthya Sathi URN',    'value'=>$formData['swasthya_sathi_urn'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Literacy Status',       'value'=>$formData['hof_literate_status'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Total Annual Income',   'value'=>$formData['total_annual_income'] ?? '—'])
-                    @include('livewire.partials.preview-row', ['label'=>'Has PAN Card?',         'value'=>$formData['has_pan_card'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'PAN Card',              'value'=>$formData['hof_pan_no'] ?? '—'])
                     
                     @include('livewire.partials.preview-row', ['label'=>'EPIC / Voter ID',       'value'=>$formData['hof_epic_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Assembly Constituency', 'value'=>$formData['hof_assembly_constituency'] ?? '—'])
