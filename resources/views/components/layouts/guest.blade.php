@@ -57,11 +57,6 @@
                         Government of West Bengal
                     </div>
                 </div>
-                <div class="flex justify-center items-center mt-6 ">
-                    <a href="https://socialregistry.wb.gov.in/citizen"
-                        class="w-full h-12 bg-[#fa8943] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3 p-4">Apply
-                        In Citizen Portal</a>
-                </div>
             </div>
             <!-- Form Section -->
             <div class="w-full lg:w-1/2 p-18 relative bg-white" x-data="{ showPassword: false }">
@@ -105,22 +100,22 @@
 
                     <!-- Links -->
                     <nav class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] md:text-xs">
-                        <a href="{{route('legal-disclaimer')}}"
+                        <a href="{{ route('legal-disclaimer') }}"
                             class="text-indigo-100 hover:text-white transition-colors duration-200">Legal
                             Disclaimer</a>
                         <span class="text-white/30">|</span>
-                        <a href="{{route('copyright-policy')}}"
+                        <a href="{{ route('copyright-policy') }}"
                             class="text-indigo-100 hover:text-white transition-colors duration-200">Copyright Policy</a>
                         <span class="text-white/30">|</span>
-                        <a href="{{route('privacy-policy')}}"
+                        <a href="{{ route('privacy-policy') }}"
                             class="text-indigo-100 hover:text-white transition-colors duration-200">Privacy
                             Policy</a>
                         <span class="text-white/30">|</span>
-                        <a href="{{route('hyperlink-policy')}}"
+                        <a href="{{ route('hyperlink-policy') }}"
                             class="text-indigo-100 hover:text-white transition-colors duration-200">Hyperlink
                             Policy</a>
                         <span class="text-white/30">|</span>
-                        <a href="{{route('terms-and-conditions')}}"
+                        <a href="{{ route('terms-and-conditions') }}"
                             class="text-indigo-100 hover:text-white transition-colors duration-200">Terms &
                             Condition</a>
                     </nav>
