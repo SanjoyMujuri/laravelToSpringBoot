@@ -42,11 +42,11 @@
                 @enderror
             </div>
             @if (($formData['owns_land'] ?? '') === 'Yes')
-            <div>
+           <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Size of Land (in
                     Decimals) * <br><span class="text-xs text-gray-500 font-normal">জমির মোট
                         পরিমাণ (ডেসিমেলে)</span></label>
-                <input type="text" inputmode="decimal" wire:model="formData.land_size_decimals"
+                <input type="text" inputmode="decimal" maxlength="10" wire:model="formData.land_size_decimals"
                     @input="
                         let v = $event.target.value.replace(/[^0-9.]/g, '');
                         let p = v.split('.');
