@@ -236,6 +236,7 @@ class AuthenticationController extends Controller
      */
     private function sendOtpAndRedirect(int $userId, string $mobileNo, int $sourceType): RedirectResponse
     {
+        
         try {
             $otp = app()->isLocal() || app()->environment('staging')
                 ? '123456'
