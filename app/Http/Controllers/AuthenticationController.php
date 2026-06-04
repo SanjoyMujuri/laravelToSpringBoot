@@ -126,7 +126,7 @@ class AuthenticationController extends Controller
         }
 
         if ($source_type == 1) {
-            return redirect('reset-password?token_id='.Crypt::encrypt($user_id).'&source_type='.Crypt::encrypt($source_type));
+            return redirect('reset-password?token_id=' . Crypt::encrypt($user_id) . '&source_type=' . Crypt::encrypt($source_type));
         }
 
         if ($source_type == 2) {
