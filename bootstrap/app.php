@@ -21,12 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*'); // Use '' to trust all proxies, or specify your LB IP
     })
-    ->withMiddleware(function (Middleware $middleware) {
+    /*->withMiddleware(function (Middleware $middleware) {
         // Completely exclude all routes from CSRF checking
         $middleware->validateCsrfTokens(except: [
             '*'
         ]);
-    })
+    })*/
     ->withMiddleware(function (Middleware $middleware) {
 
         // ✅ TRUST PROXY (FIXED FOR LARAVEL 12.61 + SYMFONY 7)
