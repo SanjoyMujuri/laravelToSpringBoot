@@ -15,7 +15,7 @@ class DashboardController extends Controller
     public function index()
     {
         $user_id = Auth::id();
-        $allMappings = UserRoleSchemeOfficeMapping::with('Office')->where('user_id', $user_id)->get();
+        $allMappings = UserRoleSchemeOfficeMapping::with('Office')->where('user_id', $user_id)->where('is_active', 1)->get();
         $roleSchemeOfficeMappings = $allMappings->first();
         $scheme_ids = [];
 
@@ -37,6 +37,7 @@ class DashboardController extends Controller
                 'office_masters.name as office_name'
             )
             ->where('users.id', $user_id)
+            ->where('user_role_scheme_office_mappings.is_active', 1)
             ->first();
         if (!is_null($roleSchemeOfficeMappings)) {
 

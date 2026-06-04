@@ -56,7 +56,7 @@
                     <div class="text-2xl sm:text-3xl font-bold text-purple-800 text-center">
                         Government of West Bengal
                     </div>
-                </div>
+                </div>                
             </div>
             <!-- Form Section -->
             <div class="w-full lg:w-1/2 p-18 relative bg-white" x-data="{ showPassword: false }">
