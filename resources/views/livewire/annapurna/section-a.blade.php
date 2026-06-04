@@ -257,7 +257,7 @@
             @if (in_array($formData['category'] ?? '', ['SC', 'ST', 'OBC']))
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Caste
-                    Certificate No. * <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র
+                    Certificate No. <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র
                         নং</span></label>
                 <input type="text" wire:model="formData.caste_certificate_no"
                     placeholder="Enter Caste Certificate Number"
@@ -265,12 +265,12 @@
                 @error('formData.caste_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="106_hof" />
+                {{-- <x-upload-button doc-id="106_hof" /> --}}
             </div>
             @elseif (($formData['category'] ?? '') == 'UR-EWS')
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">EWS
-                    Certificate No. * <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র
+                    Certificate No. <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র
                         নং</span></label>
                 <input type="text" wire:model="formData.ews_certificate_no"
                     placeholder="Enter EWS Certificate Number"
@@ -278,12 +278,12 @@
                 @error('formData.ews_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="106_hof" />
+                {{-- <x-upload-button doc-id="106_hof" /> --}}
             </div>
             @elseif (($formData['category'] ?? '') == 'PVTG')
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">PVTG
-                    Certificate/Declaration No. * <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি
+                    Certificate/Declaration No. <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি
                         সংশাপত্র
                         নং</span></label>
                 <input type="text" wire:model="formData.pvtg_certificate_no"
@@ -292,7 +292,7 @@
                 @error('formData.pvtg_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="114_hof" />
+                {{-- <x-upload-button doc-id="114_hof" /> --}}
             </div>
             @endif
         </div>

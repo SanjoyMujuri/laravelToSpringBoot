@@ -315,18 +315,18 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium;
                 $formData['swasthya_sathi_urn'] = $hof->insurance_no ?: '';
 
-                $formData['hof_literate_status'] = $hof->literacy_status;
+                $formData['hof_literate_status'] = $hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status;
                 $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications;
-                $formData['pays_tax'] = $hof->pays_income_or_professional_tax ? 'Yes' : 'No';
-                $formData['has_pan_card'] = $hof->has_pan_card ? 'Yes' : 'No';
+                $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
+                $formData['has_pan_card'] = is_null($hof->has_pan_card) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
                 $formData['hof_pan_no'] = $hof->pan_no;
                 $formData['hof_pan_name'] = $hof->pan_name;
 
-                $formData['has_constitutional_post'] = $hof->holds_constitutional_post ? 'Yes' : 'No';
+                $formData['has_constitutional_post'] = is_null($hof->holds_constitutional_post) ? '' : ($hof->holds_constitutional_post ? 'Yes' : 'No');
                 $formData['constitutional_post_details'] = $hof->constitutional_post_member_no;
-                $formData['has_gst_reg'] = $hof->is_registered_gst ? 'Yes' : 'No';
+                $formData['has_gst_reg'] = is_null($hof->is_registered_gst) ? '' : ($hof->is_registered_gst ? 'Yes' : 'No');
                 $formData['gstin'] = $hof->gstin;
-                $formData['has_pensioner'] = $hof->is_govt_pensioner ? 'Yes' : 'No';
+                $formData['has_pensioner'] = is_null($hof->is_govt_pensioner) ? '' : ($hof->is_govt_pensioner ? 'Yes' : 'No');
                 $formData['pensioner_details'] = $hof->govt_pensioner_member_no;
 
                 $formData['hof_applying_for_ay'] = $hof->applying_for_annapurna_bhandar ? 'Yes' : 'No';
@@ -437,6 +437,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'gender' => $dbm->gender,
                     'relation' => $dbm->relation_with_head_of_family,
                     'aadhaar' => $dbm->aadhaar_no,
+                    'contact_no' => $dbm->mobile_no ?? '',
                     'applying_for_ay' => $dbm->applying_for_annapurna_bhandar ? 'Yes' : 'No',
                     'bank_name' => $dbm->bank_name,
                     'acc_no' => $dbm->bank_account_no,
@@ -468,11 +469,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'swasthya_sathi_urn' => $dbm->insurance_no ?: '',
 
                     // Section D
-                    'has_pan_card' => $dbm->has_pan_card ? 'Yes' : 'No',
+                    'has_pan_card' => is_null($dbm->has_pan_card) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
                     'pan_name' => $dbm->pan_name,
                     'pan_no' => $dbm->pan_no,
                     'employment_nature' => '',
-                    'literate_status' => $dbm->literacy_status,
+                    'literate_status' => $dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status,
                     'highest_qualification' => $dbm->highest_educational_qualifications,
 
                     // Section E — Other docs (new UI field names)
