@@ -1,6 +1,8 @@
 @props([
      'link' => null,
     'wireClick' => null,
+    'postAction' => null,
+    'postId' => null,
     'tooltip' => null,
     'icon' => null,
 ])
@@ -23,6 +25,17 @@
            title="{{ $tooltip }}">
             {!! $icon ?? $defaultIcon !!}
         </a>
+    @elseif($postAction)
+        <form method="POST" action="{{ $postAction }}" class="inline">
+            @csrf
+            <button type="submit" name="id" value="{{ $postId }}"
+               @mouseenter="show = true"
+               @mouseleave="show = false"
+               class="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-md hover:bg-gray-300 transition"
+               title="{{ $tooltip }}">
+                {!! $icon ?? $defaultIcon !!}
+            </button>
+        </form>
     @else
         <button
             @if($wireClick) wire:click="{{ $wireClick }}" @endif

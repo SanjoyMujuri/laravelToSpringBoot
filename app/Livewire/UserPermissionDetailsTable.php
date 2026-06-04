@@ -106,11 +106,15 @@ class UserPermissionDetailsTable extends DataTableComponent
                 if (!empty($this->office)) {
                     $q->where('office_id', $this->office);
                 }
-                if (!empty($this->selectedDistrict)) {
-                    $q->where('district_id', $this->selectedDistrict);
+               if (!empty($this->selectedDistrict)) {
+                    $q->whereHas('Office', function ($officeQuery) {
+                        $officeQuery->where('district_id', $this->selectedDistrict);
+                    });
                 }
                 if (!empty($this->selectedMappingLevel)) {
-                    $q->where('office_type_id', $this->selectedMappingLevel);
+                    $q->whereHas('Role.MapOfficeType', function ($roleQuery) {
+                        $roleQuery->where('office_type_id', $this->selectedMappingLevel);
+                    });
                 }
             })
             ->with([

@@ -25,9 +25,10 @@ class WorkFlowPermissionHelper
         return $schemeId ? (int) $schemeId : null;
     }
 
-    public static function hasPermission($permissionKey, $schemeId = null)
+    public static function hasPermission(string $permissionKey, $schemeId = null)
     {
-        $user = auth()->user();
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
 
         if (! $user) {
             return false;
@@ -147,6 +148,21 @@ class WorkFlowPermissionHelper
     public static function canCreateUsers($schemeId = null): bool
     {
         return self::hasPermission('create users', $schemeId);
+    }
+
+    public static function canUpdateUser($schemeId = null): bool
+    {
+        return self::hasPermission('update user', $schemeId);
+    }
+
+    public static function canDeleteUser($schemeId = null): bool
+    {
+        return self::hasPermission('delete user', $schemeId);
+    }
+
+    public static function canUpdateUserRole($schemeId = null): bool
+    {
+        return self::hasPermission('update user role', $schemeId);
     }
 
     public static function canNormalEntryAllow($schemeId = null): bool

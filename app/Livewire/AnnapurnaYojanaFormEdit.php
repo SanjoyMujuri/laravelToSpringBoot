@@ -127,6 +127,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'caste_certificate_no' => '',
                 'ews_certificate_no' => '',
                 'pvtg_certificate_no' => '',
+                'hof_physical_disability' => '',
+                'hof_physical_disability_percentage' => '',
+                'hof_physical_disability_cert_no' => '',
 
                 // Address details
                 'state' => 'West Bengal',
@@ -275,6 +278,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['ration_card_type'] = $hof->digital_ration_card_type;
                 $formData['has_digital_ration_card'] = ($hof->has_digital_ration_card || ! empty($hof->digital_ration_card_no)) ? 'Yes' : 'No';
                 $formData['category'] = $hof->social_category;
+                $formData['hof_physical_disability'] = $hof->has_physical_disability ? 'Yes' : 'No';
+                $formData['hof_physical_disability_percentage'] = $hof->disability_percentage;
+                $formData['hof_physical_disability_cert_no'] = $hof->physical_disability_certificate_no;
                 $formData['hof_bank_name'] = $hof->bank_name;
                 $formData['hof_acc_no'] = $hof->bank_account_no;
                 $formData['hof_ifsc'] = $hof->ifsc_code;
@@ -445,6 +451,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'epic_no' => $dbm->epic_no,
                     'assembly_constituency' => $dbm->assembly_constituency_no,
                     'part_no' => $dbm->part_no,
+                    'physical_disability' => $dbm->has_physical_disability ? 'Yes' : 'No',
+                    'physical_disability_percentage' => $dbm->disability_percentage,
+                    'physical_disability_cert_no' => $dbm->physical_disability_certificate_no,
 
                     'member_type' => $dbm->is_child ? 'child' : 'adult',
                     'school_grade' => $dbm->school_grade,
@@ -497,28 +506,38 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ];
 
                 // Member employment nature
+                $mStructure['employment_nature'] = [];
                 $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
                     ->first();
                 if ($mEmp) {
+                    $natures = [];
                     if ($mEmp->government_sector) {
-                        $mStructure['employment_nature'] = 'Government Sector';
-                    } elseif ($mEmp->private_sector) {
-                        $mStructure['employment_nature'] = 'Salaried in Private';
-                    } elseif ($mEmp->formal_self_employed) {
-                        $mStructure['employment_nature'] = 'Formal Sector Self-Employed';
-                    } elseif ($mEmp->part_time) {
-                        $mStructure['employment_nature'] = 'Part-time job';
-                    } elseif ($mEmp->informal_self_employed) {
-                        $mStructure['employment_nature'] = 'Informal Sector Self-Employed';
-                    } elseif ($mEmp->migrant_labourer) {
-                        $mStructure['employment_nature'] = 'Migrant Labourer';
-                    } elseif ($mEmp->unemployed) {
-                        $mStructure['employment_nature'] = 'Unemployed';
-                    } elseif ($mEmp->others) {
-                        $mStructure['employment_nature'] = 'Others';
+                        $natures[] = 'Government Sector';
                     }
+                    if ($mEmp->private_sector) {
+                        $natures[] = 'Salaried in Private';
+                    }
+                    if ($mEmp->formal_self_employed) {
+                        $natures[] = 'Formal Sector Self-Employed';
+                    }
+                    if ($mEmp->part_time) {
+                        $natures[] = 'Part-time job';
+                    }
+                    if ($mEmp->informal_self_employed) {
+                        $natures[] = 'Informal Sector Self-Employed';
+                    }
+                    if ($mEmp->migrant_labourer) {
+                        $natures[] = 'Migrant Labourer';
+                    }
+                    if ($mEmp->unemployed) {
+                        $natures[] = 'Unemployed';
+                    }
+                    if ($mEmp->others) {
+                        $natures[] = 'Others';
+                    }
+                    $mStructure['employment_nature'] = $natures;
                 }
 
                 // Member Govt schemes / DBT

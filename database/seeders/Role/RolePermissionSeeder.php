@@ -232,8 +232,6 @@ class RolePermissionSeeder extends Seeder
                 // User Model
                 'create user',
                 'read user',
-                'update user',
-                'delete user',
                 // Role
                 'create role',
                 'read role',

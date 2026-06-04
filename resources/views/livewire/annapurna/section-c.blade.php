@@ -46,7 +46,14 @@
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Size of Land (in
                     Decimals) * <br><span class="text-xs text-gray-500 font-normal">জমির মোট
                         পরিমাণ (ডেসিমেলে)</span></label>
-                <input type="number" step="0.01" wire:model="formData.land_size_decimals"
+                <input type="text" inputmode="decimal" wire:model="formData.land_size_decimals"
+                    @input="
+                        let v = $event.target.value.replace(/[^0-9.]/g, '');
+                        let p = v.split('.');
+                        if(p.length > 2) v = p[0] + '.' + p.slice(1).join('');
+                        $event.target.value = v;
+                        $wire.set('formData.land_size_decimals', v);
+                    "
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.land_size_decimals')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
@@ -119,24 +126,15 @@
                                                 this.error = '';
                                                 return;
                                             }
-                                            let cleaned = window.cleanInput.vehicleReg(this.val);
-                                            if (this.val !== cleaned) {
-                                                this.val = cleaned;
-                                            }
-                                            this.valid = window.checkValid.vehicle(this.val);
-                                            this.error = this.val.length > 0 && !this.valid ? 'Format: WB-01-AB-1234' : '';
+                                            this.valid = this.val.length === 10;
+                                            this.error = this.val.length > 0 && !this.valid ? 'Must be exactly 10 characters' : '';
                                         }
                                     }" x-init="check(); $watch('val', () => check())">
                             <input type="text"
                                 x-model="val"
-                                maxlength="13"
-                                @paste.prevent="val = window.cleanInput.vehicleReg($event.clipboardData.getData('text'))"
-                                @keydown="
-                                                let allowed = /^[A-Za-z0-9\-\ ]$/;
-                                                let ctrl = ['Backspace','Delete','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Enter'].includes($event.key);
-                                                if (!ctrl && !allowed.test($event.key)) $event.preventDefault();
-                                            "
-                                placeholder="e.g. WB-01-AB-1234"
+                                maxlength="10"
+                                @input="val = $event.target.value.replace(/[^A-Za-z0-9]/g, ''); $event.target.value = val"
+                                placeholder="e.g. WB01AB1234"
                                 class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-amber-500 focus:border-amber-500 focus:outline-none uppercase font-mono shadow-sm bg-white">
                             <div class="flex items-center gap-1.5 mt-1" style="min-height: 1.25rem;">
                                 <span x-show="valid" class="text-xs text-green-600 font-bold flex items-center gap-0.5">
@@ -161,163 +159,164 @@
                         </label>
                         <input type="text"
                             wire:model="formData.vehicles.{{ $vi }}.model"
-                            placeholder="e.g. Maruti Swift"
-                            class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-amber-500 focus:border-amber-500 focus:outline-none shadow-sm bg-white">
-                        <div class="mt-1" style="min-height: 1.25rem;"></div>
-                        @error("formData.vehicles.{$vi}.model")
-                        <span class="text-red-600 text-xs block mt-1 font-semibold">{{ $message }}</span>
-                        @enderror
-                    </div>
-                    --}}
-                </div>
-
-            </div>
-            @endforeach
-        </div>
-        @endif
-        {{-- Total Annual Family Income --}}
-        <div class="border-t border-gray-200 pt-4 mt-4">
-            <div class="grid grid-cols-1 gap-6">
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Total Annual
-                        Family Income (INR) * <br><span
-                            class="text-xs text-gray-500 font-normal">বার্ষিক মোট পারিবারিক
-                            আয়</span></label>
-                    <input type="number" wire:model="formData.total_annual_income"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    @error('formData.total_annual_income')
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
+                    placeholder="e.g. Maruti Swift"
+                    class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-amber-500 focus:border-amber-500 focus:outline-none shadow-sm bg-white">
+                    <div class="mt-1" style="min-height: 1.25rem;"></div>
+                    @error("formData.vehicles.{$vi}.model")
+                    <span class="text-red-600 text-xs block mt-1 font-semibold">{{ $message }}</span>
                     @enderror
                 </div>
+                --}}
             </div>
+
         </div>
-
-    </div>
-
-    {{-- Health Insurance for HOF --}}
-    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
-        <div class="border-b-2 border-indigo-900 pb-2 mb-4">
-            <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
-                <span
-                    class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                    style="background-color: #78350f;">C2</span>
-                Health Insurance Coverage (HOF) | পরিবার প্রধানের স্বাস্থ্য বীমা বিবরণী
-            </h3>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Has Health Insurance? *
-                    <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য বীমা আছে কি?</span></label>
-                <select wire:model.live="formData.has_health_insurance"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="">-- Select --</option>
-                    <option value="Yes">Yes / হ্যাঁ</option>
-                    <option value="No">No / না</option>
-                </select>
-                @error('formData.has_health_insurance')
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div>
-
-            @if (($formData['has_health_insurance'] ?? '') === 'Yes')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Health Insurance
-                    Type * <br><span class="text-xs text-gray-500 font-normal">বীমার
-                        প্রকার</span></label>
-                <select wire:model.live="formData.health_insurance_type"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="">-- Select Type --</option>
-                    <option value="Government">Government / সরকারি (যেমন স্বাস্থ্যসাথী)</option>
-                    <option value="Private">Private / ব্যক্তিগত</option>
-                </select>
-                @error('formData.health_insurance_type')
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-
-                {{-- <x-upload-button doc-id="107_hof" /> --}}
-            </div>
-            @if (($formData['health_insurance_type'] ?? '') === 'Government')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
-                    <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
-                <input type="text" wire:model="formData.swasthya_sathi_urn"
-                    maxlength="17"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                @error('formData.swasthya_sathi_urn')
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div>
-            @endif
-            @endif
-        </div>
-    </div>
-    @else
-    {{-- Health Insurance for Adult Member --}}
-    @php
-    $index = $activeMemberIndex - 1;
-    @endphp
-    @if (($members[$index]['member_type'] ?? 'adult') === 'adult')
-    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5"
-        wire:key="member-insurance-{{ $index }}">
-        <div class="border-b-2 border-indigo-900 pb-2 mb-4">
-            <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
-                <span
-                    class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                    style="background-color: #78350f;">C</span>
-                Health Insurance Coverage (Member #{{ $activeMemberIndex }}) | সদস্যের
-                স্বাস্থ্য বীমা বিবরণী
-            </h3>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Has Health Insurance? *
-                    <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য বীমা আছে কি?</span></label>
-                <select wire:model.live="members.{{ $index }}.has_health_insurance"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="">-- Select --</option>
-                    <option value="Yes">Yes / হ্যাঁ</option>
-                    <option value="No">No / না</option>
-                </select>
-                @error("members.{$index}.has_health_insurance")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div>
-
-            @if (($members[$index]['has_health_insurance'] ?? '') === 'Yes')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Health
-                    Insurance Type * <br><span
-                        class="text-xs text-gray-500 font-normal">বীমার
-                        প্রকার</span></label>
-                <select wire:model.live="members.{{ $index }}.health_insurance_type"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="">-- Select Type --</option>
-                    <option value="Government">Government / সরকারি (যেমন স্বাস্থ্যসাথী)</option>
-                    <option value="Private">Private / ব্যক্তিগত</option>
-                </select>
-                @error("members.{$index}.health_insurance_type")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-
-                {{-- <x-upload-button doc-id="107_member_{{ $index }}" /> --}}
-            </div>
-            @if (($members[$index]['health_insurance_type'] ?? '') === 'Government')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
-                    <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
-                <input type="text" wire:model="members.{{ $index }}.swasthya_sathi_urn"
-                    maxlength="17"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                @error("members.{$index}.swasthya_sathi_urn")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div>
-            @endif
-            @endif
-        </div>
+        @endforeach
     </div>
     @endif
-    @endif
+    {{-- Total Annual Family Income --}}
+    <div class="border-t border-gray-200 pt-4 mt-4">
+        <div class="grid grid-cols-1 gap-6">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Total Annual
+                    Family Income (INR) * <br><span
+                        class="text-xs text-gray-500 font-normal">বার্ষিক মোট পারিবারিক
+                        আয়</span></label>
+                <input type="number" wire:model="formData.total_annual_income"
+                    @input="if ($event.target.value.length > 8) $event.target.value = $event.target.value.slice(0, 8); $wire.set('formData.total_annual_income', $event.target.value)"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error('formData.total_annual_income')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{{-- Health Insurance for HOF --}}
+<div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
+    <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+        <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
+            <span
+                class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                style="background-color: #78350f;">C2</span>
+            Health Insurance Coverage (HOF) | পরিবার প্রধানের স্বাস্থ্য বীমা বিবরণী
+        </h3>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Has Health Insurance? *
+                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য বীমা আছে কি?</span></label>
+            <select wire:model.live="formData.has_health_insurance"
+                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="">-- Select --</option>
+                <option value="Yes">Yes / হ্যাঁ</option>
+                <option value="No">No / না</option>
+            </select>
+            @error('formData.has_health_insurance')
+            <span class="text-red-600 text-xs">{{ $message }}</span>
+            @enderror
+        </div>
+
+        @if (($formData['has_health_insurance'] ?? '') === 'Yes')
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Health Insurance
+                Type * <br><span class="text-xs text-gray-500 font-normal">বীমার
+                    প্রকার</span></label>
+            <select wire:model.live="formData.health_insurance_type"
+                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="">-- Select Type --</option>
+                <option value="Government">Government / সরকারি (যেমন স্বাস্থ্যসাথী)</option>
+                <option value="Private">Private / ব্যক্তিগত</option>
+            </select>
+            @error('formData.health_insurance_type')
+            <span class="text-red-600 text-xs">{{ $message }}</span>
+            @enderror
+
+            {{-- <x-upload-button doc-id="107_hof" /> --}}
+        </div>
+        @if (($formData['health_insurance_type'] ?? '') === 'Government')
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
+                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
+            <input type="text" wire:model="formData.swasthya_sathi_urn"
+                maxlength="17"
+                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+            @error('formData.swasthya_sathi_urn')
+            <span class="text-red-600 text-xs">{{ $message }}</span>
+            @enderror
+        </div>
+        @endif
+        @endif
+    </div>
+</div>
+@else
+{{-- Health Insurance for Adult Member --}}
+@php
+$index = $activeMemberIndex - 1;
+@endphp
+@if (($members[$index]['member_type'] ?? 'adult') === 'adult')
+<div class="bg-gray-50 border border-gray-200 rounded-lg p-5"
+    wire:key="member-insurance-{{ $index }}">
+    <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+        <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
+            <span
+                class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                style="background-color: #78350f;">C</span>
+            Health Insurance Coverage (Member #{{ $activeMemberIndex }}) | সদস্যের
+            স্বাস্থ্য বীমা বিবরণী
+        </h3>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Has Health Insurance? *
+                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য বীমা আছে কি?</span></label>
+            <select wire:model.live="members.{{ $index }}.has_health_insurance"
+                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="">-- Select --</option>
+                <option value="Yes">Yes / হ্যাঁ</option>
+                <option value="No">No / না</option>
+            </select>
+            @error("members.{$index}.has_health_insurance")
+            <span class="text-red-600 text-xs">{{ $message }}</span>
+            @enderror
+        </div>
+
+        @if (($members[$index]['has_health_insurance'] ?? '') === 'Yes')
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Health
+                Insurance Type * <br><span
+                    class="text-xs text-gray-500 font-normal">বীমার
+                    প্রকার</span></label>
+            <select wire:model.live="members.{{ $index }}.health_insurance_type"
+                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <option value="">-- Select Type --</option>
+                <option value="Government">Government / সরকারি (যেমন স্বাস্থ্যসাথী)</option>
+                <option value="Private">Private / ব্যক্তিগত</option>
+            </select>
+            @error("members.{$index}.health_insurance_type")
+            <span class="text-red-600 text-xs">{{ $message }}</span>
+            @enderror
+
+            {{-- <x-upload-button doc-id="107_member_{{ $index }}" /> --}}
+        </div>
+        @if (($members[$index]['health_insurance_type'] ?? '') === 'Government')
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
+                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
+            <input type="text" wire:model="members.{{ $index }}.swasthya_sathi_urn"
+                maxlength="17"
+                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+            @error("members.{$index}.swasthya_sathi_urn")
+            <span class="text-red-600 text-xs">{{ $message }}</span>
+            @enderror
+        </div>
+        @endif
+        @endif
+    </div>
+</div>
+@endif
+@endif
 </div>

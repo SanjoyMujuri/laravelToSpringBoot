@@ -652,6 +652,62 @@
             </div>
         </div>
     </div>
+
+    {{-- HOF Physical Disability --}}
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-6">
+        <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+            <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
+                <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                    style="background-color: #78350f;">A5</span>
+                A.11. Physical Disability | শারীরিক প্রতিবন্ধকতা
+            </h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Physical Disability Yes/No *
+                    <br><span class="text-xs text-gray-500 font-normal">শারীরিক প্রতিবন্ধকতা হ্যাঁ/না</span></label>
+                <select wire:model.live="formData.hof_physical_disability"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    <option value="Yes">Yes / হ্যাঁ</option>
+                    <option value="No">No / না</option>
+                </select>
+                @error('formData.hof_physical_disability')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+
+            @if (($formData['hof_physical_disability'] ?? '') === 'Yes')
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability *
+                    <br><span class="text-xs text-gray-500 font-normal">প্রতিবন্ধকতার শতাংশ</span></label>
+                <input type="number" wire:model.live="formData.hof_physical_disability_percentage"
+                    @input="if ($event.target.value > 100) $event.target.value = 100;"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" min="1" max="100">
+                @error('formData.hof_physical_disability_percentage')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Certificate Number (Non Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র নম্বর</span></label>
+                <input type="text" wire:model.live="formData.hof_physical_disability_cert_no"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error('formData.hof_physical_disability_cert_no')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Upload Certificate (Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র আপলোড করুন</span></label>
+                <div class="mt-2">
+                    <x-upload-button doc-id="123_hof" />
+                </div>
+            </div>
+            @endif
+        </div>
+    </div>
     @else
     {{-- Member Basic Identity --}}
     @php
@@ -1037,6 +1093,62 @@
         <span class="text-red-600 text-xs">{{ $message }}</span>
         @enderror
         @endif
+    </div>
+
+    {{-- Member Physical Disability --}}
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-6" wire:key="member-physical-disability-{{ $index }}">
+        <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+            <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
+                <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                    style="background-color: #78350f;">M4</span>
+                Physical Disability (Member #{{ $activeMemberIndex }}) | সদস্যের শারীরিক প্রতিবন্ধকতা
+            </h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Physical Disability Yes/No *
+                    <br><span class="text-xs text-gray-500 font-normal">শারীরিক প্রতিবন্ধকতা হ্যাঁ/না</span></label>
+                <select wire:model.live="members.{{ $index }}.physical_disability"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    <option value="Yes">Yes / হ্যাঁ</option>
+                    <option value="No">No / না</option>
+                </select>
+                @error("members.{$index}.physical_disability")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+
+            @if (($members[$index]['physical_disability'] ?? '') === 'Yes')
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability *
+                    <br><span class="text-xs text-gray-500 font-normal">প্রতিবন্ধকতার শতাংশ</span></label>
+                <input type="number" wire:model.live="members.{{ $index }}.physical_disability_percentage"
+                    @input="if ($event.target.value > 100) $event.target.value = 100;"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" min="1" max="100">
+                @error("members.{$index}.physical_disability_percentage")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Certificate Number (Non Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র নম্বর</span></label>
+                <input type="text" wire:model.live="members.{{ $index }}.physical_disability_cert_no"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error("members.{$index}.physical_disability_cert_no")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Upload Certificate (Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র আপলোড করুন</span></label>
+                <div class="mt-2">
+                    <x-upload-button doc-id="123_member_{{ $index }}" />
+                </div>
+            </div>
+            @endif
+        </div>
     </div>
 
     @endif

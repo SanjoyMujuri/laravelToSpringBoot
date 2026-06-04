@@ -1,4 +1,4 @@
-<div class="flex flex-col">
-    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{{ $label }}</span>
-    <span class="text-xs font-medium text-gray-800 break-words">{{ $value ?: '—' }}</span>
+<div class="flex flex-col gap-1">
+    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">{{ $label }}</span>
+    <span class="text-sm font-semibold text-gray-900 break-words">{{ is_array($value) ? implode(', ', $value) : ($value ?: '—') }}</span>
 </div>

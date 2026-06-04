@@ -112,7 +112,7 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
     </button>
     @endif
 
-    <div x-show="$wire.uploadedDocuments['{{ $docId }}']" class="flex items-center gap-2">
+    {{-- <div x-show="$wire.uploadedDocuments['{{ $docId }}']" class="flex items-center gap-2">
         <span class="text-xs text-green-600 font-bold">✓ Uploaded</span>
         <button type="button" @click="viewDoc"
             class="text-blue-600 underline text-xs font-medium">
@@ -123,6 +123,20 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
         <button type="button" wire:click="removeDocument('{{ $docId }}')"
             class="text-red-600 underline text-xs font-medium ml-2">Remove</button>
         @endif
+    </div> --}}
+    <div x-show="$wire.uploadedDocuments['{{ $docId }}']" class="flex items-center gap-2">
+        @if (!$readonly)
+        <span class="text-xs text-green-600 font-bold">✓ Uploaded</span>
+        <button type="button" wire:click="removeDocument('{{ $docId }}')"
+            class="text-red-600 underline text-xs font-medium ml-2">Remove</button>
+        @endif
+        <button type="button" @click="viewDoc"
+            class="text-blue-600 underline text-xs font-medium">
+            <span x-show="!loading">View</span>
+            <span x-show="loading">Loading...</span>
+        </button>
+        <button type="button" wire:click="downloadDocument('{{ $docId }}')"
+            class="text-blue-600 underline text-xs font-medium">Download</button>
     </div>
 
     <!-- View Modal -->

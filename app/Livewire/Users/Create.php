@@ -24,11 +24,16 @@ use Spatie\Permission\PermissionRegistrar;
 use Illuminate\Support\Facades\Crypt;
 class Create extends Component
 {
+    /** @var mixed */
     public $name, $email, $password, $mobile;
+    /** @var mixed */
     public $role, $mapping_level, $selectscheme, $office, $selectedMappingLevel, $selectedState, $selectedDistrict, $Role, $role_id;
+    /** @var mixed */
     public $blockId, $subdivisionId;
 
+    /** @var mixed */
     public $roles = [], $offices = [], $states = [], $mapping_levels = [], $districts = [];
+    /** @var mixed */
     public $scheme = [], $schemes = [];
 
     protected $rules = [
@@ -62,7 +67,7 @@ class Create extends Component
         }
         if ($currentRoleId) {
             $currentRoleRank = Role::where('id', $currentRoleId)->value('rank');
-            $this->roles = Role::where('rank', '<', $currentRoleRank)->get();
+            $this->roles = Role::where('rank', '<=', $currentRoleRank)->get();
         } else {
             $this->roles = Role::all();
         }
@@ -96,7 +101,7 @@ class Create extends Component
             $this->selectedState = $this->states->first()->id;
         }
     }
-    public function updatedRole($value)
+    public function updatedRole(mixed $value)
     {
         $this->mapping_level = null;
         $this->mapping_levels = [];
