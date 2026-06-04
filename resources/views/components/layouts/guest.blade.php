@@ -23,6 +23,9 @@
             background-image: url("{{ asset('images/' . config('jblbConf.bg_image')) }}");
         }
     </style>
+    <script>
+        window.assetBaseUrl = "{{ rtrim(asset(''), '/') }}/";
+    </script>
 </head>
 
 <body class="min-h-screen bg-cover bg-center bg-no-repeat bg-white bg-login-cover">

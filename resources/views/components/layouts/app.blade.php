@@ -19,6 +19,9 @@
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('js/chart.js') }}"></script>
+    <script>
+        window.assetBaseUrl = "{{ rtrim(asset(''), '/') }}/";
+    </script>
 </head>
 
 <body x-data="$store.app" class="bg-[#def0f4] dark:bg-gray-900 text-black dark:text-white">
