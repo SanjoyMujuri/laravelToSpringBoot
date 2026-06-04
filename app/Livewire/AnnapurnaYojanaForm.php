@@ -4615,12 +4615,14 @@ class AnnapurnaYojanaForm extends Component
             $hasPensioner = (($this->formData['has_pensioner'] ?? '') === 'Yes');
             $pensionerDetails = null;
 
-            $caaStatus = $this->formData['hof_caa_status'] ?? 'Not Applicable';
-            $caaAppNo = $caaStatus === 'Applied' ? ($this->formData['hof_caa_app_no'] ?? null) : null;
-            $caaCertNo = $caaStatus === 'Issued' ? ($this->formData['hof_caa_cert_no'] ?? null) : null;
+            $hofCaaApplied = ($this->formData['hof_caa_applied'] ?? '') === 'Yes';
+            $caaStatus = $hofCaaApplied ? 'Applied' : 'Not Applicable';
+            $caaAppNo = null;
+            $caaCertNo = null;
 
-            $sirStatus = $this->formData['hof_sir_status'] ?? 'Not Applicable';
-            $sirCaseDetails = $sirStatus === 'Yes' ? ($this->formData['hof_sir_case_details'] ?? null) : null;
+            $hofSirTribunalPending = ($this->formData['hof_sir_tribunal_pending'] ?? '') === 'Yes';
+            $sirStatus = $hofSirTribunalPending ? 'Yes' : 'Not Applicable';
+            $sirCaseDetails = null;
 
             $healthInsuranceType = $this->formData['health_insurance_type'] ?? 'None';
             $hasHealthInsurance = ($healthInsuranceType !== 'None');
@@ -4804,12 +4806,14 @@ class AnnapurnaYojanaForm extends Component
                 $mAccNo = $member['acc_no'] ?? null;
                 $mIfsc = $member['ifsc'] ?? null;
 
-                $mCaaStatus = $isChild ? 'Not Applicable' : ($member['caa_status'] ?? 'Not Applicable');
-                $mCaaAppNo = ! $isChild && $mCaaStatus === 'Applied' ? ($member['caa_app_no'] ?? null) : null;
-                $mCaaCertNo = ! $isChild && $mCaaStatus === 'Issued' ? ($member['caa_cert_no'] ?? null) : null;
+                $mCaaApplied = ! $isChild && ($member['caa_applied'] ?? '') === 'Yes';
+                $mCaaStatus = $mCaaApplied ? 'Applied' : 'Not Applicable';
+                $mCaaAppNo = null;
+                $mCaaCertNo = null;
 
-                $mSirStatus = $isChild ? 'Not Applicable' : ($member['sir_status'] ?? 'Not Applicable');
-                $mSirCaseDetails = ! $isChild && $mSirStatus === 'Yes' ? ($member['sir_case_details'] ?? null) : null;
+                $mSirPending = ! $isChild && ($member['sir_tribunal_pending'] ?? '') === 'Yes';
+                $mSirStatus = $mSirPending ? 'Yes' : 'Not Applicable';
+                $mSirCaseDetails = null;
 
                 $mHealthInsuranceType = $isChild ? 'No' : ($member['health_insurance_type'] ?? 'No');
                 $mHasHealthInsurance = ! $isChild && ($mHealthInsuranceType !== 'No');

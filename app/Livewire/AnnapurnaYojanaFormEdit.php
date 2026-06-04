@@ -285,9 +285,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['hof_caa_status'] = $hof->caa_application_status ?: 'Not Applicable';
                 $formData['hof_caa_app_no'] = $hof->caa_application_no;
                 $formData['hof_caa_cert_no'] = $hof->caa_certificate_no;
+                // Map to new UI field: 'Applied' or any truthy caa_status means Yes
+                $formData['hof_caa_applied'] = (! empty($hof->caa_application_status) && $hof->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No';
 
                 $formData['hof_sir_status'] = $hof->sir2026tribunal_status ?: 'Not Applicable';
                 $formData['hof_sir_case_details'] = $hof->sir2026case_details;
+                // Map to new UI field: 'Yes' means tribunal pending
+                $formData['hof_sir_tribunal_pending'] = ($hof->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No';
 
                 $formData['owns_4_wheeler'] = $hof->has_four_wheeler ? 'Yes' : 'No';
                 $formData['num_vehicles'] = $hof->vehicle_count;
@@ -311,11 +315,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium;
                 $formData['swasthya_sathi_urn'] = $hof->insurance_no ?: '';
 
-                if ($hof->literacy_status === 'Literate') {
-                    $formData['hof_literate_status'] = $hof->highest_educational_qualifications;
-                } else {
-                    $formData['hof_literate_status'] = $hof->literacy_status;
-                }
+                $formData['hof_literate_status'] = $hof->literacy_status;
                 $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications;
                 $formData['pays_tax'] = $hof->pays_income_or_professional_tax ? 'Yes' : 'No';
                 $formData['has_pan_card'] = $hof->has_pan_card ? 'Yes' : 'No';
@@ -475,15 +475,18 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'literate_status' => $dbm->literacy_status,
                     'highest_qualification' => $dbm->highest_educational_qualifications,
 
-                    // Section E
+                    // Section E — Other docs (new UI field names)
+                    'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+                    'sir_tribunal_pending' => ($dbm->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No',
+                    // Legacy fields kept for reference
                     'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
                     'caa_app_no' => $dbm->caa_application_no,
                     'caa_cert_no' => $dbm->caa_certificate_no,
+                    'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
+                    'sir_case_details' => $dbm->sir2026case_details,
                     'kcc_cards' => [
                         ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
                     ],
-                    'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
-                    'sir_case_details' => $dbm->sir2026case_details,
 
                     // Section G
                     'has_dbt_benefits' => '',
