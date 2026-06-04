@@ -52,7 +52,7 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
 
-                <x-upload-button doc-id="108_hof" />
+                {{-- <x-upload-button doc-id="108_hof" /> --}}
             </div>
             @endif
         </div>
@@ -235,7 +235,7 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
 
-                <x-upload-button doc-id="107_hof" />
+                {{-- <x-upload-button doc-id="107_hof" /> --}}
             </div>
             @if (($formData['health_insurance_type'] ?? '') === 'Government')
             <div>
@@ -301,7 +301,7 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
 
-                <x-upload-button doc-id="107_member_{{ $index }}" />
+                {{-- <x-upload-button doc-id="107_member_{{ $index }}" /> --}}
             </div>
             @if (($members[$index]['health_insurance_type'] ?? '') === 'Government')
             <div>

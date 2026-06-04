@@ -107,7 +107,7 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
 
-                    <x-upload-button doc-id="103_hof" />
+                    {{-- <x-upload-button doc-id="103_hof" /> --}}
                 </div>
                 @endif
                 <div x-data="{
@@ -190,7 +190,7 @@
                             </template>
                         </div>
                     </div>
-                    <x-upload-button doc-id="112_hof" />
+                    {{-- <x-upload-button doc-id="112_hof" /> --}}
                 </div>
             </div>
 
@@ -461,7 +461,7 @@
                             <span class="text-red-600 text-xs">{{ $message }}</span>
                         @enderror
 
-                        <x-upload-button doc-id="103_member_{{ $index }}" />
+                        {{-- <x-upload-button doc-id="103_member_{{ $index }}" /> --}}
                     </div>
                     @endif
                     <div>
@@ -515,7 +515,7 @@
                                 </option>
                             @endif
                         </select>
-                        <x-upload-button doc-id="112_member_{{ $index }}" />
+                        {{-- <x-upload-button doc-id="112_member_{{ $index }}" /> --}}
                     </div>
                 </div>
 

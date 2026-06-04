@@ -2296,9 +2296,9 @@ class AnnapurnaYojanaForm extends Component
                         //         // }
                         //     },
                         // ];
-                        if (empty($this->uploadedDocuments['105_hof'])) {
-                            $rules['uploadedDocuments.105_hof'] = 'required';
-                        }
+                        // if (empty($this->uploadedDocuments['105_hof'])) {
+                        //     $rules['uploadedDocuments.105_hof'] = 'required';
+                        // }
                     }
                 } else {
                     $index = $this->activeMemberIndex - 1;
@@ -2320,9 +2320,9 @@ class AnnapurnaYojanaForm extends Component
                                 },
                             ];
                             $rules["members.{$index}.ration_card_type"] = 'required';
-                            if (empty($this->uploadedDocuments["105_member_{$index}"])) {
-                                $rules["uploadedDocuments.105_member_{$index}"] = 'required';
-                            }
+                            // if (empty($this->uploadedDocuments["105_member_{$index}"])) {
+                            //     $rules["uploadedDocuments.105_member_{$index}"] = 'required';
+                            // }
                         }
                     }
                 }
@@ -2336,9 +2336,9 @@ class AnnapurnaYojanaForm extends Component
 
                     if (($this->formData['owns_land'] ?? '') === 'Yes') {
                         $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
-                        if (empty($this->uploadedDocuments['108_hof'])) {
-                            $rules['uploadedDocuments.108_hof'] = 'required';
-                        }
+                        // if (empty($this->uploadedDocuments['108_hof'])) {
+                        //     $rules['uploadedDocuments.108_hof'] = 'required';
+                        // }
                     }
 
                     if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
@@ -2400,9 +2400,9 @@ class AnnapurnaYojanaForm extends Component
                                 // }
                             },
                         ];
-                        if (empty($this->uploadedDocuments['103_hof'])) {
-                            $rules['uploadedDocuments.103_hof'] = 'required';
-                        }
+                        // if (empty($this->uploadedDocuments['103_hof'])) {
+                        //     $rules['uploadedDocuments.103_hof'] = 'required';
+                        // }
                     }
                     $rules['formData.has_constitutional_post'] = 'required|in:Yes,No';
                     // if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
@@ -2480,9 +2480,9 @@ class AnnapurnaYojanaForm extends Component
                                     // }
                                 },
                             ];
-                            if (empty($this->uploadedDocuments["103_member_{$index}"])) {
-                                $rules["uploadedDocuments.103_member_{$index}"] = 'required';
-                            }
+                            // if (empty($this->uploadedDocuments["103_member_{$index}"])) {
+                            //     $rules["uploadedDocuments.103_member_{$index}"] = 'required';
+                            // }
                         }
                         $rules["members.{$index}.literate_status"] = 'required|in:Illiterate,' . implode(',', array_keys($this->qualifications));
                         // if (($member['literate_status'] ?? '') === 'Literate') {
@@ -2720,17 +2720,17 @@ class AnnapurnaYojanaForm extends Component
                 //         // }
                 //     },
                 // ];
-                if (empty($this->uploadedDocuments['105_hof'])) {
-                    $rules['uploadedDocuments.105_hof'] = 'required';
-                }
+                // if (empty($this->uploadedDocuments['105_hof'])) {
+                //     $rules['uploadedDocuments.105_hof'] = 'required';
+                // }
             }
 
             // HOF Landholding Check
             if (($this->formData['owns_land'] ?? '') === 'Yes') {
                 $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
-                if (empty($this->uploadedDocuments['108_hof'])) {
-                    $rules['uploadedDocuments.108_hof'] = 'required';
-                }
+                // if (empty($this->uploadedDocuments['108_hof'])) {
+                //     $rules['uploadedDocuments.108_hof'] = 'required';
+                // }
             }
 
             // HOF Vehicles Check
@@ -2772,9 +2772,9 @@ class AnnapurnaYojanaForm extends Component
                         // }
                     },
                 ];
-                if (empty($this->uploadedDocuments['103_hof'])) {
-                    $rules['uploadedDocuments.103_hof'] = 'required';
-                }
+                // if (empty($this->uploadedDocuments['103_hof'])) {
+                //     $rules['uploadedDocuments.103_hof'] = 'required';
+                // }
             }
 
             // if (($this->formData['has_constitutional_post'] ?? '') === 'Yes') {
@@ -3003,9 +3003,9 @@ class AnnapurnaYojanaForm extends Component
                             },
                         ];
                         $rules["members.{$index}.ration_card_type"] = 'required';
-                        if (empty($this->uploadedDocuments["105_member_{$index}"])) {
-                            $rules["uploadedDocuments.105_member_{$index}"] = 'required';
-                        }
+                        // if (empty($this->uploadedDocuments["105_member_{$index}"])) {
+                        //     $rules["uploadedDocuments.105_member_{$index}"] = 'required';
+                        // }
                     }
 
                     $rules["members.{$index}.has_pan_card"] = 'required|in:Yes,No';
@@ -3023,9 +3023,9 @@ class AnnapurnaYojanaForm extends Component
                                 // }
                             },
                         ];
-                        if (empty($this->uploadedDocuments["103_member_{$index}"])) {
-                            $rules["uploadedDocuments.103_member_{$index}"] = 'required';
-                        }
+                        // if (empty($this->uploadedDocuments["103_member_{$index}"])) {
+                        //     $rules["uploadedDocuments.103_member_{$index}"] = 'required';
+                        // }
                     }
 
                     // $rules["members.{$index}.has_health_insurance"] = 'required|in:Yes,No';
@@ -3296,13 +3296,13 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.ration_card_type.required'] = 'Ration card type is required.';
                     // $messages['formData.hof_ration_card_id.required'] = 'Ration card Household ID is required In Previous Tab.';
                     // $messages['formData.hof_ration_card_id.regex'] = 'Ration card Household ID must be between 8 and 10 digits.';
-                    $messages['uploadedDocuments.105_hof.required'] = 'HOF Digital Ration Card document upload is required.';
+                    // $messages['uploadedDocuments.105_hof.required'] = 'HOF Digital Ration Card document upload is required.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.has_digital_ration_card.required"] = 'Ration card selection is required for member.';
                     $messages["members.{$index}.ration_card_no.required"] = 'Ration card number is required.';
                     $messages["members.{$index}.ration_card_type.required"] = 'Ration card type is required.';
-                    $messages["uploadedDocuments.105_member_{$index}.required"] = 'Member Digital Ration Card document upload is required.';
+                    // $messages["uploadedDocuments.105_member_{$index}.required"] = 'Member Digital Ration Card document upload is required.';
                 }
             } elseif ($section === 'assets') {
                 if ($this->activeMemberIndex === 0) {
@@ -3323,8 +3323,8 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.num_vehicles.required'] = 'Please enter number of vehicles.';
                     $messages['formData.num_vehicles.min'] = 'Number of vehicles must be at least 1.';
                     $messages['formData.num_vehicles.max'] = 'Number of vehicles cannot exceed 10.';
-                    $messages['uploadedDocuments.108_hof.required'] = 'HOF Land documents upload is required.';
-                    $messages['uploadedDocuments.107_hof.required'] = 'HOF Health insurance document upload is required.';
+                    // $messages['uploadedDocuments.108_hof.required'] = 'HOF Land documents upload is required.';
+                    // $messages['uploadedDocuments.107_hof.required'] = 'HOF Health insurance document upload is required.';
 
                     foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                         $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle '.($vi + 1).' is required.';
@@ -3341,7 +3341,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Sum assured is required.';
                     $messages["members.{$index}.health_insurance_sum_assured.gt"] = 'Sum assured must be greater than the premium.';
                     $messages["members.{$index}.health_insurance_sum_assured.regex"] = 'Sum assured must have at most 2 decimal places.';
-                    $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member Health insurance document upload is required.';
+                    // $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member Health insurance document upload is required.';
                 }
             } elseif ($section === 'income_profession') {
                 if ($this->activeMemberIndex === 0) {
@@ -3365,7 +3365,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.pensioner_details.required'] = 'Government pensioner details are required.';
                     $messages['formData.hof_literate_status.required'] = 'Literacy status of HOF is required.';
                     $messages['formData.hof_highest_qualification.required'] = 'Highest Educational Qualification of HOF is required.';
-                    $messages['uploadedDocuments.103_hof.required'] = 'HOF PAN card document upload is required.';
+                    // $messages['uploadedDocuments.103_hof.required'] = 'HOF PAN card document upload is required.';
                     $messages['uploadedDocuments.113_hof.required'] = 'HOF Pension document upload is required.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
@@ -3375,7 +3375,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.pan_no.required"] = 'Member PAN Card Number is required.';
                     $messages["members.{$index}.pan_no.regex"] = 'Member PAN format is invalid (e.g. ABCDE1234F).';
                     $messages["members.{$index}.literate_status.required"] = 'Literacy status of member is required.';
-                    $messages["uploadedDocuments.103_member_{$index}.required"] = 'Member PAN card document upload is required.';
+                    // $messages["uploadedDocuments.103_member_{$index}.required"] = 'Member PAN card document upload is required.';
                 }
             } elseif ($section === 'other_docs') {
                 if ($this->activeMemberIndex === 0) {
@@ -3502,10 +3502,10 @@ class AnnapurnaYojanaForm extends Component
                 'uploadedDocuments.1050_hof.required' => 'HOF Aadhaar card document upload is required.',
                 // 'uploadedDocuments.104_hof.required' => 'HOF Bank passbook document upload is required since HOF is applying for AY.',
                 'uploadedDocuments.102_hof.required' => 'HOF Voter card (EPIC) document upload is required.',
-                'uploadedDocuments.105_hof.required' => 'HOF Digital Ration Card document upload is required.',
-                'uploadedDocuments.108_hof.required' => 'HOF Land documents upload is required.',
-                'uploadedDocuments.107_hof.required' => 'HOF Health insurance document upload is required.',
-                'uploadedDocuments.103_hof.required' => 'HOF PAN card document upload is required.',
+                // 'uploadedDocuments.105_hof.required' => 'HOF Digital Ration Card document upload is required.',
+                // 'uploadedDocuments.108_hof.required' => 'HOF Land documents upload is required.',
+                // 'uploadedDocuments.107_hof.required' => 'HOF Health insurance document upload is required.',
+                // 'uploadedDocuments.103_hof.required' => 'HOF PAN card document upload is required.',
                 'uploadedDocuments.113_hof.required' => 'HOF Pension document upload is required.',
                 'uploadedDocuments.1150_hof.required' => 'HOF CAA document upload is required.',
                 'uploadedDocuments.110_hof.required' => 'HOF SIR document upload is required.',
@@ -3581,9 +3581,9 @@ class AnnapurnaYojanaForm extends Component
                 $messages["uploadedDocuments.1050_member_{$index}.required"] = 'Member #'.($index + 1).' Aadhaar card document upload is required.';
                 // $messages["uploadedDocuments.104_member_{$index}.required"] = 'Member #'.($index + 1).' Bank passbook document upload is required.';
                 $messages["uploadedDocuments.102_member_{$index}.required"] = 'Member #'.($index + 1).' Voter card (EPIC) document upload is required.';
-                $messages["uploadedDocuments.105_member_{$index}.required"] = 'Member #'.($index + 1).' Digital Ration Card document upload is required.';
-                $messages["uploadedDocuments.103_member_{$index}.required"] = 'Member #'.($index + 1).' PAN card document upload is required.';
-                $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member #'.($index + 1).' Health insurance document upload is required.';
+                // $messages["uploadedDocuments.105_member_{$index}.required"] = 'Member #'.($index + 1).' Digital Ration Card document upload is required.';
+                // $messages["uploadedDocuments.103_member_{$index}.required"] = 'Member #'.($index + 1).' PAN card document upload is required.';
+                // $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member #'.($index + 1).' Health insurance document upload is required.';
                 $messages["uploadedDocuments.1150_member_{$index}.required"] = 'Member #'.($index + 1).' CAA document upload is required.';
                 $messages["uploadedDocuments.110_member_{$index}.required"] = 'Member #'.($index + 1).' SIR document upload is required.';
 

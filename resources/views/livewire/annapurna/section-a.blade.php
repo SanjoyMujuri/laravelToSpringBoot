@@ -938,7 +938,7 @@
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
-                    <input type="text" x-model="val" maxlength="10"
+                    <input type="text" x-model="val" wire:model.blur="members.{{ $index }}.contact_no" maxlength="10"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
                         <span x-show="valid" class="text-xs text-green-600 font-semibold">✓

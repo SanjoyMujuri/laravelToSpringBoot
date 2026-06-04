@@ -28,6 +28,15 @@
                 </div>
                 @if (($formData['has_digital_ration_card'] ?? '') === 'Yes')
                     <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card Number
+                            <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ড নম্বর</span></label>
+                        <input type="text" wire:model="formData.ration_card_no"
+                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        @error('formData.ration_card_no')
+                            <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1">If Yes, Card Type
                             <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
                                 ধরন</span></label>
@@ -42,9 +51,9 @@
                             <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
                         @enderror
 
-                        @if (!empty($formData['ration_card_type'] ?? ''))
+                        {{-- @if (!empty($formData['ration_card_type'] ?? ''))
                             <x-upload-button doc-id="105_hof" />
-                        @endif
+                        @endif --}}
                     </div>
                 @endif
                 {{-- <div>
@@ -121,9 +130,9 @@
                             <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
                         @enderror
 
-                        @if (!empty($members[$index]['ration_card_type'] ?? ''))
+                        {{-- @if (!empty($members[$index]['ration_card_type'] ?? ''))
                             <x-upload-button doc-id="105_member_{{ $index }}" />
-                        @endif
+                        @endif --}}
                     </div>
                 @endif
             </div>
