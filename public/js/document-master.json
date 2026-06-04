@@ -196,5 +196,14 @@
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Artisan Credit Card / সংশাপত্র আপলোড করুন"
+    },
+    {
+        "doc_type_id": 123,
+        "doc_name": "Disability Certificate",
+        "maxSize": 200,
+        "minSize": 50,
+        "extensions": "jpg,jpeg,png,pdf",
+        "displayExtensions": "JPG, PNG, PDF, JPEG",
+        "button_text": "Disability Certificate / প্রতিবন্ধী সংশাপত্র আপলোড করুন"
     }
 ]
