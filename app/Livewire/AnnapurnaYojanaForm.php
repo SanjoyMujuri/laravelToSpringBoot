@@ -167,6 +167,9 @@ class AnnapurnaYojanaForm extends Component
             'caste_certificate_no' => '',
             'ews_certificate_no' => '',
             'pvtg_certificate_no' => '',
+            'hof_physical_disability' => '',
+            'hof_physical_disability_percentage' => '',
+            'hof_physical_disability_cert_no' => '',
 
             // Address details
             'state' => 'West Bengal',
@@ -442,6 +445,9 @@ class AnnapurnaYojanaForm extends Component
             }
         } elseif ($field === 'hof_sir_status' && $value !== 'Yes') {
             $this->formData['hof_sir_case_details'] = '';
+        } elseif ($field === 'hof_physical_disability' && $value === 'No') {
+            $this->formData['hof_physical_disability_percentage'] = '';
+            $this->formData['hof_physical_disability_cert_no'] = '';
         } elseif ($field === 'hof_has_dbt_benefits' && $value !== 'Yes') {
             $this->formData['hof_dbt_benefits'] = [
                 ['scheme_name' => '', 'opt_out' => false],
@@ -522,11 +528,14 @@ class AnnapurnaYojanaForm extends Component
                     $this->members[$index]['pan_name'] = '';
                     $this->members[$index]['pan_no'] = '';
                 } elseif ($subField === 'caa_status' && $value === 'Not Applicable') {
-                    $this->members[$index]['caa_app_no'] = '';
-                    $this->members[$index]['caa_cert_no'] = '';
-                } elseif ($subField === 'sir_status' && $value !== 'Yes') {
-                    $this->members[$index]['sir_case_details'] = '';
-                } elseif ($subField === 'vaccination_status') {
+            $this->members[$index]['caa_app_no'] = '';
+            $this->members[$index]['caa_cert_no'] = '';
+        } elseif ($subField === 'sir_status' && $value !== 'Yes') {
+            $this->members[$index]['sir_case_details'] = '';
+        } elseif ($subField === 'physical_disability' && $value === 'No') {
+            $this->members[$index]['physical_disability_percentage'] = '';
+            $this->members[$index]['physical_disability_cert_no'] = '';
+        } elseif ($subField === 'vaccination_status') {
                     if ($value === 'Yes') {
                         $this->members[$index]['vaccination_skip_reason_or_date'] = '';
                     } elseif ($value === 'No') {
@@ -712,6 +721,9 @@ class AnnapurnaYojanaForm extends Component
             'epic_no' => '',
             'assembly_constituency' => '',
             'part_no' => '',
+            'physical_disability' => '',
+            'physical_disability_percentage' => '',
+            'physical_disability_cert_no' => '',
 
             'member_type' => 'adult', // adult or child
             'school_grade' => '',
@@ -1262,7 +1274,8 @@ class AnnapurnaYojanaForm extends Component
                     ! empty($this->formData['pincode']) &&
                     strlen($this->formData['pincode']) === 6 &&
                     ! empty($this->formData['hof_aadhaar']) &&
-                    strlen($this->formData['hof_aadhaar']) === 12;
+                    strlen($this->formData['hof_aadhaar']) === 12 &&
+                    ! empty($this->formData['hof_physical_disability']);
                 //  &&
                 // ! empty($this->formData['hof_bank_name']) &&
                 // ! empty($this->formData['hof_acc_no']) &&
@@ -1402,6 +1415,9 @@ class AnnapurnaYojanaForm extends Component
                         return false;
                     }
                 }
+                if (empty($member['physical_disability'])) {
+                    return false;
+                }
 
                 $aadhaar = $member['aadhaar'] ?? '';
                 $aadhaarOk = empty($aadhaar) || strlen($aadhaar) === 12;
@@ -1427,7 +1443,10 @@ class AnnapurnaYojanaForm extends Component
                     return false;
                 }
                 if ($member['has_digital_ration_card'] === 'Yes') {
-                    if (empty($member['ration_card_no']) || empty($member['ration_card_type'])) {
+                    // if (empty($member['ration_card_no']) || empty($member['ration_card_type'])) {
+                    //     return false;
+                    // }
+                    if (empty($member['ration_card_type'])) {
                         return false;
                     }
                 }
@@ -1979,11 +1998,11 @@ class AnnapurnaYojanaForm extends Component
                         'min:2',
                         'max:100',
                         'regex:/^[A-Za-z\s.\-]+$/',
-                        function ($attribute, $value, $fail) {
-                            if (! $this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
-                                $fail('HOF name must match the name associated with this Aadhaar in the system.');
-                            }
-                        },
+                        // function ($attribute, $value, $fail) {
+                        //     if (! $this->checkAadhaarNameMatch($value, $this->formData['hof_aadhaar'] ?? '')) {
+                        //         $fail('HOF name must match the name associated with this Aadhaar in the system.');
+                        //     }
+                        // },
                     ];
                     $rules['formData.hof_dob'] = [
                         'required',
@@ -1996,6 +2015,10 @@ class AnnapurnaYojanaForm extends Component
                         },
                     ];
                     $rules['formData.hof_gender'] = 'required|in:M,F,Others';
+                    $rules['formData.hof_physical_disability'] = 'required|in:Yes,No';
+                    if (($this->formData['hof_physical_disability'] ?? '') === 'Yes') {
+                        $rules['formData.hof_physical_disability_percentage'] = 'required|numeric|min:1|max:100';
+                    }
 
                     if ($this->isHofFemale25to60()) {
                         $rules['formData.hof_applying_for_ay'] = 'required|in:Yes,No';
@@ -4301,6 +4324,9 @@ class AnnapurnaYojanaForm extends Component
                 'has_three_pucca_rooms' => (($this->formData['has_pucca_rooms'] ?? '') === 'Yes'),
                 'owns_land' => $ownsLand,
                 'landholding_size_decimals' => $landSizeDecimals,
+                'is_disabled' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes'),
+                'disability_percentage' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_percentage'] ?? null) : null,
+                'disability_cert_no' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_cert_no'] ?? null) : null,
                 'lgd_district_code' => $lgdDistrictCode,
                 'lgd_block_mc_code' => $lgdBlockMcCode,
                 'lgd_gp_ward_code' => $lgdGpWardCode,
@@ -4422,6 +4448,9 @@ class AnnapurnaYojanaForm extends Component
                     'relation_with_head_of_family' => ! empty($member['relation']) ? $member['relation'] : null,
                     'applying_for_annapurna_bhandar' => $mApplyingForAY,
                     'has_pan_card' => ! $isChild && (($member['has_pan_card'] ?? '') === 'Yes'),
+                    'is_disabled' => (($member['physical_disability'] ?? '') === 'Yes'),
+                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_percentage'] ?? null) : null,
+                    'disability_cert_no' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_cert_no'] ?? null) : null,
                     'lgd_district_code' => $lgdDistrictCode,
                     'lgd_block_mc_code' => $lgdBlockMcCode,
                     'lgd_gp_ward_code' => $lgdGpWardCode,
@@ -4737,6 +4766,9 @@ class AnnapurnaYojanaForm extends Component
                 'has_three_pucca_rooms' => (($this->formData['has_pucca_rooms'] ?? '') === 'Yes'),
                 'owns_land' => $ownsLand,
                 'landholding_size_decimals' => $landSizeDecimals,
+                'is_disabled' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes'),
+                'disability_percentage' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_percentage'] ?? null) : null,
+                'disability_cert_no' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_cert_no'] ?? null) : null,
                 'lgd_district_code' => $lgdDistrictCode,
                 'lgd_block_mc_code' => $lgdBlockMcCode,
                 'lgd_gp_ward_code' => $lgdGpWardCode,
@@ -4864,6 +4896,9 @@ class AnnapurnaYojanaForm extends Component
                     'relation_with_head_of_family' => ! empty($member['relation']) ? $member['relation'] : null,
                     'applying_for_annapurna_bhandar' => $mApplyingForAY,
                     'has_pan_card' => ! $isChild && (($member['has_pan_card'] ?? '') === 'Yes'),
+                    'is_disabled' => (($member['physical_disability'] ?? '') === 'Yes'),
+                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_percentage'] ?? null) : null,
+                    'disability_cert_no' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_cert_no'] ?? null) : null,
                     'lgd_district_code' => $lgdDistrictCode,
                     'lgd_block_mc_code' => $lgdBlockMcCode,
                     'lgd_gp_ward_code' => $lgdGpWardCode,
