@@ -53,10 +53,7 @@
                     <div class="text-2xl sm:text-3xl font-bold text-purple-800 text-center">
                         Government of West Bengal
                     </div>
-                </div>
-                <div class="flex justify-center items-center mt-6 ">
-                    <a href="https://socialregistry.wb.gov.in/citizen" class="w-full h-12 bg-[#fa8943] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3 p-4">Apply In Citizen Portal</a>
-                </div>
+                </div>                
             </div>
             <!-- Form Section -->
             <div class="w-full lg:w-1/2 p-18 relative bg-white" x-data="{ showPassword: false }">

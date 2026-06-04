@@ -464,57 +464,86 @@
                         {{-- <x-upload-button doc-id="103_member_{{ $index }}" /> --}}
                     </div>
                     @endif
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Nature of
-                            Employment <br><span
-                                class="text-xs text-gray-500 font-normal">কর্মসংস্থানের
-                                বিবরণ</span></label>
-                        <select wire:model="members.{{ $index }}.employment_nature"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="">-- Select --</option>
+                    <div x-data="{
+                        open: false,
+                        selected: @entangle('members.'.$index.'.employment_nature'),
+                        options: [
                             @foreach ($employmentNatures as $nature)
                                 @php
                                     $val = $nature;
                                     if ($nature === 'Salaried, in Private Sector') {
                                         $val = 'Salaried in Private';
-                                    } elseif (
-                                        $nature ===
-                                        'Formal Sector Self-Employed (Entrepreneur/Business/Proprietor/etc.)'
-                                    ) {
+                                    } elseif ($nature === 'Formal Sector Self-Employed (Entrepreneur/Business/Proprietor/etc.)') {
                                         $val = 'Formal Sector Self-Employed';
-                                    } elseif (
-                                        $nature ===
-                                        'Informal Sector Self-Employed (Artisan/Craftsman/Farmer/etc.)'
-                                    ) {
+                                    } elseif ($nature === 'Informal Sector Self-Employed (Artisan/Craftsman/Farmer/etc.)') {
                                         $val = 'Informal Sector Self-Employed';
                                     }
+                                    
+                                    $label = $nature;
+                                    if ($nature === 'Government Sector') { $label .= ' / সরকারি চাকরি'; }
+                                    elseif($nature === 'Salaried, in Private Sector') { $label .= ' / বেসরকারি চাকরি'; }
+                                    elseif($nature === 'Formal Sector Self-Employed (Entrepreneur/Business/Proprietor/etc.)') { $label .= ' / স্ব-নিযুক্ত (আনুষ্ঠানিক)'; }
+                                    elseif($nature === 'Part-time job') { $label .= ' / খণ্ডকালীন কাজ'; }
+                                    elseif($nature === 'Informal Sector Self-Employed (Artisan/Craftsman/Farmer/etc.)') { $label .= ' / স্ব-নিযুক্ত (অনানুষ্ঠানিক)'; }
+                                    elseif($nature === 'Housewife') { $label .= ' / গৃহিণী'; }
+                                    elseif($nature === 'Unemployed') { $label .= ' / বেকার'; }
+                                    elseif($nature === 'Others') { $label .= ' / অন্যান্য'; }
                                 @endphp
-                                <option value="{{ $val }}">
-                                    {{ $nature }}
-                                    @if ($nature === 'Government Sector')
-                                        / সরকারি চাকরি
-                                    @elseif($nature === 'Salaried, in Private Sector')
-                                        / বেসরকারি চাকরি
-                                    @elseif($nature === 'Formal Sector Self-Employed (Entrepreneur/Business/Proprietor/etc.)')
-                                        / স্ব-নিযুক্ত (আনুষ্ঠানিক)
-                                    @elseif($nature === 'Part-time job')
-                                        / খণ্ডকালীন কাজ
-                                    @elseif($nature === 'Informal Sector Self-Employed (Artisan/Craftsman/Farmer/etc.)')
-                                        / স্ব-নিযুক্ত (অনানুষ্ঠানিক)
-                                    @elseif($nature === 'Housewife')
-                                        / গৃহিণী
-                                    @elseif($nature === 'Unemployed')
-                                        / বেকার
-                                    @elseif($nature === 'Others')
-                                        / অন্যান্য
-                                    @endif
-                                </option>
+                                { value: '{{ $val }}', label: '{{ $label }}' },
                             @endforeach
                             @if (!in_array('Migrant Labourer', $employmentNatures))
-                                <option value="Migrant Labourer">Migrant Labourer / পরিযায়ী শ্রমিক
-                                </option>
+                                { value: 'Migrant Labourer', label: 'Migrant Labourer / পরিযায়ী শ্রমিক' }
                             @endif
-                        </select>
+                        ],
+                        get displayText() {
+                            if (!this.selected || this.selected.length === 0) {
+                                return '-- Select --';
+                            }
+                            return this.options
+                                .filter(opt => this.selected.includes(opt.value))
+                                .map(opt => opt.label.split(' / ')[0])
+                                .join(', ');
+                        },
+                        toggle(value) {
+                            if (!Array.isArray(this.selected)) {
+                                this.selected = [];
+                            }
+                            const optionIndex = this.selected.indexOf(value);
+                            if (optionIndex > -1) {
+                                this.selected.splice(optionIndex, 1);
+                            } else {
+                                this.selected.push(value);
+                            }
+                            $wire.set('members.' + {{ $index }} + '.employment_nature', this.selected);
+                        }
+                    }"
+                    @click.outside="open = false"
+                    class="relative">
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Nature of Employment
+                            <br><span class="text-xs text-gray-500 font-normal">কর্মসংস্থানের বিবরণ</span></label>
+                        <button type="button" @click="open = !open"
+                            class="w-full bg-white border border-gray-300 rounded p-2 text-sm text-left focus:ring-indigo-500 focus:border-indigo-500 flex justify-between items-center">
+                            <span x-text="displayText" class="truncate"></span>
+                            <svg class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div x-show="open"
+                            class="absolute z-50 mt-1 w-full bg-white border border-gray-300 rounded shadow-lg max-h-60 overflow-y-auto"
+                            style="display: none;">
+                            <div class="p-2 space-y-2">
+                                <template x-for="option in options" :key="option.value">
+                                    <label class="flex items-start gap-2 hover:bg-gray-50 p-1 rounded cursor-pointer">
+                                        <input type="checkbox"
+                                            :value="option.value"
+                                            :checked="selected && selected.includes(option.value)"
+                                            @change="toggle(option.value)"
+                                            class="mt-1 rounded text-indigo-600 focus:ring-indigo-500">
+                                        <span x-text="option.label" class="text-sm text-gray-700"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
                         {{-- <x-upload-button doc-id="112_member_{{ $index }}" /> --}}
                     </div>
                 </div>

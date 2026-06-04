@@ -17,6 +17,7 @@ class Users extends DataTableComponent
     public ?int $perPage = 5;
     public string $search = '';
     protected $listeners = ['userFilter' => 'userFilter'];
+    /** @var mixed */
     public $role, $selectedMappingLevel, $selectedState, $selectedDistrict, $office, $scheme;
 
     public function configure(): void
@@ -59,7 +60,7 @@ class Users extends DataTableComponent
             'class' => 'px-4 py-3 divide-y divide-gray-200 bg-white overflow-y-auto',
         ]);
     }
-    public function userFilter($filters)
+    public function userFilter(array $filters)
     {
         $this->scheme = $filters['scheme'] ?? null;
         $this->role = $filters['role'] ?? null;
@@ -69,11 +70,17 @@ class Users extends DataTableComponent
         $this->office = $filters['office'] ?? null;
     }
 
+    /**
+     * @param string $value
+     */
     public function updatedSearch($value): void
     {
         $this->setSearch($value);
         $this->resetPage();
     }
+    /**
+     * @param mixed $value
+     */
     public function updatedPerPage($value): void
     {
         $this->perPage = (int) $value;
@@ -84,8 +91,11 @@ class Users extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make("Id", "id")
-                ->searchable(),
+            Column::make("Designation")
+                ->label(function ($row) {
+                    $roles = $row->mappedRoles->pluck('name')->unique()->implode(', ');
+                    return $roles ?: 'N/A';
+                }),
             Column::make("Name", "name")
                 ->searchable(),
             Column::make("Mobile No", "mobile_no")
@@ -97,17 +107,40 @@ class Users extends DataTableComponent
                     $schemes = $row->RoleSchemeOfficeMappings->pluck('scheme.name')->unique()->implode(', ');
                     return $schemes ?: 'N/A';
                 }),
+            Column::make('Actions')
+                ->label(function ($row) {
+                    $canUpdate = \App\Helpers\WorkFlowPermissionHelper::canUpdateUser();
+                    $canDelete = \App\Helpers\WorkFlowPermissionHelper::canDeleteUser();
+                    
+                    if (!$canUpdate && !$canDelete) {
+                        return 'N/A';
+                    }
 
-            // Column::make('Actions')
-            //     ->label(fn($row) => view('coulmn_button.ConfirmDeleteButton', [
-            //         'itemId' => $row->id,
-            //         'action' => 'delete',
-            //         'title' => 'Delete User',
-            //         'message' => "This is $row->name , are you want to delete this User?",
-            //         'tooltip' => 'Delete User',
+                    $html = '<div class="flex items-center justify-center gap-2">';
+                    
+                    if ($canUpdate) {
+                        $html .= view('coulmn_button.actions', [
+                            'postAction' => route('users.edit'),
+                            'postId' => $row->id,
+                            'tooltip' => 'Edit User',
+                        ])->render();
+                    }
+                    
+                    if ($canDelete) {
+                        $html .= view('coulmn_button.ConfirmDeleteButton', [
+                            'itemId' => $row->id,
+                            'action' => 'delete',
+                            'title' => 'Delete User',
+                            'message' => "This is {$row->name}, do you want to delete this User?",
+                            'tooltip' => 'Delete User',
+                        ])->render();
+                    }
+                    
+                    $html .= '</div>';
+                    return $html;
+                })
+                ->html(),
 
-            //     ])->render())
-            //     ->html(),
         ];
     }
 
@@ -117,7 +150,7 @@ class Users extends DataTableComponent
         $fixedDistrict = !empty($lgd['district_id']) ? \Illuminate\Support\Facades\Crypt::decryptString($lgd['district_id']) : null;
         $fixedBlock = !empty($lgd['block_id']) ? \Illuminate\Support\Facades\Crypt::decryptString($lgd['block_id']) : null;
         $fixedSubdivision = !empty($lgd['subdivision_id']) ? \Illuminate\Support\Facades\Crypt::decryptString($lgd['subdivision_id']) : null;
-        
+
         $scheme_ids = [];
         if (!empty($lgd['scheme_id']) && count($lgd['scheme_id']) > 0) {
             for ($i = 0; $i < count($lgd['scheme_id']); $i++) {
@@ -153,11 +186,11 @@ class Users extends DataTableComponent
                     if (!empty($this->selectedMappingLevel)) {
                         $q2->where('office_type_id', $this->selectedMappingLevel);
                     }
-                    
+
                     if ($fixedBlock) {
                         $q2->where('block_id', $fixedBlock);
                     }
-                    
+
                     if ($fixedSubdivision) {
                         $q2->where('subdivision_id', $fixedSubdivision);
                     }
@@ -165,11 +198,13 @@ class Users extends DataTableComponent
             })
             ->with(['mappedRoles', 'mappedPermissions', 'RoleSchemeOfficeMappings.scheme'])
             ->orderBy('id', 'asc');
-            
+
+        /** @var \Illuminate\Database\Eloquent\Builder $query */
         return $query;
     }
+
     #[Loggable(level: 'C', nickname: 'Delete User')]
-    public function delete($id)
+    public function delete(int $id)
     {
         $user = User::find($id);
 
@@ -184,9 +219,10 @@ class Users extends DataTableComponent
                     if ($role) {
                         $user->removeRole($role);
                     }
-                    $mapping->update(['is_active' => 0]);
                 }
-                
+
+                UserRoleSchemeOfficeMapping::where('user_id', $id)->update(['is_active' => 0]);
+
                 UserPersonal::where('user_id', $id)->update(['is_active' => 0]);
                 $user->update(['is_active' => 0]);
 

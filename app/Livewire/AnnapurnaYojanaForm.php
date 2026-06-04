@@ -1340,9 +1340,10 @@ class AnnapurnaYojanaForm extends Component
                 return true;
             }
 
-            if ($section === 'other_docs') {
-                // Validation is enforced via validateSection when navigating through Section E.
-                // Do not block the Declaration gate here.
+           if ($section === 'other_docs') {
+                if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
+                    return false;
+                }
                 return true;
             }
 
@@ -1465,11 +1466,12 @@ class AnnapurnaYojanaForm extends Component
                 }
 
                 return true;
-            }
+            }           
 
             if ($section === 'other_docs') {
-                // Validation is enforced via validateSection when navigating through Section E.
-                // Do not block the Declaration gate here.
+                if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
+                    return false;
+                }
                 return true;
             }
 
@@ -2483,10 +2485,13 @@ class AnnapurnaYojanaForm extends Component
                         // }
                         $rules["members.{$index}.employment_nature"] = [
                             'nullable',
-                            'string',
+                            'array',
                             function ($attribute, $value, $fail) {
-                                if (! empty($value) && ! in_array($value, $this->getAllowedEmploymentNatures())) {
-                                    $fail('The selected employment nature is invalid.');
+                                $allowed = $this->getAllowedEmploymentNatures();
+                                foreach ($value as $val) {
+                                    if (! in_array($val, $allowed)) {
+                                        $fail('The selected employment nature is invalid.');
+                                    }
                                 }
                             },
                         ];
@@ -2983,11 +2988,11 @@ class AnnapurnaYojanaForm extends Component
                     $rules["members.{$index}.has_digital_ration_card"] = 'required|in:Yes,No';
                     if (($member['has_digital_ration_card'] ?? '') === 'Yes') {
                         $rules["members.{$index}.ration_card_no"] = [
-                            'required',
+                            'nullable',
                             'string',
                             'max:100',
                             function ($attribute, $value, $fail) {
-                                if ($this->checkRationCardLocalCount($value) > 1) {
+                                if (!empty($value) && $this->checkRationCardLocalCount($value) > 1) {
                                     $fail('Duplicate Ration Card number detected within this family.');
                                 }
                                 // if (! $this->checkRationCardNoUniqueGlobally($value)) {
@@ -3605,37 +3610,37 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkAadhaarUniqueGlobally($aadhaar)
     {
-        // $curl = curl_init();
-        // curl_setopt_array($curl, [
-        //     CURLOPT_URL => "http://172.25.157.68/dupcheck/api/check-duplicate",
-        //     CURLOPT_RETURNTRANSFER => true,
-        //     CURLOPT_ENCODING => "",
-        //     CURLOPT_MAXREDIRS => 10,
-        //     CURLOPT_TIMEOUT => 30,
-        //     CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-        //     CURLOPT_CUSTOMREQUEST => "POST",
-        //     CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
-        //     CURLOPT_HTTPHEADER => [
-        //         "Content-Type: application/json",
-        //         "x-api-key: c6e1c4b2-4f3f-4d2e-b3fb-7c9f0c8f6a51"
-        //     ],
-        // ]);
-        // $response = curl_exec($curl);
+        $curl = curl_init();
+        curl_setopt_array($curl, [
+            CURLOPT_URL => "http://172.25.157.68/dupcheck/api/check-duplicate",
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => "",
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => "POST",
+            CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
+            CURLOPT_HTTPHEADER => [
+                "Content-Type: application/json",
+                "x-api-key: c6e1c4b2-4f3f-4d2e-b3fb-7c9f0c8f6a51"
+            ],
+        ]);
+        $response = curl_exec($curl);
 
-        // if (curl_errno($curl)) {
-        //     $error_msg = curl_error($curl);
-        //     Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
-        //     curl_close($curl);
-        //     $this->aadhaarDuplicateMessage = '';
-        //     return true;
-        // }
-        // curl_close($curl);
-        // $response = json_decode($response, true);
-        // if (!empty($response['is_duplicate'])) {
-        //     $msg = 'This Aadhaar number is already registered.';
-        //     $this->aadhaarDuplicateMessage = $msg;
-        //     return false;
-        // }
+        if (curl_errno($curl)) {
+            $error_msg = curl_error($curl);
+            Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
+            curl_close($curl);
+            $this->aadhaarDuplicateMessage = '';
+            return true;
+        }
+        curl_close($curl);
+        $response = json_decode($response, true);
+        if (!empty($response['is_duplicate'])) {
+            $msg = 'This Aadhaar number is already registered.';
+            $this->aadhaarDuplicateMessage = $msg;
+            return false;
+        }
 
         $this->aadhaarDuplicateMessage = '';
 
@@ -4452,7 +4457,7 @@ class AnnapurnaYojanaForm extends Component
                 }
 
                 // Member employment nature
-                $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? [$member['employment_nature']] : [];
+                $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? (array) $member['employment_nature'] : [];
                 $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
 
                 // Member govt schemes

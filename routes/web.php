@@ -2,58 +2,47 @@
 
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AuthenticationController;
-
 use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
-
-
 use App\Http\Controllers\CreateAssignOtherFormFieldController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\DynamicFormController;
-
 use App\Http\Controllers\DynamicWorkflow\UpdateMarkBeneficiaryDetailsController;
 use App\Http\Controllers\ElasticSearchController;
 use App\Http\Controllers\Formcontroller;
-
-
 use App\Http\Controllers\MasterTabCreationController;
 use App\Http\Controllers\OfficeMastersController;
 use App\Http\Controllers\PermissionController;
-
+use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\RoleOfficeTypeMappingsController;
 use App\Http\Controllers\RolePermisssionManagementController;
 use App\Http\Controllers\SchemeCapacityController;
 use App\Http\Controllers\SchemeController;
 use App\Http\Controllers\TrackBeneficiaryDetailsController;
-
 use App\Http\Controllers\UserDutyManagementController;
 use App\Http\Controllers\UserPermissionController;
 use App\Http\Controllers\UsersController;
 use App\Http\Controllers\ValidationManagerController;
+use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\workflowmanagementController;
-
 use App\Livewire\CsvSplitter;
 use App\Livewire\DynamicWorkflow\DynamicProcessPage;
 use App\Livewire\DynamicWorkflow\ProcessWorkflow;
 use App\Livewire\DynamicWorkflow\RequestUpdateBeneficiary;
 use App\Livewire\DynamicWorkflow\WorkflowWizard;
-
 use App\Livewire\MasterTabManager;
 use App\Livewire\OfficeMasters\Create as OfficeMasterCreate;
+use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\DraftApplicationView;
+use App\Livewire\ProcessApplication\SubmittedApplicationsList;
 use App\Livewire\RoleOfficeTypeMappings\Create;
 use App\Livewire\RolerankManagement;
-use App\Livewire\SchemeDropdown;
 use App\Livewire\SchemeTabFieldManager;
 use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use Illuminate\Support\Facades\Route;
-use App\Livewire\ProcessApplication\DraftApplicationsList;
-use App\Livewire\ProcessApplication\SubmittedApplicationsList;
-use App\Http\Controllers\PrivacyController;
-use App\Http\Controllers\WelcomeController;
-
+use App\Livewire\Users\Edit as UsersEdit;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -77,8 +66,6 @@ Route::controller(AuthenticationController::class)->group(function () {
     Route::post('/logout', 'logout')->name('logout');
 });
 
-
-
 Route::controller(PrivacyController::class)->group(function () {
     Route::get('legal-disclaimer', 'disclaimer')->name('legal-disclaimer');
     Route::get('privacy-policy', 'privacyPolicy')->name('privacy-policy');
@@ -89,9 +76,6 @@ Route::controller(PrivacyController::class)->group(function () {
 Route::controller(WelcomeController::class)->group(function () {
     Route::get('/', 'welcome')->name('/');
 });
-
-
-
 
 // Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -104,7 +88,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/user-managements', [UsersController::class, 'index'])->middleware('permission.redirect:canViewUser')->name('user-managements');
 
     Route::get('/users/create', UsersCreate::class)->middleware('permission.redirect:canCreateUsers')->name('users');
-
+    Route::match(['get', 'post'], '/users/edit', UsersEdit::class)->middleware('permission.redirect:canUpdateUser')->name('users.edit');
     // Role & Office Mappings
     Route::get('role-office-master-mappings', [RoleOfficeTypeMappingsController::class, 'index'])->middleware('permission.redirect:canRoleMapping')->name('role-office-master-mappings');
 
@@ -127,8 +111,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Duty Management
     Route::get('/userDutymanagement', [UserDutyManagementController::class, 'index'])->middleware('permission.redirect:manage user duties')->name('userDutymanagement.index');
 
-
-
     // Design Pages (Dev Only – Remove in Prod)
     Route::get('/tableDesign', [DesignController::class, 'tableDesign'])->name('tableDesign');
     Route::get('/selectionDesign', [DesignController::class, 'selectionDesign'])->name('selectionDesign');
@@ -138,7 +120,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Track Beneficiary Details
     Route::get('track-beneficiary-details', [TrackBeneficiaryDetailsController::class, 'TrackBeneficiaryDetails'])
         ->name('track-beneficiary-details');
-
 
     Route::controller(CreateAssignOtherFormFieldController::class)->group(function () {
         Route::get('/create-dynamicformfield', 'createdynamicformfield')->name('create-dynamicformfield');
@@ -174,8 +155,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::any('/custom_application', [SchemeController::class, 'applicationView'])->name('custom_application.view');
 
-
-
     Route::get('/scheme-capacity', [SchemeCapacityController::class, 'index'])->name('scheme-capacity');
 
     Route::get('/csv-splitter', CsvSplitter::class)->name('csv-splitter');
@@ -191,9 +170,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dynamic-workflow-config', WorkflowWizard::class)->middleware('permission.redirect:canDynamicWorkflowManagement')->name('dynamic-workflow-config');
     // Route::get('dynamic-workflow-request', RequestUpdateBeneficiary::class)->name('dynamic-workflow-request');
     // Route::get('dynamic-workflow-action', ProcessWorkflow::class)->name('dynamic-workflow-action');
-
-
-
 
     // Route::get('dynamic-workflow-request', RequestUpdateBeneficiary::class)->name('dynamic-workflow-request');
     // Route::get('dynamic-workflow-action', ProcessWorkflow::class)->name('dynamic-workflow-action');
@@ -211,15 +187,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     //     // ->middleware('permission.redirect:canBeneficiaryDetails')
     //     ->name('view-beneficiary-details');
 
-
-
     // Track Beneficiary Details
     Route::controller(TrackBeneficiaryDetailsController::class)->group(function () {
         Route::get('track-beneficiary-details', 'TrackBeneficiaryDetails')->name('track-beneficiary-details');
         Route::post('beneficiary-payment-history-log', 'BeneficiaryPaymentHistory')->name('beneficiary-payment-history-log');
         Route::post('beneficiary-details', 'BeneficiaryDetailslogs')->name('beneficiary-details');
     });
-
 
     Route::controller(AnnapurnaYojanaVerificationController::class)->group(function () {
         Route::get('annapurna-yojana-verification', 'verifierIndex')->name('annapurna-yojana-verification');
