@@ -5394,7 +5394,44 @@ class AnnapurnaYojanaForm extends Component
                 return 'Others';
         }
     }
+public function getSecureDocumentUrl($documentId)
+    {
+        if (isset($this->pendingDocuments[$documentId])) {
+            $file = $this->pendingDocuments[$documentId];
+            $base64 = base64_encode(file_get_contents($file->getRealPath()));
+            $contentType = $file->getMimeType();
+            return [
+                'success' => true,
+                'data' => "data:{$contentType};base64,{$base64}",
+                'type' => $contentType
+            ];
+        }
 
+        $actualDocId = $this->uploadedDocuments[$documentId] ?? $documentId;
+
+        if ($actualDocId === 'pending' || $actualDocId === true) {
+            return ['success' => false, 'message' => 'Document is not yet uploaded to server.'];
+        }
+
+        $documentService = app(DocumentService::class);
+        $response = $documentService->downloadDocument($actualDocId);
+
+        if ($response->successful()) {
+            $fileData = $response->body();
+            $contentType = $response->header('Content-Type'); 
+            $base64 = base64_encode($fileData);
+            
+            $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
+
+            return [
+                'success' => true,
+                'data' => "data:{$typeString};base64,{$base64}",
+                'type' => $typeString
+            ];
+        }
+
+        return ['success' => false, 'message' => 'Failed to retrieve document.'];
+    }
     public function resolveDocTypeIdFromKey($docKey)
     {
         $parts = explode('_', $docKey);
