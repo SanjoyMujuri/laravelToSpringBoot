@@ -93,7 +93,7 @@
         body {
             font-family: var(--font-body);
             color: var(--ink);
-            background-image: url('{{ asset(' images/bg.webp') }}');
+            background-image: url("{{ asset('images/bg.webp') }}");
             background-repeat: no-repeat;
             background-position: center center;
             background-attachment: fixed;
