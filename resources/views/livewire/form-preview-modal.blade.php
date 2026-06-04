@@ -35,11 +35,11 @@
         {{-- Body --}}
         <div class="p-6 space-y-6 text-sm text-gray-800">
 
-            {{-- ══════════════ HOF BASIC INFO ══════════════ --}}
+            {{-- ══════════════ HOF FULL DETAILS ══════════════ --}}
             <section>
                 <h3 class="text-xs font-bold uppercase tracking-widest mb-3 px-2 py-1 rounded"
                     style="background:#fff7ed;color:#92400e;border-left:4px solid #b45309;">
-                    HOF – Basic Information / প্রধানের তথ্য
+                    HOF Details / প্রধানের তথ্য
                 </h3>
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2">
                     @php
@@ -61,48 +61,23 @@
                     @include('livewire.partials.preview-row', ['label'=>'PIN Code',               'value'=>$formData['pincode'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Police Station',         'value'=>$formData['police_station'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Applying for AY?',       'value'=>$formData['hof_applying_for_ay'] ?? '—'])
-                </div>
-            </section>
-
-            {{-- ══════════════ HOF ADDITIONAL INFO ══════════════ --}}
-            <section>
-                <h3 class="text-xs font-bold uppercase tracking-widest mb-3 px-2 py-1 rounded"
-                    style="background:#f3e8ff;color:#6b21a8;border-left:4px solid #9333ea;">
-                    Additional Info / অতিরিক্ত তথ্য
-                </h3>
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2">
+                    
+                    @include('livewire.partials.preview-row', ['label'=>'Digital Ration Card?',  'value'=>$formData['has_digital_ration_card'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Ration Card No.',       'value'=>$formData['ration_card_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Ration Card Type',      'value'=>$formData['ration_card_type'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Lifting Ration?',       'value'=>$formData['is_lifting_ration'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Swasthya Sathi URN',    'value'=>$formData['swasthya_sathi_urn'] ?? '—'])
-                    @include('livewire.partials.preview-row', ['label'=>'Highest Qualification', 'value'=>$formData['hof_highest_qualification'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Literacy Status',       'value'=>$formData['hof_literate_status'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Total Annual Income',   'value'=>$formData['total_annual_income'] ?? '—'])
-                    @include('livewire.partials.preview-row', ['label'=>'PAN Card',              'value'=>$formData['hof_pan_no'] ?? '—'])
-                </div>
-            </section>
-
-            {{-- ══════════════ HOF VOTER & CAA INFO ══════════════ --}}
-            <section>
-                <h3 class="text-xs font-bold uppercase tracking-widest mb-3 px-2 py-1 rounded"
-                    style="background:#e0f2fe;color:#0369a1;border-left:4px solid #0284c7;">
-                    Voter & CAA Details / ভোটার ও নাগরিকত্ব তথ্য
-                </h3>
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2">
+                    @include('livewire.partials.preview-row', ['label'=>'Has PAN Card?',         'value'=>$formData['has_pan_card'] ?? '—'])
+                    
                     @include('livewire.partials.preview-row', ['label'=>'EPIC / Voter ID',       'value'=>$formData['hof_epic_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Assembly Constituency', 'value'=>$formData['hof_assembly_constituency'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Part No.',              'value'=>$formData['hof_part_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'CAA Applied?',          'value'=>$formData['hof_caa_applied'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'CAA App No.',           'value'=>$formData['hof_caa_app_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'SIR Status',            'value'=>$formData['hof_sir_status'] ?? '—'])
-                </div>
-            </section>
-
-            {{-- ══════════════ HOF BANK ══════════════ --}}
-            <section>
-                <h3 class="text-xs font-bold uppercase tracking-widest mb-3 px-2 py-1 rounded"
-                    style="background:#f0fdf4;color:#166534;border-left:4px solid #16a34a;">
-                    HOF Bank Details / ব্যাংক বিবরণী
-                </h3>
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2">
+                    
                     @include('livewire.partials.preview-row', ['label'=>'Bank Name',     'value'=>$formData['hof_bank_name'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Account No.',   'value'=>$formData['hof_acc_no'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'IFSC Code',     'value'=>$formData['hof_ifsc'] ?? '—'])
@@ -128,11 +103,30 @@
                     @include('livewire.partials.preview-row', ['label'=>'Gender',                 'value'=>$member['gender'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Relation with HOF',      'value'=>$member['relation'] ?? '—'])
                     @include('livewire.partials.preview-row', ['label'=>'Aadhaar',                'value'=>$member['aadhaar'] ?? '—'])
+                    
+                    @include('livewire.partials.preview-row', ['label'=>'Digital Ration Card?',  'value'=>$member['has_digital_ration_card'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Ration Card No.',       'value'=>$member['ration_card_no'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Ration Card Type',      'value'=>$member['ration_card_type'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Lifting Ration?',       'value'=>$member['is_lifting_ration'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Swasthya Sathi URN',    'value'=>$member['swasthya_sathi_urn'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Has Health Insurance?', 'value'=>$member['has_health_insurance'] ?? '—'])
+                    @include('livewire.partials.preview-row', ['label'=>'Health Insurance Type', 'value'=>$member['health_insurance_type'] ?? '—'])
 
-                    @if (($member['member_type'] ?? 'adult') === 'adult')
+                    @if (($member['member_type'] ?? 'adult') === 'child')
+                        @include('livewire.partials.preview-row', ['label'=>'School Grade', 'value'=>$member['school_grade'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'School Name', 'value'=>$member['school_name'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'School Type', 'value'=>$member['school_type'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Vaccination Status', 'value'=>$member['vaccination_status'] ?? '—'])
+                    @else
+                        @include('livewire.partials.preview-row', ['label'=>'Literacy Status',       'value'=>$member['literate_status'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Employment Nature',     'value'=>$member['employment_nature'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Has PAN Card?',         'value'=>$member['has_pan_card'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'EPIC / Voter ID', 'value'=>$member['epic_no'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Assembly Constituency', 'value'=>$member['assembly_constituency'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Part No.',         'value'=>$member['part_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'CAA Applied?',     'value'=>$member['caa_applied'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'SIR Status',       'value'=>$member['sir_status'] ?? '—'])
+                        
                         @include('livewire.partials.preview-row', ['label'=>'Bank Name',        'value'=>$member['bank_name'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Account No.',      'value'=>$member['acc_no'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'IFSC Code',        'value'=>$member['ifsc'] ?? '—'])
@@ -141,6 +135,7 @@
                 </div>
             </section>
             @endforeach
+
 
         </div>
 
