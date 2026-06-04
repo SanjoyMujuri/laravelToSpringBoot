@@ -3185,9 +3185,9 @@ class AnnapurnaYojanaForm extends Component
                             break;
                         }
                     }
-                    if (! $hofApplying && ! $memberApplying) {
-                        $fail('At least one family member must be selected for Annapurna Yojana.');
-                    }
+                    // if (! $hofApplying && ! $memberApplying) {
+                    //     $fail('At least one family member must be selected for Annapurna Yojana.');
+                    // }
                 },
             ];
         }
