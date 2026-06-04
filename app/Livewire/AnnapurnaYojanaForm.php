@@ -5013,7 +5013,7 @@ class AnnapurnaYojanaForm extends Component
             Log::error('Error saving draft of Annapurna Yojana: ');
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Draft save failed. Please try again.',
+                'message' => 'Something went wrong. Please try again.',
             ]);
             throw ValidationException::withMessages([
                 'draft' => 'Draft save failed.',
