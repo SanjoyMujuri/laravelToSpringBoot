@@ -7,12 +7,12 @@
             <x-publicForm.text-input
                 id="mobile"
                 class="w-full h-12 px-5 border border-gray-300 rounded-2xl text-lg focus:outline-none focus:ring-2 focus:ring-blue-500" type="text" name="mobile_no" :value="old('mobile_no')"
-                autofocus autocomplete="off" placeholder="Mobile Number" maxlength="10" />
+                autofocus autocomplete="off" placeholder="Mobile Number" maxlength="10" x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')" />
         </div>
 
         <div class="flex flex-col sm:flex-row items-center gap-2">
-            <x-publicForm.text-input id="captcha" class="w-full sm:w-[55%] h-12 px-5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" type="text" name="captcha" :value="old('captcha')"
-                autofocus autocomplete="off" placeholder="Captcha" required />
+            <x-publicForm.text-input id="captcha" class="w-full sm:w-[55%] h-12 px-5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" type="text" name="captcha" :value="old('captcha')" maxlength="2"
+                autofocus autocomplete="off" placeholder="Captcha" required x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')" />
             <x-publicForm.captcha />
         </div>
 
