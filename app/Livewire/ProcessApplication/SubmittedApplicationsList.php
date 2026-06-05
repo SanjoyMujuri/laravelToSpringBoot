@@ -105,63 +105,68 @@ class SubmittedApplicationsList extends Component
 
     public function render()
     {
-        $query = DB::connection($this->conn)->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', function ($join) {
-                $join->on('fm.family_id', '=', 'f.id')
-                    ->where('fm.is_hof', true)
-                    ->where('fm.is_deleted', false);
-            })
-            ->where('f.application_status', 'SUBMITTED')
-            ->where('f.next_level_role_id', 10)
-            ->select(
-                'f.id as family_id',
-                'f.tmp_application_id as application_id',
-                'f.created_at',
-                'f.updated_at',
-                'f.lgd_district_code',
-                'f.lgd_block_mc_code',
-                'f.lgd_gp_ward_code',
-                'fm.member_name as hof_name',
-                'fm.mobile_no as contact_no',
-                'fm.aadhaar_no as hof_aadhaar'
-            )
-            ->orderBy('f.created_at', 'asc');
+        try {
+            $query = DB::connection($this->conn)->table('dbt_apy.families as f')
+                ->join('dbt_apy.family_members as fm', function ($join) {
+                    $join->on('fm.family_id', '=', 'f.id')
+                        ->where('fm.is_hof', true)
+                        ->where('fm.is_deleted', false);
+                })
+                ->where('f.application_status', 'SUBMITTED')
+                ->where('f.next_level_role_id', 10)
+                ->select(
+                    'f.id as family_id',
+                    'f.tmp_application_id as application_id',
+                    'f.created_at',
+                    'f.updated_at',
+                    'f.lgd_district_code',
+                    'f.lgd_block_mc_code',
+                    'f.lgd_gp_ward_code',
+                    'fm.member_name as hof_name',
+                    'fm.mobile_no as contact_no',
+                    'fm.aadhaar_no as hof_aadhaar'
+                )
+                ->orderBy('f.created_at', 'asc');
 
-        // Apply LGD Location session filter
-        $selectLgd = session('lgd_session');
-        if (! empty($selectLgd['district_id'])) {
-            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $query->where('f.created_by_dist_code', $districtId);
+            // Apply LGD Location session filter
+            $selectLgd = session('lgd_session');
+            if (! empty($selectLgd['district_id'])) {
+                $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+                $query->where('f.created_by_dist_code', $districtId);
+            }
+
+            if (! empty($selectLgd['block_id'])) {
+                $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
+                $query->where('f.created_by_local_body_code', $blockId);
+            }
+
+            if (! empty($selectLgd['subdivision_id'])) {
+                $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+                $query->where('f.created_by_local_body_code', $subdivId);
+            }
+
+            // Apply search term
+            if (! empty(trim($this->search))) {
+                $searchTerm = '%' . strtolower(trim($this->search)) . '%';
+                $query->where(function ($q) use ($searchTerm) {
+                    $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
+                        ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
+                        ->orWhere('fm.mobile_no', 'like', $searchTerm)
+                        ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
+                });
+            }
+
+            // Log::info('SubmittedApplicationsList Debug', [
+            //     'sql' => method_exists($query, 'toRawSql')
+            //         ? $query->toRawSql()
+            //         : \Illuminate\Support\Str::replaceArray('?', $query->getBindings(), $query->toSql()),
+            //     'selectLgd' => $selectLgd,
+            // ]);
+            $submissions = $query->paginate($this->perPage);
+        } catch (\Exception $e) {
+            Log::error('Error loading submitted applications: ' . $e->getMessage());
+            $submissions = [];
         }
-
-        if (! empty($selectLgd['block_id'])) {
-            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $query->where('f.created_by_local_body_code', $blockId);
-        }
-
-        if (! empty($selectLgd['subdivision_id'])) {
-            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $query->where('f.created_by_local_body_code', $subdivId);
-        }
-
-        // Apply search term
-        if (! empty(trim($this->search))) {
-            $searchTerm = '%' . strtolower(trim($this->search)) . '%';
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
-                    ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
-                    ->orWhere('fm.mobile_no', 'like', $searchTerm)
-                    ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
-            });
-        }
-
-        // Log::info('SubmittedApplicationsList Debug', [
-        //     'sql' => method_exists($query, 'toRawSql')
-        //         ? $query->toRawSql()
-        //         : \Illuminate\Support\Str::replaceArray('?', $query->getBindings(), $query->toSql()),
-        //     'selectLgd' => $selectLgd,
-        // ]);
-        $submissions = $query->paginate($this->perPage);
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
