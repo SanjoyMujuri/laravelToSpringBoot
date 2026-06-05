@@ -268,7 +268,7 @@
                 </div>
             </div>
 
-            {{--
+            <!-- {{--
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 border-t border-gray-200 pt-4">
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Literate
@@ -286,7 +286,7 @@
                         class="w-full border border-gray-300 rounded p-2 text-sm bg-gray-100 cursor-not-allowed font-semibold text-gray-700">
                 </div>
             </div>
-            --}}
+            --}} -->
 </div>
 
 {{-- Other Income Filters --}}
