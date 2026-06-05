@@ -152,7 +152,7 @@
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-4">
                 <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-inner">
-                    <span class="font-bold text-3xl font-serif" style="color: #9a3412;">AY</span>
+                    <span class="font-bold text-2xl font-serif" style="color: #9a3412;">FLDC</span>
                 </div>
                 <div>
                     <h2 class="text-xs md:text-sm font-semibold uppercase tracking-wider" style="color: #fed7aa;">

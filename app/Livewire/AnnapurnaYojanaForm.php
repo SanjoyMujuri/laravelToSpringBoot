@@ -3934,8 +3934,7 @@ class AnnapurnaYojanaForm extends Component
         $this->submittedAppId = null;
         $this->submittedHofName = null;
         $this->submittedDate = null;
-
-        return redirect()->route('dashboard');
+        // return redirect()->route('dashboard');
     }
 
     public function showConfirmation()
