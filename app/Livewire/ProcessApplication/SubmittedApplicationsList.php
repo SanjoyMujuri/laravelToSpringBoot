@@ -106,8 +106,8 @@ class SubmittedApplicationsList extends Component
     {
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
-            // ->where('fm.is_hof', true)
-            // ->where('fm.is_deleted', false)
+            ->where('fm.is_hof',true)
+            ->where('fm.is_deleted',false)
             ->where('f.application_status', 'SUBMITTED')
             ->where('f.next_level_role_id', 10)
             ->selectRaw(
