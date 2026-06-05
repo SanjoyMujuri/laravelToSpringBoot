@@ -64,6 +64,8 @@ class ApproverPermissionSeeder extends Seeder
             'back-from-jb-approver-button',
             'sarasori-mukhyamantri',
             'cmo-grievance-mark',
+            'process-approve-application',
+            'view-mis-report'
         ];
         try {
             $role = Role::findByName('Approver');

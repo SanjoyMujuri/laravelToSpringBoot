@@ -234,47 +234,9 @@ class AuthenticationController extends Controller
      * @param  string  $mobileNo  Mobile number to send OTP to
      * @param  int  $sourceType  1 = forget-password flow, 2 = login flow
      */
-    private function sendOtpAndRedirect(int $userId, string $mobileNo, int $sourceType): RedirectResponse
-    {
-        
-        try {
-            $otp = app()->isLocal() || app()->environment('staging')
-                ? '123456'
-                : (string) rand(111111, 999999);
-
-            DB::beginTransaction();
-
-            $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
-            $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
-            $smsTracked = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
-            $otpStored = $this->authenticationService->userLastOtpStore($userId, $otp);
-
-            User::where('id', $userId)->update([
-                "flag_sent_otp" => 1,
-                "last_otp" => md5($otp),
-                "updated_at" => date('Y-m-d H:i:s')
-            ]);
-
-            if ($smsResult['success'] && $smsTracked && $otpStored) {
-                DB::commit();
-                return redirect()->route('otp-validate', [
-                    'source_type' => Crypt::encrypt($sourceType),
-                    'token_id' => Crypt::encrypt($userId),
-                ])->with('success', __('messages.otpsend'));
-            } else {
-                DB::rollBack();
-                return back()->withErrors(['errors' => ['Failed To send Sms']]);
-            }
-        } catch (\Exception $e) {
-
-            DB::rollBack();
-            return back()->withErrors(['errors' => ["EX:" + $e->getMessage()]]);
-
-            // return back()->withErrors(['errors' => ['Failed To send Sms']]);
-        }
-    }
     // private function sendOtpAndRedirect(int $userId, string $mobileNo, int $sourceType): RedirectResponse
     // {
+        
     //     try {
     //         $otp = app()->isLocal() || app()->environment('staging')
     //             ? '123456'
@@ -283,41 +245,79 @@ class AuthenticationController extends Controller
     //         DB::beginTransaction();
 
     //         $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
-    //         $smsResult = null;
-
-    //         if (app()->environment('staging')) {
-    //             $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
-    //         } else {
-    //             $smsResult = (['success' => true]);
-    //         }
+    //         $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
     //         $smsTracked = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
     //         $otpStored = $this->authenticationService->userLastOtpStore($userId, $otp);
 
     //         User::where('id', $userId)->update([
-    //             'flag_sent_otp' => 1,
-    //             'last_otp' => md5($otp),
-    //             'updated_at' => date('Y-m-d H:i:s'),
+    //             "flag_sent_otp" => 1,
+    //             "last_otp" => md5($otp),
+    //             "updated_at" => date('Y-m-d H:i:s')
     //         ]);
 
     //         if ($smsResult['success'] && $smsTracked && $otpStored) {
     //             DB::commit();
-
     //             return redirect()->route('otp-validate', [
     //                 'source_type' => Crypt::encrypt($sourceType),
     //                 'token_id' => Crypt::encrypt($userId),
     //             ])->with('success', __('messages.otpsend'));
     //         } else {
     //             DB::rollBack();
-
     //             return back()->withErrors(['errors' => ['Failed To send Sms']]);
     //         }
     //     } catch (\Exception $e) {
 
     //         DB::rollBack();
-
-    //         return back()->withErrors(['errors' => ['EX:' + $e->getMessage()]]);
+    //         return back()->withErrors(['errors' => ["EX:" + $e->getMessage()]]);
 
     //         // return back()->withErrors(['errors' => ['Failed To send Sms']]);
     //     }
     // }
+    private function sendOtpAndRedirect(int $userId, string $mobileNo, int $sourceType): RedirectResponse
+    {
+        try {
+            $otp = app()->isLocal() || app()->environment('staging')
+                ? '123456'
+                : (string) rand(111111, 999999);
+
+            DB::beginTransaction();
+
+            $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
+            $smsResult = null;
+
+            if (app()->environment('staging')) {
+                $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
+            } else {
+                $smsResult = (['success' => true]);
+            }
+            $smsTracked = $this->sendsmsService->SmstrackInsert($userId, $mobileNo, $otp);
+            $otpStored = $this->authenticationService->userLastOtpStore($userId, $otp);
+
+            User::where('id', $userId)->update([
+                'flag_sent_otp' => 1,
+                'last_otp' => md5($otp),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+            if ($smsResult['success'] && $smsTracked && $otpStored) {
+                DB::commit();
+
+                return redirect()->route('otp-validate', [
+                    'source_type' => Crypt::encrypt($sourceType),
+                    'token_id' => Crypt::encrypt($userId),
+                ])->with('success', __('messages.otpsend'));
+            } else {
+                DB::rollBack();
+
+                return back()->withErrors(['errors' => ['Failed To send Sms']]);
+            }
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return back()->withErrors(['errors' => ['EX:' + $e->getMessage()]]);
+
+            // return back()->withErrors(['errors' => ['Failed To send Sms']]);
+        }
+    }
 }
