@@ -5,7 +5,7 @@
         'name' => null
 ])
 
-<button :type="{{ $type }}"
+<button type="{{ $type }}"
     id="{{ $id }}"
     name="{{ $name }}"
 
