@@ -14,16 +14,21 @@ class DraftApplicationsList extends Component
     use WithPagination;
 
     public $search = '';
+
     public $perPage = 10;
 
     // Delete Modal State
     public $showDeleteModal = false;
+
     public $deletingFamilyId = null;
+
     public $deletingHofName = '';
 
     // Location names mapping
     public $districtsMap = [];
+
     public $blocksMap = [];
+
     public $gpsMap = [];
 
     protected $conn;
@@ -64,11 +69,12 @@ class DraftApplicationsList extends Component
                 ->where('id', $familyId)
                 ->first();
 
-            if (!$family) {
+            if (! $family) {
                 $this->dispatch('toastr', [
                     'type' => 'error',
-                    'message' => 'Draft application not found.'
+                    'message' => 'Draft application not found.',
                 ]);
+
                 return;
             }
 
@@ -98,7 +104,7 @@ class DraftApplicationsList extends Component
             }
             $beforePo = trim(rtrim(trim($beforePo), ','));
 
-            if (!empty($beforePo)) {
+            if (! empty($beforePo)) {
                 $commaPos = strpos($beforePo, ',');
                 if ($commaPos !== false) {
                     $houseNo = trim(substr($beforePo, 0, $commaPos));
@@ -231,7 +237,7 @@ class DraftApplicationsList extends Component
                 $formData['hof_gender'] = $hof->gender;
                 $formData['hof_ration_card_id'] = $hof->digital_ration_card_no;
                 $formData['ration_card_type'] = $hof->digital_ration_card_type;
-                $formData['has_digital_ration_card'] = ($hof->has_digital_ration_card || !empty($hof->digital_ration_card_no)) ? 'Yes' : 'No';
+                $formData['has_digital_ration_card'] = ($hof->has_digital_ration_card || ! empty($hof->digital_ration_card_no)) ? 'Yes' : 'No';
                 $formData['category'] = $hof->social_category;
                 $formData['hof_physical_disability'] = $hof->is_disabled ? 'Yes' : 'No';
                 $formData['hof_physical_disability_percentage'] = $hof->disability_percentage;
@@ -247,7 +253,7 @@ class DraftApplicationsList extends Component
                 $formData['hof_caa_app_no'] = $hof->caa_application_no;
                 $formData['hof_caa_cert_no'] = $hof->caa_certificate_no;
                 // Map to new UI field
-                $formData['hof_caa_applied'] = (!empty($hof->caa_application_status) && $hof->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No';
+                $formData['hof_caa_applied'] = (! empty($hof->caa_application_status) && $hof->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No';
 
                 $formData['hof_sir_status'] = $hof->sir2026tribunal_status ?: 'Not Applicable';
                 $formData['hof_sir_case_details'] = $hof->sir2026case_details;
@@ -270,7 +276,7 @@ class DraftApplicationsList extends Component
                     $formData['vehicles'] = $vehicles;
                 }
 
-                $formData['has_health_insurance'] = ($hof->has_health_insurance && !empty($hof->health_insurance_type)) ? 'Yes' : 'No';
+                $formData['has_health_insurance'] = ($hof->has_health_insurance && ! empty($hof->health_insurance_type)) ? 'Yes' : 'No';
                 $formData['health_insurance_type'] = $hof->health_insurance_type ?: '';
                 $formData['health_insurance_sum_assured'] = $hof->health_insurance_sum_assured;
                 $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium;
@@ -302,14 +308,30 @@ class DraftApplicationsList extends Component
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
-                    if ($hofEmp->government_sector) $natures[] = 'Government Sector';
-                    if ($hofEmp->private_sector) $natures[] = 'Salaried in Private';
-                    if ($hofEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
-                    if ($hofEmp->part_time) $natures[] = 'Part-time job';
-                    if ($hofEmp->informal_self_employed) $natures[] = 'Informal Sector Self-Employed';
-                    if ($hofEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
-                    if ($hofEmp->unemployed) $natures[] = 'Unemployed';
-                    if ($hofEmp->others) $natures[] = 'Others';
+                    if ($hofEmp->government_sector) {
+                        $natures[] = 'Government Sector';
+                    }
+                    if ($hofEmp->private_sector) {
+                        $natures[] = 'Salaried in Private';
+                    }
+                    if ($hofEmp->formal_self_employed) {
+                        $natures[] = 'Formal Sector Self-Employed';
+                    }
+                    if ($hofEmp->part_time) {
+                        $natures[] = 'Part-time job';
+                    }
+                    if ($hofEmp->informal_self_employed) {
+                        $natures[] = 'Informal Sector Self-Employed';
+                    }
+                    if ($hofEmp->migrant_labourer) {
+                        $natures[] = 'Migrant Labourer';
+                    }
+                    if ($hofEmp->unemployed) {
+                        $natures[] = 'Unemployed';
+                    }
+                    if ($hofEmp->others) {
+                        $natures[] = 'Others';
+                    }
                     $formData['hof_employment_nature'] = $natures;
                 }
 
@@ -359,7 +381,7 @@ class DraftApplicationsList extends Component
                             ];
                         }
                     }
-                    if (!empty($cards)) {
+                    if (! empty($cards)) {
                         $formData['hof_kcc_cards'] = $cards;
                     }
                 }
@@ -404,13 +426,13 @@ class DraftApplicationsList extends Component
                     'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date,
 
                     // Section B
-                    'has_digital_ration_card' => ($dbm->has_digital_ration_card || !empty($dbm->digital_ration_card_no)) ? 'Yes' : 'No',
+                    'has_digital_ration_card' => ($dbm->has_digital_ration_card || ! empty($dbm->digital_ration_card_no)) ? 'Yes' : 'No',
                     'ration_card_no' => $dbm->digital_ration_card_no,
                     'ration_card_type' => $dbm->digital_ration_card_type,
                     'is_lifting_ration' => $dbm->lifting_monthly_ration ? 'Yes' : 'No',
 
                     // Section C
-                    'has_health_insurance' => ($dbm->has_health_insurance && !empty($dbm->health_insurance_type)) ? 'Yes' : 'No',
+                    'has_health_insurance' => ($dbm->has_health_insurance && ! empty($dbm->health_insurance_type)) ? 'Yes' : 'No',
                     'health_insurance_type' => $dbm->health_insurance_type ?: '',
                     'health_insurance_premium' => $dbm->health_insurance_annual_premium,
                     'health_insurance_sum_assured' => $dbm->health_insurance_sum_assured,
@@ -425,7 +447,7 @@ class DraftApplicationsList extends Component
                     'highest_qualification' => $dbm->highest_educational_qualifications,
 
                     // Section E — Other docs (new UI field names)
-                    'caa_applied' => (!empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+                    'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
                     'sir_tribunal_pending' => in_array($dbm->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $dbm->sir2026tribunal_status : '',
                     // Legacy
                     'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
@@ -452,14 +474,30 @@ class DraftApplicationsList extends Component
                     ->first();
                 if ($mEmp) {
                     $natures = [];
-                    if ($mEmp->government_sector) $natures[] = 'Government Sector';
-                    if ($mEmp->private_sector) $natures[] = 'Salaried in Private';
-                    if ($mEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
-                    if ($mEmp->part_time) $natures[] = 'Part-time job';
-                    if ($mEmp->informal_self_employed) $natures[] = 'Informal Sector Self-Employed';
-                    if ($mEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
-                    if ($mEmp->unemployed) $natures[] = 'Unemployed';
-                    if ($mEmp->others) $natures[] = 'Others';
+                    if ($mEmp->government_sector) {
+                        $natures[] = 'Government Sector';
+                    }
+                    if ($mEmp->private_sector) {
+                        $natures[] = 'Salaried in Private';
+                    }
+                    if ($mEmp->formal_self_employed) {
+                        $natures[] = 'Formal Sector Self-Employed';
+                    }
+                    if ($mEmp->part_time) {
+                        $natures[] = 'Part-time job';
+                    }
+                    if ($mEmp->informal_self_employed) {
+                        $natures[] = 'Informal Sector Self-Employed';
+                    }
+                    if ($mEmp->migrant_labourer) {
+                        $natures[] = 'Migrant Labourer';
+                    }
+                    if ($mEmp->unemployed) {
+                        $natures[] = 'Unemployed';
+                    }
+                    if ($mEmp->others) {
+                        $natures[] = 'Others';
+                    }
                     $mStructure['employment_nature'] = $natures;
                 }
 
@@ -549,7 +587,7 @@ class DraftApplicationsList extends Component
                         foreach ($formData['hof_kcc_cards'] ?? [] as $ki => $card) {
                             if ($card['type'] === $cardType) {
                                 $potentialKey = "114_hof_kcc_{$ki}";
-                                if (!isset($uploadedDocuments[$potentialKey])) {
+                                if (! isset($uploadedDocuments[$potentialKey])) {
                                     $foundIndex = $ki;
                                     break;
                                 }
@@ -558,10 +596,10 @@ class DraftApplicationsList extends Component
                         if ($foundIndex !== -1) {
                             $docKey = "114_hof_kcc_{$foundIndex}";
                         } else {
-                            $docKey = "114_hof_kcc_0";
+                            $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id . '_hof';
+                        $docKey = $doc->doc_type_id.'_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -575,7 +613,7 @@ class DraftApplicationsList extends Component
                             foreach ($memberCards as $ci => $card) {
                                 if ($card['type'] === $cardType) {
                                     $potentialKey = "114_member_{$mIdx}_kcc_{$ci}";
-                                    if (!isset($uploadedDocuments[$potentialKey])) {
+                                    if (! isset($uploadedDocuments[$potentialKey])) {
                                         $foundIndex = $ci;
                                         break;
                                     }
@@ -587,7 +625,7 @@ class DraftApplicationsList extends Component
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
+                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
                         }
                     }
                 }
@@ -607,19 +645,19 @@ class DraftApplicationsList extends Component
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
-            Log::error('Error loading draft details inside DraftApplicationsList: ' . $e->getMessage());
+            Log::error('Error loading draft details inside DraftApplicationsList: '.$e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Failed to load draft data.'
+                'message' => 'Failed to load draft data.',
             ]);
         }
     }
 
     public function deleteDraft()
     {
-        if (!$this->deletingFamilyId) {
+        if (! $this->deletingFamilyId) {
             return;
         }
         $familyId = $this->deletingFamilyId;
@@ -640,7 +678,7 @@ class DraftApplicationsList extends Component
                     ->pluck('id')
                     ->toArray();
 
-                if (!empty($memberIds)) {
+                if (! empty($memberIds)) {
                     DB::connection($writeConn)->table('dbt_apy.member_employment_natures')
                         ->whereIn('family_member_id', $memberIds)
                         ->update(['is_deleted' => 1, 'deleted_at' => now()]);
@@ -670,16 +708,16 @@ class DraftApplicationsList extends Component
 
                 $this->dispatch('toastr', [
                     'type' => 'success',
-                    'message' => 'Draft application deleted successfully.'
+                    'message' => 'Draft application deleted successfully.',
                 ]);
             }
             $this->cancelDelete();
         } catch (\Exception $e) {
             DB::connection($writeConn)->rollBack();
-            Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
+            Log::error('Error deleting draft family ID '.$familyId.': '.$e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Failed to delete draft application.'
+                'message' => 'Failed to delete draft application.',
             ]);
             $this->cancelDelete();
         }
@@ -687,10 +725,10 @@ class DraftApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/' . $filename);
-        if (!file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/' . $filename);
-            if (!file_exists($filePath)) {
+        $filePath = public_path('js/master-data/'.$filename);
+        if (! file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/'.$filename);
+            if (! file_exists($filePath)) {
                 return [];
             }
         }
@@ -708,6 +746,7 @@ class DraftApplicationsList extends Component
         $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
 
         $decoded = json_decode($jsonStr, true);
+
         return is_array($decoded) ? $decoded : [];
     }
 
@@ -740,7 +779,7 @@ class DraftApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: ' . $e->getMessage());
+            Log::error('Error loading locations map: '.$e->getMessage());
         }
     }
 
@@ -748,45 +787,44 @@ class DraftApplicationsList extends Component
     {
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', function ($join) {
-                $join->on('fm.family_id', '=', 'f.id')
-                    ->where('fm.is_hof', true)
-                    ->where('fm.is_deleted', false);
+                $join->on('fm.family_id', '=', 'f.id');
             })
             ->where('f.application_status', 'DRAFT')
             ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 0)
-            ->select(
-                'f.id as family_id',
-                'f.tmp_application_id as application_id',
-                'f.created_at',
-                'f.lgd_district_code',
-                'f.lgd_block_mc_code',
-                'f.lgd_gp_ward_code',
-                'fm.member_name as hof_name',
-                'fm.mobile_no as contact_no',
-                'fm.aadhaar_no as hof_aadhaar'
+           ->selectRaw(
+                "f.id as family_id,
+                    f.tmp_application_id as application_id,
+                    f.created_at,
+                    f.updated_at,
+                    f.lgd_district_code,
+                    f.lgd_block_mc_code,
+                    f.lgd_gp_ward_code,
+                    fm.member_name as hof_name,
+                    fm.mobile_no as contact_no,
+                    fm.aadhaar_no as hof_aadhaar"
             )
             ->orderBy('f.created_at', 'desc');
 
         // Apply LGD Location session filter
         $selectLgd = session('lgd_session');
-        if (!empty($selectLgd['district_id'])) {
+        if (! empty($selectLgd['district_id'])) {
             $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
             $query->where('f.created_by_dist_code', $districtId);
         }
 
-        if (!empty($selectLgd['block_id'])) {
+        if (! empty($selectLgd['block_id'])) {
             $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
             $query->where('f.created_by_local_body_code', $blockId);
         }
 
-        if (!empty($selectLgd['subdivision_id'])) {
+        if (! empty($selectLgd['subdivision_id'])) {
             $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
             $query->where('f.created_by_local_body_code', $subdivId);
         }
 
         // Apply search term
-        if (!empty(trim($this->search))) {
-            $searchTerm = '%' . strtolower(trim($this->search)) . '%';
+        if (! empty(trim($this->search))) {
+            $searchTerm = '%'.strtolower(trim($this->search)).'%';
             $query->where(function ($q) use ($searchTerm) {
                 $q->where(DB::raw('LOWER(f.tmp_application_id)'), 'like', $searchTerm)
                     ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
@@ -798,9 +836,8 @@ class DraftApplicationsList extends Component
         $drafts = $query->paginate($this->perPage);
 
         return view('livewire.process-application.draft-applications-list', [
-            'drafts' => $drafts
-        ])
-            // ->layout('components.layouts.app')
-        ;
+            'drafts' => $drafts,
+        ]);
+        // ->layout('components.layouts.app')
     }
 }
