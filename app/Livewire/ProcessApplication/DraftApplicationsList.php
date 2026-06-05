@@ -123,6 +123,9 @@ class DraftApplicationsList extends Component
                 'caste_certificate_no' => '',
                 'ews_certificate_no' => '',
                 'pvtg_certificate_no' => '',
+                'hof_physical_disability' => '',
+                'hof_physical_disability_percentage' => '',
+                'hof_physical_disability_cert_no' => '',
 
                 // Address details
                 'state' => 'West Bengal',
@@ -230,6 +233,9 @@ class DraftApplicationsList extends Component
                 $formData['ration_card_type'] = $hof->digital_ration_card_type;
                 $formData['has_digital_ration_card'] = ($hof->has_digital_ration_card || !empty($hof->digital_ration_card_no)) ? 'Yes' : 'No';
                 $formData['category'] = $hof->social_category;
+                $formData['hof_physical_disability'] = $hof->is_disabled ? 'Yes' : 'No';
+                $formData['hof_physical_disability_percentage'] = $hof->disability_percentage;
+                $formData['hof_physical_disability_cert_no'] = $hof->disability_cert_no;
                 $formData['hof_bank_name'] = $hof->bank_name;
                 $formData['hof_acc_no'] = $hof->bank_account_no;
                 $formData['hof_ifsc'] = $hof->ifsc_code;
@@ -384,6 +390,9 @@ class DraftApplicationsList extends Component
                     'epic_no' => $dbm->epic_no,
                     'assembly_constituency' => $dbm->assembly_constituency_no,
                     'part_no' => $dbm->part_no,
+                    'physical_disability' => $dbm->is_disabled ? 'Yes' : 'No',
+                    'physical_disability_percentage' => $dbm->disability_percentage,
+                    'physical_disability_cert_no' => $dbm->disability_cert_no,
 
                     'member_type' => $dbm->is_child ? 'child' : 'adult',
                     'school_grade' => $dbm->school_grade,
