@@ -104,7 +104,7 @@ class Edit extends Component
 
         if ($currentRoleId) {
             $currentRoleRank = Role::where('id', $currentRoleId)->value('rank');
-            $this->roles = Role::where('rank', '<=', $currentRoleRank)->get();
+            $this->roles = Role::where('rank', '<', $currentRoleRank)->get();
         } else {
             $this->roles = Role::all();
         }
