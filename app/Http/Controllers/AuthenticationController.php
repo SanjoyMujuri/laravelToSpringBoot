@@ -285,7 +285,7 @@ class AuthenticationController extends Controller
             $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
             $smsResult = null;
 
-            if (app()->environment('staging')) {
+            if (app()->environment('production')) {
                 $smsResult = $this->wbIfmsSmsService->sendOtp($mobileNo, $message);
             } else {
                 $smsResult = (['success' => true]);
