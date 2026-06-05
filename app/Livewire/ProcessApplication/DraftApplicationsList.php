@@ -787,22 +787,21 @@ class DraftApplicationsList extends Component
     {
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', function ($join) {
-                $join->on('fm.family_id', '=', 'f.id')
-                    ->where('fm.is_hof', '=', DB::raw('TRUE'))
-                    ->where('fm.is_deleted', '=', DB::raw('False'));
+                $join->on('fm.family_id', '=', 'f.id');
             })
             ->where('f.application_status', 'DRAFT')
             ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 0)
-            ->select(
-                'f.id as family_id',
-                'f.tmp_application_id as application_id',
-                'f.created_at',
-                'f.lgd_district_code',
-                'f.lgd_block_mc_code',
-                'f.lgd_gp_ward_code',
-                'fm.member_name as hof_name',
-                'fm.mobile_no as contact_no',
-                'fm.aadhaar_no as hof_aadhaar'
+           ->selectRaw(
+                "f.id as family_id,
+                    f.tmp_application_id as application_id,
+                    f.created_at,
+                    f.updated_at,
+                    f.lgd_district_code,
+                    f.lgd_block_mc_code,
+                    f.lgd_gp_ward_code,
+                    fm.member_name as hof_name,
+                    fm.mobile_no as contact_no,
+                    fm.aadhaar_no as hof_aadhaar"
             )
             ->orderBy('f.created_at', 'desc');
 

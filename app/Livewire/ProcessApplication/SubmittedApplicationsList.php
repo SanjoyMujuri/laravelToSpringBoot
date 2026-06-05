@@ -104,18 +104,15 @@ class SubmittedApplicationsList extends Component
     }
 
     public function render()
-    {
-
-        $query = DB::connection($this->conn)->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', function ($join) {
-                $join->on('fm.family_id', '=', 'f.id')
-                    ->where('fm.is_hof', '=', DB::raw('TRUE'))
-                    ->where('fm.is_deleted', '=', DB::raw('False'));
-            })
+    {     
+            $query = DB::connection($this->conn)->table('dbt_apy.families as f')
+            ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
+            // ->where('fm.is_hof', true)
+            // ->where('fm.is_deleted', false)
             ->where('f.application_status', 'SUBMITTED')
             ->where('f.next_level_role_id', 10)
             ->selectRaw(
-                'f.id as family_id,
+                "f.id as family_id,
                     f.tmp_application_id as application_id,
                     f.created_at,
                     f.updated_at,
@@ -124,7 +121,7 @@ class SubmittedApplicationsList extends Component
                     f.lgd_gp_ward_code,
                     fm.member_name as hof_name,
                     fm.mobile_no as contact_no,
-                    fm.aadhaar_no as hof_aadhaar'
+                    fm.aadhaar_no as hof_aadhaar"
             )
             ->orderBy('f.created_at', 'asc');
 
@@ -154,24 +151,13 @@ class SubmittedApplicationsList extends Component
                     ->orWhere('fm.mobile_no', 'like', $searchTerm)
                     ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
             });
-        }
-
-        // Log::info('SubmittedApplicationsList Debug', [
-        //     'sql' => method_exists($query, 'toRawSql')
-        //         ? $query->toRawSql()
-        //         : \Illuminate\Support\Str::replaceArray('?', $query->getBindings(), $query->toSql()),
-        //     'selectLgd' => $selectLgd,
-        // ]);
+        }       
+    
         $submissions = $query->paginate($this->perPage);
 
-        // dump('Connection Name: ' . $this->conn);
-        // dump('Connection Details:', DB::connection($this->conn)->getConfig());
-        // dump('SQL Query:', $query->toRawSql());
-        // dd($submissions);
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-            'conn' => $this->conn,
-        ]);
-        // ->layout('components.layouts.app')
+        ]) ;        
+      
     }
 }
