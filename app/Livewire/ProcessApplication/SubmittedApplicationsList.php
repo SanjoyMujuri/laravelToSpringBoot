@@ -104,7 +104,7 @@ class SubmittedApplicationsList extends Component
 
     public function render()
     {
-        $query = DB::connection($this->conn)->table('dbt_apy.families as f')
+        $query = DB::connection('zone2_read')->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
             // ->where('fm.is_hof', true)
             // ->where('fm.is_deleted', false)
@@ -151,7 +151,7 @@ class SubmittedApplicationsList extends Component
                     ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
             });
         }
-        dd($this->conn);
+        // dd($this->conn);
         $submissions = $query->paginate($this->perPage);
         // $submissions = $query->get();
 
