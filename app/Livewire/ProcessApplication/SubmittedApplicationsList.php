@@ -151,11 +151,14 @@ class SubmittedApplicationsList extends Component
                     ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
             });
         }
-
+        dd($this->conn);
         $submissions = $query->paginate($this->perPage);
+        // $submissions = $query->get();
+
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
+            // 'conn' => $this->conn,
         ]);
     }
 }
