@@ -106,8 +106,8 @@ class SubmittedApplicationsList extends Component
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', function ($join) {
                 $join->on('fm.family_id', '=', 'f.id')
-                    ->where('fm.is_hof', '=', true)
-                    ->where('fm.is_deleted', '=', 0);
+                    ->where('fm.is_hof', '=', DB::raw('1::boolean'))
+                    ->where('fm.is_deleted', '=', DB::raw('0::boolean'));
             })
             ->where('f.application_status', 'SUBMITTED')
             ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 10)
@@ -154,8 +154,9 @@ class SubmittedApplicationsList extends Component
         }
 
         // Log::info('SubmittedApplicationsList Debug', [
-        //     'sql' => $query->toSql(),
-        //     'bindings' => $query->getBindings(),
+        //     'sql' => method_exists($query, 'toRawSql')
+        //         ? $query->toRawSql()
+        //         : \Illuminate\Support\Str::replaceArray('?', $query->getBindings(), $query->toSql()),
         //     'selectLgd' => $selectLgd,
         // ]);
         $submissions = $query->paginate($this->perPage);
