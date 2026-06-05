@@ -6,7 +6,7 @@
     @endphp
     <button type="button"
         @if ($isHofClickable) wire:click="selectMember(0)"
-            x-on:click="Livewire.dispatch('showLoader')"
+            x-on:click="$dispatch('showloader')"
         @else
             disabled @endif
         class="px-4 py-2.5 rounded-t-lg font-bold text-xs md:text-sm transition-all duration-150 flex items-center gap-2 border-t border-x {{ $activeMemberIndex === 0 && $activeSection !== 'declaration' ? 'active-tab shadow-inner' : 'inactive-tab hover:bg-orange-100' }} {{ !$isHofClickable ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }}">
@@ -31,7 +31,7 @@
         <div class="relative flex items-stretch" wire:key="member-tab-{{ $index }}">
             <button type="button"
                 @if ($isMClickable) wire:click="selectMember({{ $index + 1 }})"
-                    x-on:click="Livewire.dispatch('showLoader')"
+                    x-on:click="$dispatch('showloader')"
                 @else
                     disabled @endif
                 class="pl-4 pr-8 py-2.5 rounded-t-lg font-bold text-xs md:text-sm transition-all duration-150 flex items-center gap-2 border-t border-x {{ $isActive && $activeSection !== 'declaration' ? 'active-tab shadow-inner' : 'inactive-tab hover:bg-orange-100' }} {{ !$isMClickable ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }}">
@@ -45,7 +45,7 @@
                 </div>
             </button>
             <button type="button" wire:click="removeMember({{ $index }})"
-                x-on:click="Livewire.dispatch('showLoader')"
+                x-on:click="$dispatch('showloader')"
                 class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-full {{ $isActive ? 'text-white hover:bg-amber-800' : 'text-red-500 hover:bg-red-50 hover:text-red-700' }} transition"
                 title="Remove Member">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -61,7 +61,7 @@
     @endphp
     <button type="button"
         @if ($isDecClickable) wire:click="selectSection('declaration')"
-            x-on:click="Livewire.dispatch('showLoader')"
+            x-on:click="$dispatch('showloader')"
         @else
             disabled @endif
         class="px-4 py-2.5 rounded-t-lg font-bold text-xs md:text-sm transition-all duration-150 flex items-center gap-2 border-t border-x {{ $activeSection === 'declaration' ? 'active-tab shadow-inner' : 'inactive-tab hover:bg-orange-100' }} {{ !$isDecClickable ? 'opacity-50 cursor-not-allowed pointer-events-none' : '' }}">
@@ -77,7 +77,7 @@
 
     <!-- Add Member Tab Button -->
     {{-- @if ($this->canShowAddMemberButton($activeMemberIndex))
-        <button type="button" wire:click="addMember" x-on:click="Livewire.dispatch('showLoader')"
+        <button type="button" wire:click="addMember" x-on:click="$dispatch('showloader')"
             class="px-4 py-2 rounded-t-lg bg-emerald-600 text-white hover:bg-emerald-700 font-bold text-xs transition duration-150 flex items-center gap-1.5 self-center ml-2 border border-emerald-600 shadow shadow-emerald-200">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />

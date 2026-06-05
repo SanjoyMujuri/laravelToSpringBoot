@@ -14,7 +14,7 @@
             <button type="button"
                 @if ($isClickable)
                 wire:click="selectSection('{{ $secKey }}')"
-                x-on:click="Livewire.dispatch('showLoader')"
+                x-on:click="$dispatch('showloader')"
                 @else
                 disabled
                 @endif

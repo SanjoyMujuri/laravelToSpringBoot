@@ -482,12 +482,12 @@ $index = $activeMemberIndex - 1;
                                     
                                     $label = $nature;
                                     if ($nature === 'Government Sector') { $label .= ' / সরকারি চাকরি'; }
-                                    elseif($nature === 'Salaried, in Private Sector') { $label .= ' / বেসরকারি চাকরি'; }
-                                    elseif($nature === 'Formal Sector Self-Employed (Entrepreneur/Business/Proprietor/etc.)') { $label .= ' / স্ব-নিযুক্ত (আনুষ্ঠানিক)'; }
-                                    elseif($nature === 'Part-time job') { $label .= ' / খণ্ডকালীন কাজ'; }
-                                    elseif($nature === 'Informal Sector Self-Employed (Artisan/Craftsman/Farmer/etc.)') { $label .= ' / স্ব-নিযুক্ত (অনানুষ্ঠানিক)'; }
+                                    elseif($nature === 'Salaried, in Private Sector') { $label .= ' / বেতনভোগী, বেসরকারি বিভাগ'; }
+                                    elseif($nature === 'Formal Sector Self-Employed (Entrepreneur/Business/Proprietor/etc.)') { $label .= ' / "আনুষ্ঠানিক খাতের স্ব-নিযুক্ত (উদ্যোক্তা/ব্যবসায়ী/স্বত্বাধিকারী/ইত্যাদি)"'; }
+                                    elseif($nature === 'Part-time job') { $label .= ' / আংশিক সময়ের কাজ'; }
+                                    elseif($nature === 'Informal Sector Self-Employed (Artisan/Craftsman/Farmer/etc.)') { $label .= ' / অনানুষ্ঠানিক খাতের স্ব-নিযুক্ত (কারিগর/শিল্পকর্মী/কৃষক ইত্যাদি)'; }
                                     elseif($nature === 'Housewife') { $label .= ' / গৃহিণী'; }
-                                    elseif($nature === 'Unemployed') { $label .= ' / বেকার'; }
+                                    elseif($nature === 'Unemployed') { $label .= ' / কর্মহীন'; }
                                     elseif($nature === 'Others') { $label .= ' / অন্যান্য'; }
                                 @endphp
                                 { value: '{{ $val }}', label: '{{ $label }}' },
