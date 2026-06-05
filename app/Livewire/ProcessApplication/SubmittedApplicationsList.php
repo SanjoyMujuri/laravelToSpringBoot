@@ -167,7 +167,7 @@ class SubmittedApplicationsList extends Component
         $submissions = $query->paginate($this->perPage);
         dump('hi');
         dump($this->conn);
-        dump($query);
+        dump($query->toRawSql());
         dd($submissions);
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
