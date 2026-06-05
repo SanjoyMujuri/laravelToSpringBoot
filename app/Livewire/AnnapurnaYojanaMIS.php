@@ -135,42 +135,42 @@ class AnnapurnaYojanaMIS extends Component
 
         switch ($this->reportLevel) {
             case 'state':
-                $this->reportHeading = 'Annapurna Yojana MIS — District Wise Report';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — District Wise Report';
                 $this->reportData = $this->getDistrictReport($conn);
                 break;
 
             case 'block-subdivision':
-                $this->reportHeading = 'Annapurna Yojana MIS — Block & Subdivision Wise Report';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — Block & Subdivision Wise Report';
                 $this->reportData = $this->getBlockSubdivisionReport($conn, $this->district_id);
                 break;
 
             case 'block':
-                $this->reportHeading = 'Annapurna Yojana MIS — Block Wise Report';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — Block Wise Report';
                 $this->reportData = $this->getBlockReport($conn, $this->district_id);
                 break;
 
             case 'subdivision':
-                $this->reportHeading = 'Annapurna Yojana MIS — Sub-Division Wise Report';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — Sub-Division Wise Report';
                 $this->reportData = $this->getSubdivisionReport($conn, $this->district_id);
                 break;
 
             case 'municipality':
-                $this->reportHeading = 'Annapurna Yojana MIS — Municipality Wise Report — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — Municipality Wise Report — Based on Applicant Contact Details';
                 $this->reportData = $this->getMunicipalityReport($conn, $this->subdivision_id, $this->district_id);
                 break;
 
             case 'gp':
-                $this->reportHeading = 'Annapurna Yojana MIS — Gram Panchayat Wise Report — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — Gram Panchayat Wise Report — Based on Applicant Contact Details';
                 $this->reportData = $this->getGPReport($conn, $this->blockurban, $this->district_id);
                 break;
 
             case 'ward':
-                $this->reportHeading = 'Annapurna Yojana MIS — Ward Wise Report — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — Ward Wise Report — Based on Applicant Contact Details';
                 $this->reportData = $this->getWardReport($conn, $this->blockurban, $this->district_id);
                 break;
 
             case 'gp_ward_selected':
-                $this->reportHeading = 'Annapurna Yojana MIS — Location Summary — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine').' MIS — Location Summary — Based on Applicant Contact Details';
                 // Show the same level data based on rural/urban
                 if ($this->rural_urban == 2) {
                     $this->reportData = $this->getGPReport($conn, $this->blockurban, $this->district_id);
@@ -624,7 +624,7 @@ class AnnapurnaYojanaMIS extends Component
             'Rejected',
         ];
 
-        $filename = 'annapurna_yojana_mis_'.strtolower(str_replace([' ', '/'], '_', $locationLabel)).'_'.now()->format('Ymd_His').'.xlsx';
+        $filename = 'family_level_data_collection_mis_'.strtolower(str_replace([' ', '/'], '_', $locationLabel)).'_'.now()->format('Ymd_His').'.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),
