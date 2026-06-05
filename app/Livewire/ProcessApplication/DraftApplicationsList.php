@@ -789,8 +789,8 @@ class DraftApplicationsList extends Component
             ->join('dbt_apy.family_members as fm', function ($join) {
                 $join->on('fm.family_id', '=', 'f.id');
             })
-            ->where('fm.is_hof', true)
-            ->where('fm.is_deleted', false)
+            // ->where('fm.is_hof', true)
+            // ->where('fm.is_deleted', false)
             ->where('f.application_status', 'DRAFT')
             ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 0)
             ->selectRaw(
