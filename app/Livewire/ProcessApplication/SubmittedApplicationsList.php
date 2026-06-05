@@ -103,12 +103,11 @@ class SubmittedApplicationsList extends Component
 
     public function render()
     {
-        $cnnectionString=(DB::connection($this->conn)->getConfig());
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', function ($join) {
                 $join->on('fm.family_id', '=', 'f.id')
-                    ->whereRaw('fm.is_hof = true')
-                    ->whereRaw('fm.is_deleted = false');
+                    ->where('fm.is_hof', '=', DB::raw('true'))
+                    ->where('fm.is_deleted', '=', DB::raw('false'));
             })
             ->where('f.application_status', 'SUBMITTED')
             ->where('f.next_level_role_id', 10)
@@ -164,8 +163,7 @@ class SubmittedApplicationsList extends Component
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-            'conn' => $this->conn,
-            'cnnectionString' => $cnnectionString,
+            // 'conn' => $this->conn,
         ])
             // ->layout('components.layouts.app')
         ;

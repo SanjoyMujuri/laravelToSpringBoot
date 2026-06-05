@@ -17,8 +17,6 @@
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
                     Annapurna Yojana Scheme / অন্নপূর্ণা যোজনা জমাকৃত তালিকা
                 </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">{{ $conn }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">{{ $cnnectionString }}</p>
             </div>
         </div>
         <x-form.back-button :url="route('dashboard')" />
