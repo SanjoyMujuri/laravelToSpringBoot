@@ -114,17 +114,17 @@ class SubmittedApplicationsList extends Component
                 })
                 ->where('f.application_status', 'SUBMITTED')
                 ->where('f.next_level_role_id', 10)
-                ->select(
-                    'f.id as family_id',
-                    'f.tmp_application_id as application_id',
-                    'f.created_at',
-                    'f.updated_at',
-                    'f.lgd_district_code',
-                    'f.lgd_block_mc_code',
-                    'f.lgd_gp_ward_code',
-                    'fm.member_name as hof_name',
-                    'fm.mobile_no as contact_no',
-                    'fm.aadhaar_no as hof_aadhaar'
+                ->selectRaw(
+                    "f.id as family_id,
+                    f.tmp_application_id as application_id,
+                    f.created_at,
+                    f.updated_at,
+                    f.lgd_district_code,
+                    f.lgd_block_mc_code,
+                    f.lgd_gp_ward_code,
+                    fm.member_name as hof_name,
+                    fm.mobile_no as contact_no,
+                    fm.aadhaar_no as hof_aadhaar"
                 )
                 ->orderBy('f.created_at', 'asc');
 
@@ -170,7 +170,7 @@ class SubmittedApplicationsList extends Component
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-            // 'conn' => $this->conn,
+            'conn' => $this->conn,
         ])
             // ->layout('components.layouts.app')
         ;
