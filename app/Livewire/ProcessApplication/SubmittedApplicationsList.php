@@ -44,9 +44,9 @@ class SubmittedApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }
@@ -98,13 +98,13 @@ class SubmittedApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: '.$e->getMessage());
+            Log::error('Error loading locations map: ' . $e->getMessage());
         }
     }
 
     public function render()
-    {     
-            $query = DB::connection($this->conn)->table('dbt_apy.families as f')
+    {
+        $query = DB::connection($this->conn)->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
             ->where('fm.is_hof', true)
             ->where('fm.is_deleted', false)
@@ -150,13 +150,12 @@ class SubmittedApplicationsList extends Component
                     ->orWhere('fm.mobile_no', 'like', $searchTerm)
                     ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
             });
-        }       
-    
+        }
+
         $submissions = $query->paginate($this->perPage);
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-        ]) ;        
-      
+        ]);
     }
 }
