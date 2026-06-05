@@ -85,7 +85,8 @@
                 <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Vehicles *
                     <br><span class="text-xs text-gray-500 font-normal">গাড়ির
                         সংখ্যা</span></label>
-                <input type="number" min="0" max="9" wire:model.live="formData.num_vehicles"
+                <input type="number" min="1" max="10" wire:model.live="formData.num_vehicles"
+                    oninput="if(this.value > 10) this.value = 10;"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.num_vehicles')
                 <span class="text-red-600 text-xs">{{ $message }}</span>

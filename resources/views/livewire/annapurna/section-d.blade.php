@@ -211,7 +211,7 @@
 
 {{-- Literacy & Education for HOF --}}
 <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
-    <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+    {{-- <div class="border-b-2 border-indigo-900 pb-2 mb-4">
         <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
             <span
                 class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
@@ -237,10 +237,10 @@
             <span class="text-red-600 text-xs">{{ $message }}</span>
             @enderror
         </div>
-    </div>
+    </div> --}}
 
         {{-- Literacy & Education for HOF --}}
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mb-2">
             <div class="border-b-2 border-indigo-900 pb-2 mb-4">
                 <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
                     <span

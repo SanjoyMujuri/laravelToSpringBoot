@@ -2394,7 +2394,7 @@ class AnnapurnaYojanaForm extends Component
                     }
 
                     if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
-                        $rules['formData.num_vehicles'] = 'required|integer|min:1|max:9';
+                        $rules['formData.num_vehicles'] = 'required|integer|min:1|max:10';
                         foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                             // $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'regex:/^[A-Z]{2}[ -]?[0-9]{2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$/i'];
                             $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'min:6', 'max:11'];
@@ -2807,7 +2807,7 @@ class AnnapurnaYojanaForm extends Component
 
             // HOF Vehicles Check
            if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
-                $rules['formData.num_vehicles'] = 'required|integer|min:1|max:9';
+                $rules['formData.num_vehicles'] = 'required|integer|min:1|max:10';
                 foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                     $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'min:6', 'max:11'];
                     // $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:50';
@@ -3603,7 +3603,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.health_insurance_sum_assured.regex' => 'Sum assured must have at most 2 decimal places.',
                 'formData.num_vehicles.required' => 'Please enter number of vehicles.',
                 'formData.num_vehicles.min' => 'Number of vehicles must be at least 1.',
-                'formData.num_vehicles.max' => 'Number of vehicles cannot exceed 9.',
+                'formData.num_vehicles.max' => 'Number of vehicles cannot exceed 10.',
                 'formData.pays_tax.required' => 'Income Tax payment selection is required.',
                 'formData.total_annual_income.required' => 'Annual Income is required.',
                 'formData.total_annual_income.numeric' => 'Annual Income must be a number.',
