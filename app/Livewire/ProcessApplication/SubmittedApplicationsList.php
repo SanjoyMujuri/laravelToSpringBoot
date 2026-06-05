@@ -45,9 +45,9 @@ class SubmittedApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/' . $filename);
+        $filePath = public_path('js/master-data/'.$filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/' . $filename);
+            $filePath = base_path('public/js/master-data/'.$filename);
             if (! file_exists($filePath)) {
                 return [];
             }
@@ -99,7 +99,7 @@ class SubmittedApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: ' . $e->getMessage());
+            Log::error('Error loading locations map: '.$e->getMessage());
         }
     }
 
@@ -109,13 +109,13 @@ class SubmittedApplicationsList extends Component
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', function ($join) {
                 $join->on('fm.family_id', '=', 'f.id')
-                    ->where('fm.is_hof', true)
-                    ->where('fm.is_deleted', false);
+                    ->where('fm.is_hof', '=', DB::raw('TRUE'))
+                    ->where('fm.is_deleted', '=', DB::raw('False'));
             })
             ->where('f.application_status', 'SUBMITTED')
             ->where('f.next_level_role_id', 10)
             ->selectRaw(
-                "f.id as family_id,
+                'f.id as family_id,
                     f.tmp_application_id as application_id,
                     f.created_at,
                     f.updated_at,
@@ -124,7 +124,7 @@ class SubmittedApplicationsList extends Component
                     f.lgd_gp_ward_code,
                     fm.member_name as hof_name,
                     fm.mobile_no as contact_no,
-                    fm.aadhaar_no as hof_aadhaar"
+                    fm.aadhaar_no as hof_aadhaar'
             )
             ->orderBy('f.created_at', 'asc');
 
@@ -146,17 +146,15 @@ class SubmittedApplicationsList extends Component
         }
 
         // Apply search term
-        // if (! empty(trim($this->search))) {
-        //     $searchTerm = '%' . strtolower(trim($this->search)) . '%';
-        //     $query->where(function ($q) use ($searchTerm) {
-        //         $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
-        //             ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
-        //             ->orWhere('fm.mobile_no', 'like', $searchTerm)
-        //             ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
-        //     });
-        // }
-
-
+        if (! empty(trim($this->search))) {
+            $searchTerm = '%' . strtolower(trim($this->search)) . '%';
+            $query->where(function ($q) use ($searchTerm) {
+                $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
+                    ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
+                    ->orWhere('fm.mobile_no', 'like', $searchTerm)
+                    ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
+            });
+        }
 
         // Log::info('SubmittedApplicationsList Debug', [
         //     'sql' => method_exists($query, 'toRawSql')
@@ -165,6 +163,7 @@ class SubmittedApplicationsList extends Component
         //     'selectLgd' => $selectLgd,
         // ]);
         $submissions = $query->paginate($this->perPage);
+
         // dump('Connection Name: ' . $this->conn);
         // dump('Connection Details:', DB::connection($this->conn)->getConfig());
         // dump('SQL Query:', $query->toRawSql());
@@ -172,8 +171,7 @@ class SubmittedApplicationsList extends Component
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
             'conn' => $this->conn,
-        ])
-            // ->layout('components.layouts.app')
-        ;
+        ]);
+        // ->layout('components.layouts.app')
     }
 }
