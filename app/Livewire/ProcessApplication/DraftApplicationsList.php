@@ -599,7 +599,7 @@ class DraftApplicationsList extends Component
                             $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id.'_hof';
+                        $docKey = $doc->doc_type_id . '_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -625,7 +625,7 @@ class DraftApplicationsList extends Component
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
                         }
                     }
                 }
@@ -645,9 +645,9 @@ class DraftApplicationsList extends Component
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
-            Log::error('Error loading draft details inside DraftApplicationsList: '.$e->getMessage());
+            Log::error('Error loading draft details inside DraftApplicationsList: ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
@@ -714,7 +714,7 @@ class DraftApplicationsList extends Component
             $this->cancelDelete();
         } catch (\Exception $e) {
             DB::connection($writeConn)->rollBack();
-            Log::error('Error deleting draft family ID '.$familyId.': '.$e->getMessage());
+            Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to delete draft application.',
@@ -725,9 +725,9 @@ class DraftApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }
@@ -779,7 +779,7 @@ class DraftApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: '.$e->getMessage());
+            Log::error('Error loading locations map: ' . $e->getMessage());
         }
     }
 
@@ -789,9 +789,11 @@ class DraftApplicationsList extends Component
             ->join('dbt_apy.family_members as fm', function ($join) {
                 $join->on('fm.family_id', '=', 'f.id');
             })
+            ->where('fm.is_hof', true)
+            ->where('fm.is_deleted', false)
             ->where('f.application_status', 'DRAFT')
             ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 0)
-           ->selectRaw(
+            ->selectRaw(
                 "f.id as family_id,
                     f.tmp_application_id as application_id,
                     f.created_at,
@@ -824,7 +826,7 @@ class DraftApplicationsList extends Component
 
         // Apply search term
         if (! empty(trim($this->search))) {
-            $searchTerm = '%'.strtolower(trim($this->search)).'%';
+            $searchTerm = '%' . strtolower(trim($this->search)) . '%';
             $query->where(function ($q) use ($searchTerm) {
                 $q->where(DB::raw('LOWER(f.tmp_application_id)'), 'like', $searchTerm)
                     ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
