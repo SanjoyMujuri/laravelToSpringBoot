@@ -42,6 +42,7 @@ class ApproverIndexTable extends Component
     #[On('filtersApplied')]
     public function filtersApplied(array $filters): void
     {
+        $this->dispatch('hideLoader');
         $this->district_id    = $filters['district_id']    ?? null;
         $this->rural_urban    = $filters['rural_urban']    ?? null;
         $this->subdivision_id = $filters['subdivision_id'] ?? null;
@@ -194,7 +195,10 @@ class ApproverIndexTable extends Component
 
         if (empty($familyIds)) {
             $paginator = new LengthAwarePaginator(
-                collect(), $total, $this->perPage, $page,
+                collect(),
+                $total,
+                $this->perPage,
+                $page,
                 ['path' => request()->url(), 'query' => request()->query()]
             );
             return view('livewire.annapurna-yojana.approver-index-table', [
