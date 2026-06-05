@@ -528,14 +528,14 @@ class AnnapurnaYojanaForm extends Component
                     $this->members[$index]['pan_name'] = '';
                     $this->members[$index]['pan_no'] = '';
                 } elseif ($subField === 'caa_status' && $value === 'Not Applicable') {
-            $this->members[$index]['caa_app_no'] = '';
-            $this->members[$index]['caa_cert_no'] = '';
-        } elseif ($subField === 'sir_status' && $value !== 'Yes') {
-            $this->members[$index]['sir_case_details'] = '';
-        } elseif ($subField === 'physical_disability' && $value === 'No') {
-            $this->members[$index]['physical_disability_percentage'] = '';
-            $this->members[$index]['physical_disability_cert_no'] = '';
-        } elseif ($subField === 'vaccination_status') {
+                    $this->members[$index]['caa_app_no'] = '';
+                    $this->members[$index]['caa_cert_no'] = '';
+                } elseif ($subField === 'sir_status' && $value !== 'Yes') {
+                    $this->members[$index]['sir_case_details'] = '';
+                } elseif ($subField === 'physical_disability' && $value === 'No') {
+                    $this->members[$index]['physical_disability_percentage'] = '';
+                    $this->members[$index]['physical_disability_cert_no'] = '';
+                } elseif ($subField === 'vaccination_status') {
                     if ($value === 'Yes') {
                         $this->members[$index]['vaccination_skip_reason_or_date'] = '';
                     } elseif ($value === 'No') {
@@ -1276,7 +1276,7 @@ class AnnapurnaYojanaForm extends Component
                     ! empty($this->formData['hof_aadhaar']) &&
                     strlen($this->formData['hof_aadhaar']) === 12 &&
                     ! empty($this->formData['hof_physical_disability']);
-                    // ! empty($this->formData['hof_physical_disability']);
+                // ! empty($this->formData['hof_physical_disability']);
                 //  &&
                 // ! empty($this->formData['hof_bank_name']) &&
                 // ! empty($this->formData['hof_acc_no']) &&
@@ -1359,7 +1359,7 @@ class AnnapurnaYojanaForm extends Component
                 return true;
             }
 
-           if ($section === 'other_docs') {
+            if ($section === 'other_docs') {
                 if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
                     return false;
                 }
@@ -1502,7 +1502,7 @@ class AnnapurnaYojanaForm extends Component
                 }
 
                 return true;
-            }           
+            }
 
             if ($section === 'other_docs') {
                 if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
@@ -2584,7 +2584,8 @@ class AnnapurnaYojanaForm extends Component
                                 if (\Carbon\Carbon::parse($member['dob'])->age > 6) {
                                     $isSchoolRequired = true;
                                 }
-                            } catch (\Exception $e) {}
+                            } catch (\Exception $e) {
+                            }
                         }
                         $schoolReqRule = $isSchoolRequired ? 'required' : 'nullable';
 
@@ -2806,7 +2807,7 @@ class AnnapurnaYojanaForm extends Component
             }
 
             // HOF Vehicles Check
-           if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
+            if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
                 $rules['formData.num_vehicles'] = 'required|integer|min:1|max:10';
                 foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                     $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'min:6', 'max:11'];
@@ -3223,7 +3224,8 @@ class AnnapurnaYojanaForm extends Component
                             if (\Carbon\Carbon::parse($member['dob'])->age > 6) {
                                 $isSchoolRequired = true;
                             }
-                        } catch (\Exception $e) {}
+                        } catch (\Exception $e) {
+                        }
                     }
                     $schoolReqRule = $isSchoolRequired ? 'required' : 'nullable';
 
@@ -3448,7 +3450,7 @@ class AnnapurnaYojanaForm extends Component
 
                     foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                         $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle ' . ($vi + 1) . ' is required.';
-                       $messages["formData.vehicles.{$vi}.reg_no.alpha_num"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be alphanumeric.';
+                        $messages["formData.vehicles.{$vi}.reg_no.alpha_num"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be alphanumeric.';
                         $messages["formData.vehicles.{$vi}.reg_no.min"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be at least 6 characters.';
                         $messages["formData.vehicles.{$vi}.reg_no.max"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must not exceed 11 characters.';
                         $messages["formData.vehicles.{$vi}.model.required"] = 'Model name for Vehicle ' . ($vi + 1) . ' is required.';
@@ -3749,37 +3751,37 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkAadhaarUniqueGlobally($aadhaar)
     {
-        $curl = curl_init();
-        curl_setopt_array($curl, [
-            CURLOPT_URL => "http://172.25.157.68/dupcheck/api/check-duplicate",
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => "",
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => "POST",
-            CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
-            CURLOPT_HTTPHEADER => [
-                "Content-Type: application/json",
-                "x-api-key: c6e1c4b2-4f3f-4d2e-b3fb-7c9f0c8f6a51"
-            ],
-        ]);
-        $response = curl_exec($curl);
+        // $curl = curl_init();
+        // curl_setopt_array($curl, [
+        //     CURLOPT_URL => "http://172.25.157.68/dupcheck/api/check-duplicate",
+        //     CURLOPT_RETURNTRANSFER => true,
+        //     CURLOPT_ENCODING => "",
+        //     CURLOPT_MAXREDIRS => 10,
+        //     CURLOPT_TIMEOUT => 30,
+        //     CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+        //     CURLOPT_CUSTOMREQUEST => "POST",
+        //     CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
+        //     CURLOPT_HTTPHEADER => [
+        //         "Content-Type: application/json",
+        //         "x-api-key: c6e1c4b2-4f3f-4d2e-b3fb-7c9f0c8f6a51"
+        //     ],
+        // ]);
+        // $response = curl_exec($curl);
 
-        if (curl_errno($curl)) {
-            $error_msg = curl_error($curl);
-            Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
-            curl_close($curl);
-            $this->aadhaarDuplicateMessage = '';
-            return true;
-        }
-        curl_close($curl);
-        $response = json_decode($response, true);
-        if (!empty($response['is_duplicate'])) {
-            $msg = 'This Aadhaar number is already registered.';
-            $this->aadhaarDuplicateMessage = $msg;
-            return false;
-        }
+        // if (curl_errno($curl)) {
+        //     $error_msg = curl_error($curl);
+        //     Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
+        //     curl_close($curl);
+        //     $this->aadhaarDuplicateMessage = '';
+        //     return true;
+        // }
+        // curl_close($curl);
+        // $response = json_decode($response, true);
+        // if (!empty($response['is_duplicate'])) {
+        //     $msg = 'This Aadhaar number is already registered.';
+        //     $this->aadhaarDuplicateMessage = $msg;
+        //     return false;
+        // }
 
         $this->aadhaarDuplicateMessage = '';
 
@@ -5550,7 +5552,7 @@ class AnnapurnaYojanaForm extends Component
                 return 'Others';
         }
     }
-public function getSecureDocumentUrl($documentId)
+    public function getSecureDocumentUrl($documentId)
     {
         if (isset($this->pendingDocuments[$documentId])) {
             $file = $this->pendingDocuments[$documentId];
@@ -5574,9 +5576,9 @@ public function getSecureDocumentUrl($documentId)
 
         if ($response->successful()) {
             $fileData = $response->body();
-            $contentType = $response->header('Content-Type'); 
+            $contentType = $response->header('Content-Type');
             $base64 = base64_encode($fileData);
-            
+
             $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
 
             return [

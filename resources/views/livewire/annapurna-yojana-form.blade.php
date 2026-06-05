@@ -156,8 +156,9 @@
                 </div>
                 <div>
                     <h2 class="text-xs md:text-sm font-semibold uppercase tracking-wider" style="color: #fed7aa;">
-                        Government of West Bengal</h2>
-                    <h1 class="text-xl md:text-2xl font-bold font-serif text-amber-400">ANNAPURNA YOJANA</h1>
+                        GOVERNMENT OF WEST BENGAL</h2>
+                    <h1 class="text-xl md:text-2xl font-bold font-serif text-amber-400">FAMILY LEVEL DATA COLLECTION
+                        FORM</h1>
                 </div>
             </div>
             <div class="text-center md:text-right">
