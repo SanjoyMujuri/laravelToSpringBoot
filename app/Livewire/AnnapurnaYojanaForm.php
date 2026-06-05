@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Facades\ZoneDB;
+use App\Helpers\AadhaarHelper;
 use App\Services\DocumentService;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -3755,7 +3756,7 @@ class AnnapurnaYojanaForm extends Component
             $this->aadhaarDuplicateMessage = '';
             return true;
         } else {
-            $result = \App\Helpers\AadhaarHelper::checkDuplicateGlobally($aadhaar);
+            $result = AadhaarHelper::checkDuplicateGlobally($aadhaar);
             if (!$result['status']) {
                 $this->aadhaarDuplicateMessage = $result['message'];
                 return false;
