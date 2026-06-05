@@ -1612,6 +1612,14 @@
                     </div>
                 </template>
             </div>
+            
+            {{-- Footer / Close Button --}}
+            <div class="p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex justify-end">
+                <button type="button" @click="closeDocViewer()"
+                    class="px-6 py-2.5 text-sm font-bold text-white bg-rose-500 hover:bg-rose-600 rounded-xl shadow-md transition flex items-center gap-2">
+                    <i class="fas fa-times-circle"></i> Close
+                </button>
+            </div>
         </div>
     </div>
 
