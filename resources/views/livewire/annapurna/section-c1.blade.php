@@ -7,7 +7,7 @@
                     <span
                         class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
                         style="background-color: #78350f;">C1</span>
-                    Family Assets | পারিবারিক সম্পদের বিবরণ
+                    Assets |সম্পত্তির বিবরণ
                 </h3>
             </div>
 
@@ -115,15 +115,15 @@
                                             this.error = '';
                                             return;
                                         }
-                                        let cleaned = window.cleanInput.alphaNumericUpper(this.val, 10);
+                                        let cleaned = window.cleanInput.alphaNumericUpper(this.val, 11);
                                         if (this.val !== cleaned) { this.val = cleaned; }
                                         this.valid = window.checkValid.vehicle(this.val);
-                                        this.error = this.val.length > 0 && !this.valid ? 'Format: WB01AB1234' : '';
+                                        this.error = this.val.length > 0 && !this.valid ? 'Must be between 6 to 11 characters' : '';
                                     }
                                 }" x-init="check();
                                 $watch('val', () => check())">
-                                    <input type="text" x-model="val" maxlength="10"
-                                        placeholder="e.g. WB-01-AB-1234"
+                                    <input type="text" x-model="val" maxlength="11"
+                                        placeholder="e.g. WB1276543"
                                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-amber-500 focus:border-amber-500 uppercase font-mono">
                                     <div class="flex items-center gap-2 mt-0.5"
                                         style="min-height: 1.25rem;">

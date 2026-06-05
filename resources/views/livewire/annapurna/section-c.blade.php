@@ -7,7 +7,7 @@
                 <span
                     class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
                     style="background-color: #78350f;">C1</span>
-                Family Assets | পারিবারিক সম্পদের বিবরণ
+                Assets | সম্পত্তির বিবরণ
             </h3>
         </div>
 
@@ -42,7 +42,7 @@
                 @enderror
             </div>
             @if (($formData['owns_land'] ?? '') === 'Yes')
-           <div>
+            <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Size of Land (in
                     Decimals) * <br><span class="text-xs text-gray-500 font-normal">জমির মোট
                         পরিমাণ (ডেসিমেলে)</span></label>
@@ -114,7 +114,7 @@
                     {{-- Registration No --}}
                     <div>
                         <label class="block text-xs font-bold text-amber-900 uppercase tracking-wider mb-1.5">
-                            Registration No. * <span class="text-gray-500 font-normal">/ রেজিস্ট্রেশন নম্বর</span>
+                            Vehicle Registration No. * <span class="text-gray-500 font-normal">/ গাড়ির রেজিস্ট্রেশন নম্বর</span>
                         </label>
                         <div x-data="{
                                         val: @entangle('formData.vehicles.' . $vi . '.reg_no'),
@@ -126,15 +126,15 @@
                                                 this.error = '';
                                                 return;
                                             }
-                                            this.valid = this.val.length === 10;
-                                            this.error = this.val.length > 0 && !this.valid ? 'Must be exactly 10 characters' : '';
+                                            this.valid = this.val.length >= 6 && this.val.length <= 11;
+                                            this.error = this.val.length > 0 && !this.valid ? 'Must be between 6 to 11 characters' : '';
                                         }
                                     }" x-init="check(); $watch('val', () => check())">
                             <input type="text"
                                 x-model="val"
-                                maxlength="10"
+                                maxlength="11"
                                 @input="val = $event.target.value.replace(/[^A-Za-z0-9]/g, ''); $event.target.value = val"
-                                placeholder="e.g. WB01AB1234"
+                                placeholder="e.g. WB12345678"
                                 class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-amber-500 focus:border-amber-500 focus:outline-none uppercase font-mono shadow-sm bg-white">
                             <div class="flex items-center gap-1.5 mt-1" style="min-height: 1.25rem;">
                                 <span x-show="valid" class="text-xs text-green-600 font-bold flex items-center gap-0.5">

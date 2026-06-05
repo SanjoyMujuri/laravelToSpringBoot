@@ -50,6 +50,7 @@
         "Madrasah",
         "Recognized Private School",
         "Unrecognized Private School",
+        "NA",
         "Others"
     ],
     "benefitSchemes": {
@@ -154,6 +155,7 @@
         "9": "Class 9",
         "10": "Class 10",
         "11": "Class 11",
-        "12": "Class 12"
+        "12": "Class 12",
+        "NA": "NA"
     }
 }

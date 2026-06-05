@@ -246,7 +246,7 @@ class DraftApplicationsList extends Component
                 $formData['hof_sir_status'] = $hof->sir2026tribunal_status ?: 'Not Applicable';
                 $formData['hof_sir_case_details'] = $hof->sir2026case_details;
                 // Map to new UI field
-                $formData['hof_sir_tribunal_pending'] = ($hof->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No';
+                $formData['hof_sir_tribunal_pending'] = in_array($hof->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : '';
 
                 $formData['owns_4_wheeler'] = $hof->has_four_wheeler ? 'Yes' : 'No';
                 $formData['num_vehicles'] = $hof->vehicle_count;
@@ -417,7 +417,7 @@ class DraftApplicationsList extends Component
 
                     // Section E — Other docs (new UI field names)
                     'caa_applied' => (!empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
-                    'sir_tribunal_pending' => ($dbm->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No',
+                    'sir_tribunal_pending' => in_array($dbm->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $dbm->sir2026tribunal_status : '',
                     // Legacy
                     'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
                     'caa_app_no' => $dbm->caa_application_no,

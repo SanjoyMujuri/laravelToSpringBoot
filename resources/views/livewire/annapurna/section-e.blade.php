@@ -38,6 +38,7 @@
                 <select wire:model.live="formData.hof_sir_tribunal_pending"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error('formData.hof_sir_tribunal_pending') border-red-500 @enderror">
                     <option value="">-- Select / নির্বাচন করুন --</option>
+                    <option value="Not Applicable">Not applicable / প্রযোজ্য নয়</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
                     <option value="No">No / না</option>
                 </select>
@@ -91,6 +92,7 @@
                 <select wire:model.live="members.{{ $index }}.sir_tribunal_pending"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error("members.{$index}.sir_tribunal_pending") border-red-500 @enderror">
                     <option value="">-- Select / নির্বাচন করুন --</option>
+                    <option value="Not Applicable">Not applicable / প্রযোজ্য নয়</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
                     <option value="No">No / না</option>
                 </select>

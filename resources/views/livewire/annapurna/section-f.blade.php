@@ -65,6 +65,8 @@
                         / অস্বীকৃত বেসরকারি বিদ্যালয়
                         @elseif($type === 'Others')
                         / অন্যান্য
+                        @elseif($type === 'NA')
+                        / প্রযোজ্য নয়
                         @endif
                     </option>
                     @endforeach
