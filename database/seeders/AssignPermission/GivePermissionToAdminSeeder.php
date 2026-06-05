@@ -35,7 +35,8 @@ class GivePermissionToAdminSeeder extends Seeder
             'scheme-capacity-setting',
             'import-janma-mrityu-data',
             'dynamic-workflow-management',
-            'cmo-data-fetch'
+            'cmo-data-fetch',
+            'view-mis-report'
         ];
         // 1) find role
         try {

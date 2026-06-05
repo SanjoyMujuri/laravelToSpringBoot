@@ -197,8 +197,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
   
    Route::controller(AnnapurnaYojanaVerificationController::class)->group(function () {
-        Route::get('annapurna-yojana-verification', 'verifierIndex')->name('annapurna-yojana-verification');
-        Route::get('annapurna-yojana-approval', 'approverIndex')->name('annapurna-yojana-approval');
+        Route::get('annapurna-yojana-verification', 'verifierIndex')->middleware('permission.redirect:canProcessVerifyApplication')->name('annapurna-yojana-verification');
+        Route::get('annapurna-yojana-approval', 'approverIndex')->middleware('permission.redirect:canProcessApproveApplication')->name('annapurna-yojana-approval');
         Route::get('annapurna-yojana-details/{family_id}', 'details')->name('annapurna-yojana.details');
         Route::get('annapurna-yojana-verification/document/{documentId}', 'viewDocument')->name('annapurna-yojana.document');
 
@@ -215,6 +215,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
      Route::controller(AnnapurnaMISController::class)->group(function () {
-        Route::get('annapurna-yojana-mis', 'index')->name('annapurna-yojana-mis');
+        Route::get('annapurna-yojana-mis', 'index')->middleware('permission.redirect:canMisReport')->name('annapurna-yojana-mis');
     });
 });

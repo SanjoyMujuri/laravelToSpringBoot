@@ -46,6 +46,7 @@ class VerifierPermissionSeeder extends Seeder
             'back-from-jb-verifier-button',
             'sarasori-mukhyamantri',
             'cmo-grievance-mark',
+            'process-verify-application'
         ];
 
         // 1) find role

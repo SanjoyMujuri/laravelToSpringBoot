@@ -2,38 +2,48 @@
 
 namespace App\Livewire;
 
+use App\Exports\DynamicTableExport;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Livewire\Attributes\On;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Exports\DynamicTableExport;
 
 class AnnapurnaYojanaMIS extends Component
 {
     use WithPagination;
 
     // ── LGD Filter values (populated by filtersApplied event) ────────────
-    public $district_id    = null;
-    public $rural_urban    = null; // 1 = Urban · 2 = Rural
+    public $district_id = null;
+
+    public $rural_urban = null; // 1 = Urban · 2 = Rural
+
     public $subdivision_id = null;
-    public $blockurban     = null;
-    public $gp_ward        = null;
+
+    public $blockurban = null;
+
+    public $gp_ward = null;
 
     public $conn = null;
 
     // ── Computed level for query selection ────────────────────────────────
     // Levels: 'state' → 'district' → 'block'/'subdivision' → 'gp'/'municipality' → 'ward'
     public string $reportLevel = 'state';
+
     public ?int $selectedLocationId = null;
+
     public ?string $selectedLocationName = null;
 
     // ── Report data ──────────────────────────────────────────────────────
     public $reportData = [];
+
     public $totals = [];
+
     public bool $showReport = false;
+
     public ?string $reportHeading = null;
+
     public ?string $reportGeneratedAt = null;
 
     // ── Listen to FilterLgdMaster dispatch ────────────────────────────────
@@ -41,11 +51,11 @@ class AnnapurnaYojanaMIS extends Component
     public function filtersApplied(array $filters): void
     {
         try {
-            $this->district_id    = $filters['district_id']    ?? null;
-            $this->rural_urban    = $filters['rural_urban']    ?? null;
+            $this->district_id = $filters['district_id'] ?? null;
+            $this->rural_urban = $filters['rural_urban'] ?? null;
             $this->subdivision_id = $filters['subdivision_id'] ?? null;
-            $this->blockurban     = $filters['blockurban']     ?? null;
-            $this->gp_ward        = $filters['gp_ward']        ?? null;
+            $this->blockurban = $filters['blockurban'] ?? null;
+            $this->gp_ward = $filters['gp_ward'] ?? null;
 
             $this->determineLevel();
             $this->loadReport();
@@ -62,23 +72,22 @@ class AnnapurnaYojanaMIS extends Component
         // Populate session-based default LGD filters (safe: skip if keys are absent)
         $select_lgd = session('lgd_session');
 
-        if (!empty($select_lgd['district_id'])) {
+        if (! empty($select_lgd['district_id'])) {
             $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
         }
 
-        if (!empty($select_lgd['block_id'])) {
+        if (! empty($select_lgd['block_id'])) {
             $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
             $this->rural_urban = 2;
         }
 
-        if (!empty($select_lgd['subdivision_id'])) {
+        if (! empty($select_lgd['subdivision_id'])) {
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
             $this->rural_urban = 1;
         }
 
         $this->determineLevel();
     }
-
 
     /**
      * Determine the report drill-down level based on selected filters.
@@ -212,7 +221,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
             ORDER BY A.location_name
@@ -258,7 +267,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
@@ -308,7 +317,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
@@ -356,7 +365,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
@@ -403,7 +412,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ?
                 GROUP BY fm.lgd_block_mc_code
             ) app ON app.lgd_block_mc_code = A.location_id::integer
@@ -450,7 +459,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
                 GROUP BY fm.lgd_gp_ward_code
             ) app ON app.lgd_gp_ward_code = A.location_id::integer
@@ -496,7 +505,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
@@ -512,9 +521,9 @@ class AnnapurnaYojanaMIS extends Component
     private function calculateTotals(array $data): array
     {
         $totals = [
-            'f_total'    => 0,
-            'fm_total'   => 0,
-            'f_d_total'  => 0,
+            'f_total' => 0,
+            'fm_total' => 0,
+            'f_d_total' => 0,
             'fm_d_total' => 0,
             'fm_e_total' => 0,
             'fm_v_total' => 0,
@@ -523,10 +532,10 @@ class AnnapurnaYojanaMIS extends Component
         ];
 
         foreach ($data as $row) {
-            $totals['f_total']    += (int) $row->f_total;
-            $totals['fm_total']   += (int) $row->fm_total;
+            $totals['f_total'] += (int) $row->f_total;
+            $totals['fm_total'] += (int) $row->fm_total;
 
-            $totals['f_d_total']  += (int) $row->f_d_total;
+            $totals['f_d_total'] += (int) $row->f_d_total;
             $totals['fm_d_total'] += (int) $row->fm_d_total;
 
             $totals['fm_e_total'] += (int) $row->fm_e_total;
@@ -544,15 +553,15 @@ class AnnapurnaYojanaMIS extends Component
     public function getLocationLabel(): string
     {
         return match ($this->reportLevel) {
-            'state'             => 'District',
+            'state' => 'District',
             'block-subdivision' => 'Block / Sub-Division',
-            'block'             => 'Block',
-            'subdivision'       => 'Sub-Division',
-            'municipality'      => 'Municipality',
-            'gp'                => 'Gram Panchayat',
-            'ward'              => 'Ward',
-            'gp_ward_selected'  => $this->rural_urban == 2 ? 'Gram Panchayat' : 'Ward',
-            default             => 'Location',
+            'block' => 'Block',
+            'subdivision' => 'Sub-Division',
+            'municipality' => 'Municipality',
+            'gp' => 'Gram Panchayat',
+            'ward' => 'Ward',
+            'gp_ward_selected' => $this->rural_urban == 2 ? 'Gram Panchayat' : 'Ward',
+            default => 'Location',
         };
     }
 
@@ -589,7 +598,7 @@ class AnnapurnaYojanaMIS extends Component
         });
 
         // Add Totals row
-        if (!empty($this->totals)) {
+        if (! empty($this->totals)) {
             $exportData->push([
                 'Sl. No.' => '',
                 $locationLabel => 'Total =>',
@@ -615,7 +624,7 @@ class AnnapurnaYojanaMIS extends Component
             'Rejected',
         ];
 
-        $filename = 'annapurna_yojana_mis_' . strtolower(str_replace([' ', '/'], '_', $locationLabel)) . '_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'annapurna_yojana_mis_'.strtolower(str_replace([' ', '/'], '_', $locationLabel)).'_'.now()->format('Ymd_His').'.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),

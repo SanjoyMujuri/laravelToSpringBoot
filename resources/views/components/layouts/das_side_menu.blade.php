@@ -57,22 +57,35 @@ $menuItems = [
 ],
 ],
 ],
-[
-'label' => 'Family Level Data Collection Form',
-'key' => 'LBFrom',
-'icon' => $icons['default'] . $icons['dashboard_smile'],
-'permission' => 'canAnyLbMenu',
-'children' => [
-['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
-['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canEntry'],
-['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canEntry'],
 
-['label' => 'Process Application',
-'route' => 'application-lists',
-'permission' => 'canViewLbApplications',
-],
-],
-],
+    [
+        'label' => 'Application Mis Report',
+        'route' => 'annapurna-yojana-mis',
+        'icon' => $icons['default'] . $icons['dashboard_smile'],
+        'permission' => 'canMisReport',
+    ],
+    [
+        'label' => 'Family Level Data Collection Form',
+        'key' => 'LBFrom',
+        'icon' => $icons['default'] . $icons['dashboard_smile'],
+        'permission' => 'canAnyLbMenu',
+        'children' => [
+            ['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
+            ['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canEntry'],
+            ['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canEntry'],            
+        ],
+    ],
+
+    [
+        'label' => 'Process Application',
+        'key' => 'ProcessApplication',
+        'icon' => $icons['default'] . $icons['dashboard_smile'],
+        'permission' => 'canProcessApplication',
+        'children' => [
+            ['label' => 'Verify Application', 'route' => 'annapurna-yojana-verification', 'permission' => 'canProcessVerifyApplication'],
+            ['label' => 'Approve Application', 'route' => 'annapurna-yojana-approval', 'permission' => 'canProcessApproveApplication'],
+        ],
+    ],
 ];
 
 // Helper to check if any child is active

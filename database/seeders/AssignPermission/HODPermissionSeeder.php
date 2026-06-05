@@ -18,6 +18,7 @@ class HODPermissionSeeder extends Seeder
         $permissions = [
             'sarasori-mukhyamantri',
             'cmo-grievance-mark',
+            'view-mis-report'
         ];
 
         // 1️⃣ Find Role
