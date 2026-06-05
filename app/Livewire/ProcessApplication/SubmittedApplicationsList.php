@@ -165,10 +165,10 @@ class SubmittedApplicationsList extends Component
         //     'selectLgd' => $selectLgd,
         // ]);
         $submissions = $query->paginate($this->perPage);
-        dump('Connection Name: ' . $this->conn);
-        dump('Connection Details:', DB::connection($this->conn)->getConfig());
-        dump('SQL Query:', $query->toRawSql());
-        dd($submissions);
+        // dump('Connection Name: ' . $this->conn);
+        // dump('Connection Details:', DB::connection($this->conn)->getConfig());
+        // dump('SQL Query:', $query->toRawSql());
+        // dd($submissions);
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
             'conn' => $this->conn,
