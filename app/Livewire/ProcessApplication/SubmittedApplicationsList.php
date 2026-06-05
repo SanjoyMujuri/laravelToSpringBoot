@@ -26,14 +26,16 @@ class SubmittedApplicationsList extends Component
 
     protected $conn;
 
-    public function boot()
-    {
-        $this->conn = ZoneDB::getReadConnection();
-    }
+    // public function boot()
+    // {
+
+    // }
 
     public function mount()
     {
         $this->loadLocationMaps();
+        // $this->conn = ZoneDB::getReadConnection();
+        $this->conn = ZoneDB::getWriteConnection();
     }
 
     public function updatingSearch()
