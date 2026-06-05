@@ -3755,7 +3755,7 @@ class AnnapurnaYojanaForm extends Component
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => "",
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
+            CURLOPT_TIMEOUT => 10,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => "POST",
             CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
@@ -3770,8 +3770,8 @@ class AnnapurnaYojanaForm extends Component
             $error_msg = curl_error($curl);
             Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
             curl_close($curl);
-            $this->aadhaarDuplicateMessage = '';
-            return true;
+            $this->aadhaarDuplicateMessage = 'The Aadhaar verification server is currently unreachable. Please try again later. (আধার যাচাই করার সার্ভারের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন)';
+            return false;
         }
         curl_close($curl);
         $response = json_decode($response, true);
