@@ -430,10 +430,10 @@
                 <div class="sm:flex sm:items-start">
                     <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
                         <p class="text-sm text-gray-700 font-semibold mb-3">
-                            Are you sure you want to submit this Annapurna Yojana Application?
+                            Are you sure you want to submit this Family Data collection Form?
                         </p>
                         <p class="text-xs text-gray-500 leading-relaxed mb-4">
-                            আপনি কি নিশ্চিত যে আপনি এই অন্নপূর্ণা যোজনা আবেদনপত্রটি জমা দিতে চান? একবার জমা দিলে আর
+                            আপনি কি নিশ্চিত যে আপনি এই ফ্যামিলি ডেটা কালেকশন ফর্মটি জমা দিতে চান? একবার জমা দিলে আর
                             কোনো পরিবর্তন করা যাবে না।
                         </p>
 

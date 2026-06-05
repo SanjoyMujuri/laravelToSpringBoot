@@ -21,7 +21,7 @@
                     </div>
                     <div>
                         <h2 class="text-lg font-bold text-white leading-tight">Form Preview / ফর্ম প্রিভিউ</h2>
-                        <p class="text-xs" style="color:#fed7aa;">Annapurna Yojana – Family Data Collection</p>
+                        <p class="text-xs" style="color:#fed7aa;">Family Data Collection</p>
                     </div>
                 </div>
                 <button type="button" wire:click="close"
