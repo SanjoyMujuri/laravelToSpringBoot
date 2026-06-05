@@ -17,6 +17,7 @@
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
                     {{ config('jblbConf.headLine') }} Scheme / অন্নপূর্ণা যোজনা জমাকৃত তালিকা
                 </p>
+              
             </div>
         </div>
         <x-form.back-button :url="route('dashboard')" />

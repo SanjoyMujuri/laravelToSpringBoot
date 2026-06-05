@@ -28,14 +28,18 @@
 
             <!-- Dark mode toggle -->
             <button @click="toggleMode(mode === 'dark' ? 'light' : 'dark')"
-                class="p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700" aria-label="Toggle Dark Mode">
-                <svg x-show="mode === 'light'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                class="p-2 rounded-full transition-colors duration-200 text-gray-500 hover:text-amber-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-amber-400 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500" 
+                aria-label="Toggle Dark Mode"
+                title="Toggle Dark Mode">
+                <!-- Sun Icon for Light Mode -->
+                <svg x-cloak x-show="mode !== 'dark'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 transition-transform duration-300 transform hover:rotate-90" fill="none"
                     viewBox="0 0 24 24" stroke="currentColor">
                     <path
                         d="M12 3v1M12 20v1M4.22 4.22l.7.7M17.66 17.66l.7.7M1 12h1M20 12h1M4.22 19.78l.7-.7M17.66 6.34l.7-.7M12 5a7 7 0 0 0 0 14a7 7 0 0 0 0-14z"
                         stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
                 </svg>
-                <svg x-show="mode === 'dark'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none"
+                <!-- Moon Icon for Dark Mode -->
+                <svg x-cloak x-show="mode === 'dark'" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 transition-transform duration-300 transform hover:-rotate-12" fill="none"
                     viewBox="0 0 24 24" stroke="currentColor">
                     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linecap="round"
                         stroke-linejoin="round" stroke-width="2" />

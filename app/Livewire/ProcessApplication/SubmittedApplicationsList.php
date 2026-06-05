@@ -28,12 +28,13 @@ class SubmittedApplicationsList extends Component
 
     public function boot()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        $this->conn = \App\Facades\ZoneDB::getReadConnection();
     }
 
     public function mount()
     {
         $this->loadLocationMaps();
+        // Initialization that only runs once
     }
 
     public function updatingSearch()
@@ -104,26 +105,25 @@ class SubmittedApplicationsList extends Component
     public function render()
     {
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', function ($join) {
-                $join->on('fm.family_id', '=', 'f.id')
-                    ->where('fm.is_hof', '=', true)
-                    ->where('fm.is_deleted', '=', 0);
-            })
+            ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
+            ->where('fm.is_hof', true)
+            ->where('fm.is_deleted', false)
             ->where('f.application_status', 'SUBMITTED')
-            ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 10)
-            ->select(
-                'f.id as family_id',
-                'f.tmp_application_id as application_id',
-                'f.created_at',
-                'f.updated_at',
-                'f.lgd_district_code',
-                'f.lgd_block_mc_code',
-                'f.lgd_gp_ward_code',
-                'fm.member_name as hof_name',
-                'fm.mobile_no as contact_no',
-                'fm.aadhaar_no as hof_aadhaar'
+            ->where('f.next_level_role_id', 10)
+            ->where('f.create_mode', '!=', 'C')
+            ->selectRaw(
+                "f.id as family_id,
+                    f.tmp_application_id as application_id,
+                    f.created_at,
+                    f.updated_at,
+                    f.lgd_district_code,
+                    f.lgd_block_mc_code,
+                    f.lgd_gp_ward_code,
+                    fm.member_name as hof_name,
+                    fm.mobile_no as contact_no,
+                    fm.aadhaar_no as hof_aadhaar"
             )
-            ->orderBy('f.updated_at', 'desc');
+            ->orderBy('f.created_at', 'asc');
 
         // Apply LGD Location session filter
         $selectLgd = session('lgd_session');
@@ -152,18 +152,14 @@ class SubmittedApplicationsList extends Component
                     ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
             });
         }
-
-        // Log::info('SubmittedApplicationsList Debug', [
-        //     'sql' => $query->toSql(),
-        //     'bindings' => $query->getBindings(),
-        //     'selectLgd' => $selectLgd,
-        // ]);
+        // dd($this->conn);
         $submissions = $query->paginate($this->perPage);
+        // $submissions = $query->get();
+
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-        ])
-            // ->layout('components.layouts.app')
-        ;
+            // 'conn' => $this->conn,
+        ]);
     }
 }
