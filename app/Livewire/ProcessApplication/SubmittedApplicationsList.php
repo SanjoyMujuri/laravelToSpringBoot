@@ -154,6 +154,7 @@ class SubmittedApplicationsList extends Component
         }
 
         Log::info('SubmittedApplicationsList Debug', [
+            'conn' => $this->conn,
             'sql' => $query->toSql(),
             'bindings' => $query->getBindings(),
             'selectLgd' => $selectLgd,
@@ -162,6 +163,7 @@ class SubmittedApplicationsList extends Component
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
+            'conn' => $this->conn,
         ])
             // ->layout('components.layouts.app')
         ;
