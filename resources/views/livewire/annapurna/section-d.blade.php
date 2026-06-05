@@ -239,7 +239,36 @@
         </div>
     </div>
 
-    {{--
+        {{-- Literacy & Education for HOF --}}
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
+            <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+                <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
+                    <span
+                        class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                        style="background-color: #78350f;">D2</span>
+                    Education & Literacy (HOF) | পরিবার প্রধানের শিক্ষা ও সাক্ষরতা
+                </h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Literacy Status
+                        (HOF) <br><span class="text-xs text-gray-500 font-normal">স্বাক্ষরতা
+                            স্থিতি</span></label>
+                    <select wire:model.live="formData.hof_literate_status"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">-- Select --</option>                       
+                        @foreach ($qualifications as $key => $qual)
+                            <option value="{{ $key }}">{{ $qual }}</option>
+                        @endforeach
+                    </select>
+                    @error('formData.hof_literate_status')
+                        <span class="text-red-600 text-xs">{{ $message }}</span>
+                    @enderror
+                </div>
+            </div>
+
+            {{--
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 border-t border-gray-200 pt-4">
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Literate

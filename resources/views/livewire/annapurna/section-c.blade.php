@@ -238,8 +238,8 @@
         </div>
         @if (($formData['health_insurance_type'] ?? '') === 'Government')
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
-                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. *
+                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর</span></label>
             <input type="text" wire:model="formData.swasthya_sathi_urn"
                 maxlength="17"
                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -304,8 +304,8 @@ $index = $activeMemberIndex - 1;
         </div>
         @if (($members[$index]['health_insurance_type'] ?? '') === 'Government')
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
-                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. *
+                <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর</span></label>
             <input type="text" wire:model="members.{{ $index }}.swasthya_sathi_urn"
                 maxlength="17"
                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">

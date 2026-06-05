@@ -129,10 +129,11 @@
         "Others"
     ],
     "qualifications": {
-        "Lower than 10th /Madhyamik": "Lower than 10th /Madhyamik",
-        "10th /Madhyamik": "10th /Madhyamik",
+        "Illiterate": "Illiterate",
+        "Lower than 10th/Madhyamik": "Lower than 10th/Madhyamik",
+        "10th/Madhyamik": "10th/Madhyamik",
+        "12th/Uchacha Madhyamik": "12th/Uchacha Madhyamik",
         "Diploma": "Diploma",
-        "12th /Higher Secondary": "12th /Higher Secondary",
         "Graduation": "Graduation",
         "Post Graduation": "Post Graduation",
         "Doctorate": "Doctorate",

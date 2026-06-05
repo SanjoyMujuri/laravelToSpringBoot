@@ -659,13 +659,13 @@
             <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
                 <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
                     style="background-color: #78350f;">A5</span>
-                A.11. Physical Disability | শারীরিক প্রতিবন্ধকতা
+                A.11. Disability | শারীরিক প্রতিবন্ধকতা
             </h3>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Physical Disability Yes/No *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Disability Yes/No *
                     <br><span class="text-xs text-gray-500 font-normal">শারীরিক প্রতিবন্ধকতা হ্যাঁ/না</span></label>
                 <select wire:model.live="formData.hof_physical_disability"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -680,7 +680,7 @@
 
             @if (($formData['hof_physical_disability'] ?? '') === 'Yes')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability
                     <br><span class="text-xs text-gray-500 font-normal">প্রতিবন্ধকতার শতাংশ</span></label>
                 <input type="number" wire:model.live="formData.hof_physical_disability_percentage"
                     @input="if ($event.target.value > 100) $event.target.value = 100;"
@@ -1101,13 +1101,13 @@
             <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
                 <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
                     style="background-color: #78350f;">M4</span>
-                Physical Disability (Member #{{ $activeMemberIndex }}) | সদস্যের শারীরিক প্রতিবন্ধকতা
+                Disability (Member #{{ $activeMemberIndex }}) | সদস্যের শারীরিক প্রতিবন্ধকতা
             </h3>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Physical Disability Yes/No *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Disability Yes/No *
                     <br><span class="text-xs text-gray-500 font-normal">শারীরিক প্রতিবন্ধকতা হ্যাঁ/না</span></label>
                 <select wire:model.live="members.{{ $index }}.physical_disability"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -1122,7 +1122,7 @@
 
             @if (($members[$index]['physical_disability'] ?? '') === 'Yes')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability *
+                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability
                     <br><span class="text-xs text-gray-500 font-normal">প্রতিবন্ধকতার শতাংশ</span></label>
                 <input type="number" wire:model.live="members.{{ $index }}.physical_disability_percentage"
                     @input="if ($event.target.value > 100) $event.target.value = 100;"
