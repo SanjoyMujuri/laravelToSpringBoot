@@ -110,7 +110,7 @@ class SubmittedApplicationsList extends Component
                     ->whereRaw('fm.is_deleted = false');
             })
             ->where('f.application_status', 'SUBMITTED')
-            ->where(DB::raw('COALESCE(f.next_level_role_id, 0)'), '=', 10)
+            ->where('f.next_level_role_id', 10)
             ->select(
                 'f.id as family_id',
                 'f.tmp_application_id as application_id',
