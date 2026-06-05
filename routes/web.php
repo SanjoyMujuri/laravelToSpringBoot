@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -194,15 +195,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('beneficiary-details', 'BeneficiaryDetailslogs')->name('beneficiary-details');
     });
 
-    Route::controller(AnnapurnaYojanaVerificationController::class)->group(function () {
+  
+   Route::controller(AnnapurnaYojanaVerificationController::class)->group(function () {
         Route::get('annapurna-yojana-verification', 'verifierIndex')->name('annapurna-yojana-verification');
         Route::get('annapurna-yojana-approval', 'approverIndex')->name('annapurna-yojana-approval');
         Route::get('annapurna-yojana-details/{family_id}', 'details')->name('annapurna-yojana.details');
+        Route::get('annapurna-yojana-verification/document/{documentId}', 'viewDocument')->name('annapurna-yojana.document');
 
         // Workflow action POST routes
         Route::post('annapurna-yojana-verification/verify', 'verify')->name('annapurna-yojana.verify');
         Route::post('annapurna-yojana-verification/approve', 'approve')->name('annapurna-yojana.approve');
         Route::post('annapurna-yojana-verification/revert', 'revert')->name('annapurna-yojana.revert');
         Route::post('annapurna-yojana-verification/reject', 'reject')->name('annapurna-yojana.reject');
+        // Family-level verifier actions
+        Route::post('annapurna-yojana-verification/accept-family', 'acceptFamily')->name('annapurna-yojana.accept-family');
+        Route::post('annapurna-yojana-verification/reject-family', 'rejectFamily')->name('annapurna-yojana.reject-family');
+        Route::post('annapurna-yojana-verification/revert-family', 'revertFamily')->name('annapurna-yojana.revert-family');
+        Route::post('annapurna-yojana-verification/confirm-verification', 'confirmVerification')->name('annapurna-yojana.confirm-verification');
+    });
+
+     Route::controller(AnnapurnaMISController::class)->group(function () {
+        Route::get('annapurna-yojana-mis', 'index')->name('annapurna-yojana-mis');
     });
 });
