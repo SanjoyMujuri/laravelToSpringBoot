@@ -58,7 +58,7 @@ $menuItems = [
 ],
 ],
 [
-'label' => 'ANNAPURNA YOJANA',
+'label' => 'Family Level Data Collection Form',
 'key' => 'LBFrom',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'permission' => 'canAnyLbMenu',
