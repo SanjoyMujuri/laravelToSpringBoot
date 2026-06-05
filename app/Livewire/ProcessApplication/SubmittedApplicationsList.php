@@ -125,7 +125,7 @@ class SubmittedApplicationsList extends Component
                 'fm.mobile_no as contact_no',
                 'fm.aadhaar_no as hof_aadhaar'
             )
-            ->orderBy('f.updated_at', 'desc');
+            ->orderBy('f.created_at', 'asc');
 
         // Apply LGD Location session filter
         $selectLgd = session('lgd_session');
