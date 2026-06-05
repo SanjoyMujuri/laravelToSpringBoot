@@ -146,15 +146,15 @@ class SubmittedApplicationsList extends Component
         }
 
         // Apply search term
-        if (! empty(trim($this->search))) {
-            $searchTerm = '%' . strtolower(trim($this->search)) . '%';
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
-                    ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
-                    ->orWhere('fm.mobile_no', 'like', $searchTerm)
-                    ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
-            });
-        }
+        // if (! empty(trim($this->search))) {
+        //     $searchTerm = '%' . strtolower(trim($this->search)) . '%';
+        //     $query->where(function ($q) use ($searchTerm) {
+        //         $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
+        //             ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
+        //             ->orWhere('fm.mobile_no', 'like', $searchTerm)
+        //             ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
+        //     });
+        // }
 
 
 
@@ -165,9 +165,9 @@ class SubmittedApplicationsList extends Component
         //     'selectLgd' => $selectLgd,
         // ]);
         $submissions = $query->paginate($this->perPage);
-        dump('hi');
-        dump($this->conn);
-        dump($query->toRawSql());
+        dump('Connection Name: ' . $this->conn);
+        dump('Connection Details:', DB::connection($this->conn)->getConfig());
+        dump('SQL Query:', $query->toRawSql());
         dd($submissions);
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
