@@ -153,11 +153,11 @@ class SubmittedApplicationsList extends Component
             });
         }
 
-        // Log::info('SubmittedApplicationsList Debug', [
-        //     'sql' => $query->toSql(),
-        //     'bindings' => $query->getBindings(),
-        //     'selectLgd' => $selectLgd,
-        // ]);
+        Log::info('SubmittedApplicationsList Debug', [
+            'sql' => $query->toSql(),
+            'bindings' => $query->getBindings(),
+            'selectLgd' => $selectLgd,
+        ]);
         $submissions = $query->paginate($this->perPage);
 
         return view('livewire.process-application.submitted-applications-list', [
