@@ -10,8 +10,8 @@
             </h3>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="md:col-span-2 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Name of Head of
                     Family (HOF) * <br><span class="text-xs text-gray-500 font-normal">পরিবার
                         প্রধানের নাম</span></label>
@@ -44,7 +44,8 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Date of Birth of
                     HOF * <br><span class="text-xs text-gray-500 font-normal">জন্ম
                         তারিখ</span></label>
@@ -72,7 +73,8 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Gender of HOF *
                     <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
                 <select wire:model.live="formData.hof_gender"
@@ -86,12 +88,11 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
+            
             @if ($this->isHofFemale25to60())
-            <div>
+            <div class="md:col-span-2 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Applying for
-                    Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য
-                        আবেদন
-                        করছেন?</span></label>
+                    Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য আবেদন করছেন?</span></label>
                 <select wire:model.live="formData.hof_applying_for_ay"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">Please select</option>
@@ -103,13 +104,10 @@
                 @enderror
             </div>
             @endif
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
-            <div>
+            <div class="md:col-span-2 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar of HOF *
-                    <br><span class="text-xs text-gray-500 font-normal">আধার
-                        নম্বর</span></label>
+                    <br><span class="text-xs text-gray-500 font-normal">আধার নম্বর</span></label>
                 <div x-data="{
                         val: @entangle('formData.hof_aadhaar'),
                         error: '',
@@ -139,56 +137,14 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
 
-                <x-upload-button doc-id="1050_hof" />
-            </div>
-            {{-- <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Household ID of
-                    Digital Ration Card, if any <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
-                        গৃহস্থালি
-                        আইডি</span></label>
-                <div x-data="{
-                        val: @entangle('formData.hof_ration_card_id'),
-                        error: '',
-                        valid: false,
-                        check() {
-                            if (!this.val) {
-                                this.valid = false;
-                                this.error = '';
-                                return;
-                            }
-                            let cleaned = window.cleanInput.numeric(this.val, 10);
-                            if (this.val !== cleaned) { this.val = cleaned; }
-                            this.valid = window.checkValid.ration_card_id(this.val);
-                            this.error = this.val.length > 0 && !this.valid ? 'Must be 8 to 10 digits' : '';
-                        }
-                    }" x-init="check();
-                    $watch('val', () => check())">
-                    <input type="text" x-model="val" maxlength="10"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
-                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
-                            Valid Household ID</span>
-                        <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
-                    </div>
+                <div class="mt-2">
+                    <x-upload-button doc-id="1050_hof" />
                 </div>
-                @error('formData.hof_ration_card_id')
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div> --}}
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Family
-                    Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য
-                        সংখ্যা</span></label>
-                <input type="number" min="1" wire:model.live="formData.num_family_members" readonly
-                    class="w-full border border-gray-300 rounded p-2 text-sm font-semibold text-gray-700 bg-gray-100 cursor-not-allowed">
             </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Contact No *
-                    <br><span class="text-xs text-gray-500 font-normal">যোগাযোগ নম্বর
-                        (মোবাইল)</span></label>
+                    <br><span class="text-xs text-gray-500 font-normal">যোগাযোগ নম্বর (মোবাইল)</span></label>
                 <div x-data="{
                         val: @entangle('formData.contact_no'),
                         error: '',
@@ -218,7 +174,8 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Category *
                     <br><span class="text-xs text-gray-500 font-normal">শ্রেণী</span></label>
                 <select wire:model.live="formData.category"
@@ -251,50 +208,44 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
             @if (in_array($formData['category'] ?? '', ['SC', 'ST', 'OBC']))
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Caste
-                    Certificate No. <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র
-                        নং</span></label>
+            <div class="md:col-span-2 lg:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Caste Certificate No. <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.caste_certificate_no"
                     placeholder="Enter Caste Certificate Number"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.caste_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                {{-- <x-upload-button doc-id="106_hof" /> --}}
             </div>
             @elseif (($formData['category'] ?? '') == 'UR-EWS')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">EWS
-                    Certificate No. <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র
-                        নং</span></label>
+            <div class="md:col-span-2 lg:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">EWS Certificate No. <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.ews_certificate_no"
                     placeholder="Enter EWS Certificate Number"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.ews_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                {{-- <x-upload-button doc-id="106_hof" /> --}}
             </div>
             @elseif (($formData['category'] ?? '') == 'PVTG')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">PVTG
-                    Certificate/Declaration No. <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি
-                        সংশাপত্র
-                        নং</span></label>
+            <div class="md:col-span-2 lg:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">PVTG Certificate/Declaration No. <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.pvtg_certificate_no"
                     placeholder="Enter PVTG ID/Declaration No"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.pvtg_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                {{-- <x-upload-button doc-id="114_hof" /> --}}
             </div>
             @endif
+
+            <div class="md:col-span-2 lg:col-span-1">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Family Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য সংখ্যা</span></label>
+                <input type="number" min="1" wire:model.live="formData.num_family_members" readonly
+                    class="w-full border border-gray-300 rounded p-2 text-sm font-semibold text-gray-700 bg-gray-100 cursor-not-allowed">
+            </div>
         </div>
     </div>
 
