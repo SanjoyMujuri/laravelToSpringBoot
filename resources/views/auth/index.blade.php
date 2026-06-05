@@ -5,9 +5,10 @@
     <form class="mt-4 space-y-4" action="{{ route('loginPost') }}" method="POST">
         @csrf
         <div>
-            <x-publicForm.text-input id="mobile" name="mobile_no" placeholder="Mobile Number" maxlength="12" autofocus
+            <x-publicForm.text-input id="mobile" name="mobile_no" placeholder="Mobile Number" maxlength="10" autofocus
                 autocomplete="off" :value="old('mobile_no')"
                 class="w-full px-5 h-12 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
+                x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
                 required />
         </div>
         <div>
@@ -17,8 +18,9 @@
         </div>
 
         <div class="flex flex-col sm:flex-row items-center gap-2">
-            <x-publicForm.text-input id="captcha" name="captcha" placeholder="Captcha" :value="old('captcha')"
+            <x-publicForm.text-input id="captcha" name="captcha" placeholder="Captcha" :value="old('captcha')" maxlength="2"
                 class="w-full sm:w-[55%] h-12 px-5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
                 required />
             <x-publicForm.captcha />
         </div>

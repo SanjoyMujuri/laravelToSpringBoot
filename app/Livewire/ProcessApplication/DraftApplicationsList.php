@@ -123,6 +123,9 @@ class DraftApplicationsList extends Component
                 'caste_certificate_no' => '',
                 'ews_certificate_no' => '',
                 'pvtg_certificate_no' => '',
+                'hof_physical_disability' => '',
+                'hof_physical_disability_percentage' => '',
+                'hof_physical_disability_cert_no' => '',
 
                 // Address details
                 'state' => 'West Bengal',
@@ -230,6 +233,9 @@ class DraftApplicationsList extends Component
                 $formData['ration_card_type'] = $hof->digital_ration_card_type;
                 $formData['has_digital_ration_card'] = ($hof->has_digital_ration_card || !empty($hof->digital_ration_card_no)) ? 'Yes' : 'No';
                 $formData['category'] = $hof->social_category;
+                $formData['hof_physical_disability'] = $hof->is_disabled ? 'Yes' : 'No';
+                $formData['hof_physical_disability_percentage'] = $hof->disability_percentage;
+                $formData['hof_physical_disability_cert_no'] = $hof->disability_cert_no;
                 $formData['hof_bank_name'] = $hof->bank_name;
                 $formData['hof_acc_no'] = $hof->bank_account_no;
                 $formData['hof_ifsc'] = $hof->ifsc_code;
@@ -246,7 +252,7 @@ class DraftApplicationsList extends Component
                 $formData['hof_sir_status'] = $hof->sir2026tribunal_status ?: 'Not Applicable';
                 $formData['hof_sir_case_details'] = $hof->sir2026case_details;
                 // Map to new UI field
-                $formData['hof_sir_tribunal_pending'] = ($hof->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No';
+                $formData['hof_sir_tribunal_pending'] = in_array($hof->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : '';
 
                 $formData['owns_4_wheeler'] = $hof->has_four_wheeler ? 'Yes' : 'No';
                 $formData['num_vehicles'] = $hof->vehicle_count;
@@ -384,6 +390,9 @@ class DraftApplicationsList extends Component
                     'epic_no' => $dbm->epic_no,
                     'assembly_constituency' => $dbm->assembly_constituency_no,
                     'part_no' => $dbm->part_no,
+                    'physical_disability' => $dbm->is_disabled ? 'Yes' : 'No',
+                    'physical_disability_percentage' => $dbm->disability_percentage,
+                    'physical_disability_cert_no' => $dbm->disability_cert_no,
 
                     'member_type' => $dbm->is_child ? 'child' : 'adult',
                     'school_grade' => $dbm->school_grade,
@@ -417,7 +426,7 @@ class DraftApplicationsList extends Component
 
                     // Section E — Other docs (new UI field names)
                     'caa_applied' => (!empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
-                    'sir_tribunal_pending' => ($dbm->sir2026tribunal_status === 'Yes') ? 'Yes' : 'No',
+                    'sir_tribunal_pending' => in_array($dbm->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $dbm->sir2026tribunal_status : '',
                     // Legacy
                     'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
                     'caa_app_no' => $dbm->caa_application_no,

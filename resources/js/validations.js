@@ -54,14 +54,14 @@ window.validateVehicle = function(val) {
     if (!val) return false;
     // Strip only dashes/spaces to support WB-01-AB-1234 and WB01AB1234
     let cleaned = val.replace(/[\s-]/g, '').toUpperCase();
-    return /^[A-Z]{2}[0-9]{2}[A-Z]{1,3}[0-9]{4}$/.test(cleaned);
+    return /^[A-Z0-9]{6,11}$/.test(cleaned);
 };
 
 // Format a raw vehicle reg string into WB-01-AB-1234 pattern
 window.formatVehicleReg = function(val) {
     if (!val) return '';
-    // Keep only letters and digits, uppercase, max 10 chars
-    let raw = val.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10);
+    // Keep only letters and digits, uppercase, max 11 chars
+    let raw = val.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 11);
     if (raw.length === 0) return '';
 
     // State code: first 2 chars (letters)

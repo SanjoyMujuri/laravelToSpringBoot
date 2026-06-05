@@ -528,14 +528,14 @@ class AnnapurnaYojanaForm extends Component
                     $this->members[$index]['pan_name'] = '';
                     $this->members[$index]['pan_no'] = '';
                 } elseif ($subField === 'caa_status' && $value === 'Not Applicable') {
-            $this->members[$index]['caa_app_no'] = '';
-            $this->members[$index]['caa_cert_no'] = '';
-        } elseif ($subField === 'sir_status' && $value !== 'Yes') {
-            $this->members[$index]['sir_case_details'] = '';
-        } elseif ($subField === 'physical_disability' && $value === 'No') {
-            $this->members[$index]['physical_disability_percentage'] = '';
-            $this->members[$index]['physical_disability_cert_no'] = '';
-        } elseif ($subField === 'vaccination_status') {
+                    $this->members[$index]['caa_app_no'] = '';
+                    $this->members[$index]['caa_cert_no'] = '';
+                } elseif ($subField === 'sir_status' && $value !== 'Yes') {
+                    $this->members[$index]['sir_case_details'] = '';
+                } elseif ($subField === 'physical_disability' && $value === 'No') {
+                    $this->members[$index]['physical_disability_percentage'] = '';
+                    $this->members[$index]['physical_disability_cert_no'] = '';
+                } elseif ($subField === 'vaccination_status') {
                     if ($value === 'Yes') {
                         $this->members[$index]['vaccination_skip_reason_or_date'] = '';
                     } elseif ($value === 'No') {
@@ -1180,7 +1180,7 @@ class AnnapurnaYojanaForm extends Component
         $sections = [
             'family_identity' => ['label' => 'A. Family Identity', 'bengali' => 'পারিবারিক পরিচিতি'],
             'ration_subsidy' => ['label' => 'B. Ration Card / Food Subsidy', 'bengali' => 'রেশন কার্ড / খাদ্য ভর্তুকি'],
-            'assets' => ['label' => 'C. Assets', 'bengali' => 'সম্পত্তি'],
+            'assets' => ['label' => 'C. Family Assets', 'bengali' => 'পারিবারিক সম্পত্তি'],
             'income_profession' => ['label' => 'D. Income/Profession', 'bengali' => 'আয় ও পেশা'],
             'other_docs' => ['label' => 'E. Other Identity Documents', 'bengali' => 'অন্যান্য পরিচয়পত্র'],
             'social_dependents' => ['label' => 'F. Social Status & Dependents', 'bengali' => 'সামাজিক মর্যাদা ও নির্ভরশীল সদস্য'],
@@ -1275,10 +1275,8 @@ class AnnapurnaYojanaForm extends Component
                     strlen($this->formData['pincode']) === 6 &&
                     ! empty($this->formData['hof_aadhaar']) &&
                     strlen($this->formData['hof_aadhaar']) === 12 &&
-                    ! empty($this->formData['hof_physical_disability']) &&
-                    (($this->formData['hof_physical_disability'] === 'No') ||
-                        ($this->formData['hof_physical_disability'] === 'Yes' && ! empty($this->formData['hof_physical_disability_percentage'])));
-                    // ! empty($this->formData['hof_physical_disability']);
+                    ! empty($this->formData['hof_physical_disability']);
+                // ! empty($this->formData['hof_physical_disability']);
                 //  &&
                 // ! empty($this->formData['hof_bank_name']) &&
                 // ! empty($this->formData['hof_acc_no']) &&
@@ -1317,8 +1315,13 @@ class AnnapurnaYojanaForm extends Component
                         }
                     }
                 }
-                if ($this->formData['has_health_insurance'] === 'Yes' && empty($this->formData['health_insurance_type'])) {
-                    return false;
+                if ($this->formData['has_health_insurance'] === 'Yes') {
+                    if (empty($this->formData['health_insurance_type'])) {
+                        return false;
+                    }
+                    if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
+                        return false;
+                    }
                 }
                 // if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
                 //     return false;
@@ -1356,7 +1359,7 @@ class AnnapurnaYojanaForm extends Component
                 return true;
             }
 
-           if ($section === 'other_docs') {
+            if ($section === 'other_docs') {
                 if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
                     return false;
                 }
@@ -1407,9 +1410,6 @@ class AnnapurnaYojanaForm extends Component
                 }
 
                 if (empty($member['physical_disability'])) {
-                    return false;
-                }
-                if ($member['physical_disability'] === 'Yes' && empty($member['physical_disability_percentage'])) {
                     return false;
                 }
 
@@ -1473,8 +1473,13 @@ class AnnapurnaYojanaForm extends Component
                 if (empty($member['has_health_insurance'])) {
                     return false;
                 }
-                if ($member['has_health_insurance'] === 'Yes' && empty($member['health_insurance_type'])) {
-                    return false;
+                if ($member['has_health_insurance'] === 'Yes') {
+                    if (empty($member['health_insurance_type'])) {
+                        return false;
+                    }
+                    if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
+                        return false;
+                    }
                 }
 
                 return true;
@@ -1497,7 +1502,7 @@ class AnnapurnaYojanaForm extends Component
                 }
 
                 return true;
-            }           
+            }
 
             if ($section === 'other_docs') {
                 if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
@@ -2028,9 +2033,9 @@ class AnnapurnaYojanaForm extends Component
                     ];
                     $rules['formData.hof_gender'] = 'required|in:M,F,Others';
                     $rules['formData.hof_physical_disability'] = 'required|in:Yes,No';
-                    if (($this->formData['hof_physical_disability'] ?? '') === 'Yes') {
-                        $rules['formData.hof_physical_disability_percentage'] = 'required|numeric|min:1|max:100';
-                    }
+                    // if (($this->formData['hof_physical_disability'] ?? '') === 'Yes') {
+                    //     $rules['formData.hof_physical_disability_percentage'] = 'nullable|numeric|min:1|max:100';
+                    // }
 
                     if ($this->isHofFemale25to60()) {
                         $rules['formData.hof_applying_for_ay'] = 'required|in:Yes,No';
@@ -2152,6 +2157,9 @@ class AnnapurnaYojanaForm extends Component
                     if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
                         $rules['uploadedDocuments.102_hof'] = 'required';
                     }
+                    if (($this->formData['hof_physical_disability'] ?? '') === 'Yes' && empty($this->uploadedDocuments['123_hof'])) {
+                        $rules['uploadedDocuments.123_hof'] = 'required';
+                    }
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
@@ -2171,7 +2179,10 @@ class AnnapurnaYojanaForm extends Component
 
                     $rules["members.{$index}.physical_disability"] = 'required|in:Yes,No';
                     if (($member['physical_disability'] ?? '') === 'Yes') {
-                        $rules["members.{$index}.physical_disability_percentage"] = 'required|numeric|min:1|max:100';
+                        // $rules["members.{$index}.physical_disability_percentage"] = 'nullable|numeric|min:1|max:100';
+                        if (empty($this->uploadedDocuments["123_member_{$index}"])) {
+                            $rules["uploadedDocuments.123_member_{$index}"] = 'required';
+                        }
                     }
 
                     $rules["members.{$index}.dob"] = [
@@ -2224,10 +2235,10 @@ class AnnapurnaYojanaForm extends Component
                         },
                     ];
 
-                    $rules["members.{$index}.physical_disability"] = 'required|in:Yes,No';
-                    if (($member['physical_disability'] ?? '') === 'Yes') {
-                        $rules["members.{$index}.physical_disability_percentage"] = 'required|numeric|min:1|max:100';
-                    }
+                    // $rules["members.{$index}.physical_disability"] = 'required|in:Yes,No';
+                    // if (($member['physical_disability'] ?? '') === 'Yes') {
+                    //     $rules["members.{$index}.physical_disability_percentage"] = 'required|numeric|min:1|max:100';
+                    // }
 
                     if (($member['member_type'] ?? 'adult') === 'adult') {
                         $rules["members.{$index}.aadhaar"] = [
@@ -2383,16 +2394,19 @@ class AnnapurnaYojanaForm extends Component
                     }
 
                     if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
-                        $rules['formData.num_vehicles'] = 'required|integer|min:1|max:9';
+                        $rules['formData.num_vehicles'] = 'required|integer|min:1|max:10';
                         foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                             // $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'regex:/^[A-Z]{2}[ -]?[0-9]{2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}$/i'];
-                            $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'size:10'];
+                            $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'min:6', 'max:11'];
                             // $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:50';
                         }
                     }
 
                     if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
                         $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
+                        if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+                            $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+                        }
                         // $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                         // $rules['formData.health_insurance_sum_assured'] = [
                         //     'required',
@@ -2411,6 +2425,9 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.has_health_insurance"] = 'required|in:Yes,No';
                         if (($member['has_health_insurance'] ?? '') === 'Yes') {
                             $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
+                            if (($member['health_insurance_type'] ?? '') === 'Government') {
+                                $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                            }
                             // $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                             // $rules["members.{$index}.health_insurance_sum_assured"] = [
                             //     'required',
@@ -2547,13 +2564,13 @@ class AnnapurnaYojanaForm extends Component
             } elseif ($section === 'other_docs') {
                 if ($this->activeMemberIndex === 0) {
                     $rules['formData.hof_caa_applied'] = 'required|in:Yes,No';
-                    $rules['formData.hof_sir_tribunal_pending'] = 'required|in:Yes,No';
+                    $rules['formData.hof_sir_tribunal_pending'] = 'required|in:Yes,No,Not Applicable';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     if (($member['member_type'] ?? 'adult') === 'adult') {
                         $rules["members.{$index}.caa_applied"] = 'required|in:Yes,No';
-                        $rules["members.{$index}.sir_tribunal_pending"] = 'required|in:Yes,No';
+                        $rules["members.{$index}.sir_tribunal_pending"] = 'required|in:Yes,No,Not Applicable';
                     }
                 }
             } elseif ($section === 'social_dependents') {
@@ -2561,9 +2578,20 @@ class AnnapurnaYojanaForm extends Component
                     $index = $this->activeMemberIndex - 1;
                     $member = $this->members[$index] ?? [];
                     if (($member['member_type'] ?? 'adult') === 'child') {
-                        $rules["members.{$index}.school_grade"] = ['nullable', 'in:' . implode(',', array_keys($this->schoolGrades))];
-                        $rules["members.{$index}.school_name"] = 'nullable|string|max:255';
-                        $rules["members.{$index}.school_type"] = 'nullable|string|max:100';
+                        $isSchoolRequired = false;
+                        if (! empty($member['dob'])) {
+                            try {
+                                if (\Carbon\Carbon::parse($member['dob'])->age > 6) {
+                                    $isSchoolRequired = true;
+                                }
+                            } catch (\Exception $e) {
+                            }
+                        }
+                        $schoolReqRule = $isSchoolRequired ? 'required' : 'nullable';
+
+                        $rules["members.{$index}.school_grade"] = [$schoolReqRule, 'in:' . implode(',', array_keys($this->schoolGrades))];
+                        $rules["members.{$index}.school_name"] = $schoolReqRule . '|string|max:255';
+                        $rules["members.{$index}.school_type"] = $schoolReqRule . '|string|max:100';
                         if (($member['school_type'] ?? '') === 'Others') {
                             $rules["members.{$index}.school_type_other"] = 'required|string|max:255';
                         }
@@ -2688,7 +2716,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.has_gst_reg' => 'required|in:Yes,No',
                 'formData.has_pensioner' => 'required|in:Yes,No',
                 'formData.hof_caa_applied' => 'required|in:Yes,No',
-                'formData.hof_sir_tribunal_pending' => 'required|in:Yes,No',
+                'formData.hof_sir_tribunal_pending' => 'required|in:Yes,No,Not Applicable',
                 'formData.hof_literate_status' => 'required|in:Illiterate,' . implode(',', array_keys($this->qualifications)),
                 'formData.hof_has_dbt_benefits' => 'required|in:Yes,No',
             ];
@@ -2779,10 +2807,10 @@ class AnnapurnaYojanaForm extends Component
             }
 
             // HOF Vehicles Check
-           if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
-                $rules['formData.num_vehicles'] = 'required|integer|min:1|max:9';
+            if (($this->formData['owns_4_wheeler'] ?? '') === 'Yes') {
+                $rules['formData.num_vehicles'] = 'required|integer|min:1|max:10';
                 foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
-                    $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'size:10'];
+                    $rules["formData.vehicles.{$vi}.reg_no"] = ['required', 'string', 'alpha_num', 'min:6', 'max:11'];
                     // $rules["formData.vehicles.{$vi}.model"] = 'required|string|max:50';
                 }
             }
@@ -2801,6 +2829,10 @@ class AnnapurnaYojanaForm extends Component
             //         $rules['uploadedDocuments.107_hof'] = 'required';
             //     }
             // }
+
+            if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+                $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+            }
 
             // HOF PAN Check
             if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
@@ -2938,6 +2970,13 @@ class AnnapurnaYojanaForm extends Component
             if (! empty($this->formData['hof_epic_no']) && empty($this->uploadedDocuments['102_hof'])) {
                 $rules['uploadedDocuments.102_hof'] = 'required';
             }
+            $rules['formData.hof_physical_disability'] = 'required|in:Yes,No';
+            if (($this->formData['hof_physical_disability'] ?? '') === 'Yes') {
+                // $rules['formData.hof_physical_disability_percentage'] = 'nullable|numeric|min:1|max:100';
+                if (empty($this->uploadedDocuments['123_hof'])) {
+                    $rules['uploadedDocuments.123_hof'] = 'required';
+                }
+            }
 
             // 2. Validate all members rules
             foreach ($this->members as $index => $member) {
@@ -2957,7 +2996,10 @@ class AnnapurnaYojanaForm extends Component
 
                 $rules["members.{$index}.physical_disability"] = 'required|in:Yes,No';
                 if (($member['physical_disability'] ?? '') === 'Yes') {
-                    $rules["members.{$index}.physical_disability_percentage"] = 'required|numeric|min:1|max:100';
+                    // $rules["members.{$index}.physical_disability_percentage"] = 'nullable|numeric|min:1|max:100';
+                    if (empty($this->uploadedDocuments["123_member_{$index}"])) {
+                        $rules["uploadedDocuments.123_member_{$index}"] = 'required';
+                    }
                 }
                 $rules["members.{$index}.dob"] = [
                     'required',
@@ -3093,6 +3135,10 @@ class AnnapurnaYojanaForm extends Component
                     //     }
                     // }
 
+                    if (($member['health_insurance_type'] ?? '') === 'Government') {
+                        $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                    }
+
                     // $rules["members.{$index}.caa_status"] = 'required|in:Not Applicable,Applied,Issued';
                     // if (($member['caa_status'] ?? '') === 'Applied') {
                     //     $rules["members.{$index}.caa_app_no"] = 'required|string|max:100';
@@ -3172,9 +3218,20 @@ class AnnapurnaYojanaForm extends Component
                         $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {
-                    $rules["members.{$index}.school_grade"] = ['nullable', 'in:' . implode(',', array_keys($this->schoolGrades))];
-                    $rules["members.{$index}.school_name"] = 'nullable|string|max:255';
-                    $rules["members.{$index}.school_type"] = 'nullable|string|max:100';
+                    $isSchoolRequired = false;
+                    if (! empty($member['dob'])) {
+                        try {
+                            if (\Carbon\Carbon::parse($member['dob'])->age > 6) {
+                                $isSchoolRequired = true;
+                            }
+                        } catch (\Exception $e) {
+                        }
+                    }
+                    $schoolReqRule = $isSchoolRequired ? 'required' : 'nullable';
+
+                    $rules["members.{$index}.school_grade"] = [$schoolReqRule, 'in:' . implode(',', array_keys($this->schoolGrades))];
+                    $rules["members.{$index}.school_name"] = $schoolReqRule . '|string|max:255';
+                    $rules["members.{$index}.school_type"] = $schoolReqRule . '|string|max:100';
                     if (($member['school_type'] ?? '') === 'Others') {
                         $rules["members.{$index}.school_type_other"] = 'required|string|max:255';
                     }
@@ -3266,15 +3323,15 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.hof_dob.before_or_equal'] = 'Date of Birth must be in the past or today.';
                     $messages['formData.hof_gender.required'] = 'HOF Gender is required.';
                     $messages['formData.hof_physical_disability.required'] = 'Please select whether the Head of Family has a physical disability. (অনুগ্রহ করে জানান পরিবার প্রধানের শারীরিক প্রতিবন্ধকতা আছে কি না)';
-                    $messages['formData.hof_physical_disability_percentage.required'] = 'Please enter the percentage of physical disability for the Head of Family. (অনুগ্রহ করে পরিবার প্রধানের শারীরিক প্রতিবন্ধকতার শতাংশ উল্লেখ করুন)';
+                    // $messages['formData.hof_physical_disability_percentage.required'] = 'Please enter the percentage of physical disability for the Head of Family. (অনুগ্রহ করে পরিবার প্রধানের শারীরিক প্রতিবন্ধকতার শতাংশ উল্লেখ করুন)';
                     if ($this->isHofFemale25to60()) {
                         $messages['formData.hof_applying_for_ay.required'] = 'Please select if HOF is applying for Annapurna Yojana.';
                     }
                     $messages['formData.hof_gender.in'] = 'HOF Gender must be Male, Female, or Other.';
                     $messages['formData.hof_physical_disability.required'] = 'HOF Physical Disability selection is required.';
                     $messages['formData.hof_physical_disability.in'] = 'HOF Physical Disability must be Yes or No.';
-                    $messages['formData.hof_physical_disability_percentage.required'] = 'HOF Physical Disability Percentage is required when Disability is Yes.';
-                    $messages['formData.hof_physical_disability_percentage.numeric'] = 'Percentage must be a number.';
+                    // $messages['formData.hof_physical_disability_percentage.required'] = 'HOF Physical Disability Percentage is required when Disability is Yes.';
+                    // $messages['formData.hof_physical_disability_percentage.numeric'] = 'Percentage must be a number.';
                     $messages['formData.contact_no.required'] = 'Contact number is required.';
                     $messages['formData.contact_no.regex'] = 'Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
                     // $messages['formData.hof_ration_card_id.regex'] = 'Ration card Household ID must be between 8 and 10 digits.';
@@ -3310,6 +3367,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['uploadedDocuments.1050_hof.required'] = 'HOF Aadhaar card document upload is required.';
                     // $messages['uploadedDocuments.104_hof.required'] = 'HOF Bank passbook document upload is required since HOF is applying for AY.';
                     $messages['uploadedDocuments.102_hof.required'] = 'HOF Voter card (EPIC) document upload is required.';
+                    $messages['uploadedDocuments.123_hof.required'] = 'HOF Disability Certificate document upload is required.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.member_type.required"] = 'Member category (Adult/Child) is required.';
@@ -3319,14 +3377,14 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.name.regex"] = 'Member name should contain letters, spaces, dots, and hyphens only.';
                     $messages["members.{$index}.physical_disability.required"] = 'Member Physical Disability Yes/No is required.';
                     $messages["members.{$index}.physical_disability.in"] = 'Member Physical Disability must be Yes or No.';
-                    $messages["members.{$index}.physical_disability_percentage.required"] = 'Disability percentage is required when Yes is selected.';
-                    $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Disability percentage must be a number.';
+                    // $messages["members.{$index}.physical_disability_percentage.required"] = 'Disability percentage is required when Yes is selected.';
+                    // $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Disability percentage must be a number.';
                     $messages["members.{$index}.dob.required"] = 'Member DOB is required.';
                     $messages["members.{$index}.dob.before_or_equal"] = 'Member Date of Birth must be in the past or today.';
                     $messages["members.{$index}.gender.required"] = 'Member Gender is required.';
                     $messages["members.{$index}.relation.required"] = 'Member Relation is required.';
                     $messages["members.{$index}.physical_disability.required"] = 'Please select whether the member has a physical disability. (অনুগ্রহ করে জানান সদস্যের শারীরিক প্রতিবন্ধকতা আছে কি না)';
-                    $messages["members.{$index}.physical_disability_percentage.required"] = 'Please enter the percentage of physical disability for the member. (অনুগ্রহ করে সদস্যের শারীরিক প্রতিবন্ধকতার শতাংশ উল্লেখ করুন)';
+                    // $messages["members.{$index}.physical_disability_percentage.required"] = 'Please enter the percentage of physical disability for the member. (অনুগ্রহ করে সদস্যের শারীরিক প্রতিবন্ধকতার শতাংশ উল্লেখ করুন)';
                     $messages["members.{$index}.aadhaar.required"] = 'Member Aadhaar number is required.';
                     $messages["members.{$index}.aadhaar.regex"] = 'Member Aadhaar must be exactly 12 digits and cannot start with zero.';
                     $messages["members.{$index}.epic_no.required"] = 'Member Voter ID (EPIC) is required.';
@@ -3350,6 +3408,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages["uploadedDocuments.1050_member_{$index}.required"] = 'Member Aadhaar card document upload is required.';
                     $messages["uploadedDocuments.104_member_{$index}.required"] = 'Member Bank passbook document upload is required.';
                     $messages["uploadedDocuments.102_member_{$index}.required"] = 'Member Voter card (EPIC) document upload is required.';
+                    $messages["uploadedDocuments.123_member_{$index}.required"] = 'Member Disability Certificate document upload is required.';
                 }
             } elseif ($section === 'ration_subsidy') {
                 if ($this->activeMemberIndex === 0) {
@@ -3377,6 +3436,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.owns_4_wheeler.required'] = '4-wheeler ownership selection is required.';
                     $messages['formData.has_health_insurance.required'] = 'Health insurance selection is required.';
                     $messages['formData.health_insurance_type.required'] = 'Health insurance type selection is required.';
+                    $messages['formData.swasthya_sathi_urn.required'] = 'Swasthya Sathi URN is required when Government insurance is selected.';
                     $messages['formData.health_insurance_premium.required'] = 'Health insurance premium is required.';
                     $messages['formData.health_insurance_premium.regex'] = 'Health insurance premium must have at most 2 decimal places.';
                     $messages['formData.health_insurance_sum_assured.required'] = 'Health insurance sum assured is required.';
@@ -3390,8 +3450,9 @@ class AnnapurnaYojanaForm extends Component
 
                     foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                         $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle ' . ($vi + 1) . ' is required.';
-                       $messages["formData.vehicles.{$vi}.reg_no.alpha_num"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be alphanumeric.';
-                        $messages["formData.vehicles.{$vi}.reg_no.size"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be exactly 10 characters.';
+                        $messages["formData.vehicles.{$vi}.reg_no.alpha_num"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be alphanumeric.';
+                        $messages["formData.vehicles.{$vi}.reg_no.min"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be at least 6 characters.';
+                        $messages["formData.vehicles.{$vi}.reg_no.max"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must not exceed 11 characters.';
                         $messages["formData.vehicles.{$vi}.model.required"] = 'Model name for Vehicle ' . ($vi + 1) . ' is required.';
                         $messages["formData.vehicles.{$vi}.model.max"] = 'Model name for Vehicle ' . ($vi + 1) . ' must not exceed 50 characters.';
                     }
@@ -3399,6 +3460,7 @@ class AnnapurnaYojanaForm extends Component
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.has_health_insurance.required"] = 'Health insurance selection is required.';
                     $messages["members.{$index}.health_insurance_type.required"] = 'Health insurance type selection is required.';
+                    $messages["members.{$index}.swasthya_sathi_urn.required"] = 'Swasthya Sathi URN is required when Government insurance is selected.';
                     $messages["members.{$index}.health_insurance_premium.required"] = 'Health insurance premium is required.';
                     $messages["members.{$index}.health_insurance_premium.regex"] = 'Premium must have at most 2 decimal places.';
                     $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Sum assured is required.';
@@ -3445,17 +3507,20 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.hof_caa_applied.required'] = 'Please select whether you have applied under CAA.';
                     $messages['formData.hof_caa_applied.in'] = 'CAA selection must be Yes or No.';
                     $messages['formData.hof_sir_tribunal_pending.required'] = 'Please select whether a case is pending in SIR 2026 Tribunal.';
-                    $messages['formData.hof_sir_tribunal_pending.in'] = 'SIR Tribunal selection must be Yes or No.';
+                    $messages['formData.hof_sir_tribunal_pending.in'] = 'SIR Tribunal selection must be Yes, No, or Not applicable.';
                 } else {
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.caa_applied.required"] = 'Please select whether member has applied under CAA.';
                     $messages["members.{$index}.caa_applied.in"] = 'CAA selection must be Yes or No.';
                     $messages["members.{$index}.sir_tribunal_pending.required"] = 'Please select whether a case is pending in SIR 2026 Tribunal for this member.';
-                    $messages["members.{$index}.sir_tribunal_pending.in"] = 'SIR Tribunal selection must be Yes or No.';
+                    $messages["members.{$index}.sir_tribunal_pending.in"] = 'SIR Tribunal selection must be Yes, No, or Not applicable.';
                 }
             } elseif ($section === 'social_dependents') {
                 if ($this->activeMemberIndex > 0) {
                     $index = $this->activeMemberIndex - 1;
+                    $messages["members.{$index}.school_grade.required"] = 'Please select the Class/Grade.';
+                    $messages["members.{$index}.school_name.required"] = 'Please enter the School Name.';
+                    $messages["members.{$index}.school_type.required"] = 'Please select the School Type.';
                     $messages["members.{$index}.school_type_other.required"] = 'Please enter the School Type Name.';
                     $messages["members.{$index}.vaccination_status.required"] = 'Vaccination status selection is required.';
                     $messages["members.{$index}.vaccination_card_id.required"] = 'Vaccination Card ID is required.';
@@ -3532,6 +3597,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.owns_4_wheeler.required' => '4-wheeler ownership selection is required.',
                 'formData.has_health_insurance.required' => 'Health insurance selection is required.',
                 'formData.health_insurance_type.required' => 'Health insurance type selection is required.',
+                'formData.swasthya_sathi_urn.required' => 'Swasthya Sathi URN is required when Government insurance is selected.',
                 'formData.health_insurance_premium.required' => 'Premium is required.',
                 'formData.health_insurance_premium.regex' => 'Premium must have at most 2 decimal places.',
                 'formData.health_insurance_sum_assured.required' => 'Sum assured is required.',
@@ -3539,7 +3605,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.health_insurance_sum_assured.regex' => 'Sum assured must have at most 2 decimal places.',
                 'formData.num_vehicles.required' => 'Please enter number of vehicles.',
                 'formData.num_vehicles.min' => 'Number of vehicles must be at least 1.',
-                'formData.num_vehicles.max' => 'Number of vehicles cannot exceed 9.',
+                'formData.num_vehicles.max' => 'Number of vehicles cannot exceed 10.',
                 'formData.pays_tax.required' => 'Income Tax payment selection is required.',
                 'formData.total_annual_income.required' => 'Annual Income is required.',
                 'formData.total_annual_income.numeric' => 'Annual Income must be a number.',
@@ -3556,7 +3622,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.hof_caa_applied.required' => 'Please select whether you have applied under CAA.',
                 'formData.hof_caa_applied.in' => 'CAA selection must be Yes or No.',
                 'formData.hof_sir_tribunal_pending.required' => 'Please select whether a case is pending in SIR 2026 Tribunal.',
-                'formData.hof_sir_tribunal_pending.in' => 'SIR Tribunal selection must be Yes or No.',
+                'formData.hof_sir_tribunal_pending.in' => 'SIR Tribunal selection must be Yes, No, or Not applicable.',
                 'formData.hof_literate_status.required' => 'Literacy status of HOF is required.',
                 'formData.hof_highest_qualification.required' => 'Highest Educational Qualification of HOF is required.',
                 'formData.hof_has_dbt_benefits.required' => 'Please select if HOF receives DBT benefits.',
@@ -3573,6 +3639,7 @@ class AnnapurnaYojanaForm extends Component
                 'uploadedDocuments.1150_hof.required' => 'HOF CAA document upload is required.',
                 'uploadedDocuments.110_hof.required' => 'HOF SIR document upload is required.',
                 'uploadedDocuments.115_hof.required' => 'HOF Signature document upload is required.',
+                'uploadedDocuments.123_hof.required' => 'HOF Disability Certificate document upload is required.',
                 'formData.category.required' => 'Category is required.',
             ];
 
@@ -3597,8 +3664,8 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.name.regex"] = 'Member #' . ($index + 1) . ' name should contain letters, spaces, dots, and hyphens only.';
                 $messages["members.{$index}.physical_disability.required"] = 'Member #' . ($index + 1) . ' Physical Disability Yes/No is required.';
                 $messages["members.{$index}.physical_disability.in"] = 'Member #' . ($index + 1) . ' Physical Disability must be Yes or No.';
-                $messages["members.{$index}.physical_disability_percentage.required"] = 'Member #' . ($index + 1) . ' Physical Disability Percentage is required when Yes is selected.';
-                $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Member #' . ($index + 1) . ' Percentage must be a number.';
+                // $messages["members.{$index}.physical_disability_percentage.required"] = 'Member #' . ($index + 1) . ' Physical Disability Percentage is required when Yes is selected.';
+                // $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Member #' . ($index + 1) . ' Percentage must be a number.';
                 $messages["members.{$index}.dob.required"] = 'Member #' . ($index + 1) . ' DOB is required.';
                 $messages["members.{$index}.dob.before_or_equal"] = 'Member #' . ($index + 1) . ' Date of Birth must be in the past or today.';
                 $messages["members.{$index}.gender.required"] = 'Member #' . ($index + 1) . ' Gender is required.';
@@ -3609,6 +3676,7 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.contact_no.regex"] = 'Member #' . ($index + 1) . ' Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
                 $messages["members.{$index}.has_health_insurance.required"] = 'Member #' . ($index + 1) . ' health insurance selection is required.';
                 $messages["members.{$index}.health_insurance_type.required"] = 'Member #' . ($index + 1) . ' health insurance type selection is required.';
+                $messages["members.{$index}.swasthya_sathi_urn.required"] = 'Member #' . ($index + 1) . ' Swasthya Sathi URN is required when Government insurance is selected.';
                 $messages["members.{$index}.health_insurance_premium.required"] = 'Member #' . ($index + 1) . ' premium is required.';
                 $messages["members.{$index}.health_insurance_premium.regex"] = 'Member #' . ($index + 1) . ' premium must have at most 2 decimal places.';
                 $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Member #' . ($index + 1) . ' sum assured is required.';
@@ -3653,6 +3721,7 @@ class AnnapurnaYojanaForm extends Component
                 // $messages["uploadedDocuments.107_member_{$index}.required"] = 'Member #'.($index + 1).' Health insurance document upload is required.';
                 $messages["uploadedDocuments.1150_member_{$index}.required"] = 'Member #' . ($index + 1) . ' CAA document upload is required.';
                 $messages["uploadedDocuments.110_member_{$index}.required"] = 'Member #' . ($index + 1) . ' SIR document upload is required.';
+                $messages["uploadedDocuments.123_member_{$index}.required"] = 'Member #' . ($index + 1) . ' Disability Certificate document upload is required.';
 
                 foreach ($member['kcc_cards'] ?? [] as $ki => $card) {
                     $messages["members.{$index}.kcc_cards.{$ki}.type.required"] = 'Card Type selection is required for Member #' . ($index + 1) . ' Card ' . ($ki + 1) . '.';
@@ -3666,6 +3735,9 @@ class AnnapurnaYojanaForm extends Component
                 }
 
                 // Child specific messages
+                $messages["members.{$index}.school_grade.required"] = 'Please select the Class/Grade for child Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.school_name.required"] = 'Please enter the School Name for child Member #' . ($index + 1) . '.';
+                $messages["members.{$index}.school_type.required"] = 'Please select the School Type for child Member #' . ($index + 1) . '.';
                 $messages["members.{$index}.school_type_other.required"] = 'Please enter the School Type Name for child Member #' . ($index + 1) . '.';
                 $messages["members.{$index}.vaccination_status.required"] = 'Vaccination status selection is required for child Member #' . ($index + 1) . '.';
                 $messages["members.{$index}.vaccination_card_id.required"] = 'Vaccination Card ID is required for child Member #' . ($index + 1) . '.';
@@ -3685,7 +3757,7 @@ class AnnapurnaYojanaForm extends Component
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => "",
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 30,
+            CURLOPT_TIMEOUT => 10,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => "POST",
             CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
@@ -3700,8 +3772,8 @@ class AnnapurnaYojanaForm extends Component
             $error_msg = curl_error($curl);
             Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
             curl_close($curl);
-            $this->aadhaarDuplicateMessage = '';
-            return true;
+            $this->aadhaarDuplicateMessage = 'The Aadhaar verification server is currently unreachable. Please try again later. (আধার যাচাই করার সার্ভারের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন)';
+            return false;
         }
         curl_close($curl);
         $response = json_decode($response, true);
@@ -4246,11 +4318,11 @@ class AnnapurnaYojanaForm extends Component
             $caaStatus = 'Not Applicable';
             $caaAppNo = null;
             $caaCertNo = null;
-            $sirStatus = 'Not Applicable';
+            $sirStatus = $this->formData['hof_sir_tribunal_pending'] ?? null;
             $sirCaseDetails = null;
             // New simplified CAA/SIR checkbox values
             $hofCaaApplied = ($this->formData['hof_caa_applied'] ?? 'No') === 'Yes';
-            $hofSirTribunalPending = ($this->formData['hof_sir_tribunal_pending'] ?? 'No') === 'Yes';
+            $hofSirTribunalPending = ($sirStatus === 'Yes');
 
             $healthInsuranceType = $this->formData['health_insurance_type'] ?? 'None';
             $hasHealthInsurance = ($healthInsuranceType !== 'None');
@@ -4371,7 +4443,7 @@ class AnnapurnaYojanaForm extends Component
                 'owns_land' => $ownsLand,
                 'landholding_size_decimals' => $landSizeDecimals,
                 'is_disabled' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes'),
-                'disability_percentage' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_percentage'] ?? null) : null,
+                'disability_percentage' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes' && ($this->formData['hof_physical_disability_percentage'] ?? '') !== '') ? $this->formData['hof_physical_disability_percentage'] : null,
                 'disability_cert_no' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_cert_no'] ?? null) : null,
                 'lgd_district_code' => $lgdDistrictCode,
                 'lgd_block_mc_code' => $lgdBlockMcCode,
@@ -4440,7 +4512,7 @@ class AnnapurnaYojanaForm extends Component
                 $mCaaStatus = 'Not Applicable';
                 $mCaaAppNo = null;
                 $mCaaCertNo = null;
-                $mSirStatus = 'Not Applicable';
+                $mSirStatus = $member['sir_tribunal_pending'] ?? null;
                 $mSirCaseDetails = null;
 
                 $mHealthInsuranceType = $isChild ? 'No' : ($member['health_insurance_type'] ?? 'No');
@@ -4495,7 +4567,7 @@ class AnnapurnaYojanaForm extends Component
                     'applying_for_annapurna_bhandar' => $mApplyingForAY,
                     'has_pan_card' => ! $isChild && (($member['has_pan_card'] ?? '') === 'Yes'),
                     'is_disabled' => (($member['physical_disability'] ?? '') === 'Yes'),
-                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_percentage'] ?? null) : null,
+                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes' && ($member['physical_disability_percentage'] ?? '') !== '') ? $member['physical_disability_percentage'] : null,
                     'disability_cert_no' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_cert_no'] ?? null) : null,
                     'lgd_district_code' => $lgdDistrictCode,
                     'lgd_block_mc_code' => $lgdBlockMcCode,
@@ -4694,7 +4766,7 @@ class AnnapurnaYojanaForm extends Component
             $caaCertNo = null;
 
             $hofSirTribunalPending = ($this->formData['hof_sir_tribunal_pending'] ?? '') === 'Yes';
-            $sirStatus = $hofSirTribunalPending ? 'Yes' : 'Not Applicable';
+            $sirStatus = $this->formData['hof_sir_tribunal_pending'] ?? null;
             $sirCaseDetails = null;
 
             $healthInsuranceType = $this->formData['health_insurance_type'] ?? 'None';
@@ -4813,7 +4885,7 @@ class AnnapurnaYojanaForm extends Component
                 'owns_land' => $ownsLand,
                 'landholding_size_decimals' => $landSizeDecimals,
                 'is_disabled' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes'),
-                'disability_percentage' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_percentage'] ?? null) : null,
+                'disability_percentage' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes' && ($this->formData['hof_physical_disability_percentage'] ?? '') !== '') ? $this->formData['hof_physical_disability_percentage'] : null,
                 'disability_cert_no' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_cert_no'] ?? null) : null,
                 'lgd_district_code' => $lgdDistrictCode,
                 'lgd_block_mc_code' => $lgdBlockMcCode,
@@ -4888,7 +4960,7 @@ class AnnapurnaYojanaForm extends Component
                 $mCaaCertNo = null;
 
                 $mSirPending = ! $isChild && ($member['sir_tribunal_pending'] ?? '') === 'Yes';
-                $mSirStatus = $mSirPending ? 'Yes' : 'Not Applicable';
+                $mSirStatus = ! $isChild ? ($member['sir_tribunal_pending'] ?? null) : null;
                 $mSirCaseDetails = null;
 
                 $mHealthInsuranceType = $isChild ? 'No' : ($member['health_insurance_type'] ?? 'No');
@@ -4943,7 +5015,7 @@ class AnnapurnaYojanaForm extends Component
                     'applying_for_annapurna_bhandar' => $mApplyingForAY,
                     'has_pan_card' => ! $isChild && (($member['has_pan_card'] ?? '') === 'Yes'),
                     'is_disabled' => (($member['physical_disability'] ?? '') === 'Yes'),
-                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_percentage'] ?? null) : null,
+                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes' && ($member['physical_disability_percentage'] ?? '') !== '') ? $member['physical_disability_percentage'] : null,
                     'disability_cert_no' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_cert_no'] ?? null) : null,
                     'lgd_district_code' => $lgdDistrictCode,
                     'lgd_block_mc_code' => $lgdBlockMcCode,
@@ -5480,7 +5552,7 @@ class AnnapurnaYojanaForm extends Component
                 return 'Others';
         }
     }
-public function getSecureDocumentUrl($documentId)
+    public function getSecureDocumentUrl($documentId)
     {
         if (isset($this->pendingDocuments[$documentId])) {
             $file = $this->pendingDocuments[$documentId];
@@ -5504,9 +5576,9 @@ public function getSecureDocumentUrl($documentId)
 
         if ($response->successful()) {
             $fileData = $response->body();
-            $contentType = $response->header('Content-Type'); 
+            $contentType = $response->header('Content-Type');
             $base64 = base64_encode($fileData);
-            
+
             $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
 
             return [

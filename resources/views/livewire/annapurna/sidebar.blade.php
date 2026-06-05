@@ -61,7 +61,6 @@
         <ul class="list-disc pl-4 space-y-1">
             <li>Name must match official Aadhaar.</li>
             <li>Address is common for all family members.</li>
-            <li>Each member applying for AY must declare bank details.</li>
             <li>
                 Eligibility Criteria for Annapurna Yojana:
                 <ul class="list-disc pl-4 mt-1 space-y-0.5">
@@ -70,6 +69,5 @@
                 </ul>
             </li>
         </ul>
-        
     </div>
 </div>

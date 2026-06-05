@@ -50,6 +50,7 @@
         "Madrasah",
         "Recognized Private School",
         "Unrecognized Private School",
+        "NA",
         "Others"
     ],
     "benefitSchemes": {
@@ -128,10 +129,11 @@
         "Others"
     ],
     "qualifications": {
-        "Lower than 10th /Madhyamik": "Lower than 10th /Madhyamik",
-        "10th /Madhyamik": "10th /Madhyamik",
+        "Illiterate": "Illiterate",
+        "Lower than 10th/Madhyamik": "Lower than 10th/Madhyamik",
+        "10th/Madhyamik": "10th/Madhyamik",
+        "12th/Uchacha Madhyamik": "12th/Uchacha Madhyamik",
         "Diploma": "Diploma",
-        "12th /Higher Secondary": "12th /Higher Secondary",
         "Graduation": "Graduation",
         "Post Graduation": "Post Graduation",
         "Doctorate": "Doctorate",
@@ -154,6 +156,7 @@
         "9": "Class 9",
         "10": "Class 10",
         "11": "Class 11",
-        "12": "Class 12"
+        "12": "Class 12",
+        "NA": "NA"
     }
 }
