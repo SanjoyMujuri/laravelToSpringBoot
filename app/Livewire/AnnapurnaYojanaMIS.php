@@ -150,42 +150,42 @@ class AnnapurnaYojanaMIS extends Component
 
         switch ($this->reportLevel) {
             case 'state':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — District Wise Report-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — District Wise Report-' . $reportOn;
                 $this->reportData = $this->getDistrictReport($conn);
                 break;
 
             case 'block-subdivision':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Block & Subdivision Wise Report-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Block & Subdivision Wise Report-' . $reportOn;
                 $this->reportData = $this->getBlockSubdivisionReport($conn, $this->district_id);
                 break;
 
             case 'block':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Block Wise Report-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Block Wise Report-' . $reportOn;
                 $this->reportData = $this->getBlockReport($conn, $this->district_id);
                 break;
 
             case 'subdivision':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Sub-Division Wise Report-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Sub-Division Wise Report-' . $reportOn;
                 $this->reportData = $this->getSubdivisionReport($conn, $this->district_id);
                 break;
 
             case 'municipality':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Municipality Wise Report — Based on Applicant Contact Details-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Municipality Wise Report — Based on Applicant Contact Details-' . $reportOn;
                 $this->reportData = $this->getMunicipalityReport($conn, $this->subdivision_id, $this->district_id);
                 break;
 
             case 'gp':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Gram Panchayat Wise Report — Based on Applicant Contact Details-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Gram Panchayat Wise Report — Based on Applicant Contact Details-' . $reportOn;
                 $this->reportData = $this->getGPReport($conn, $this->blockurban, $this->district_id);
                 break;
 
             case 'ward':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Ward Wise Report — Based on Applicant Contact Details-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Ward Wise Report — Based on Applicant Contact Details-' . $reportOn;
                 $this->reportData = $this->getWardReport($conn, $this->blockurban, $this->district_id);
                 break;
 
             case 'gp_ward_selected':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Location Summary — Based on Applicant Contact Details-'.$reportOn;
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Location Summary — Based on Applicant Contact Details-' . $reportOn;
                 // Show the same level data based on rural/urban
                 if ($this->rural_urban == 2) {
                     $this->reportData = $this->getGPReport($conn, $this->blockurban, $this->district_id);
@@ -209,7 +209,7 @@ class AnnapurnaYojanaMIS extends Component
 
         return '';
     }
-   
+
     /**
      * District-level report (State view)
      */
@@ -247,8 +247,8 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
-                WHERE 1=1 ".$this->getEntryByCondition().'
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
+                WHERE 1=1 " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
             ORDER BY A.location_name
@@ -294,9 +294,9 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
-                ".$this->getEntryByCondition().'
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
@@ -345,9 +345,9 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
-                ".$this->getEntryByCondition().'
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
@@ -394,9 +394,9 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
-                ".$this->getEntryByCondition().'
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
@@ -442,9 +442,9 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ?
-                ".$this->getEntryByCondition().'
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.lgd_block_mc_code
             ) app ON app.lgd_block_mc_code = A.location_id::integer
             ORDER BY A.location_name
@@ -490,9 +490,9 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
-                ".$this->getEntryByCondition().'
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.lgd_gp_ward_code
             ) app ON app.lgd_gp_ward_code = A.location_id::integer
             ORDER BY A.location_name
@@ -537,9 +537,9 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.applying_for_annapurna_bhandar = TRUE AND fm.next_level_role_id = 20) AS fm_v_total,
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
-                FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+                FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
-                ".$this->getEntryByCondition().'
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
             ORDER BY A.location_name
@@ -657,7 +657,7 @@ class AnnapurnaYojanaMIS extends Component
             'Rejected',
         ];
 
-        $filename = 'family_level_data_collection_mis_'.strtolower(str_replace([' ', '/'], '_', $locationLabel)).'_'.now()->format('Ymd_His').'.xlsx';
+        $filename = 'family_level_data_collection_mis_' . strtolower(str_replace([' ', '/'], '_', $locationLabel)) . '_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),
