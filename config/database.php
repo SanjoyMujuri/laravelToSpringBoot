@@ -319,6 +319,34 @@ return [
             'sslmode' => 'prefer',
         ],
 
+        'psql_conRead' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_AUTH_READ_HOST', '127.0.0.1'),
+            'port' => env('DB_AUTH_READ_PORT', '5432'),
+            'database' => env('DB_AUTH_DATABASE', 'annapurna_zone2'),
+            'username' => env('DB_AUTH_READ_USERNAME', 'postgres'),
+            'password' => env('DB_AUTH_READ_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
+        'psql_conWrite' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_AUTH_WRITE_HOST', '127.0.0.1'),
+            'port' => env('DB_AUTH_WRITE_PORT', '5432'),
+            'database' => env('DB_AUTH_DATABASE', 'annapurna_zone2'),
+            'username' => env('DB_AUTH_WRITE_USERNAME', 'postgres'),
+            'password' => env('DB_AUTH_WRITE_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         // // ── Zone 3 ───────────────────────────────────────────────────
         // 'zone3_read' => [
         //     'driver'         => 'pgsql',

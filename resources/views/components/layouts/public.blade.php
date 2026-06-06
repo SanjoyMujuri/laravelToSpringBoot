@@ -1,33 +1,33 @@
 @props(['title' => null, 'icon' => null])
 @php
-    $routeName = request()->route() ? request()->route()->getName() : '';
-    $pageTitle = $title;
-    $pageIcon = $icon;
+$routeName = request()->route() ? request()->route()->getName() : '';
+$pageTitle = $title;
+$pageIcon = $icon;
 
-    if (!$pageTitle) {
-        if (str_contains($routeName, 'disclaimer') || request()->is('*disclaimer*')) {
-            $pageTitle = 'Disclaimer';
-            $pageIcon = 'fas fa-exclamation-circle';
-        } elseif (str_contains($routeName, 'privacy') || request()->is('*privacy*')) {
-            $pageTitle = 'Privacy Policy';
-            $pageIcon = 'fas fa-user-lock';
-        } elseif (str_contains($routeName, 'copyright') || request()->is('*copyright*')) {
-            $pageTitle = 'Copyright Policy';
-            $pageIcon = 'fas fa-copyright';
-        } elseif (str_contains($routeName, 'hyperlink') || request()->is('*hyperlink*')) {
-            $pageTitle = 'Hyperlink Policy';
-            $pageIcon = 'fas fa-external-link-alt';
-        } elseif (str_contains($routeName, 'terms') || request()->is('*terms*')) {
-            $pageTitle = 'Terms & Conditions';
-            $pageIcon = 'fas fa-file-signature';
-        } else {
-            $pageTitle = 'Policy Info';
-            $pageIcon = 'fas fa-file-alt';
-        }
-    }
-    if (!$pageIcon) {
-        $pageIcon = 'fas fa-file-alt';
-    }
+if (!$pageTitle) {
+if (str_contains($routeName, 'disclaimer') || request()->is('*disclaimer*')) {
+$pageTitle = 'Disclaimer';
+$pageIcon = 'fas fa-exclamation-circle';
+} elseif (str_contains($routeName, 'privacy') || request()->is('*privacy*')) {
+$pageTitle = 'Privacy Policy';
+$pageIcon = 'fas fa-user-lock';
+} elseif (str_contains($routeName, 'copyright') || request()->is('*copyright*')) {
+$pageTitle = 'Copyright Policy';
+$pageIcon = 'fas fa-copyright';
+} elseif (str_contains($routeName, 'hyperlink') || request()->is('*hyperlink*')) {
+$pageTitle = 'Hyperlink Policy';
+$pageIcon = 'fas fa-external-link-alt';
+} elseif (str_contains($routeName, 'terms') || request()->is('*terms*')) {
+$pageTitle = 'Terms & Conditions';
+$pageIcon = 'fas fa-file-signature';
+} else {
+$pageTitle = 'Policy Info';
+$pageIcon = 'fas fa-file-alt';
+}
+}
+if (!$pageIcon) {
+$pageIcon = 'fas fa-file-alt';
+}
 @endphp
 <!DOCTYPE html>
 <html lang="en" x-data x-init="$watch('$store.app.mode', mode => document.documentElement.classList.toggle('dark', mode === 'dark'))">
@@ -40,7 +40,7 @@
     <meta name="author" content="Webonzer" />
 
     <!-- Site Title -->
-    <title>{{ config('constants.site_title') }} | Government of West Bengal</title>
+    <title>{{ config('jblbConf.title') }} | Government of West Bengal</title>
 
     <!-- Favicon Icon -->
     <link rel="shortcut icon" href="{{ asset('images/' . config('jblbConf.headerlogo')) }}">
@@ -79,7 +79,8 @@
 
         body {
             font-family: 'Open Sans', sans-serif;
-            background-image: linear-gradient(rgba(240, 244, 248, 0.88), rgba(240, 244, 248, 0.88)), url("{{ asset('images/background-cover.jpg') }}");
+            background-image: linear-gradient(rgba(240, 244, 248, 0.88), rgba(240, 244, 248, 0.88)),
+            url("{{ asset('images/background-cover.jpg') }}");
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -338,7 +339,7 @@
         .policy-card-content {
             padding: 10px;
         }
-        
+
         .policy-title {
             color: #A0522D;
             font-weight: 800;
@@ -366,7 +367,7 @@
             border: 2px solid #A0522D;
             transition: transform 0.3s ease;
         }
-        
+
         .icon-wrapper:hover {
             transform: scale(1.1);
         }
@@ -379,7 +380,7 @@
             padding-left: 12px;
             margin-bottom: 12px;
         }
-        
+
         .text-justify {
             text-align: justify;
         }
@@ -392,7 +393,7 @@
         .dark .policy-title {
             color: #fbbf24;
         }
-        
+
         .dark .section-title {
             color: #fbbf24;
             border-left-color: #f59e0b;
@@ -402,7 +403,7 @@
             background-color: #1e293b;
             border-color: #fbbf24;
         }
-        
+
         .dark .icon-wrapper i {
             color: #fbbf24 !important;
         }
