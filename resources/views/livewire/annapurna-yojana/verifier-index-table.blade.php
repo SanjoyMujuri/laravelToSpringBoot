@@ -73,22 +73,34 @@ $statusBadge = function (?int $roleId, ?string $status, ?int $isReverted): array
         {{-- LGD Location Filter --}}
         <livewire:filter-lgd-master :button_show="1" />
 
-        {{-- Search --}}
-        <div class="pt-2 border-t border-gray-100 dark:border-gray-700">
-            <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
-            <div class="relative">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-                    </svg>
-                </span>
-                <input wire:model.live.debounce.500ms="search"
-                    type="text"
-                    placeholder="App ID / HoF Name / Mobile No"
-                    class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg
-                           focus:ring-2 focus:ring-violet-500 focus:border-violet-500
-                           dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+        {{-- Search & Entry By --}}
+        <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+                        </svg>
+                    </span>
+                    <input wire:model.live.debounce.500ms="search"
+                        type="text"
+                        placeholder="App ID / HoF Name / Mobile No"
+                        class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg
+                               focus:ring-2 focus:ring-violet-500 focus:border-violet-500
+                               dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+                </div>
+            </div>
+
+            <div class="w-full md:w-48">
+                <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Entry By</label>
+                <select wire:model.live="entry_by"
+                    class="w-full py-2 pl-3 pr-8 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-violet-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                    <option value="All">All</option>
+                    <option value="Office">Office</option>
+                    <option value="Citizen">Citizen</option>
+                </select>
             </div>
         </div>
 
@@ -126,6 +138,7 @@ $statusBadge = function (?int $roleId, ?string $status, ?int $isReverted): array
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Members</th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Location</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Area</th>
+                        <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Entry By</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Status</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Action</th>
                     </tr>
@@ -216,6 +229,27 @@ $statusBadge = function (?int $roleId, ?string $status, ?int $isReverted): array
                             @endif
                         </td>
 
+                        {{-- Entry By --}}
+                        <td class="px-4 py-3 text-center align-top whitespace-nowrap">
+                            @if(isset($firstMember->create_mode))
+                                @if(strtoupper($firstMember->create_mode) === 'C')
+                                    <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-150 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900">
+                                        <i class="fas fa-user text-[9px] mr-1"></i>Citizen
+                                    </span>
+                                @elseif(strtoupper($firstMember->create_mode) === 'O')
+                                    <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+                                        <i class="fas fa-building text-[9px] mr-1"></i>Office
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-gray-100 text-gray-700 border border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700">
+                                        {{ $firstMember->create_mode }}
+                                    </span>
+                                @endif
+                            @else
+                                <span class="text-gray-400">—</span>
+                            @endif
+                        </td>
+
                         {{-- Status --}}
                         <td class="px-4 py-3 text-center whitespace-nowrap align-top">
                             <span class="px-2 py-0.5 text-[10px] font-extrabold border rounded {{ $badgeClass }}">
@@ -244,7 +278,7 @@ $statusBadge = function (?int $roleId, ?string $status, ?int $isReverted): array
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="px-6 py-16 text-center">
+                        <td colspan="9" class="px-6 py-16 text-center">
                             <div class="flex flex-col items-center gap-3 text-gray-400">
                                 <svg class="w-12 h-12 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
