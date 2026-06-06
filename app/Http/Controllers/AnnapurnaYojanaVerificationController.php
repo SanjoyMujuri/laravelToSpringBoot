@@ -23,7 +23,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
     public function __construct()
     {
-        $this->conn = ZoneDB::getWriteConnection();
+        $this->conn = 'psql_conWrite';
     }
     // ── Index Pages ──────────────────────────────────────────────────────────
 
@@ -55,7 +55,7 @@ class AnnapurnaYojanaVerificationController extends Controller
     {
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery = "SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, is_reverted, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode FROM dbt_apy.families WHERE id = ?::uuid";
+        $familyQuery = "SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, is_reverted, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode FROM consolidation.families WHERE id = ?::uuid";
         $familyParams = [$family_id];
         if ($distCode) {
             $familyQuery .= " AND created_by_dist_code = ?";
@@ -119,7 +119,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         }
 
         // Fetch all family members
-        $membersQuery = "SELECT id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, is_reverted, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code FROM dbt_apy.family_members WHERE family_id = ?::uuid";
+        $membersQuery = "SELECT id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, is_reverted, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code FROM consolidation.family_members WHERE family_id = ?::uuid";
         $memberParams = [$family_id];
         if ($distCode) {
             $membersQuery .= " AND created_by_dist_code = ?";
@@ -172,7 +172,7 @@ class AnnapurnaYojanaVerificationController extends Controller
     {
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery  = "SELECT id, tmp_application_id, app_serial, created_by_dist_code, created_by_local_body_code, next_level_role_id, application_status, lgd_district_code FROM dbt_apy.families WHERE id = ?::uuid";
+        $familyQuery  = "SELECT id, tmp_application_id, app_serial, created_by_dist_code, created_by_local_body_code, next_level_role_id, application_status, lgd_district_code FROM consolidation.families WHERE id = ?::uuid";
         $familyParams = [$familyId];
 
         if ($distCode) {
@@ -183,7 +183,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         $member = null;
         if ($memberId) {
-            $memberQuery  = "SELECT id, family_id, family_serial, next_level_role_id, application_status, created_by_dist_code, lgd_district_code, lgd_block_mc_code, lgd_gp_ward_code FROM dbt_apy.family_members WHERE id = ?::uuid";
+            $memberQuery  = "SELECT id, family_id, family_serial, next_level_role_id, application_status, created_by_dist_code, lgd_district_code, lgd_block_mc_code, lgd_gp_ward_code FROM consolidation.family_members WHERE id = ?::uuid";
             $memberParams = [$memberId];
             if ($distCode) {
                 $memberQuery .= " AND created_by_dist_code = ?";
@@ -240,7 +240,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $familyQuery = DB::connection($this->conn)
-                ->table('dbt_apy.families')
+                ->table('consolidation.families')
                 ->where('id', $familyId);
             if ($distCode) {
                 $familyQuery->where('created_by_dist_code', $distCode);
@@ -308,7 +308,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         }
 
         // Fetch eligible members to ensure we validate all of them
-        $eligibleMembersQuery = "SELECT id, family_id, family_serial, next_level_role_id, application_status, created_by_dist_code, lgd_district_code FROM dbt_apy.family_members WHERE family_id = ?::uuid AND applying_for_annapurna_bhandar = true";
+        $eligibleMembersQuery = "SELECT id, family_id, family_serial, next_level_role_id, application_status, created_by_dist_code, lgd_district_code FROM consolidation.family_members WHERE family_id = ?::uuid AND applying_for_annapurna_bhandar = true";
         $eligibleMembers = DB::connection($this->conn)->select($eligibleMembersQuery, [$familyId]);
 
         $eligibleIds = array_map(fn($m) => $m->id, $eligibleMembers);
@@ -364,7 +364,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
                 // Update member
                 DB::connection($this->conn)
-                    ->table('dbt_apy.family_members')
+                    ->table('consolidation.family_members')
                     ->where('id', $eid)
                     ->where('family_id', $familyId)
                     ->update($new_data);
@@ -401,7 +401,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $familyQuery = DB::connection($this->conn)
-                ->table('dbt_apy.families')
+                ->table('consolidation.families')
                 ->where('id', $familyId);
             if ($distCode) {
                 $familyQuery->where('created_by_dist_code', $distCode);
@@ -480,7 +480,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $familyQuery = DB::connection($this->conn)
-                ->table('dbt_apy.families')
+                ->table('consolidation.families')
                 ->where('id', $familyId);
             if ($distCode) {
                 $familyQuery->where('created_by_dist_code', $distCode);
@@ -495,7 +495,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $memberQuery = DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
+                ->table('consolidation.family_members')
                 ->where('family_id', $familyId);
             if ($distCode) {
                 $memberQuery->where('created_by_dist_code', $distCode);
@@ -577,7 +577,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $familyQuery = DB::connection($this->conn)
-                ->table('dbt_apy.families')
+                ->table('consolidation.families')
                 ->where('id', $familyId);
             if ($distCode) {
                 $familyQuery->where('created_by_dist_code', $distCode);
@@ -668,14 +668,14 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             // Update member
             $is_saved = DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
+                ->table('consolidation.family_members')
                 ->where('id', $memberId)
                 ->where('family_id', $familyId)
                 ->update($memberUpdate);
 
             // Also update family next_level_role_id to 20 (promote family to approver view)
             DB::connection($this->conn)
-                ->table('dbt_apy.families')
+                ->table('consolidation.families')
                 ->where('id', $familyId)
                 ->update(['next_level_role_id' => 20]);
 
@@ -762,14 +762,14 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             // Update member
             $is_saved = DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
+                ->table('consolidation.family_members')
                 ->where('id', $memberId)
                 ->where('family_id', $familyId)
                 ->update($memberUpdate);
 
             // Promote family to approver level
             DB::connection($this->conn)
-                ->table('dbt_apy.families')
+                ->table('consolidation.families')
                 ->where('id', $familyId)
                 ->update(['next_level_role_id' => 30]);
 
@@ -874,7 +874,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             }
 
             $is_saved = DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
+                ->table('consolidation.family_members')
                 ->where('id', $memberId)
                 ->where('family_id', $familyId)
                 ->update($new_data);
@@ -978,7 +978,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             }
 
             $is_saved = DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
+                ->table('consolidation.family_members')
                 ->where('id', $memberId)
                 ->where('family_id', $familyId)
                 ->update($update);
@@ -1035,4 +1035,3 @@ class AnnapurnaYojanaVerificationController extends Controller
         return abort(404, 'Document not found or inaccessible.');
     }
 }
-
