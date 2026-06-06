@@ -329,6 +329,23 @@
                         <span
                             class="text-gray-800 dark:text-gray-200">{{ ($family->rural_urban_id ?? 1) == 1 ? $family->gp ?? '—' : $family->ward ?? '—' }}</span>
                     </div>
+
+                    <div
+                        class="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm">
+                        <i class="fas fa-keyboard text-violet-500"></i>
+                        <span class="text-gray-400 uppercase text-[9px] tracking-wider">Entry By:</span>
+                        @if(isset($family->create_mode))
+                            @if(strtoupper($family->create_mode) === 'C')
+                                <span class="text-indigo-600 dark:text-indigo-400 font-bold">Citizen</span>
+                            @elseif(strtoupper($family->create_mode) === 'O')
+                                <span class="text-slate-600 dark:text-slate-400 font-bold">Office</span>
+                            @else
+                                <span class="text-gray-800 dark:text-gray-200 font-bold">{{ $family->create_mode }}</span>
+                            @endif
+                        @else
+                            <span class="text-gray-800 dark:text-gray-200 font-bold">—</span>
+                        @endif
+                    </div>
                 </div>
             </div>
 

@@ -28,6 +28,7 @@ class VerifierIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
+    public string $entry_by = 'All';
     public int    $perPage = 15;
     public string $application_queue = 'pending'; // 'pending' or 'reverted'
 
@@ -35,6 +36,7 @@ class VerifierIndexTable extends Component
 
     protected $queryString = [
         'search'            => ['except' => ''],
+        'entry_by'          => ['except' => 'All'],
         'application_queue' => ['except' => 'pending'],
     ];
 
@@ -58,7 +60,7 @@ class VerifierIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = ZoneDB::getWriteConnection();
+        $this->conn = 'psql_conRead';
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -152,6 +154,12 @@ class VerifierIndexTable extends Component
             }
         }
 
+        if ($this->entry_by === 'Citizen') {
+            $conditions[] = "f.create_mode = 'C'";
+        } elseif ($this->entry_by === 'Office') {
+            $conditions[] = "(f.create_mode IN ('O','o'))";
+        }
+
         if ($this->search !== '') {
             $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
@@ -174,8 +182,8 @@ class VerifierIndexTable extends Component
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
-            FROM   dbt_apy.families f
-            LEFT JOIN dbt_apy.family_members hof
+            FROM   consolidation.families f
+            LEFT JOIN consolidation.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
         ";
@@ -190,8 +198,8 @@ class VerifierIndexTable extends Component
 
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.created_at
-            FROM   dbt_apy.families f
-            LEFT JOIN dbt_apy.family_members hof
+            FROM   consolidation.families f
+            LEFT JOIN consolidation.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
             ORDER  BY f.created_at DESC, f.id ASC
@@ -234,6 +242,7 @@ class VerifierIndexTable extends Component
                 f.lgd_block_mc_code,
                 f.lgd_gp_ward_code,
                 f.created_at,
+                f.create_mode,
                 CAST(f.tmp_application_id AS TEXT) AS application_id,
                 fm.id                              AS member_id,
                 fm.member_name,
@@ -248,8 +257,8 @@ class VerifierIndexTable extends Component
                 fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
-            FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
+            FROM   consolidation.families f
+            JOIN   consolidation.family_members fm ON fm.family_id = f.id
             WHERE  f.id IN ({$placeholders})
             ORDER  BY f.created_at DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
