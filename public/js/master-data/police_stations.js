@@ -32,11 +32,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 312,
-        "id": "Tarakeswar PS",
-        "text": "Tarakeswar PS"
-    },
-    {
-        "district_code": 312,
         "id": "Haripal PS",
         "text": "Haripal PS"
     },
@@ -89,31 +84,6 @@ window.masterDataV2.police_stations = [
         "district_code": 318,
         "id": "Daspur PS",
         "text": "Daspur PS"
-    },
-    {
-        "district_code": 318,
-        "id": "Midnapore Kotwali PS",
-        "text": "Midnapore Kotwali PS"
-    },
-    {
-        "district_code": 318,
-        "id": "Kharagpur Town PS",
-        "text": "Kharagpur Town PS"
-    },
-    {
-        "district_code": 318,
-        "id": "Kharagpur Local PS",
-        "text": "Kharagpur Local PS"
-    },
-    {
-        "district_code": 318,
-        "id": "Garhbeta PS",
-        "text": "Garhbeta PS"
-    },
-    {
-        "district_code": 318,
-        "id": "Salboni PS",
-        "text": "Salboni PS"
     },
     {
         "district_code": 318,
@@ -171,46 +141,6 @@ window.masterDataV2.police_stations = [
         "text": "Mohanpur PS"
     },
     {
-        "district_code": 315,
-        "id": "Hare Street PS",
-        "text": "Hare Street PS"
-    },
-    {
-        "district_code": 315,
-        "id": "Park Street PS",
-        "text": "Park Street PS"
-    },
-    {
-        "district_code": 315,
-        "id": "Gariahat PS",
-        "text": "Gariahat PS"
-    },
-    {
-        "district_code": 315,
-        "id": "Alipore PS",
-        "text": "Alipore PS"
-    },
-    {
-        "district_code": 315,
-        "id": "New Market PS",
-        "text": "New Market PS"
-    },
-    {
-        "district_code": 315,
-        "id": "Bowbazar PS",
-        "text": "Bowbazar PS"
-    },
-    {
-        "district_code": 704,
-        "id": "Asansol North PS",
-        "text": "Asansol North PS"
-    },
-    {
-        "district_code": 704,
-        "id": "Asansol South PS",
-        "text": "Asansol South PS"
-    },
-    {
         "district_code": 704,
         "id": "Durgapur PS",
         "text": "Durgapur PS"
@@ -231,11 +161,6 @@ window.masterDataV2.police_stations = [
         "text": "Hirapur PS"
     },
     {
-        "district_code": 704,
-        "id": "Coke Oven PS",
-        "text": "Coke Oven PS"
-    },
-    {
         "district_code": 303,
         "id": "Barrackpore PS",
         "text": "Barrackpore PS"
@@ -252,11 +177,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 303,
-        "id": "Belgharia PS",
-        "text": "Belgharia PS"
-    },
-    {
-        "district_code": 303,
         "id": "Baranagar PS",
         "text": "Baranagar PS"
     },
@@ -267,23 +187,8 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 303,
-        "id": "Bizpur PS",
-        "text": "Bizpur PS"
-    },
-    {
-        "district_code": 303,
         "id": "Nimta PS",
         "text": "Nimta PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Bidhannagar North PS",
-        "text": "Bidhannagar North PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Bidhannagar South PS",
-        "text": "Bidhannagar South PS"
     },
     {
         "district_code": 303,
@@ -299,11 +204,6 @@ window.masterDataV2.police_stations = [
         "district_code": 303,
         "id": "Airport PS",
         "text": "Airport PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Electronics Complex PS",
-        "text": "Electronics Complex PS"
     },
     {
         "district_code": 312,
@@ -347,11 +247,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 313,
-        "id": "Malipanchghara PS",
-        "text": "Malipanchghara PS"
-    },
-    {
-        "district_code": 313,
         "id": "Shibpur PS",
         "text": "Shibpur PS"
     },
@@ -386,19 +281,9 @@ window.masterDataV2.police_stations = [
         "text": "Matigara PS"
     },
     {
-        "district_code": 309,
-        "id": "Bagdogra PS",
-        "text": "Bagdogra PS"
-    },
-    {
         "district_code": 664,
         "id": "Alipurduar PS",
         "text": "Alipurduar PS"
-    },
-    {
-        "district_code": 664,
-        "id": "Alipurduar Women PS",
-        "text": "Alipurduar Women PS"
     },
     {
         "district_code": 664,
@@ -409,16 +294,6 @@ window.masterDataV2.police_stations = [
         "district_code": 664,
         "id": "Falakata PS",
         "text": "Falakata PS"
-    },
-    {
-        "district_code": 664,
-        "id": "Jaigaon PS",
-        "text": "Jaigaon PS"
-    },
-    {
-        "district_code": 664,
-        "id": "Kalchini PS",
-        "text": "Kalchini PS"
     },
     {
         "district_code": 310,
@@ -472,11 +347,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 305,
-        "id": "Indas PS",
-        "text": "Indas PS"
-    },
-    {
-        "district_code": 305,
         "id": "Joypur PS",
         "text": "Joypur PS"
     },
@@ -484,11 +354,6 @@ window.masterDataV2.police_stations = [
         "district_code": 305,
         "id": "Khatra PS",
         "text": "Khatra PS"
-    },
-    {
-        "district_code": 305,
-        "id": "Mejhia PS",
-        "text": "Mejhia PS"
     },
     {
         "district_code": 305,
@@ -547,11 +412,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 307,
-        "id": "Bolpur Women PS",
-        "text": "Bolpur Women PS"
-    },
-    {
-        "district_code": 307,
         "id": "Sainthia PS",
         "text": "Sainthia PS"
     },
@@ -564,16 +424,6 @@ window.masterDataV2.police_stations = [
         "district_code": 307,
         "id": "Dubrajpur PS",
         "text": "Dubrajpur PS"
-    },
-    {
-        "district_code": 307,
-        "id": "Illambazar PS",
-        "text": "Illambazar PS"
-    },
-    {
-        "district_code": 307,
-        "id": "Khoyrasole PS",
-        "text": "Khoyrasole PS"
     },
     {
         "district_code": 307,
@@ -599,11 +449,6 @@ window.masterDataV2.police_stations = [
         "district_code": 307,
         "id": "Kankartala PS",
         "text": "Kankartala PS"
-    },
-    {
-        "district_code": 307,
-        "id": "Mayureswar PS",
-        "text": "Mayureswar PS"
     },
     {
         "district_code": 308,
@@ -632,11 +477,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 308,
-        "id": "Ghoksadanga PS",
-        "text": "Ghoksadanga PS"
-    },
-    {
-        "district_code": 308,
         "id": "Mekhliganj PS",
         "text": "Mekhliganj PS"
     },
@@ -662,16 +502,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 309,
-        "id": "Darjeeling PS",
-        "text": "Darjeeling PS"
-    },
-    {
-        "district_code": 309,
-        "id": "Jorbanglow PS",
-        "text": "Jorbanglow PS"
-    },
-    {
-        "district_code": 309,
         "id": "Kurseong PS",
         "text": "Kurseong PS"
     },
@@ -679,26 +509,6 @@ window.masterDataV2.police_stations = [
         "district_code": 309,
         "id": "Mirik PS",
         "text": "Mirik PS"
-    },
-    {
-        "district_code": 309,
-        "id": "Sukhia Pokhari PS",
-        "text": "Sukhia Pokhari PS"
-    },
-    {
-        "district_code": 309,
-        "id": "Lodgama PS",
-        "text": "Lodgama PS"
-    },
-    {
-        "district_code": 309,
-        "id": "Pulbazar PS",
-        "text": "Pulbazar PS"
-    },
-    {
-        "district_code": 309,
-        "id": "Rangli Rangliot PS",
-        "text": "Rangli Rangliot PS"
     },
     {
         "district_code": 309,
@@ -714,11 +524,6 @@ window.masterDataV2.police_stations = [
         "district_code": 309,
         "id": "Phansidewa PS",
         "text": "Phansidewa PS"
-    },
-    {
-        "district_code": 306,
-        "id": "Bardhaman PS",
-        "text": "Bardhaman PS"
     },
     {
         "district_code": 306,
@@ -764,11 +569,6 @@ window.masterDataV2.police_stations = [
         "district_code": 306,
         "id": "Kalna PS",
         "text": "Kalna PS"
-    },
-    {
-        "district_code": 306,
-        "id": "Nandanghat PS",
-        "text": "Nandanghat PS"
     },
     {
         "district_code": 306,
@@ -832,11 +632,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 317,
-        "id": "Haldia Women PS",
-        "text": "Haldia Women PS"
-    },
-    {
-        "district_code": 317,
         "id": "Bhabanipur PS",
         "text": "Bhabanipur PS"
     },
@@ -844,11 +639,6 @@ window.masterDataV2.police_stations = [
         "district_code": 317,
         "id": "Nandigram PS",
         "text": "Nandigram PS"
-    },
-    {
-        "district_code": 317,
-        "id": "Chaitanyapur PS",
-        "text": "Chaitanyapur PS"
     },
     {
         "district_code": 317,
@@ -867,18 +657,8 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 317,
-        "id": "Digha PS",
-        "text": "Digha PS"
-    },
-    {
-        "district_code": 317,
         "id": "Digha Mohana Coastal PS",
         "text": "Digha Mohana Coastal PS"
-    },
-    {
-        "district_code": 317,
-        "id": "Mandarmoni Coastal PS",
-        "text": "Mandarmoni Coastal PS"
     },
     {
         "district_code": 317,
@@ -917,11 +697,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 304,
-        "id": "Bhangar PS",
-        "text": "Bhangar PS"
-    },
-    {
-        "district_code": 304,
         "id": "Kashipur PS",
         "text": "Kashipur PS"
     },
@@ -929,16 +704,6 @@ window.masterDataV2.police_stations = [
         "district_code": 304,
         "id": "Canning PS",
         "text": "Canning PS"
-    },
-    {
-        "district_code": 304,
-        "id": "Jibanatala PS",
-        "text": "Jibanatala PS"
-    },
-    {
-        "district_code": 304,
-        "id": "Basanti PS",
-        "text": "Basanti PS"
     },
     {
         "district_code": 304,
@@ -997,16 +762,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 304,
-        "id": "Kulali PS",
-        "text": "Kulali PS"
-    },
-    {
-        "district_code": 304,
-        "id": "Maheshtala PS",
-        "text": "Maheshtala PS"
-    },
-    {
-        "district_code": 304,
         "id": "Budge Budge PS",
         "text": "Budge Budge PS"
     },
@@ -1042,16 +797,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 303,
-        "id": "Ashokenagar PS",
-        "text": "Ashokenagar PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Gobardanga PS",
-        "text": "Gobardanga PS"
-    },
-    {
-        "district_code": 303,
         "id": "Duttapukur PS",
         "text": "Duttapukur PS"
     },
@@ -1059,26 +804,6 @@ window.masterDataV2.police_stations = [
         "district_code": 303,
         "id": "Amdanga PS",
         "text": "Amdanga PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Basirhat PS",
-        "text": "Basirhat PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Swarupnagar PS",
-        "text": "Swarupnagar PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Taki PS",
-        "text": "Taki PS"
-    },
-    {
-        "district_code": 303,
-        "id": "Hingalganj PS",
-        "text": "Hingalganj PS"
     },
     {
         "district_code": 303,
@@ -1121,16 +846,6 @@ window.masterDataV2.police_stations = [
         "text": "Bagdah PS"
     },
     {
-        "district_code": 303,
-        "id": "Gopalnagar PS",
-        "text": "Gopalnagar PS"
-    },
-    {
-        "district_code": 320,
-        "id": "Krishnagar Kotwali PS",
-        "text": "Krishnagar Kotwali PS"
-    },
-    {
         "district_code": 320,
         "id": "Nabadwip PS",
         "text": "Nabadwip PS"
@@ -1157,11 +872,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 320,
-        "id": "Palashipara PS",
-        "text": "Palashipara PS"
-    },
-    {
-        "district_code": 320,
         "id": "Karimpur PS",
         "text": "Karimpur PS"
     },
@@ -1179,16 +889,6 @@ window.masterDataV2.police_stations = [
         "district_code": 320,
         "id": "Ranaghat PS",
         "text": "Ranaghat PS"
-    },
-    {
-        "district_code": 320,
-        "id": "Shantipur PS",
-        "text": "Shantipur PS"
-    },
-    {
-        "district_code": 320,
-        "id": "Phulia PS",
-        "text": "Phulia PS"
     },
     {
         "district_code": 320,
@@ -1232,11 +932,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 319,
-        "id": "Bhagwangola PS",
-        "text": "Bhagwangola PS"
-    },
-    {
-        "district_code": 319,
         "id": "Raninagar PS",
         "text": "Raninagar PS"
     },
@@ -1262,11 +957,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 319,
-        "id": "Naoda PS",
-        "text": "Naoda PS"
-    },
-    {
-        "district_code": 319,
         "id": "Kandi PS",
         "text": "Kandi PS"
     },
@@ -1284,16 +974,6 @@ window.masterDataV2.police_stations = [
         "district_code": 319,
         "id": "Bharatpur PS",
         "text": "Bharatpur PS"
-    },
-    {
-        "district_code": 316,
-        "id": "English Bazar PS",
-        "text": "English Bazar PS"
-    },
-    {
-        "district_code": 316,
-        "id": "Old Malda PS",
-        "text": "Old Malda PS"
     },
     {
         "district_code": 316,
@@ -1341,29 +1021,9 @@ window.masterDataV2.police_stations = [
         "text": "Manikchak PS"
     },
     {
-        "district_code": 316,
-        "id": "Pua PS",
-        "text": "Pua PS"
-    },
-    {
-        "district_code": 316,
-        "id": "Malda Women PS",
-        "text": "Malda Women PS"
-    },
-    {
         "district_code": 314,
         "id": "Rajganj PS",
         "text": "Rajganj PS"
-    },
-    {
-        "district_code": 314,
-        "id": "Mal PS",
-        "text": "Mal PS"
-    },
-    {
-        "district_code": 314,
-        "id": "Meteli PS",
-        "text": "Meteli PS"
     },
     {
         "district_code": 314,
@@ -1377,28 +1037,8 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 314,
-        "id": "Maynaguri PS",
-        "text": "Maynaguri PS"
-    },
-    {
-        "district_code": 314,
         "id": "Banarhat PS",
         "text": "Banarhat PS"
-    },
-    {
-        "district_code": 314,
-        "id": "Jalpaiguri Women PS",
-        "text": "Jalpaiguri Women PS"
-    },
-    {
-        "district_code": 321,
-        "id": "Purulia Town PS",
-        "text": "Purulia Town PS"
-    },
-    {
-        "district_code": 321,
-        "id": "Purulia Mofussil PS",
-        "text": "Purulia Mofussil PS"
     },
     {
         "district_code": 321,
@@ -1419,11 +1059,6 @@ window.masterDataV2.police_stations = [
         "district_code": 321,
         "id": "Neturia PS",
         "text": "Neturia PS"
-    },
-    {
-        "district_code": 321,
-        "id": "Santaldih PS",
-        "text": "Santaldih PS"
     },
     {
         "district_code": 321,
@@ -1457,18 +1092,8 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 321,
-        "id": "Baghmundi PS",
-        "text": "Baghmundi PS"
-    },
-    {
-        "district_code": 321,
         "id": "Jhalda PS",
         "text": "Jhalda PS"
-    },
-    {
-        "district_code": 321,
-        "id": "Jaipur PS",
-        "text": "Jaipur PS"
     },
     {
         "district_code": 321,
@@ -1514,11 +1139,6 @@ window.masterDataV2.police_stations = [
         "district_code": 703,
         "id": "Sankrail PS",
         "text": "Sankrail PS"
-    },
-    {
-        "district_code": 703,
-        "id": "Beliaberah PS",
-        "text": "Beliaberah PS"
     },
     {
         "district_code": 702,
@@ -1567,11 +1187,6 @@ window.masterDataV2.police_stations = [
     },
     {
         "district_code": 311,
-        "id": "Goalpokhar PS",
-        "text": "Goalpokhar PS"
-    },
-    {
-        "district_code": 311,
         "id": "Chopra PS",
         "text": "Chopra PS"
     },
@@ -1604,11 +1219,6 @@ window.masterDataV2.police_stations = [
         "district_code": 310,
         "id": "Gangarampur PS",
         "text": "Gangarampur PS"
-    },
-    {
-        "district_code": 310,
-        "id": "Banshihari PS",
-        "text": "Banshihari PS"
     },
     {
         "district_code": 310,
