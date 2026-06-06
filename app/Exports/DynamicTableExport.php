@@ -5,8 +5,9 @@ namespace App\Exports;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 
-class DynamicTableExport implements FromCollection, WithHeadings
+class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNullComparison
 {
     protected $data;
     protected $headings;

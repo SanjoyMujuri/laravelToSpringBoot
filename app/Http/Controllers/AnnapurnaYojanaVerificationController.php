@@ -55,7 +55,7 @@ class AnnapurnaYojanaVerificationController extends Controller
     {
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery = "SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, is_reverted, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial FROM dbt_apy.families WHERE id = ?::uuid";
+        $familyQuery = "SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, is_reverted, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode FROM dbt_apy.families WHERE id = ?::uuid";
         $familyParams = [$family_id];
         if ($distCode) {
             $familyQuery .= " AND created_by_dist_code = ?";

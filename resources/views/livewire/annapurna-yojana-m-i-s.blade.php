@@ -6,6 +6,19 @@
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
+    {{-- Extra Filters --}}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
+        <div class="w-full md:w-64">
+            <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Entry By</label>
+            <select wire:model.live="entry_by"
+                class="w-full py-2 pl-3 pr-8 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                <option value="All">All</option>
+                <option value="Office">Office</option>
+                <option value="Citizen">Citizen</option>
+            </select>
+        </div>
+    </div>
+
     @if ($showReport && !empty($reportData))
         {{-- Report Results Card --}}
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">

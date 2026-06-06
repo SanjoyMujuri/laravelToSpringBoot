@@ -28,6 +28,7 @@ class ApproverIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
+    public string $entry_by = 'All';
     public int    $perPage = 15;
     public string $application_queue = 'pending'; // 'pending' or 'done'
 
@@ -35,6 +36,7 @@ class ApproverIndexTable extends Component
 
     protected $queryString = [
         'search'            => ['except' => ''],
+        'entry_by'          => ['except' => 'All'],
         'application_queue' => ['except' => 'pending'],
     ];
 
@@ -142,6 +144,12 @@ class ApproverIndexTable extends Component
             }
         }
 
+        if ($this->entry_by === 'Citizen') {
+            $conditions[] = "f.create_mode = 'C'";
+        } elseif ($this->entry_by === 'Office') {
+            $conditions[] = "f.create_mode IN ('O', 'o')";
+        }
+
         if ($this->search !== '') {
             $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
@@ -225,6 +233,7 @@ class ApproverIndexTable extends Component
                 f.lgd_gp_ward_code,
                 f.created_at,
                 f.verification_datetime,
+                f.create_mode,
                 CAST(f.tmp_application_id AS TEXT) AS application_id,
                 fm.id                              AS member_id,
                 fm.member_name,
