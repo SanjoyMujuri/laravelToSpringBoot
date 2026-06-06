@@ -208,7 +208,7 @@ class AnnapurnaYojanaMIS extends Component
         if ($this->entry_by === 'Citizen') {
             return " AND f.create_mode = 'C'";
         } elseif ($this->entry_by === 'Office') {
-            return " AND (f.create_mode in ('O','o', '0'))";
+            return " AND (f.create_mode = 'O' or f.create_mode = 'o' or f.create_mode = '0')";
         }
 
         return '';
