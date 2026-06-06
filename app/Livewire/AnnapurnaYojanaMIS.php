@@ -12,6 +12,8 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class AnnapurnaYojanaMIS extends Component
 {
+
+
     use WithPagination;
 
     // ── LGD Filter values (populated by filtersApplied event) ────────────
@@ -72,6 +74,8 @@ class AnnapurnaYojanaMIS extends Component
 
     public function mount()
     {
+        ini_set('max_execution_time', 600);
+        ini_set('memory_limit', '512M');
         // MIS report always uses the dedicated 'psql_mis' connection
         $this->conn = 'psql_mis';
 
