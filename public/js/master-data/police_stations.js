@@ -1619,5 +1619,990 @@ window.masterDataV2.police_stations = [
         "district_code": 310,
         "id": "Harirampur PS",
         "text": "Harirampur PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Shasan PS",
+        "text": "Shasan PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Ashoke Nagar PS",
+        "text": "Ashoke Nagar PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Gobordanga PS",
+        "text": "Gobordanga PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Swarup Nagar PS",
+        "text": "Swarup Nagar PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Matia PS",
+        "text": "Matia PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Bashirhat PS",
+        "text": "Bashirhat PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Hingalganj  PS",
+        "text": "Hingalganj  PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Hemnagar Coastal PS",
+        "text": "Hemnagar Coastal PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Gopal Nagar PS",
+        "text": "Gopal Nagar PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Petrapol PS",
+        "text": "Petrapol PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Belghoria PS",
+        "text": "Belghoria PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Kamarhati PS",
+        "text": "Kamarhati PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Dakshineswar PS",
+        "text": "Dakshineswar PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Bizpore PS",
+        "text": "Bizpore PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Halisahar PS",
+        "text": "Halisahar PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Jetia PS",
+        "text": "Jetia PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Dum-Dum PS",
+        "text": "Dum-Dum PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Nagerbazar PS",
+        "text": "Nagerbazar PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Ghola PS",
+        "text": "Ghola PS"
+    },
+    {
+        "district_code": 303,
+        "id": "New Barrackpore PS",
+        "text": "New Barrackpore PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Rahara PS",
+        "text": "Rahara PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Jagaddal PS",
+        "text": "Jagaddal PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Bhatpara PS",
+        "text": "Bhatpara PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Noapara PS",
+        "text": "Noapara PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Basudebpur PS",
+        "text": "Basudebpur PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Shibdaspur PS",
+        "text": "Shibdaspur PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Technocity PS",
+        "text": "Technocity PS"
+    },
+    {
+        "district_code": 303,
+        "id": "New Town Eco Park PS",
+        "text": "New Town Eco Park PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Rajarhat PS",
+        "text": "Rajarhat PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Narayan Pur PS",
+        "text": "Narayan Pur PS"
+    },
+    {
+        "district_code": 303,
+        "id": "NSCBI Airport PS",
+        "text": "NSCBI Airport PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Bidhannagar (N) PS",
+        "text": "Bidhannagar (N) PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Bidhannagar (E) PS",
+        "text": "Bidhannagar (E) PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Lake Town PS",
+        "text": "Lake Town PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Bidhannagar (S) PS",
+        "text": "Bidhannagar (S) PS"
+    },
+    {
+        "district_code": 303,
+        "id": "Electronic Complex  PS",
+        "text": "Electronic Complex  PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Joy Nagar PS",
+        "text": "Joy Nagar PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Bakultala PS",
+        "text": "Bakultala PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Kultali PS",
+        "text": "Kultali PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Kisori Mohanpur Maipith Coastal PS",
+        "text": "Kisori Mohanpur Maipith Coastal PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Bhangore PS",
+        "text": "Bhangore PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Basanti  PS",
+        "text": "Basanti  PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Jibantala  PS",
+        "text": "Jibantala  PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Sundarban Haldibari Coastal PS",
+        "text": "Sundarban Haldibari Coastal PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Jharkhali Coastal PS",
+        "text": "Jharkhali Coastal PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Ram Nagar PS",
+        "text": "Ram Nagar PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Usthi PS",
+        "text": "Usthi PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Diamond Harbour (Parulia ) Coastal PS",
+        "text": "Diamond Harbour (Parulia ) Coastal PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Bishnupur  PS",
+        "text": "Bishnupur  PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Mahestala PS",
+        "text": "Mahestala PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Rabindra Nagar PS",
+        "text": "Rabindra Nagar PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Pujali PS",
+        "text": "Pujali PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Kalitala Asuti PS",
+        "text": "Kalitala Asuti PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Mandir Bazar PS",
+        "text": "Mandir Bazar PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Dholahat PS",
+        "text": "Dholahat PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Harwood Point Coastal PS",
+        "text": "Harwood Point Coastal PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Gobardhanpur Coastal PS",
+        "text": "Gobardhanpur Coastal PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Sagar PS",
+        "text": "Sagar PS"
+    },
+    {
+        "district_code": 304,
+        "id": "Ganga Sagar Coastal PS",
+        "text": "Ganga Sagar Coastal PS"
+    },
+    {
+        "district_code": 313,
+        "id": "A.J.C. Bose Botanical Garden PS",
+        "text": "A.J.C. Bose Botanical Garden PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Dasnagar PS",
+        "text": "Dasnagar PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Mallipanchghora PS",
+        "text": "Mallipanchghora PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Liluah PS",
+        "text": "Liluah PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Bally  PS",
+        "text": "Bally  PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Belur  PS",
+        "text": "Belur  PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Nischinda PS",
+        "text": "Nischinda PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Domjur PS",
+        "text": "Domjur PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Jagacha PS",
+        "text": "Jagacha PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Santragachi PS",
+        "text": "Santragachi PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Amta PS",
+        "text": "Amta PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Udayanarayanpur PS",
+        "text": "Udayanarayanpur PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Penro PS",
+        "text": "Penro PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Bagnan PS",
+        "text": "Bagnan PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Shyampur PS",
+        "text": "Shyampur PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Uluberia PS",
+        "text": "Uluberia PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Bauria PS",
+        "text": "Bauria PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Raja Pur PS",
+        "text": "Raja Pur PS"
+    },
+    {
+        "district_code": 313,
+        "id": "J.B. Pur PS",
+        "text": "J.B. Pur PS"
+    },
+    {
+        "district_code": 313,
+        "id": "Panchla  PS",
+        "text": "Panchla  PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Dhantala PS",
+        "text": "Dhantala PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Gangnapur PS",
+        "text": "Gangnapur PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Hanskhali PS",
+        "text": "Hanskhali PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Santipur PS",
+        "text": "Santipur PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Krishnaganj PS",
+        "text": "Krishnaganj PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Bhimpur PS",
+        "text": "Bhimpur PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Murutia PS",
+        "text": "Murutia PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Thanapara PS",
+        "text": "Thanapara PS"
+    },
+    {
+        "district_code": 320,
+        "id": "Palasipara PS",
+        "text": "Palasipara PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Nawda PS",
+        "text": "Nawda PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Rejinagar PS",
+        "text": "Rejinagar PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Daulatabad PS",
+        "text": "Daulatabad PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Saktipur PS",
+        "text": "Saktipur PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Bhagabangola PS",
+        "text": "Bhagabangola PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Ranitala PS",
+        "text": "Ranitala PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Nabagram PS",
+        "text": "Nabagram PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Sagarpara PS",
+        "text": "Sagarpara PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Salar PS",
+        "text": "Salar PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Farakka PS",
+        "text": "Farakka PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Samserganj PS",
+        "text": "Samserganj PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Suti PS",
+        "text": "Suti PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Raghunathganj PS",
+        "text": "Raghunathganj PS"
+    },
+    {
+        "district_code": 319,
+        "id": "Sagardighi PS",
+        "text": "Sagardighi PS"
+    },
+    {
+        "district_code": 306,
+        "id": "Burdwan PS",
+        "text": "Burdwan PS"
+    },
+    {
+        "district_code": 306,
+        "id": "Saktigarh PS",
+        "text": "Saktigarh PS"
+    },
+    {
+        "district_code": 306,
+        "id": "Dewandighi PS",
+        "text": "Dewandighi PS"
+    },
+    {
+        "district_code": 306,
+        "id": "Monteswar PS",
+        "text": "Monteswar PS"
+    },
+    {
+        "district_code": 306,
+        "id": "Nadanghat PS",
+        "text": "Nadanghat PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Faridpur PS",
+        "text": "Faridpur PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Pandabeswar PS",
+        "text": "Pandabeswar PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Cokeoven PS",
+        "text": "Cokeoven PS"
+    },
+    {
+        "district_code": 704,
+        "id": "New Town Ship PS",
+        "text": "New Town Ship PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Kanksa PS",
+        "text": "Kanksa PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Bud Bud PS",
+        "text": "Bud Bud PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Asansol (N) PS",
+        "text": "Asansol (N) PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Asansol (S) PS",
+        "text": "Asansol (S) PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Jamuria PS",
+        "text": "Jamuria PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Barabani PS",
+        "text": "Barabani PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Chittaranjan PS",
+        "text": "Chittaranjan PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Kulti PS",
+        "text": "Kulti PS"
+    },
+    {
+        "district_code": 704,
+        "id": "Salanpur PS",
+        "text": "Salanpur PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Ilambazar PS",
+        "text": "Ilambazar PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Labpur PS",
+        "text": "Labpur PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Shantiniketan PS",
+        "text": "Shantiniketan PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Kirnahar PS",
+        "text": "Kirnahar PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Khairasole PS",
+        "text": "Khairasole PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Lokhpur PS",
+        "text": "Lokhpur PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Md. Bazar PS",
+        "text": "Md. Bazar PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Pachami PS",
+        "text": "Pachami PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Rampur PS",
+        "text": "Rampur PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Rajnagar PS",
+        "text": "Rajnagar PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Sadaipur PS",
+        "text": "Sadaipur PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Chandrapur PS",
+        "text": "Chandrapur PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Mayureshwar PS",
+        "text": "Mayureshwar PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Margarm PS",
+        "text": "Margarm PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Tarapith PS",
+        "text": "Tarapith PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Mollarpur PS",
+        "text": "Mollarpur PS"
+    },
+    {
+        "district_code": 307,
+        "id": "Paikar PS",
+        "text": "Paikar PS"
+    },
+    {
+        "district_code": 312,
+        "id": "Mogra PS",
+        "text": "Mogra PS"
+    },
+    {
+        "district_code": 312,
+        "id": "Tarakeshwar PS",
+        "text": "Tarakeshwar PS"
+    },
+    {
+        "district_code": 312,
+        "id": "Bhadreswar PS",
+        "text": "Bhadreswar PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Bhupatinagar PS",
+        "text": "Bhupatinagar PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Digha  PS",
+        "text": "Digha  PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Talpati Ghat Coastal PS",
+        "text": "Talpati Ghat Coastal PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Mandarmoni Coastal  PS",
+        "text": "Mandarmoni Coastal  PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Junput Coastal  PS",
+        "text": "Junput Coastal  PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Durgachak PS",
+        "text": "Durgachak PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Nayachar Coastal  PS",
+        "text": "Nayachar Coastal  PS"
+    },
+    {
+        "district_code": 317,
+        "id": "Chandipur PS",
+        "text": "Chandipur PS"
+    },
+    {
+        "district_code": 318,
+        "id": "Kharagpur (L) PS",
+        "text": "Kharagpur (L) PS"
+    },
+    {
+        "district_code": 318,
+        "id": "Kharagpur (T) PS",
+        "text": "Kharagpur (T) PS"
+    },
+    {
+        "district_code": 318,
+        "id": "Garbeta PS",
+        "text": "Garbeta PS"
+    },
+    {
+        "district_code": 318,
+        "id": "Salbani PS",
+        "text": "Salbani PS"
+    },
+    {
+        "district_code": 318,
+        "id": "Gurguripal PS",
+        "text": "Gurguripal PS"
+    },
+    {
+        "district_code": 703,
+        "id": "Beliabera PS",
+        "text": "Beliabera PS"
+    },
+    {
+        "district_code": 305,
+        "id": "Indus PS",
+        "text": "Indus PS"
+    },
+    {
+        "district_code": 305,
+        "id": "Kotulpur PS",
+        "text": "Kotulpur PS"
+    },
+    {
+        "district_code": 305,
+        "id": "Mejia PS",
+        "text": "Mejia PS"
+    },
+    {
+        "district_code": 305,
+        "id": "Hirbandh PS",
+        "text": "Hirbandh PS"
+    },
+    {
+        "district_code": 305,
+        "id": "Raipur PS",
+        "text": "Raipur PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Purilia (M) PS",
+        "text": "Purilia (M) PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Purulia (Town) PS",
+        "text": "Purulia (Town) PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Tamna PS",
+        "text": "Tamna PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Bagmundi PS",
+        "text": "Bagmundi PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Kotshila PS",
+        "text": "Kotshila PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Bora PS",
+        "text": "Bora PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Kenda PS",
+        "text": "Kenda PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Santaldihi PS",
+        "text": "Santaldihi PS"
+    },
+    {
+        "district_code": 321,
+        "id": "Santuri PS",
+        "text": "Santuri PS"
+    },
+    {
+        "district_code": 316,
+        "id": "Pukuria PS",
+        "text": "Pukuria PS"
+    },
+    {
+        "district_code": 316,
+        "id": "Englishbazar PS",
+        "text": "Englishbazar PS"
+    },
+    {
+        "district_code": 316,
+        "id": "Malda PS",
+        "text": "Malda PS"
+    },
+    {
+        "district_code": 316,
+        "id": "Bhutni PS",
+        "text": "Bhutni PS"
+    },
+    {
+        "district_code": 316,
+        "id": "Mothabari PS",
+        "text": "Mothabari PS"
+    },
+    {
+        "district_code": 310,
+        "id": "Kumarganj PS",
+        "text": "Kumarganj PS"
+    },
+    {
+        "district_code": 310,
+        "id": "Patirampur PS",
+        "text": "Patirampur PS"
+    },
+    {
+        "district_code": 310,
+        "id": "Bansihari PS",
+        "text": "Bansihari PS"
+    },
+    {
+        "district_code": 311,
+        "id": "Dalkhola PS",
+        "text": "Dalkhola PS"
+    },
+    {
+        "district_code": 311,
+        "id": "Goalpokher PS",
+        "text": "Goalpokher PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Darjeeling (Sadar) PS",
+        "text": "Darjeeling (Sadar) PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Jorebunglow PS",
+        "text": "Jorebunglow PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Lodhama PS",
+        "text": "Lodhama PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Palbazar PS",
+        "text": "Palbazar PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Rangli-Rangliot PS",
+        "text": "Rangli-Rangliot PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Shukhia-Pokhari PS",
+        "text": "Shukhia-Pokhari PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Bagdogra  PS",
+        "text": "Bagdogra  PS"
+    },
+    {
+        "district_code": 309,
+        "id": "New Jalpaiguri PS",
+        "text": "New Jalpaiguri PS"
+    },
+    {
+        "district_code": 309,
+        "id": "Bhorer Alo PS",
+        "text": "Bhorer Alo PS"
+    },
+    {
+        "district_code": 702,
+        "id": "Lava PS",
+        "text": "Lava PS"
+    },
+    {
+        "district_code": 702,
+        "id": "Reang PS",
+        "text": "Reang PS"
+    },
+    {
+        "district_code": 314,
+        "id": "Moynaguri PS",
+        "text": "Moynaguri PS"
+    },
+    {
+        "district_code": 314,
+        "id": "Malbazar PS",
+        "text": "Malbazar PS"
+    },
+    {
+        "district_code": 314,
+        "id": "Matelli PS",
+        "text": "Matelli PS"
+    },
+    {
+        "district_code": 664,
+        "id": "Kalachini PS",
+        "text": "Kalachini PS"
+    },
+    {
+        "district_code": 664,
+        "id": "Jaigoan PS",
+        "text": "Jaigoan PS"
+    },
+    {
+        "district_code": 308,
+        "id": "Sahebganj PS",
+        "text": "Sahebganj PS"
+    },
+    {
+        "district_code": 308,
+        "id": "Ghogsadanga PS",
+        "text": "Ghogsadanga PS"
+    },
+    {
+        "district_code": 308,
+        "id": "Kuchlibari PS",
+        "text": "Kuchlibari PS"
     }
 ];
