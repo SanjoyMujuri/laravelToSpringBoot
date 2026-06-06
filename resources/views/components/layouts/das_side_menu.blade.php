@@ -58,12 +58,12 @@ $menuItems = [
 ],
 ],
 
-    [
-        'label' => 'Application Mis Report',
-        'route' => 'annapurna-yojana-mis',
-        'icon' => $icons['default'] . $icons['dashboard_smile'],
-        'permission' => 'canMisReport',
-    ],
+    // [
+    //     'label' => 'Application Mis Report',
+    //     'route' => 'annapurna-yojana-mis',
+    //     'icon' => $icons['default'] . $icons['dashboard_smile'],
+    //     'permission' => 'canMisReport',
+    // ],
     [
         'label' => 'Family Level Data Collection Form',
         'key' => 'LBFrom',
