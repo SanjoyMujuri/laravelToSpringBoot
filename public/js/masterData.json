@@ -44,14 +44,12 @@
         { "value": "Others", "label": "Others" }
     ],
     "schoolTypes": [
-        "Govt School",
-        "Govt Aided School",
-        "Govt Sponsored School",
-        "Madrasah",
-        "Recognized Private School",
-        "Unrecognized Private School",
-        "NA",
-        "Others"
+        "Govt / Govt Aided / Sponsored School",
+        "Private School",
+        "Recognized Madrasah",
+        "Other Madrasah",
+        "Others",
+        "NA"
     ],
     "benefitSchemes": {
         "Student Credit Card Scheme": "Student Credit Card Scheme",
