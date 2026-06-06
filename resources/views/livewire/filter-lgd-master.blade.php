@@ -58,6 +58,15 @@
                 @endforeach
             </x-form.select>
         @endif
+        
+        @if ($entry_by_filter)
+            <x-form.select name="entry_by" label="Entry By" wire:model="entry_by">
+                <option value="All">All</option>
+                <option value="Office">Office</option>
+                <option value="Citizen">Citizen</option>
+            </x-form.select>
+        @endif
+        
         @if ($button_show == 1)
             <div class="flex items-center mt-6 gap-3">
                 <x-button.primary

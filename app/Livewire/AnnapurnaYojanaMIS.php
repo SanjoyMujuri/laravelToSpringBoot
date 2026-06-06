@@ -59,6 +59,10 @@ class AnnapurnaYojanaMIS extends Component
             $this->blockurban = $filters['blockurban'] ?? null;
             $this->gp_ward = $filters['gp_ward'] ?? null;
 
+            if (isset($filters['entry_by'])) {
+                $this->entry_by = $filters['entry_by'];
+            }
+
             $this->determineLevel();
             $this->loadReport();
         } finally {
@@ -89,6 +93,7 @@ class AnnapurnaYojanaMIS extends Component
         }
 
         $this->determineLevel();
+        $this->loadReport();
     }
 
     /**
@@ -194,11 +199,7 @@ class AnnapurnaYojanaMIS extends Component
         $this->totals = $this->calculateTotals($this->reportData);
     }
 
-    public function updatedEntryBy()
-    {
-        $this->determineLevel();
-        $this->loadReport();
-    }
+
 
     private function getEntryByCondition(): string
     {
@@ -208,6 +209,29 @@ class AnnapurnaYojanaMIS extends Component
             return " AND (f.create_mode in ('O','o'))";
         }
         return "";
+    }
+
+    private function getLgdSessionCondition(): string
+    {
+        $condition = "";
+        $selectLgd = session('lgd_session');
+        
+        if (! empty($selectLgd['district_id'])) {
+            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+            $condition .= " AND f.created_by_dist_code = " . $districtId;
+        }
+
+        if (! empty($selectLgd['block_id'])) {
+            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
+            $condition .= " AND f.created_by_local_body_code = " . $blockId;
+        }
+
+        if (! empty($selectLgd['subdivision_id'])) {
+            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+            $condition .= " AND f.created_by_local_body_code = " . $subdivId;
+        }
+        
+        return $condition;
     }
 
     /**
@@ -248,7 +272,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
-                WHERE 1=1 " . $this->getEntryByCondition() . "
+                WHERE 1=1 " . $this->getEntryByCondition() . $this->getLgdSessionCondition() . "
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
             ORDER BY A.location_name
@@ -296,6 +320,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
+                " . $this->getEntryByCondition() . $this->getLgdSessionCondition() . "
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
@@ -346,7 +371,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
-                " . $this->getEntryByCondition() . "
+                " . $this->getEntryByCondition() . $this->getLgdSessionCondition() . "
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
@@ -395,7 +420,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
-                " . $this->getEntryByCondition() . "
+                " . $this->getEntryByCondition() . $this->getLgdSessionCondition() . "
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
@@ -443,7 +468,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ?
-                " . $this->getEntryByCondition() . "
+                " . $this->getEntryByCondition() . $this->getLgdSessionCondition() . "
                 GROUP BY fm.lgd_block_mc_code
             ) app ON app.lgd_block_mc_code = A.location_id::integer
             ORDER BY A.location_name
@@ -491,7 +516,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
-                " . $this->getEntryByCondition() . "
+                " . $this->getEntryByCondition() . $this->getLgdSessionCondition() . "
                 GROUP BY fm.lgd_gp_ward_code
             ) app ON app.lgd_gp_ward_code = A.location_id::integer
             ORDER BY A.location_name
@@ -538,7 +563,7 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM dbt_apy.families f INNER JOIN dbt_apy.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
-                " . $this->getEntryByCondition() . "
+                " . $this->getEntryByCondition() . $this->getLgdSessionCondition() . "
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
             ORDER BY A.location_name

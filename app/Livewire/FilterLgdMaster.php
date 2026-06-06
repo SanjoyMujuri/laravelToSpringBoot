@@ -15,6 +15,8 @@ class FilterLgdMaster extends Component
     public $selectedDistrict, $selectedRuralurban, $selectedBlockurban, $selectedGpWard, $selectedSubdivision;
     public array $filter_condition = [];
     public $button_show;
+    public $entry_by_filter = false;
+    public $entry_by = 'All';
     public $visible = [
         'district_dropdown' => 0,
         'rural_urban_dropdown' => 0,
@@ -26,10 +28,11 @@ class FilterLgdMaster extends Component
         'resetChildFilters' => 'resetFilters',
     ];
 
-    public function mount($button_show = null)
+    public function mount($button_show = null, $entry_by_filter = false)
     {
         $select_lgd = session('lgd_session');
         $this->button_show = $button_show;
+        $this->entry_by_filter = $entry_by_filter;
 
         $login_type =  Crypt::decryptString($select_lgd['office_type_id']);
 
@@ -239,12 +242,15 @@ class FilterLgdMaster extends Component
             }
         }
 
+        $this->entry_by = 'All';
+
         $this->dispatch('filtersApplied', [
             'district_id' => null,
             'rural_urban' => null,
             'subdivision_id' => null,
             'blockurban'  => null,
             'gp_ward'     => null,
+            'entry_by'    => 'All',
         ]);
     }
 
@@ -285,6 +291,7 @@ class FilterLgdMaster extends Component
             'subdivision_id' => $this->selectedSubdivision,
             'blockurban' => $this->selectedBlockurban,
             'gp_ward' => $this->selectedGpWard,
+            'entry_by' => $this->entry_by,
         ]);
     }
 

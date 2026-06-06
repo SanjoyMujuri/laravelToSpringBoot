@@ -6,18 +6,7 @@
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
-    {{-- Extra Filters --}}
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4">
-        <div class="w-full md:w-64">
-            <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Entry By</label>
-            <select wire:model.live="entry_by"
-                class="w-full py-2 pl-3 pr-8 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                <option value="All">All</option>
-                <option value="Office">Office</option>
-                <option value="Citizen">Citizen</option>
-            </select>
-        </div>
-    </div>
+
 
     @if ($showReport && !empty($reportData))
         {{-- Report Results Card --}}
@@ -224,37 +213,5 @@
             </div>
         </div>
 
-    @else
-        {{-- Initial State - Prompt user to search --}}
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-            <div class="px-6 py-16 text-center">
-                <div class="flex flex-col items-center gap-4 text-gray-400">
-                    <div class="w-16 h-16 rounded-full bg-orange-50 flex items-center justify-center">
-                        <svg class="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="text-sm font-semibold text-gray-600">Select filters and click "Search"</p>
-                        <p class="text-xs text-gray-400 mt-1">
-                            Use the location filters above to generate the MIS report.<br>
-                            The report will automatically drill down based on your selection.
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap justify-center gap-2 mt-2">
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 rounded-full">
-                            <span class="w-1.5 h-1.5 bg-orange-500 rounded-full"></span> State → District
-                        </span>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full">
-                            <span class="w-1.5 h-1.5 bg-amber-500 rounded-full"></span> District → Block / Sub-Division
-                        </span>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-full">
-                            <span class="w-1.5 h-1.5 bg-yellow-500 rounded-full"></span> Block → GP / Municipality → Ward
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
     @endif
 </div>
