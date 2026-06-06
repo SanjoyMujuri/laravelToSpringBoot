@@ -2,6 +2,27 @@
     style="border-color: #b45309;">
     {{-- Custom Theme Color Overrides for Government brand style --}}
     <style>
+        @media (min-width: 768px) {
+            .responsive-label-height {
+                min-height: 85px;
+            }
+        }
+        @media (min-width: 1024px) {
+            .responsive-label-height {
+                min-height: 80px;
+            }
+        }
+        @media (min-width: 1280px) {
+            .responsive-label-height {
+                min-height: auto;
+        }
+        }
+        @media(min-width:1440px){
+            .responsive-label-height {
+                min-height: auto;
+            }
+        }
+
         .active-tab {
             background-color: #b45309 !important;
             color: #ffffff !important;
@@ -250,32 +271,32 @@
             </div>
 
             {{-- Bottom Navigation Control Bar --}}
-            <div class="flex justify-between items-center pt-4 border-t border-gray-200 mt-6">
+            <div class="flex flex-wrap justify-between items-center pt-4 border-t border-gray-200 mt-6 gap-4">
 
                 {{-- Back button --}}
-                <div>
+                <div class="w-full sm:w-auto">
                     @if ($activeSection !== 'family_identity')
                     <button type="button" wire:click="previousSection"
-                        class="hover:bg-gray-300 text-gray-800 font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-gray-200">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        class="w-full sm:w-auto hover:bg-gray-300 text-gray-800 font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-gray-200 text-center">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 19l-7-7 7-7" />
                         </svg>
-                        Back / পিছনে
+                        <span>Back / পিছনে</span>
                     </button>
                     @endif
                 </div>
 
                 {{-- Add Member button at the bottom (shows when current member is fully filled) --}}
-                <div>
+                <div class="w-full sm:w-auto">
                     @if ($this->canShowAddMemberButton($activeMemberIndex))
                     <button type="button" wire:click="addMember"
-                        class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1.5 uppercase tracking-wider bg-emerald-600">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        class="w-full sm:w-auto hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-emerald-600 text-center">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 4v16m8-8H4" />
                         </svg>
-                        Add Member / সদস্য যোগ করুন
+                        <span>Add Member / সদস্য যোগ করুন</span>
                     </button>
                     @endif
                 </div>
@@ -289,27 +310,27 @@
                 $lastInputSection = end($inputSections);
                 $isLastInputSection = $activeSection === $lastInputSection;
                 @endphp
-                <div class="flex items-center gap-2">
+                <div class="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-2">
                     @if ($activeSection === 'declaration')
                     {{-- Preview Form Button --}}
                  <button type="button" wire:click="openPreview" id="preview-form-btn"
-                        class="hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-lg shadow-md transition flex items-center gap-2 text-sm uppercase tracking-wider bg-indigo-600">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        class="w-full sm:w-auto hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-md shadow transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-indigo-600 text-center">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
-                        Preview Form
+                        <span>Preview Form</span>
                     </button>
                     <button type="submit" x-on:click="$dispatch('showloader')"
-                        class="hover:bg-opacity-90 text-white font-bold px-8 py-3 rounded-lg shadow-md hover:shadow-lg transition flex items-center gap-2 text-sm uppercase tracking-wider bg-amber-700"
+                        class="w-full sm:w-auto hover:bg-opacity-90 text-white font-bold px-6 py-3 rounded-md shadow hover:shadow-lg transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-amber-700 text-center"
                         style="background-color: #b45309;">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        Submit Application / আবেদন জমা দিন
+                        <span>Submit Application / আবেদন জমা দিন</span>
                     </button>
                     @elseif ($activeMemberIndex > 0)
                     {{-- Member tab flow --}}
@@ -319,9 +340,9 @@
                         <button type="button"
                         wire:click="selectMember({{ $activeMemberIndex + 1 }}); selectSection('family_identity')"
                         x-on:click="$dispatch('showloader')"
-                        class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-emerald-600">
-                        Next Member / পরবর্তী সদস্য
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        class="w-full sm:w-auto hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-emerald-600 text-center">
+                        <span>Next Member / পরবর্তী সদস্য</span>
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 5l7 7-7 7" />
                         </svg>
@@ -330,9 +351,9 @@
                         {{-- Last member: guide to common Declaration tab --}}
                         <button type="button" wire:click="selectSection('declaration')"
                             x-on:click="$dispatch('showloader')"
-                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
-                            Go to Declaration / ঘোষণা ও সম্মতি
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
+                            <span>Go to Declaration / ঘোষণা ও সম্মতি</span>
+                            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9 5l7 7-7 7" />
                             </svg>
@@ -342,9 +363,9 @@
                         {{-- Normal next section inside member tab --}}
                         <button type="button" wire:click="nextSection"
                             x-on:click="$dispatch('showloader')"
-                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
-                            Next / এগিয়ে চলুন
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
+                            <span>Next / এগিয়ে চলুন</span>
+                            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9 5l7 7-7 7" />
                             </svg>
@@ -357,9 +378,9 @@
                         {{-- Next member tab --}}
                         <button type="button" wire:click="selectMember(1); selectSection('family_identity')"
                             x-on:click="$dispatch('showloader')"
-                            class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-emerald-600">
-                            Next Member / পরবর্তী সদস্য
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="w-full sm:w-auto hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-emerald-600 text-center">
+                            <span>Next Member / পরবর্তী সদস্য</span>
+                            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9 5l7 7-7 7" />
                             </svg>
@@ -368,9 +389,9 @@
                         {{-- Go to Declaration tab --}}
                         <button type="button" wire:click="selectSection('declaration')"
                             x-on:click="$dispatch('showloader')"
-                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
-                            Go to Declaration / ঘোষণা ও সম্মতি
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
+                            <span>Go to Declaration / ঘোষণা ও সম্মতি</span>
+                            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9 5l7 7-7 7" />
                             </svg>
@@ -380,9 +401,9 @@
                         {{-- Normal next section inside HOF --}}
                         <button type="button" wire:click="nextSection"
                             x-on:click="$dispatch('showloader')"
-                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
-                            Next / এগিয়ে চলুন
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
+                            <span>Next / এগিয়ে চলুন</span>
+                            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9 5l7 7-7 7" />
                             </svg>

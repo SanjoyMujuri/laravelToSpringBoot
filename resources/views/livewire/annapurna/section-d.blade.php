@@ -13,7 +13,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Pays Income /
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Pays Income /
                     Professional Tax? * <br><span class="text-xs text-gray-500 font-normal">কর
                         প্রদান করেন কি?</span></label>
                 <select wire:model="formData.pays_tax"
@@ -27,7 +27,7 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Do you have a PAN Card? *
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Do you have a PAN Card? *
                     <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড আছে কি?</span></label>
                 <select wire:model.live="formData.has_pan_card"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -42,7 +42,7 @@
 
             @if (($formData['has_pan_card'] ?? '') === 'Yes')
             {{-- <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Name On PAN Card *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Name On PAN Card *
                         <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড অনুযায়ী নাম</span></label>
                     <div x-data="{
                         val: @entangle('formData.hof_pan_name'),
@@ -75,7 +75,7 @@
             @enderror
         </div> --}}
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">PAN Card No. (HOF) *
+            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">PAN Card No. (HOF) *
                 <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড নং</span></label>
             <div x-data="{
                         val: @entangle('formData.hof_pan_no'),
@@ -165,7 +165,7 @@
                 }"
             @click.outside="open = false"
             class="relative">
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Employment of HOF
+            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Employment of HOF
                 <br><span class="text-xs text-gray-500 font-normal">প্রধানের কর্মসংস্থান</span></label>
             <button type="button" @click="open = !open"
                 class="w-full bg-white border border-gray-300 rounded p-2 text-sm text-left focus:ring-indigo-500 focus:border-indigo-500 flex justify-between items-center">
@@ -196,7 +196,7 @@
 
     {{-- <div class="grid grid-cols-1 gap-6 mt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Total Annual
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Total Annual
                         Family Income (INR) * <br><span
                             class="text-xs text-gray-500 font-normal">বার্ষিক মোট পারিবারিক
                             আয়</span></label>
@@ -224,7 +224,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Literacy Status
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Literacy Status
                         (HOF) <br><span class="text-xs text-gray-500 font-normal">স্বাক্ষরতা
                             স্থিতি</span></label>
                     <select wire:model.live="formData.hof_literate_status"
@@ -243,14 +243,14 @@
             <!-- {{--
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 border-t border-gray-200 pt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Literate
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">No. of Literate
                         Adults in Family <br><span class="text-xs text-gray-500 font-normal">সাক্ষর
                             প্রাপ্তবয়স্ক সংখ্যা</span></label>
                     <input type="number" wire:model="formData.num_literate_adults" readonly
                         class="w-full border border-gray-300 rounded p-2 text-sm bg-gray-100 cursor-not-allowed font-semibold text-gray-700">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Illiterate
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">No. of Illiterate
                         Adults in Family <br><span
                             class="text-xs text-gray-500 font-normal">নিরক্ষর প্রাপ্তবয়স্ক
                             সংখ্যা</span></label>
@@ -274,7 +274,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Are you a former/current holder of any constitutional posts, ministers, MPs, MLAs, urban local bodies or panchayat local bodies? *
+            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Are you a former/current holder of any constitutional posts, ministers, MPs, MLAs, urban local bodies or panchayat local bodies? *
                 <br><span class="text-xs text-gray-500 font-normal">আপনি কি কোনো সাংবিধানিক পদ, মন্ত্রী, সাংসদ, বিধায়ক, নগর স্বায়ত্তশাসিত সংস্থা বা পঞ্চায়েত স্থানীয় সংস্থার বর্তমান বা প্রাক্তন সদস্য?</span></label>
             <select wire:model.live="formData.has_constitutional_post"
                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -289,7 +289,7 @@
         {{--
                 @if (($formData['has_constitutional_post'] ?? '') === 'Yes')
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Member No. who was holding the position
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Member No. who was holding the position
                         <br><span class="text-xs text-gray-500 font-normal">পদাধিকারী সদস্যের নম্বর</span></label>
                     <input type="text" wire:model="formData.constitutional_post_details"
                         @keypress="if ($event.key.length === 1 && !/[0-9]/.test($event.key)) $event.preventDefault();"
@@ -308,7 +308,7 @@
     {{-- GST Section --}}
     <div class="grid grid-cols-1 {{ (($formData['has_gst_reg'] ?? '') === 'Yes') ? 'md:grid-cols-2' : '' }} gap-6">
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Registered under GST?
+            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Registered under GST?
                 <br><span class="text-xs text-gray-500 font-normal">জিএসটি নথিভুক্ত কি?</span></label>
             <select wire:model.live="formData.has_gst_reg"
                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -319,7 +319,7 @@
         </div>
         @if (($formData['has_gst_reg'] ?? '') === 'Yes')
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">GSTIN *
+            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">GSTIN *
                 <br><span class="text-xs text-gray-500 font-normal">জিএসটিআইএন নম্বর</span></label>
             <input type="text" wire:model="formData.gstin" placeholder="GST Number"
                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase">
@@ -333,7 +333,7 @@
     {{-- Pensioner Section --}}
     <div class="grid grid-cols-1 gap-6">
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Is Government Pensioner?
+            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Is Government Pensioner?
                 <br><span class="text-xs text-gray-500 font-normal">সরকারি পেনশনভোগী কি?</span></label>
             <select wire:model.live="formData.has_pensioner"
                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -345,7 +345,7 @@
         {{--
                     @if (($formData['has_pensioner'] ?? '') === 'Yes')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Government Pensioner Details *
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Government Pensioner Details *
                             <br><span class="text-xs text-gray-500 font-normal">পেনশনভোগীর বিবরণ</span></label>
                         <input type="text" wire:model="formData.pensioner_details"
                             placeholder="Specify details"
@@ -381,7 +381,7 @@ $index = $activeMemberIndex - 1;
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-1">Do you have a PAN Card? *
+            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Do you have a PAN Card? *
                 <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড আছে কি?</span></label>
             <select wire:model.live="members.{{ $index }}.has_pan_card"
                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -396,7 +396,7 @@ $index = $activeMemberIndex - 1;
 
         @if (($members[$index]['has_pan_card'] ?? '') === 'Yes')
         {{-- <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Name On PAN Card *
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Name On PAN Card *
                             <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড অনুযায়ী নাম</span></label>
                         <div x-data="{
                             val: @entangle('members.' . $index . '.pan_name'),
@@ -429,7 +429,7 @@ $index = $activeMemberIndex - 1;
         @enderror
     </div> --}}
     <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">PAN Card Number *
+        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">PAN Card Number *
             <br><span class="text-xs text-gray-500 font-normal">প্যান কার্ড নম্বর</span></label>
         <div x-data="{
                             val: @entangle('members.' . $index . '.pan_no'),
@@ -520,7 +520,7 @@ $index = $activeMemberIndex - 1;
                     }"
         @click.outside="open = false"
         class="relative">
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Nature of Employment
+        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Nature of Employment
             <br><span class="text-xs text-gray-500 font-normal">কর্মসংস্থানের বিবরণ</span></label>
         <button type="button" @click="open = !open"
             class="w-full bg-white border border-gray-300 rounded p-2 text-sm text-left focus:ring-indigo-500 focus:border-indigo-500 flex justify-between items-center">
@@ -551,7 +551,7 @@ $index = $activeMemberIndex - 1;
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
     <div>
-        <label class="block text-sm font-semibold text-gray-700 mb-1">Literacy
+        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Literacy
             Status (Member) <br><span
                 class="text-xs text-gray-500 font-normal">সদস্যের সাক্ষরতা
                 স্থিতি</span></label>
