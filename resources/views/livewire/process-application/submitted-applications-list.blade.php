@@ -40,7 +40,7 @@
                     </div>
                     <input wire:model.live.debounce.300ms="search" type="text"
                         class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
-                        placeholder="Search by Name, App ID, Aadhaar or Mobile..." />
+                        placeholder="Search by Name,Aadhaar or Mobile..." />
                 </div>
 
                 <!-- Rows Per Page & Showing Counts -->

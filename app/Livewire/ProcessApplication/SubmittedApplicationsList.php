@@ -143,13 +143,28 @@ class SubmittedApplicationsList extends Component
         }
 
         // Apply search term
+        // if (! empty(trim($this->search))) {
+        //     $searchTerm = '%' . strtolower(trim($this->search)) . '%';
+        //     $query->where(function ($q) use ($searchTerm) {
+        //         $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
+        //             ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
+        //             ->orWhere('fm.mobile_no', 'like', $searchTerm)
+        //             ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
+        //     });
+        // }
         if (! empty(trim($this->search))) {
-            $searchTerm = '%' . strtolower(trim($this->search)) . '%';
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
-                    ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
-                    ->orWhere('fm.mobile_no', 'like', $searchTerm)
-                    ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
+            $searchValue = trim($this->search);
+            $length = strlen($searchValue);
+
+            $query->where(function ($q) use ($searchValue, $length) {
+                if ($length === 10 && is_numeric($searchValue)) {
+                    $q->where('fm.mobile_no', $searchValue);
+                } elseif ($length === 12 && is_numeric($searchValue)) {
+                    $q->where('fm.aadhaar_no', $searchValue);
+                } else {
+                    $searchTerm = '%' . strtolower($searchValue) . '%';
+                    $q->where(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm);
+                }
             });
         }
         // dd($this->conn);
