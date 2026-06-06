@@ -32,19 +32,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // ✅ TRUST PROXY (FIXED FOR LARAVEL 12.61 + SYMFONY 7)
         $middleware->trustProxies(
             at: '*',
-            headers:
-            Request::HEADER_X_FORWARDED_FOR |
-            Request::HEADER_X_FORWARDED_HOST |
-            Request::HEADER_X_FORWARDED_PORT |
-            Request::HEADER_X_FORWARDED_PROTO |
-            Request::HEADER_X_FORWARDED_PREFIX
+            headers: Request::HEADER_X_FORWARDED_FOR |
+                Request::HEADER_X_FORWARDED_HOST |
+                Request::HEADER_X_FORWARDED_PORT |
+                Request::HEADER_X_FORWARDED_PROTO |
+                Request::HEADER_X_FORWARDED_PREFIX
         );
 
         // ✅ CSRF: Only exclude the Livewire upload endpoint (signed URL protects it)
         // $middleware->validateCsrfTokens(except: [
         //     'livewire/upload-file',
         // ]);
-    
+
 
         // ✅ ALIASES
         $middleware->alias([
@@ -65,7 +64,17 @@ return Application::configure(basePath: dirname(__DIR__))
     })
 
     ->withExceptions(function (Exceptions $exceptions) {
-        //
-    })
+        $exceptions->render(function (\Throwable $e, $request) {
 
+            dd([
+                'message' => $e->getMessage(),
+                'code' => $e->getCode(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTrace(),
+                'previous' => $e->getPrevious(),
+                'full' => $e,   // entire exception object
+            ]);
+        });
+    })
     ->create();
