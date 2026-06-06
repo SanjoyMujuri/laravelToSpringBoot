@@ -209,30 +209,7 @@ class AnnapurnaYojanaMIS extends Component
 
         return '';
     }
-
-    private function getLgdSessionCondition(): string
-    {
-        $condition = '';
-        $selectLgd = session('lgd_session');
-
-        if (! empty($selectLgd['district_id'])) {
-            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $condition .= ' AND f.created_by_dist_code = '.$districtId;
-        }
-
-        if (! empty($selectLgd['block_id'])) {
-            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $condition .= ' AND f.created_by_local_body_code = '.$blockId;
-        }
-
-        if (! empty($selectLgd['subdivision_id'])) {
-            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $condition .= ' AND f.created_by_local_body_code = '.$subdivId;
-        }
-
-        return $condition;
-    }
-
+   
     /**
      * District-level report (State view)
      */
