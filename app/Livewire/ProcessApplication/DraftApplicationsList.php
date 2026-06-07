@@ -239,6 +239,7 @@ class DraftApplicationsList extends Component
                 $formData['ration_card_type'] = $hof->digital_ration_card_type;
                 $formData['has_digital_ration_card'] = ($hof->has_digital_ration_card || ! empty($hof->digital_ration_card_no)) ? 'Yes' : 'No';
                 $formData['category'] = $hof->social_category;
+                $formData['religion'] = $hof->religion;
                 $formData['hof_physical_disability'] = $hof->is_disabled ? 'Yes' : 'No';
                 $formData['hof_physical_disability_percentage'] = $hof->disability_percentage;
                 $formData['hof_physical_disability_cert_no'] = $hof->disability_cert_no;
@@ -404,6 +405,7 @@ class DraftApplicationsList extends Component
                     'gender' => $dbm->gender,
                     'relation' => $dbm->relation_with_head_of_family,
                     'aadhaar' => $dbm->aadhaar_no,
+                    'religion' => $dbm->religion,
                     'contact_no' => $dbm->mobile_no ?? '',
                     'applying_for_ay' => $dbm->applying_for_annapurna_bhandar ? 'Yes' : 'No',
                     'bank_name' => $dbm->bank_name,
