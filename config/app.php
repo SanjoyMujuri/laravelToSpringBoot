@@ -14,7 +14,7 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
-    
+
 
     /*
     |--------------------------------------------------------------------------
@@ -127,4 +127,16 @@ return [
 
     'app_portal' => env('APP_PORTAL', 'jb'),
     'jblb_logo' => env('JBLB_LOGO', 0),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Application PROXY URL
+    |--------------------------------------------------------------------------
+    |
+    | This URL is used setting the proxy if the application is routed
+    | through reverse proxy like nginx
+    |
+    */
+
+    'proxy_url' => env('APP_PROXY_URL'),
 ];

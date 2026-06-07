@@ -10,6 +10,10 @@ class Formcontroller extends Controller
     {
         return view('form');
     }
+    public function edit()
+    {
+        return view('form-edit');
+    }
     public function applicationLists()
     {
         return view('applicationlists');

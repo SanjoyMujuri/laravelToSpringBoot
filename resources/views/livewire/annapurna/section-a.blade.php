@@ -10,8 +10,8 @@
             </h3>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="md:col-span-2 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Name of Head of
                     Family (HOF) * <br><span class="text-xs text-gray-500 font-normal">পরিবার
                         প্রধানের নাম</span></label>
@@ -44,59 +44,70 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Date of Birth of
                     HOF * <br><span class="text-xs text-gray-500 font-normal">জন্ম
                         তারিখ</span></label>
-                <input type="date" wire:model.live="formData.hof_dob"
+                <input type="date" wire:model.blur="formData.hof_dob"
+                    max="{{ date('Y-m-d', strtotime('-18 years')) }}"
+                    @input="if ($event.target.value) {
+                        let parts = $event.target.value.split('-');
+                        if (parts[0] && parts[0].length > 4) {
+                            parts[0] = parts[0].slice(0, 4);
+                            $event.target.value = parts.join('-');
+                        }
+                    }"
+                    @change="if ($event.target.value) {
+                        let parts = $event.target.value.split('-');
+                        let year = parts[0] ? parseInt(parts[0]) : 0;
+                        if (year >= 1000) {
+                            if ($event.target.max && $event.target.value > $event.target.max) {
+                                $event.target.value = $event.target.max;
+                                $dispatch('input', $event.target.value);
+                            }
+                        }
+                    }"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.hof_dob')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Gender of HOF *
                     <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
                 <select wire:model.live="formData.hof_gender"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">-- Select --</option>
-                    @foreach ($genders as $gender)
-                    <option value="{{ $gender }}">
-                        {{ $gender }}
-                        @if ($gender === 'Male')
-                        / পুরুষ
-                        @elseif($gender === 'Female')
-                        / মহিলা
-                        @elseif($gender === 'Other')
-                        / অন্যান্য
-                        @endif
-                    </option>
+                    @foreach ($genders as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
                     @endforeach
                 </select>
                 @error('formData.hof_gender')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
+            
             @if ($this->isHofFemale25to60())
-            <div>
+            <div class="md:col-span-2 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Applying for
-                    Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য
-                        আবেদন
-                        করছেন?</span></label>
-                <select wire:model="formData.hof_applying_for_ay"
+                    Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য আবেদন করছেন?</span></label>
+                <select wire:model.live="formData.hof_applying_for_ay"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">Please select</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
                     <option value="No">No / না</option>
                 </select>
+                @error('formData.hof_applying_for_ay')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
             </div>
             @endif
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
-            <div>
+            <div class="md:col-span-2 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar of HOF *
-                    <br><span class="text-xs text-gray-500 font-normal">আধার
-                        নম্বর</span></label>
+                    <br><span class="text-xs text-gray-500 font-normal">আধার নম্বর</span></label>
                 <div x-data="{
                         val: @entangle('formData.hof_aadhaar'),
                         error: '',
@@ -126,30 +137,14 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
 
-                <x-upload-button doc-id="101" />
+                <div class="mt-2">
+                    <x-upload-button doc-id="1050_hof" />
+                </div>
             </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Household ID of
-                    Digital Ration Card, if any <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
-                        গৃহস্থালি
-                        আইডি</span></label>
-                <input type="text" wire:model="formData.hof_ration_card_id"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Family
-                    Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য
-                        সংখ্যা</span></label>
-                <input type="number" min="1" wire:model.live="formData.num_family_members" readonly
-                    class="w-full border border-gray-300 rounded p-2 text-sm font-semibold text-gray-700 bg-gray-100 cursor-not-allowed">
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Contact No *
-                    <br><span class="text-xs text-gray-500 font-normal">যোগাযোগ নম্বর
-                        (মোবাইল)</span></label>
+                    <br><span class="text-xs text-gray-500 font-normal">যোগাযোগ নম্বর (মোবাইল)</span></label>
                 <div x-data="{
                         val: @entangle('formData.contact_no'),
                         error: '',
@@ -179,7 +174,8 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-            <div>
+            
+            <div class="md:col-span-1 lg:col-span-1">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Category *
                     <br><span class="text-xs text-gray-500 font-normal">শ্রেণী</span></label>
                 <select wire:model.live="formData.category"
@@ -212,50 +208,59 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
+            <div class="md:col-span-1 lg:col-span-1">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Religion *
+                    <br><span class="text-xs text-gray-500 font-normal">ধর্ম</span></label>
+                <select wire:model.live="formData.religion"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    @foreach ($religions as $val => $label)
+                    <option value="{{ $val }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('formData.religion')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+
             @if (in_array($formData['category'] ?? '', ['SC', 'ST', 'OBC']))
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Caste
-                    Certificate No. * <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র
-                        নং</span></label>
+            <div class="md:col-span-2 lg:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Caste Certificate No. <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.caste_certificate_no"
                     placeholder="Enter Caste Certificate Number"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.caste_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="106" />
             </div>
             @elseif (($formData['category'] ?? '') == 'UR-EWS')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">EWS
-                    Certificate No. * <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র
-                        নং</span></label>
+            <div class="md:col-span-2 lg:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">EWS Certificate No. <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.ews_certificate_no"
                     placeholder="Enter EWS Certificate Number"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.ews_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="106" />
             </div>
             @elseif (($formData['category'] ?? '') == 'PVTG')
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">PVTG
-                    Certificate/Declaration No. * <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি
-                        সংশাপত্র
-                        নং</span></label>
+            <div class="md:col-span-2 lg:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">PVTG Certificate/Declaration No. <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.pvtg_certificate_no"
                     placeholder="Enter PVTG ID/Declaration No"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.pvtg_certificate_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="114" />
             </div>
             @endif
+
+            <div class="md:col-span-2 lg:col-span-1">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Family Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য সংখ্যা</span></label>
+                <input type="number" min="1" wire:model.live="formData.num_family_members" readonly
+                    class="w-full border border-gray-300 rounded p-2 text-sm font-semibold text-gray-700 bg-gray-100 cursor-not-allowed">
+            </div>
         </div>
     </div>
 
@@ -365,17 +370,130 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Police Station *
                     <br><span class="text-xs text-gray-500 font-normal">থানা</span></label>
-                <input type="text" wire:model="formData.police_station"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <select wire:model="formData.police_station"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                    {{ empty($police_stations) ? 'disabled' : '' }}>
+                    <option value="">-- Select --</option>
+                    @foreach ($police_stations as $ps)
+                    <option value="{{ $ps->id }}">{{ strtoupper($ps->name) }}</option>
+                    @endforeach
+                </select>
                 @error('formData.police_station')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
-            <div>
+            <div x-data="{
+                    val: @entangle('formData.post_office'),
+                    districtId: @entangle('formData.district_id'),
+                    pincodeVal: @entangle('formData.pincode'),
+                    pincodesList: [],
+                    suggestions: [],
+                    isOpen: false,
+                    highlightedIndex: -1,
+                    isLoading: false,
+                    async loadPincodes() {
+                        if (window.globalPincodesList) {
+                            this.pincodesList = window.globalPincodesList;
+                            return;
+                        }
+                        this.isLoading = true;
+                        try {
+                            let response = await fetch(window.pincodeUrl);
+                            if (response.ok) {
+                                window.globalPincodesList = await response.json();
+                                this.pincodesList = window.globalPincodesList;
+                            }
+                        } catch (e) {
+                            console.error('Error loading pincodes:', e);
+                        } finally {
+                            this.isLoading = false;
+                        }
+                    },
+                    async updateSuggestions() {
+                        if (!this.districtId) {
+                            this.suggestions = [];
+                            return;
+                        }
+                        if (this.pincodesList.length === 0) {
+                            await this.loadPincodes();
+                        }
+                        let searchVal = (this.val || '').trim().toLowerCase();
+                        let filtered = this.pincodesList.filter(b => b.district_id == this.districtId);
+                        if (searchVal) {
+                            filtered = filtered.filter(b => b.officename.toLowerCase().includes(searchVal));
+                        }
+                        let seen = new Set();
+                        this.suggestions = filtered.filter(b => {
+                            let key = `${b.officename.toLowerCase()}-${b.pincode}`;
+                            if (seen.has(key)) return false;
+                            seen.add(key);
+                            return true;
+                        }).slice(0, 50);
+                    },
+                    selectItem(item) {
+                        this.val = item.officename;
+                        this.pincodeVal = item.pincode.toString();
+                        this.isOpen = false;
+                        this.highlightedIndex = -1;
+                        this.$wire.set('formData.post_office', this.val);
+                        this.$wire.set('formData.pincode', this.pincodeVal);
+                    }
+                }" x-init="
+                    $watch('districtId', () => {
+                        val = '';
+                        pincodeVal = '';
+                        suggestions = [];
+                    });
+                    $watch('val', () => {
+                        updateSuggestions();
+                    });
+                " @click.away="isOpen = false" class="relative">
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Post Office *
                     <br><span class="text-xs text-gray-500 font-normal">ডাকঘর</span></label>
-                <input type="text" wire:model="formData.post_office"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <input type="text"
+                    x-model="val"
+                    @focus="isOpen = true; updateSuggestions();"
+                    @keydown.arrow-down.prevent="isOpen = true; highlightedIndex = Math.min(highlightedIndex + 1, suggestions.length - 1)"
+                    @keydown.arrow-up.prevent="isOpen = true; highlightedIndex = Math.max(highlightedIndex - 1, 0)"
+                    @keydown.enter.prevent="if (isOpen && highlightedIndex > -1) { selectItem(suggestions[highlightedIndex]); }"
+                    @keydown.escape="isOpen = false"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="Type to search post office / ডাকঘর খুঁজতে টাইপ করুন...">
+
+                <div x-show="isOpen && (suggestions.length > 0 || isLoading || !districtId)"
+                    class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded shadow-lg max-h-60 overflow-y-auto"
+                    style="display: none;">
+                    <template x-if="isLoading">
+                        <div class="p-3 text-sm text-gray-500 flex items-center gap-2">
+                            <svg class="animate-spin h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Loading post offices...
+                        </div>
+                    </template>
+                    <template x-if="!isLoading && !districtId">
+                        <div class="p-3 text-sm text-amber-600 font-semibold bg-amber-50">
+                            Please select a district first / প্রথমে জেলা নির্বাচন করুন
+                        </div>
+                    </template>
+                    <template x-if="!isLoading && districtId && suggestions.length === 0 && val">
+                        <div class="p-3 text-sm text-gray-500">
+                            No post offices found / কোন ডাকঘর পাওয়া যায়নি
+                        </div>
+                    </template>
+                    <template x-if="!isLoading && districtId">
+                        <template x-for="(item, index) in suggestions" :key="item.officename + '-' + item.pincode">
+                            <div @click="selectItem(item)"
+                                @mouseenter="highlightedIndex = index"
+                                :class="{ 'bg-indigo-600 text-white': highlightedIndex === index, 'text-gray-900 hover:bg-gray-100': highlightedIndex !== index }"
+                                class="cursor-pointer select-none p-2.5 text-sm transition-colors duration-100 flex justify-between items-center">
+                                <span x-text="item.officename" class="font-medium"></span>
+                                <span class="text-xs" :class="{ 'text-indigo-200': highlightedIndex === index, 'text-gray-500': highlightedIndex !== index }" x-text="'Pin: ' + item.pincode"></span>
+                            </div>
+                        </template>
+                    </template>
+                </div>
                 @error('formData.post_office')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
@@ -400,8 +518,9 @@
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
-                    <input type="text" x-model="val" maxlength="6"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
+                    <input type="text" x-model="val" maxlength="6" readonly
+                        class="w-full bg-gray-100 border border-gray-300 rounded p-2 text-sm cursor-not-allowed font-mono text-gray-600 focus:outline-none"
+                        placeholder="PIN CODE">
                     <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
                         <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
                             Valid</span>
@@ -415,175 +534,6 @@
         </div>
     </div>
 
-    {{-- HOF Bank Details --}}
-    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
-        <div class="border-b-2 border-indigo-900 pb-2 mb-4">
-            <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
-                <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                    style="background-color: #78350f;">A3</span>
-                HOF Bank Details (For Cash Transfer) | পরিবার প্রধানের ব্যাংক বিবরণী
-            </h3>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">HOF IFSC Code *
-                    <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
-                        কোড</span></label>
-                <div class="relative" x-data="{
-                        val: @entangle('formData.hof_ifsc'),
-                        error: '',
-                        valid: false,
-                        banksList: [],
-                        suggestions: [],
-                        async loadBanks() {
-                            if (this.banksList.length > 0) return;
-                            try {
-                                let response = await fetch('/js/bank-ifsc-master.json');
-                                if (response.ok) {
-                                    this.banksList = await response.json();
-                                }
-                            } catch (e) {
-                                console.error('Error loading banks:', e);
-                            }
-                        },
-                        async check() {
-                            if (!this.val) {
-                                this.valid = false;
-                                this.error = '';
-                                this.suggestions = [];
-                                return;
-                            }
-                            let cleaned = window.cleanInput.alphaNumericUpper(this.val, 11);
-                            if (this.val !== cleaned) { this.val = cleaned; }
-                            this.valid = window.checkValid.ifsc(this.val);
-                            this.error = this.val.length > 0 && !this.valid ? 'Format: ABCD0123456' : '';
-                    
-                            if (this.val.length >= 4) {
-                                await this.loadBanks();
-                                let searchVal = this.val.toUpperCase();
-                                this.suggestions = this.banksList
-                                    .filter(b => b.ifsc.toUpperCase().startsWith(searchVal))
-                                    .slice(0, 8);
-                            } else {
-                                this.suggestions = [];
-                            }
-                    
-                            if (this.valid) {
-                                await this.loadBanks();
-                                let found = this.banksList.find(b => b.ifsc.toUpperCase() === this.val.toUpperCase());
-                                if (found) {
-                                    $wire.set('formData.hof_bank_name', found.bankName);
-                                }
-                                this.suggestions = [];
-                            }
-                        },
-                        selectSuggestion(item) {
-                            this.val = item.ifsc;
-                            $wire.set('formData.hof_bank_name', item.bankName);
-                            this.suggestions = [];
-                            this.valid = true;
-                            this.error = '';
-                        }
-                    }" x-init="check();
-                    $watch('val', () => check())"
-                    @click.outside="suggestions = []">
-                    <input type="text" x-model="val" maxlength="11" placeholder="e.g. SBIN0001234"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
-
-                    <!-- Suggestions Dropdown -->
-                    <ul x-show="suggestions.length > 0"
-                        class="absolute z-50 w-full bg-white border border-gray-300 rounded mt-1 max-h-60 overflow-y-auto shadow-lg text-sm"
-                        style="display: none;">
-                        <template x-for="item in suggestions" :key="item.ifsc">
-                            <li @click="selectSuggestion(item)"
-                                class="p-2 hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-b-0">
-                                <div class="font-bold text-amber-800" x-text="item.ifsc"></div>
-                                <div class="text-[11px] text-gray-600" x-text="item.bankName"></div>
-                                <div class="text-[10px] text-gray-400 italic" x-text="item.branchName"></div>
-                            </li>
-                        </template>
-                    </ul>
-
-                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
-                            Valid</span>
-                        <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
-                    </div>
-                </div>
-                @error('formData.hof_ifsc')
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Bank Name *
-                    <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
-                        নাম</span></label>
-                <div x-data="{
-                        val: @entangle('formData.hof_bank_name'),
-                        error: '',
-                        valid: false,
-                        check() {
-                            if (!this.val) {
-                                this.valid = false;
-                                this.error = '';
-                                return;
-                            }
-                            let cleaned = window.cleanInput.lettersOnly(this.val);
-                            if (this.val !== cleaned) { this.val = cleaned; }
-                            this.valid = window.checkValid.name(this.val);
-                            this.error = this.val.length > 0 && !this.valid ? 'Letters only' : '';
-                        }
-                    }" x-init="check();
-                    $watch('val', () => check())">
-                    <input type="text" x-model="val"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
-                            Valid</span>
-                        <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
-                    </div>
-                </div>
-                @error('formData.hof_bank_name')
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-            </div>
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Account
-                    Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
-                        নম্বর</span></label>
-                <div x-data="{
-                        val: @entangle('formData.hof_acc_no'),
-                        error: '',
-                        valid: false,
-                        check() {
-                            if (!this.val) {
-                                this.valid = false;
-                                this.error = '';
-                                return;
-                            }
-                            let cleaned = window.cleanInput.numeric(this.val, 18);
-                            if (this.val !== cleaned) { this.val = cleaned; }
-                            this.valid = window.checkValid.acc_no(this.val);
-                            this.error = this.val.length > 0 && !this.valid ? 'Must be 9-18 digits' : '';
-                        }
-                    }" x-init="check();
-                    $watch('val', () => check())">
-                    <input type="text" x-model="val" maxlength="18"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
-                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
-                            Valid</span>
-                        <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
-                    </div>
-                </div>
-                @error('formData.hof_acc_no')
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
-                <x-upload-button doc-id="104" />
-            </div>
-        </div>
-    </div>
 
     {{-- HOF EPIC / Voter Details --}}
     <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
@@ -598,7 +548,9 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">HOF EPIC/Voter
-                    No. @if($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18) * @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
+                    No. @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
+                    *
+                    @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
                         নম্বর</span></label>
                 <div x-data="{
                         val: @entangle('formData.hof_epic_no'),
@@ -610,14 +562,16 @@
                                 this.error = '';
                                 return;
                             }
-                            let cleaned = window.cleanInput.alphaNumericUpper(this.val, 10);
+                            let cleaned = window.cleanInput.epic(this.val, 25);
                             if (this.val !== cleaned) { this.val = cleaned; }
                             this.valid = window.checkValid.epic(this.val);
-                            this.error = this.val.length > 0 && !this.valid ? 'Format: AAA1234567' : '';
+                            this.error = this.val.length > 0 && !this.valid ? 'Enter Proper Format' : '';
                         }
                     }" x-init="check();
                     $watch('val', () => check())">
-                    <input type="text" x-model="val" maxlength="10"
+                    <input type="text" x-model="val" maxlength="25"
+                        @keypress="if ($event.key.length === 1 && !/[A-Za-z0-9\/]/.test($event.key)) $event.preventDefault();"
+                        @input="val = window.cleanInput.epic($event.target.value, 25); $event.target.value = val;"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
                     <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
                         <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
@@ -628,16 +582,21 @@
                 @error('formData.hof_epic_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
-                <x-upload-button doc-id="102" />
+                <x-upload-button doc-id="102_hof" />
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No. @if($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18) * @endif <br><span
-                        class="text-xs text-gray-500 font-normal">বিধানসভা নং</span></label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
+                    @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
+                    *
+                    @endif <br><span class="text-xs text-gray-500 font-normal">বিধানসভা
+                        নং</span>
+                </label>
                 <select wire:model.live="formData.hof_assembly_constituency"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">-- Select AC --</option>
                     @foreach ($this->getFilteredAssemblies() as $assembly)
-                    <option value="{{ $assembly['id'] }}">{{ $assembly['text'] }}</option>
+                    <option value="{{ $assembly['id'] }}">{{ $assembly['id'] }} - {{ $assembly['text'] }}
+                    </option>
                     @endforeach
                 </select>
                 @error('formData.hof_assembly_constituency')
@@ -645,14 +604,74 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll @if($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18) * @endif <br><span
-                        class="text-xs text-gray-500 font-normal">পার্ট নং</span></label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
+                    @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
+                    *
+                    @endif <br><span class="text-xs text-gray-500 font-normal">পার্ট
+                        নং</span>
+                </label>
                 <input type="text" wire:model.live="formData.hof_part_no"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.hof_part_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
+        </div>
+    </div>
+
+    {{-- HOF Physical Disability --}}
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-6">
+        <div class="border-b-2 border-indigo-900 pb-2 mb-4">
+            <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
+                <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                    style="background-color: #78350f;">A5</span>
+                A.11. Disability | শারীরিক প্রতিবন্ধকতা
+            </h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Disability Yes/No *
+                    <br><span class="text-xs text-gray-500 font-normal">শারীরিক প্রতিবন্ধকতা হ্যাঁ/না</span></label>
+                <select wire:model.live="formData.hof_physical_disability"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    <option value="Yes">Yes / হ্যাঁ</option>
+                    <option value="No">No / না</option>
+                </select>
+                @error('formData.hof_physical_disability')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+
+            @if (($formData['hof_physical_disability'] ?? '') === 'Yes')
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability
+                    <br><span class="text-xs text-gray-500 font-normal">প্রতিবন্ধকতার শতাংশ</span></label>
+                <input type="number" wire:model.live="formData.hof_physical_disability_percentage"
+                    @input="if ($event.target.value > 100) $event.target.value = 100;"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" min="1" max="100">
+                @error('formData.hof_physical_disability_percentage')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Certificate Number (Non Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র নম্বর</span></label>
+                <input type="text" wire:model.live="formData.hof_physical_disability_cert_no"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error('formData.hof_physical_disability_cert_no')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Upload Certificate (Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র আপলোড করুন</span></label>
+                <div class="mt-2">
+                    <x-upload-button doc-id="123_hof" />
+                </div>
+            </div>
+            @endif
         </div>
     </div>
     @else
@@ -732,11 +751,35 @@
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Date of Birth *
                     <br><span class="text-xs text-gray-500 font-normal">জন্ম
                         তারিখ</span></label>
-                <input type="date" wire:model.live="members.{{ $index }}.dob"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                @error("members.{$index}.dob")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
+                <input type="date" wire:model.blur="members.{{ $index }}.dob"
+                    max="{{ $this->getMemberMaxDob($index) }}"
+                    @if ($minDob=$this->getMemberMinDob($index)) min="{{ $minDob }}" @endif
+                @input="if ($event.target.value) {
+                let parts = $event.target.value.split('-');
+                if (parts[0] && parts[0].length > 4) {
+                parts[0] = parts[0].slice(0, 4);
+                $event.target.value = parts.join('-');
+                }
+                }"
+                @change="
+                if ($event.target.value) {
+                let parts = $event.target.value.split('-');
+                let year = parts[0] ? parseInt(parts[0]) : 0;
+                if (year >= 1000) {
+                if ($event.target.max && $event.target.value > $event.target.max) {
+                $event.target.value = $event.target.max;
+                $dispatch('input', $event.target.value);
+                }
+                if ($event.target.min && $event.target.value < $event.target.min) {
+                    $event.target.value=$event.target.min;
+                    $dispatch('input', $event.target.value);
+                    }
+                    }
+                    } "
+                        class=" w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    @error("members.{$index}.dob")
+                    <span class="text-red-600 text-xs">{{ $message }}</span>
+                    @enderror
             </div>
         </div>
 
@@ -747,17 +790,8 @@
                 <select wire:model.live="members.{{ $index }}.gender"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">-- Select --</option>
-                    @foreach ($genders as $gender)
-                    <option value="{{ $gender }}">
-                        {{ $gender }}
-                        @if ($gender === 'Male')
-                        / পুরুষ
-                        @elseif($gender === 'Female')
-                        / মহিলা
-                        @elseif($gender === 'Other')
-                        / অন্যান্য
-                        @endif
-                    </option>
+                    @foreach ($genders as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
                     @endforeach
                 </select>
                 @error("members.{$index}.gender")
@@ -865,6 +899,20 @@
                 @enderror
             </div>
             <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Religion *
+                    <br><span class="text-xs text-gray-500 font-normal">ধর্ম</span></label>
+                <select wire:model.live="members.{{ $index }}.religion"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    @foreach ($religions as $val => $label)
+                    <option value="{{ $val }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error("members.{$index}.religion")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar Number
                     (Optional for child &lt;5 years)<br><span class="text-xs text-gray-500 font-normal">আধার
                         নম্বর</span></label>
@@ -893,10 +941,10 @@
                         <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
                     </div>
                     @error("members.{$index}.aadhaar")
-                        <span class="text-red-600 text-xs">{{ $message }}</span>
+                    <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
 
-                    <x-upload-button doc-id="101" />
+                    <x-upload-button doc-id="1050_member_{{ $index }}" />
                 </div>
                 @error("members.{$index}.aadhaar")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
@@ -905,8 +953,39 @@
         </div>
 
         @if (($members[$index]['member_type'] ?? 'adult') === 'adult')
-        <div
-            class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-4 pt-4 border-t border-gray-200">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-4 pt-4 border-t border-gray-200">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Contact No. (Mobile) *
+                    <br><span class="text-xs text-gray-500 font-normal">যোগাযোগ নম্বর (মোবাইল)</span></label>
+                <div x-data="{
+                        val: @entangle('members.' . $index . '.contact_no'),
+                        error: '',
+                        valid: false,
+                        check() {
+                            if (!this.val) {
+                                this.valid = false;
+                                this.error = '';
+                                return;
+                            }
+                            let cleaned = window.cleanInput.numeric(this.val, 10);
+                            if (this.val !== cleaned) { this.val = cleaned; }
+                            this.valid = window.checkValid.contact_no(this.val);
+                            this.error = this.val.length > 0 && !this.valid ? 'Must be 10 digits' : '';
+                        }
+                    }" x-init="check();
+                    $watch('val', () => check())">
+                    <input type="text" x-model="val" wire:model.blur="members.{{ $index }}.contact_no" maxlength="10"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓
+                            Valid</span>
+                        <span x-show="error" x-text="error" class="text-red-500 text-xs font-semibold"></span>
+                    </div>
+                </div>
+                @error('members.' . $index . '.contact_no')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
             @if ($this->isMemberFemale25to60($index))
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Applying for
@@ -915,14 +994,20 @@
                         আবেদন করছেন কি?</span></label>
                 <select wire:model.live="members.{{ $index }}.applying_for_ay"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="No">No / না</option>
+                    <option value="">Please select</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
+                    <option value="No">No / না</option>
                 </select>
+                @error("members.{$index}.applying_for_ay")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
             </div>
             @endif
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Member
-                    EPIC/Voter No. @if($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18) * @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
+                    EPIC/Voter No. @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18)
+                    *
+                    @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
                         নম্বর</span></label>
                 <div x-data="{
                             val: @entangle('members.' . $index . '.epic_no'),
@@ -934,64 +1019,40 @@
                                     this.error = '';
                                     return;
                                 }
-                                let cleaned = window.cleanInput.alphaNumericUpper(this.val, 10);
+                                let cleaned = window.cleanInput.epic(this.val, 25);
                                 if (this.val !== cleaned) { this.val = cleaned; }
                                 this.valid = window.checkValid.epic(this.val);
-                                this.error = this.val.length > 0 && !this.valid ? 'Format: AAA1234567' : '';
+                                this.error = this.val.length > 0 && !this.valid ? 'Enter Proper Format' : '';
                             }
                         }" x-init="check();
                         $watch('val', () => check())">
-                            <input type="text" x-model="val" maxlength="10"
-                                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
-                            <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                                <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid
-                                    EPIC</span>
-                                <span x-show="error" x-text="error"
-                                    class="text-red-500 text-xs font-semibold"></span>
-                            </div>
-                        </div>
-                        @error("members.{$index}.epic_no")
-                            <span class="text-red-600 text-xs">{{ $message }}</span>
-                        @enderror
-
-                        <x-upload-button doc-id="102" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
-                            <br><span class="text-xs text-gray-500 font-normal">বিধানসভা নং</span></label>
-                        <select wire:model.live="members.{{ $index }}.assembly_constituency"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="">-- Select AC --</option>
-                            @foreach ($this->getFilteredAssemblies() as $assembly)
-                                <option value="{{ $assembly['id'] }}">{{ $assembly['text'] }}</option>
-                            @endforeach
-                        </select>
-                        @error("members.{$index}.assembly_constituency")
-                            <span class="text-red-600 text-xs">{{ $message }}</span>
-                        @enderror
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
-                            <br><span class="text-xs text-gray-500 font-normal">পার্ট নং</span></label>
-                        <input type="text" wire:model.live="members.{{ $index }}.part_no"
-                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        @error("members.{$index}.part_no")
-                            <span class="text-red-600 text-xs">{{ $message }}</span>
-                        @enderror
+                    <input type="text" x-model="val" maxlength="25"
+                        @keypress="if ($event.key.length === 1 && !/[A-Za-z0-9\/]/.test($event.key)) $event.preventDefault();"
+                        @input="val = window.cleanInput.epic($event.target.value, 25); $event.target.value = val;"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
+                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
+                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid
+                            EPIC</span>
+                        <span x-show="error" x-text="error"
+                            class="text-red-500 text-xs font-semibold"></span>
                     </div>
                 </div>
                 @error("members.{$index}.epic_no")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
+
+                <x-upload-button doc-id="102_member_{{ $index }}" />
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No. @if($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18) * @endif
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
                     <br><span class="text-xs text-gray-500 font-normal">বিধানসভা নং</span></label>
                 <select wire:model.live="members.{{ $index }}.assembly_constituency"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                     <option value="">-- Select AC --</option>
                     @foreach ($this->getFilteredAssemblies() as $assembly)
-                    <option value="{{ $assembly['id'] }}">{{ $assembly['text'] }}</option>
+                    <option value="{{ $assembly['id'] }}">{{ $assembly['id'] }} -
+                        {{ $assembly['text'] }}
+                    </option>
                     @endforeach
                 </select>
                 @error("members.{$index}.assembly_constituency")
@@ -999,7 +1060,7 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll @if($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18) * @endif
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
                     <br><span class="text-xs text-gray-500 font-normal">পার্ট নং</span></label>
                 <input type="text" wire:model.live="members.{{ $index }}.part_no"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -1008,194 +1069,67 @@
                 @enderror
             </div>
         </div>
+        @error("members.{$index}.epic_no")
+        <span class="text-red-600 text-xs">{{ $message }}</span>
+        @enderror
         @endif
     </div>
 
-    @if (($members[$index]['member_type'] ?? 'adult') === 'adult')
-    {{-- Member Bank details --}}
-    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-4"
-        wire:key="member-bank-{{ $index }}">
+    {{-- Member Physical Disability --}}
+    <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mt-6" wire:key="member-physical-disability-{{ $index }}">
         <div class="border-b-2 border-indigo-900 pb-2 mb-4">
             <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
                 <span class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                    style="background-color: #78350f;">M2</span>
-                Member Bank Details (For Cash Transfer) | সদস্যের ব্যাংক বিবরণী
+                    style="background-color: #78350f;">M4</span>
+                Disability (Member #{{ $activeMemberIndex }}) | সদস্যের শারীরিক প্রতিবন্ধকতা
             </h3>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">IFSC Code *
-                    <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
-                        কোড</span></label>
-                <div class="relative" x-data="{
-                            val: @entangle('members.' . $index . '.ifsc'),
-                            index: {{ $index }},
-                            error: '',
-                            valid: false,
-                            banksList: [],
-                            suggestions: [],
-                            async loadBanks() {
-                                if (this.banksList.length > 0) return;
-                                try {
-                                    let response = await fetch('/js/bank-ifsc-master.json');
-                                    if (response.ok) {
-                                        this.banksList = await response.json();
-                                    }
-                                } catch (e) {
-                                    console.error('Error loading banks:', e);
-                                }
-                            },
-                            async check() {
-                                if (!this.val) {
-                                    this.valid = false;
-                                    this.error = '';
-                                    this.suggestions = [];
-                                    return;
-                                }
-                                let cleaned = window.cleanInput.alphaNumericUpper(this.val, 11);
-                                if (this.val !== cleaned) { this.val = cleaned; }
-                                this.valid = window.checkValid.ifsc(this.val);
-                                this.error = this.val.length > 0 && !this.valid ? 'Format: ABCD0123456' : '';
-                        
-                                if (this.val.length >= 4) {
-                                    await this.loadBanks();
-                                    let searchVal = this.val.toUpperCase();
-                                    this.suggestions = this.banksList
-                                        .filter(b => b.ifsc.toUpperCase().startsWith(searchVal))
-                                        .slice(0, 8);
-                                } else {
-                                    this.suggestions = [];
-                                }
-                        
-                                if (this.valid) {
-                                    await this.loadBanks();
-                                    let found = this.banksList.find(b => b.ifsc.toUpperCase() === this.val.toUpperCase());
-                                    if (found) {
-                                        $wire.set('members.' + this.index + '.bank_name', found.bankName);
-                                    }
-                                    this.suggestions = [];
-                                }
-                            },
-                            selectSuggestion(item) {
-                                this.val = item.ifsc;
-                                $wire.set('members.' + this.index + '.bank_name', item.bankName);
-                                this.suggestions = [];
-                                this.valid = true;
-                                this.error = '';
-                            }
-                        }" x-init="check();
-                        $watch('val', () => check())"
-                    @click.outside="suggestions = []">
-                    <input type="text" x-model="val" maxlength="11" placeholder="e.g. SBIN0001234"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 uppercase font-mono">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Disability Yes/No *
+                    <br><span class="text-xs text-gray-500 font-normal">শারীরিক প্রতিবন্ধকতা হ্যাঁ/না</span></label>
+                <select wire:model.live="members.{{ $index }}.physical_disability"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    <option value="Yes">Yes / হ্যাঁ</option>
+                    <option value="No">No / না</option>
+                </select>
+                @error("members.{$index}.physical_disability")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
 
-                    <!-- Suggestions Dropdown -->
-                    <ul x-show="suggestions.length > 0"
-                        class="absolute z-50 w-full bg-white border border-gray-300 rounded mt-1 max-h-60 overflow-y-auto shadow-lg text-sm"
-                        style="display: none;">
-                        <template x-for="item in suggestions" :key="item.ifsc">
-                            <li @click="selectSuggestion(item)"
-                                class="p-2 hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-b-0">
-                                <div class="font-bold text-amber-800" x-text="item.ifsc"></div>
-                                <div class="text-[11px] text-gray-600" x-text="item.bankName"></div>
-                                <div class="text-[10px] text-gray-400 italic" x-text="item.branchName"></div>
-                            </li>
-                        </template>
-                    </ul>
-
-                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
-                        <span x-show="error" x-text="error"
-                            class="text-red-500 text-xs font-semibold"></span>
-                    </div>
-                </div>
-                @error("members.{$index}.ifsc")
+            @if (($members[$index]['physical_disability'] ?? '') === 'Yes')
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">% of Disability
+                    <br><span class="text-xs text-gray-500 font-normal">প্রতিবন্ধকতার শতাংশ</span></label>
+                <input type="number" wire:model.live="members.{{ $index }}.physical_disability_percentage"
+                    @input="if ($event.target.value > 100) $event.target.value = 100;"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500" min="1" max="100">
+                @error("members.{$index}.physical_disability_percentage")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Bank Name *
-                    <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
-                        নাম</span></label>
-                <div x-data="{
-                            val: @entangle('members.' . $index . '.bank_name'),
-                            error: '',
-                            valid: false,
-                            check() {
-                                if (!this.val) {
-                                    this.valid = false;
-                                    this.error = '';
-                                    return;
-                                }
-                                let cleaned = window.cleanInput.lettersOnly(this.val);
-                                if (this.val !== cleaned) { this.val = cleaned; }
-                                this.valid = window.checkValid.name(this.val);
-                                this.error = this.val.length > 0 && !this.valid ? 'Letters only' : '';
-                            }
-                        }" x-init="check();
-                        $watch('val', () => check())">
-                    <input type="text" x-model="val"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                        <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
-                        <span x-show="error" x-text="error"
-                            class="text-red-500 text-xs font-semibold"></span>
-                    </div>
-                </div>
-                @error("members.{$index}.bank_name")
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Certificate Number (Non Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র নম্বর</span></label>
+                <input type="text" wire:model.live="members.{{ $index }}.physical_disability_cert_no"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error("members.{$index}.physical_disability_cert_no")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Account
-                    Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
-                        নম্বর</span></label>
-                <div x-data="{
-                            val: @entangle('members.' . $index . '.acc_no'),
-                            error: '',
-                            valid: false,
-                            check() {
-                                if (!this.val) {
-                                    this.valid = false;
-                                    this.error = '';
-                                    return;
-                                }
-                                let cleaned = window.cleanInput.numeric(this.val, 18);
-                                if (this.val !== cleaned) { this.val = cleaned; }
-                                this.valid = window.checkValid.acc_no(this.val);
-                                this.error = this.val.length > 0 && !this.valid ? 'Must be 9-18 digits' : '';
-                            }
-                        }" x-init="check();
-                        $watch('val', () => check())">
-                            <input type="text" x-model="val" maxlength="18"
-                                class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 font-mono">
-                            <div class="flex items-center gap-2 mt-0.5" style="min-height: 1.25rem;">
-                                <span x-show="valid" class="text-xs text-green-600 font-semibold">✓ Valid</span>
-                                <span x-show="error" x-text="error"
-                                    class="text-red-500 text-xs font-semibold"></span>
-                            </div>
-                        </div>
-                        @error("members.{$index}.acc_no")
-                            <span class="text-red-600 text-xs">{{ $message }}</span>
-                        @enderror
-
-                        <x-upload-button doc-id="104" />
-                    </div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Upload Certificate (Mandatory)
+                    <br><span class="text-xs text-gray-500 font-normal">সংশাপত্র আপলোড করুন</span></label>
+                <div class="mt-2">
+                    <x-upload-button doc-id="123_member_{{ $index }}" />
                 </div>
-                @error("members.{$index}.acc_no")
-                <span class="text-red-600 text-xs">{{ $message }}</span>
-                @enderror
             </div>
+            @endif
         </div>
     </div>
-    @else
-    <div class="bg-amber-50 border border-amber-200 rounded-lg p-5 mt-4 text-center text-amber-900 shadow-sm">
-        <p class="text-xs font-semibold">Note: Bank account and Voter details are not
-            required for child members.</p>
-        <p class="text-[10px] text-amber-700 mt-1"> sishu sadoshoder jonyo bank account abong voter biboronir
-            proyojon nei.</p>
-    </div>
-    @endif
+
     @endif
 </div>

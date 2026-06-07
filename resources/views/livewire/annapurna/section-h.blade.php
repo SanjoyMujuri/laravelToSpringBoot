@@ -31,6 +31,19 @@
             @error('formData.agree_consent')
                 <div class="text-red-600 text-xs pl-7 font-semibold">{{ $message }}</div>
             @enderror
+
+            <div class="mt-6 border-t border-indigo-100 pt-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Signature of HOF (Optional) | পরিবার প্রধানের স্বাক্ষর (ঐচ্ছিক)
+                    <br>                  
+                </label>
+                <div class="max-w-xs mt-2">
+                    <x-upload-button doc-id="115_hof" />
+                </div>
+                @error('uploadedDocuments.115_hof')
+                    <div class="text-red-600 text-xs mt-1 font-semibold">{{ $message }}</div>
+                @enderror
+            </div>
         </div>
     </div>
 </div>

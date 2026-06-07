@@ -112,5 +112,12 @@ return [
         'height' => 36,
         'quality' => 90,
         'math' => true,
+        'lines' => 0,
+        'bgImage' => false,
+        'bgColor' => '#ffffff',
+        'fontColors' => ['#000000', '#333333'],
+        'angle' => 0,
+        'blur' => 0,
+        'contrast' => 0,
     ],
 ];

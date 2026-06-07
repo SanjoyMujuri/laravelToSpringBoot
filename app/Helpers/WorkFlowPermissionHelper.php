@@ -3,6 +3,7 @@
 namespace App\Helpers;
 
 use App\Models\Codemaster;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Session;
@@ -25,9 +26,10 @@ class WorkFlowPermissionHelper
         return $schemeId ? (int) $schemeId : null;
     }
 
-    public static function hasPermission($permissionKey, $schemeId = null)
+    public static function hasPermission(string $permissionKey, $schemeId = null)
     {
-        $user = auth()->user();
+        /** @var User|null $user */
+        $user = Auth::user();
 
         if (! $user) {
             return false;
@@ -149,6 +151,21 @@ class WorkFlowPermissionHelper
         return self::hasPermission('create users', $schemeId);
     }
 
+    public static function canUpdateUser($schemeId = null): bool
+    {
+        return self::hasPermission('update user', $schemeId);
+    }
+
+    public static function canDeleteUser($schemeId = null): bool
+    {
+        return self::hasPermission('delete user', $schemeId);
+    }
+
+    public static function canUpdateUserRole($schemeId = null): bool
+    {
+        return self::hasPermission('update user role', $schemeId);
+    }
+
     public static function canNormalEntryAllow($schemeId = null): bool
     {
         return self::hasPermission('Normal Entry', $schemeId);
@@ -186,14 +203,10 @@ class WorkFlowPermissionHelper
         return $entryTypes;
     }
 
-
-
     public static function canBeneficiaryDetails($schemeId = null): bool
     {
         return self::hasPermission('view beneficiary details', $schemeId);
     }
-
-
 
     public static function canViewOffices($schemeId = null): bool
     {
@@ -209,8 +222,6 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('view permission', $schemeId);
     }
-
-
 
     public static function canViewUserPermisson($schemeId = null): bool
     {
@@ -272,8 +283,6 @@ class WorkFlowPermissionHelper
         return self::hasPermission('Reject Allow', $schemeId);
     }
 
-
-
     public static function canRevertAllow($schemeId = null): bool
     {
         return self::hasPermission('Revert Allow', $schemeId);
@@ -284,15 +293,11 @@ class WorkFlowPermissionHelper
         return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId);
     }
 
-
-
     public static function canDutyManagement($schemeId = null): bool
     {
         return self::hasPermission('view users', $schemeId)
             || self::hasPermission('view offices', $schemeId) || self::hasPermission('manage role mappings', $schemeId);
     }
-
-
 
     public static function canUserPermission($schemeId = null): bool
     {
@@ -380,14 +385,10 @@ class WorkFlowPermissionHelper
         return self::hasPermission($permission, $schemeId);
     }
 
-
-
     public static function canEditRevertApplication($schemeId = null): bool
     {
         return self::hasPermission('EditRevertApplication', $schemeId);
     }
-
-
 
     public static function canMasterTab($schemeId = null): bool
     {
@@ -415,10 +416,6 @@ class WorkFlowPermissionHelper
         return self::hasPermission('scheme-capacity-setting', $schemeId);
     }
 
-
-
-
-
     public static function canUpdateMarkBeneficiaryDetails($schemeId = null): bool
     {
         return self::hasPermission('update-mark-beneficiary-details', $schemeId);
@@ -438,5 +435,29 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('update-mark-beneficiary-details', $schemeId)
             || self::hasPermission('update-beneficiary-list', $schemeId) || self::hasPermission('request-update-beneficiary', $schemeId);
+    }
+
+    public static function canMisReport($schemeId = null): bool
+    {
+        return self::hasPermission('view-mis-report', $schemeId);
+    }
+
+    public static function canProcessVerifyApplication($schemeId = null): bool
+    {
+        return self::hasPermission('process-verify-application', $schemeId);
+    }
+
+    public static function canProcessApproveApplication($schemeId = null): bool
+    {
+        return self::hasPermission('process-approve-application', $schemeId);
+    }
+
+    public static function canProcessApplication($schemeId = null): bool
+    {
+        return self::canProcessVerifyApplication($schemeId) || self::canProcessApproveApplication($schemeId);
+    }
+    public static function canViewCreatedUsersMis($schemeId = null): bool
+    {
+        return self::hasPermission('view-created-users-mis', $schemeId);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 class BeneficiaryAadhaar extends BaseAuditableModel
 {
+    use \App\Traits\ZoneAwareModel;
     protected $guarded = [];
     protected $primaryKey = 'application_id';
     protected $table = 'pension.beneficiary_aadhaars';
@@ -13,3 +14,4 @@ class BeneficiaryAadhaar extends BaseAuditableModel
         return $this->belongsTo(BeneficiaryPersonalDetail::class, 'application_id', 'application_id');
     }
 }
+

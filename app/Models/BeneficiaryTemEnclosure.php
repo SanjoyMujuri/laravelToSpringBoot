@@ -8,6 +8,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BeneficiaryTemEnclosure extends Model implements Auditable
 {
+    use \App\Traits\ZoneAwareModel;
     use HasFactory;
     use \OwenIt\Auditing\Auditable;
 
@@ -23,3 +24,4 @@ class BeneficiaryTemEnclosure extends Model implements Auditable
     //     'created_by',
     // ];
 }
+

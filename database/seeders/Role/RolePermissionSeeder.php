@@ -205,6 +205,9 @@ class RolePermissionSeeder extends Seeder
             'update-mark-beneficiary-details',
             'update-beneficiary-list',
             'request-update-beneficiary',
+            'process application',
+            'verify application',
+            'view-mis-report',
 
         ];
         $rolesArr = collect($roles)->map(function ($role) {
@@ -232,8 +235,6 @@ class RolePermissionSeeder extends Seeder
                 // User Model
                 'create user',
                 'read user',
-                'update user',
-                'delete user',
                 // Role
                 'create role',
                 'read role',

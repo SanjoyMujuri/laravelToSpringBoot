@@ -9,6 +9,7 @@ use App\Http\Middleware\TwofaMiddleware;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+use Symfony\Component\HttpFoundation\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,6 +19,33 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->trustProxies(at: '*'); // Use '' to trust all proxies, or specify your LB IP
+    })
+    /*->withMiddleware(function (Middleware $middleware) {
+        // Completely exclude all routes from CSRF checking
+        $middleware->validateCsrfTokens(except: [
+            '*'
+        ]);
+    })*/
+    ->withMiddleware(function (Middleware $middleware) {
+
+        // ✅ TRUST PROXY (FIXED FOR LARAVEL 12.61 + SYMFONY 7)
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR |
+                Request::HEADER_X_FORWARDED_HOST |
+                Request::HEADER_X_FORWARDED_PORT |
+                Request::HEADER_X_FORWARDED_PROTO |
+                Request::HEADER_X_FORWARDED_PREFIX
+        );
+
+        // ✅ CSRF: Only exclude the Livewire upload endpoint (signed URL protects it)
+        // $middleware->validateCsrfTokens(except: [
+        //     'livewire/upload-file',
+        // ]);
+
+
+        // ✅ ALIASES
         $middleware->alias([
             '2fa' => TwofaMiddleware::class,
             'role' => RoleMiddleware::class,
@@ -26,14 +54,27 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission.redirect' => PermissionRedirectMiddleware::class,
             'jwt' => JwtMiddleware::class,
         ]);
-    })
-    ->withMiddleware(function (Middleware $middleware) {
+
+        // ✅ WEB MIDDLEWARE
         $middleware->web(append: [
             \App\Http\Middleware\PageVisitlog::class,
             \App\Http\Middleware\DetectSessionTimeout::class,
             \App\Http\Middleware\SetPermissionTeamId::class,
         ]);
     })
+
     ->withExceptions(function (Exceptions $exceptions) {
-        //
-    })->create();
+        // $exceptions->render(function (\Throwable $e, $request) {
+
+        //     dd([
+        //         'message' => $e->getMessage(),
+        //         'code' => $e->getCode(),
+        //         'file' => $e->getFile(),
+        //         'line' => $e->getLine(),
+        //         'trace' => $e->getTrace(),
+        //         'previous' => $e->getPrevious(),
+        //         'full' => $e,   // entire exception object
+        //     ]);
+        // });
+    })
+    ->create();

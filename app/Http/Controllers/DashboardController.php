@@ -7,6 +7,7 @@ use App\Models\UserRoleSchemeOfficeMapping;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -14,7 +15,7 @@ class DashboardController extends Controller
     public function index()
     {
         $user_id = Auth::id();
-        $allMappings = UserRoleSchemeOfficeMapping::with('Office')->where('user_id', $user_id)->get();
+        $allMappings = UserRoleSchemeOfficeMapping::with('Office')->where('user_id', $user_id)->where('is_active', 1)->get();
         $roleSchemeOfficeMappings = $allMappings->first();
         $scheme_ids = [];
 
@@ -26,7 +27,18 @@ class DashboardController extends Controller
         Session::put('scheme_ids', $scheme_ids);
 
         $lgd_session = [];
-
+        $results = DB::table('users')
+            ->join('user_role_scheme_office_mappings', 'users.id', '=', 'user_role_scheme_office_mappings.user_id')
+            ->join('roles', 'user_role_scheme_office_mappings.role_id', '=', 'roles.id')
+            ->join('office_masters', 'user_role_scheme_office_mappings.office_id', '=', 'office_masters.id')
+            ->select(
+                'users.name as user_name',
+                'roles.name as role_name',
+                'office_masters.name as office_name'
+            )
+            ->where('users.id', $user_id)
+            ->where('user_role_scheme_office_mappings.is_active', 1)
+            ->first();
         if (!is_null($roleSchemeOfficeMappings)) {
 
             if (! empty($scheme_ids)) {
@@ -73,15 +85,11 @@ class DashboardController extends Controller
                     $lgd_session['ward_id'] = Crypt::encryptString($office->ward_id);
                 }
             }
-
         } else {
 
-            $scheme = Scheme::where('short_name', 'LB')->first();
-
+            $scheme = Scheme::where('short_name', 'AY')->first();
             $lgd_session['scheme_id'] = [Crypt::encryptString($scheme->id)];
-
             $lgd_session['office_type_id'] = Crypt::encryptString(151);
-
             $lgd_session['state_id'] = Crypt::encryptString(1);
         }
 
@@ -91,6 +99,6 @@ class DashboardController extends Controller
 
         $dashBoardVisible = ($roleID == 1) ? 1 : 0;
 
-        return view('admin.index', compact('dashBoardVisible'));
+        return view('admin.index', compact('dashBoardVisible', 'results'));
     }
 }

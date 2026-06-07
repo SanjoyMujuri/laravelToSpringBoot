@@ -23,13 +23,16 @@
             background-image: url("{{ asset('images/' . config('jblbConf.bg_image')) }}");
         }
     </style>
+    <script>
+        window.assetBaseUrl = "{{ rtrim(asset(''), '/') }}/";
+    </script>
 </head>
 
 <body class="min-h-screen bg-cover bg-center bg-no-repeat bg-white bg-login-cover">
     <div class="min-h-screen flex flex-col items-center justify-center px-4 py-8">
         <div class="bg-white/80 rounded-2xl shadow-xl w-full max-w-6xl overflow-hidden flex flex-col lg:flex-row">
             <!-- Left Image Section -->
-            <div class="lg:flex lg:w-1/2 flex-col justify-center items-center p-4 relative rounded-l-2xl">
+            <div class="flex lg:w-1/2 flex-col justify-center items-center p-4 relative rounded-l-2xl">
                 <a href="{{ route('/') }}" class="absolute top-4 left-4 bg-green-800 p-3 rounded-full">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" class="w-5 h-5 fill-white text-white">
                         <path
@@ -39,7 +42,7 @@
                 <!-- <img class="w-64 mb-6" src="https://c.animaapp.com/mdn4r47eB5hzlO/img/biswo-1.png" alt="Logo"> -->
                 <div class="flex justify-center items-center ">
                     {{-- <img src="{{ asset('images/' . config('jblbConf.logo')) }}" alt="Logo"
-                        class="{{ config('jblbConf.logo_class') }}"> --}}
+                    class="{{ config('jblbConf.logo_class') }}"> --}}
                 </div>
                 <div class="flex justify-center items-center ">
                     <!-- <div class="w-48 sm:w-64 mb-4 flex items-center justify-center text-center text-2xl sm:text-3xl font-bold text-green-800">
@@ -53,8 +56,7 @@
                     <div class="text-2xl sm:text-3xl font-bold text-purple-800 text-center">
                         Government of West Bengal
                     </div>
-                </div>
-
+                </div>                
             </div>
             <!-- Form Section -->
             <div class="w-full lg:w-1/2 p-18 relative bg-white" x-data="{ showPassword: false }">
@@ -71,7 +73,7 @@
 @endif -->
                     <!-- <h2 class="text-2xl lg:text-3xl text-center text-[#003974] font-bold">Lakshmir Bhandar Portal</h2> -->
                     {{-- <img src="{{ asset('images/' . config('jblbConf.headerlogo')) }}" alt="Centered Logo"
-                        class="w-24 h-auto sm:block"> --}}
+                    class="w-24 h-auto sm:block"> --}}
                 </div>
                 <div class="text-center mb-2">
                     <!-- @if (config('app.jblb_logo') == 1)
@@ -80,6 +82,7 @@
 <h1 class="text-2xl sm:text-3xl font-bold text-gray-800">Lakshmir Bhandar Portal</h1>
 @endif -->
                     <h1 class="text-2xl sm:text-3xl font-bold gradient-text">{{ config('jblbConf.headLine') }}</h1>
+                    <p class="text-[16px] md:text-xl font-medium text-gray-500">Department Officer Login</p>
                 </div>
                 {{ $slot }}
             </div>
@@ -91,23 +94,36 @@
                 <div class="flex flex-col items-center gap-3 text-center">
                     <!-- Copyright -->
                     <p class="text-[11px] md:text-xs font-medium text-white leading-relaxed drop-shadow-sm">
-                        Data,information, process owned and maintained by Government of West Bengal.
+                        This website is designed and developed by NIC. Website Content and data is maintained by
+                        Government of West Bengal.
                     </p>
 
                     <!-- Links -->
                     <nav class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] md:text-xs">
-                        <a href="#"
-                            class="text-indigo-100 hover:text-white transition-colors duration-200">Privacy Policy</a>
+                        <a href="{{ route('legal-disclaimer') }}"
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Legal
+                            Disclaimer</a>
                         <span class="text-white/30">|</span>
-                        <a href="#" class="text-indigo-100 hover:text-white transition-colors duration-200">Terms
-                            &amp; Conditions</a>
+                        <a href="{{ route('copyright-policy') }}"
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Copyright Policy</a>
                         <span class="text-white/30">|</span>
-                        <a href="#" class="text-indigo-100 hover:text-white transition-colors duration-200">Help
-                            &amp; Support</a>
+                        <a href="{{ route('privacy-policy') }}"
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Privacy
+                            Policy</a>
                         <span class="text-white/30">|</span>
-                        <a href="#"
-                            class="text-indigo-100 hover:text-white transition-colors duration-200">Disclaimer</a>
+                        <a href="{{ route('hyperlink-policy') }}"
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Hyperlink
+                            Policy</a>
+                        <span class="text-white/30">|</span>
+                        <a href="{{ route('terms-and-conditions') }}"
+                            class="text-indigo-100 hover:text-white transition-colors duration-200">Terms &
+                            Condition</a>
                     </nav>
+                </div>
+                <div class="w-full text-white/30 text-center">
+                    <p>
+                        {{ env('APP_SERVER') }}
+                    </p>
                 </div>
             </div>
         </footer>

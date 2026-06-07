@@ -18,10 +18,10 @@
     <!-- Styles -->
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <!-- Alpine.js local -->
-    <!-- <script src="{{ asset('js/alpine.min.js') }}" defer></script> -->
-    <!-- Chart.js for Dashboard -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ asset('js/chart.js') }}"></script>
+    <script>
+        window.assetBaseUrl = "{{ rtrim(asset(''), '/') }}/";
+    </script>
 </head>
 
 <body x-data="$store.app" class="bg-[#def0f4] dark:bg-gray-900 text-black dark:text-white">
@@ -50,6 +50,7 @@
 
                 <!-- Footer -->
                 <x-layouts.das_footer />
+                
             </div>
         </div>
     </div>
@@ -71,7 +72,7 @@
     @livewireScripts
     @if (session()->has('toastr'))
         <script>
-            document.addEventListener("DOMContentLoaded", function() {
+            document.addEventListener("DOMContentLoaded", function () {
                 window.dispatchEvent(new CustomEvent('toastr', {
                     detail: [@json(session('toastr'))]
                 }));

@@ -5,6 +5,7 @@ namespace App\Models;
 
 class BeneficiaryPersonalDetail extends BaseAuditableModel
 {
+    use \App\Traits\ZoneAwareModel;
 
     protected $guarded = [];
 
@@ -83,3 +84,4 @@ class BeneficiaryPersonalDetail extends BaseAuditableModel
     }
 
 }
+

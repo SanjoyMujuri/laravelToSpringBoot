@@ -1,7 +1,7 @@
 <?php
- 
+
 // lang/en/messages.php
- 
+
 return [
     'dbroolback' => 'Error .Please try again',
     'mobilenonotregister' => 'Your Mobile Number not registered into the Portal',

@@ -1,6 +1,6 @@
 <div class="space-y-6">
     @if ($activeMemberIndex === 0)
-        {{-- HOF Benefits --}}
+        <!-- HOF Benefits -->
         <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
             <div class="border-b-2 border-indigo-900 pb-2 mb-4">
                 <h3 class="text-lg font-bold text-indigo-950 flex items-center gap-2">
@@ -47,10 +47,10 @@
                                     wire:model="formData.hof_dbt_benefits.{{ $i }}.scheme_name"
                                     class="w-full border border-gray-300 rounded p-1.5 text-xs focus:ring-indigo-500 focus:border-indigo-500">
                                     <option value="">-- Select Scheme --</option>
-                                    @foreach ($benefitSchemes as $scheme)
-                                        <option value="{{ $scheme }}">
-                                            {{ $scheme }}
-                                            @if ($scheme === 'Others')
+                                    @foreach ($benefitSchemes as $key => $label)
+                                        <option value="{{ $key }}">
+                                            {{ $label }}
+                                            @if ($key === 'Others')
                                                 / অন্যান্য
                                             @endif
                                         </option>
@@ -101,7 +101,7 @@
             @endif
         </div>
     @else
-        {{-- Member Benefits --}}
+        <!-- Member Benefits -->
         @php
             $index = $activeMemberIndex - 1;
         @endphp
@@ -151,10 +151,10 @@
                                         wire:model="members.{{ $index }}.dbt_benefits.{{ $i }}.scheme_name"
                                         class="w-full border border-gray-300 rounded p-1.5 text-xs focus:ring-indigo-500 focus:border-indigo-500">
                                         <option value="">-- Select Scheme --</option>
-                                        @foreach ($benefitSchemes as $scheme)
-                                            <option value="{{ $scheme }}">
-                                                {{ $scheme }}
-                                                @if ($scheme === 'Others')
+                                        @foreach ($benefitSchemes as $key => $label)
+                                            <option value="{{ $key }}">
+                                                {{ $label }}
+                                                @if ($key === 'Others')
                                                     / অন্যান্য
                                                 @endif
                                             </option>

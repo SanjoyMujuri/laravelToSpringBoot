@@ -152,12 +152,13 @@
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-4">
                 <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-inner">
-                    <span class="font-bold text-3xl font-serif" style="color: #9a3412;">AY</span>
+                    <span class="font-bold text-2xl font-serif" style="color: #9a3412;">FLDC</span>
                 </div>
                 <div>
                     <h2 class="text-xs md:text-sm font-semibold uppercase tracking-wider" style="color: #fed7aa;">
-                        Government of West Bengal</h2>
-                    <h1 class="text-xl md:text-2xl font-bold font-serif text-amber-400">ANNAPURNA YOJANA</h1>
+                        GOVERNMENT OF WEST BENGAL</h2>
+                    <h1 class="text-xl md:text-2xl font-bold font-serif text-amber-400">FAMILY LEVEL DATA COLLECTION
+                        FORM</h1>
                 </div>
             </div>
             <div class="text-center md:text-right">
@@ -172,44 +173,28 @@
 
     {{-- Alert Messages --}}
     <div class="p-6 pb-0">
-        @if ($successMessage)
-            <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded shadow-sm mb-4">
-                <div class="flex">
-                    <div class="flex-shrink-0">
-                        <svg class="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <div class="ml-3">
-                        <p class="text-sm font-medium text-green-800">{{ $successMessage }}</p>
-                    </div>
-                </div>
-            </div>
-        @endif
 
         @if ($errorMessage)
-            <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded shadow-sm mb-4">
-                <div class="flex">
-                    <div class="flex-shrink-0">
-                        <svg class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd"
-                                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                                clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                    <div class="ml-3">
-                        <p class="text-sm font-medium text-red-800">{{ $errorMessage }}</p>
-                    </div>
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded shadow-sm mb-4">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                            clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm font-medium text-red-800">{{ $errorMessage }}</p>
                 </div>
             </div>
+        </div>
         @endif
 
         @if (session()->has('member_limit'))
-            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded shadow-sm mb-4">
-                <p class="text-sm font-medium text-amber-800">{{ session('member_limit') }}</p>
-            </div>
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded shadow-sm mb-4">
+            <p class="text-sm font-medium text-amber-800">{{ session('member_limit') }}</p>
+        </div>
         @endif
     </div>
 
@@ -217,7 +202,9 @@
     <div class="form-container-flex">
 
         {{-- Left Sidebar: Vertical Navigation Menu --}}
+        @if ($activeSection !== 'declaration')
         @include('livewire.annapurna.sidebar')
+        @endif
 
         {{-- Right Section: Tabs and Contents --}}
         <div class="form-content-right space-y-6">
@@ -229,35 +216,35 @@
             <div class="bg-white border border-gray-200 rounded-b-lg rounded-tr-lg p-6 shadow-sm min-h-[400px]">
 
                 @if ($activeSection === 'family_identity')
-                    @include('livewire.annapurna.section-a')
+                @include('livewire.annapurna.section-a')
                 @endif
 
                 @if ($activeSection === 'ration_subsidy')
-                    @include('livewire.annapurna.section-b')
+                @include('livewire.annapurna.section-b')
                 @endif
 
                 @if ($activeSection === 'assets')
-                    @include('livewire.annapurna.section-c')
+                @include('livewire.annapurna.section-c')
                 @endif
 
                 @if ($activeSection === 'income_profession')
-                    @include('livewire.annapurna.section-d')
+                @include('livewire.annapurna.section-d')
                 @endif
 
                 @if ($activeSection === 'other_docs')
-                    @include('livewire.annapurna.section-e')
+                @include('livewire.annapurna.section-e')
                 @endif
 
                 @if ($activeSection === 'social_dependents')
-                    @include('livewire.annapurna.section-f')
+                @include('livewire.annapurna.section-f')
                 @endif
 
                 @if ($activeSection === 'gov_benefits')
-                    @include('livewire.annapurna.section-g')
+                @include('livewire.annapurna.section-g')
                 @endif
 
                 @if ($activeSection === 'declaration')
-                    @include('livewire.annapurna.section-h')
+                @include('livewire.annapurna.section-h')
                 @endif
 
             </div>
@@ -268,96 +255,93 @@
                 {{-- Back button --}}
                 <div>
                     @if ($activeSection !== 'family_identity')
-                        <button type="button" wire:click="previousSection"
-                            class="hover:bg-gray-300 text-gray-800 font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-gray-200">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 19l-7-7 7-7" />
-                            </svg>
-                            Back / পিছনে
-                        </button>
+                    <button type="button" wire:click="previousSection"
+                        class="hover:bg-gray-300 text-gray-800 font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-gray-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 19l-7-7 7-7" />
+                        </svg>
+                        Back / পিছনে
+                    </button>
                     @endif
                 </div>
 
                 {{-- Add Member button at the bottom (shows when current member is fully filled) --}}
                 <div>
-                    @if ($this->isMemberFullyFilled($activeMemberIndex) && $activeSection !== 'declaration')
-                        <button type="button" wire:click="addMember"
-                            class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1.5 uppercase tracking-wider bg-emerald-600">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 4v16m8-8H4" />
-                            </svg>
-                            Add Member / সদস্য যোগ করুন
-                        </button>
+                    @if ($this->canShowAddMemberButton($activeMemberIndex))
+                    <button type="button" wire:click="addMember"
+                        class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1.5 uppercase tracking-wider bg-emerald-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 4v16m8-8H4" />
+                        </svg>
+                        Add Member / সদস্য যোগ করুন
+                    </button>
                     @endif
                 </div>
 
                 {{-- Next / Submit buttons --}}
                 @php
-                    $sectionsKeys = array_keys($this->getSections());
-                    $inputSections = array_filter($sectionsKeys, function ($s) {
-                        return $s !== 'declaration';
-                    });
-                    $lastInputSection = end($inputSections);
-                    $isLastInputSection = $activeSection === $lastInputSection;
+                $sectionsKeys = array_keys($this->getSections());
+                $inputSections = array_filter($sectionsKeys, function ($s) {
+                return $s !== 'declaration';
+                });
+                $lastInputSection = end($inputSections);
+                $isLastInputSection = $activeSection === $lastInputSection;
                 @endphp
-                <div>
+                <div class="flex items-center gap-2">
                     @if ($activeSection === 'declaration')
-                        <button type="submit" x-on:click="Livewire.dispatch('showLoader')"
-                            class="hover:bg-opacity-90 text-white font-bold px-8 py-3 rounded-lg shadow-md hover:shadow-lg transition flex items-center gap-2 text-sm uppercase tracking-wider bg-amber-700"
-                            style="background-color: #b45309;">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            Submit Application / আবেদন জমা দিন
-                        </button>
+                    {{-- Preview Form Button --}}
+                 <button type="button" wire:click="openPreview" id="preview-form-btn"
+                        class="hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-lg shadow-md transition flex items-center gap-2 text-sm uppercase tracking-wider bg-indigo-600">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        Preview Form
+                    </button>
+                    <button type="submit" x-on:click="$dispatch('showloader')"
+                        class="hover:bg-opacity-90 text-white font-bold px-8 py-3 rounded-lg shadow-md hover:shadow-lg transition flex items-center gap-2 text-sm uppercase tracking-wider bg-amber-700"
+                        style="background-color: #b45309;">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Submit Application / আবেদন জমা দিন
+                    </button>
                     @elseif ($activeMemberIndex > 0)
-                        {{-- Member tab flow --}}
-                        @if ($isLastInputSection)
-                            @if ($activeMemberIndex < count($members))
-                                {{-- Next member tab --}}
-                                <button type="button"
-                                    wire:click="selectMember({{ $activeMemberIndex + 1 }}); selectSection('family_identity')"
-                                    x-on:click="Livewire.dispatch('showLoader')"
-                                    class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-emerald-600">
-                                    Next Member / পরবর্তী সদস্য
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M9 5l7 7-7 7" />
-                                    </svg>
-                                </button>
-                            @else
-                                {{-- Last member: guide to common Declaration tab --}}
-                                <button type="button" wire:click="selectSection('declaration')"
-                                    x-on:click="Livewire.dispatch('showLoader')"
-                                    class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
-                                    Go to Declaration / ঘোষণা ও সম্মতি
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                        viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M9 5l7 7-7 7" />
-                                    </svg>
-                                </button>
-                            @endif
+                    {{-- Member tab flow --}}
+                    @if ($isLastInputSection)
+                    @if ($activeMemberIndex < count($members))
+                        {{-- Next member tab --}}
+                        <button type="button"
+                        wire:click="selectMember({{ $activeMemberIndex + 1 }}); selectSection('family_identity')"
+                        x-on:click="$dispatch('showloader')"
+                        class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-emerald-600">
+                        Next Member / পরবর্তী সদস্য
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5l7 7-7 7" />
+                        </svg>
+                        </button>
                         @else
-                            {{-- Normal next section inside member tab --}}
-                            <button type="button" wire:click="nextSection"
-                                x-on:click="Livewire.dispatch('showLoader')"
-                                class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
-                                Next / এগিয়ে চলুন
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M9 5l7 7-7 7" />
-                                </svg>
-                            </button>
+                        {{-- Last member: guide to common Declaration tab --}}
+                        <button type="button" wire:click="selectSection('declaration')"
+                            x-on:click="$dispatch('showloader')"
+                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
+                            Go to Declaration / ঘোষণা ও সম্মতি
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
                         @endif
-                    @else
-                        {{-- HOF tab flow --}}
+                        @else
+                        {{-- Normal next section inside member tab --}}
                         <button type="button" wire:click="nextSection"
-                            x-on:click="Livewire.dispatch('showLoader')"
+                            x-on:click="$dispatch('showloader')"
                             class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
                             Next / এগিয়ে চলুন
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -365,7 +349,46 @@
                                     d="M9 5l7 7-7 7" />
                             </svg>
                         </button>
-                    @endif
+                        @endif
+                        @else
+                        {{-- HOF tab flow --}}
+                        @if ($isLastInputSection)
+                        @if (count($members) > 0)
+                        {{-- Next member tab --}}
+                        <button type="button" wire:click="selectMember(1); selectSection('family_identity')"
+                            x-on:click="$dispatch('showloader')"
+                            class="hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-emerald-600">
+                            Next Member / পরবর্তী সদস্য
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                        @else
+                        {{-- Go to Declaration tab --}}
+                        <button type="button" wire:click="selectSection('declaration')"
+                            x-on:click="$dispatch('showloader')"
+                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
+                            Go to Declaration / ঘোষণা ও সম্মতি
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                        @endif
+                        @else
+                        {{-- Normal next section inside HOF --}}
+                        <button type="button" wire:click="nextSection"
+                            x-on:click="$dispatch('showloader')"
+                            class="hover:bg-amber-800 text-white font-bold px-6 py-2.5 rounded shadow transition text-sm flex items-center gap-1 uppercase tracking-wider bg-amber-700">
+                            Next / এগিয়ে চলুন
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                        @endif
+                        @endif
                 </div>
 
             </div>
@@ -376,66 +399,162 @@
 
     {{-- Confirmation Modal --}}
     @if ($showSubmitModal)
-        <!-- Backdrop -->
-        <div class="fixed inset-0 transition-opacity backdrop-blur-sm"
-            style="background-color: rgba(0,0,0,0.55); z-index: 40;" wire:click="closeSubmitModal"></div>
+    <!-- Backdrop -->
+    <div class="fixed inset-0 transition-opacity backdrop-blur-sm"
+        style="background-color: rgba(0,0,0,0.55); z-index: 40;" wire:click="closeSubmitModal"></div>
 
-        <!-- Modal Wrapper -->
-        <div class="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto" style="z-index: 50;">
-            <!-- Modal Panel -->
-            <div
-                class="relative bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all max-w-lg w-full border-2 border-amber-600">
-                <div class="bg-amber-700 px-4 py-3 sm:px-6 flex items-center justify-between">
-                    <h3 class="text-lg font-bold leading-6 text-white flex items-center gap-2" id="modal-title">
-                        <svg class="w-6 h-6 text-amber-200" fill="none" stroke="currentColor"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        Confirm Submission | নিশ্চিতকরণ
-                    </h3>
-                    <button type="button" wire:click="closeSubmitModal"
-                        class="text-white hover:text-amber-200 focus:outline-none">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-                <div class="bg-white px-4 pt-5 pb-4 sm:p-6">
-                    <div class="sm:flex sm:items-start">
-                        <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
-                            <p class="text-sm text-gray-700 font-semibold mb-3">
-                                Are you sure you want to submit this Annapurna Yojana Application?
-                            </p>
-                            <p class="text-xs text-gray-500 leading-relaxed mb-4">
-                                আপনি কি নিশ্চিত যে আপনি এই অন্নপূর্ণা যোজনা আবেদনপত্রটি জমা দিতে চান? একবার জমা দিলে আর
-                                কোনো পরিবর্তন করা যাবে না।
-                            </p>
+    <!-- Modal Wrapper -->
+    <div class="fixed inset-0 flex items-center justify-center p-4 overflow-y-auto" style="z-index: 50;">
+        <!-- Modal Panel -->
+        <div
+            class="relative bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all max-w-lg w-full border-2 border-amber-600">
+            <div class="bg-amber-700 px-4 py-3 sm:px-6 flex items-center justify-between">
+                <h3 class="text-lg font-bold leading-6 text-white flex items-center gap-2" id="modal-title">
+                    <svg class="w-6 h-6 text-amber-200" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Confirm Submission | নিশ্চিতকরণ
+                </h3>
+                {{-- Close Button --}}
+                <button type="button" wire:click="closeSubmitModal"
+                    class="text-white hover:text-amber-200 focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="bg-white px-4 pt-5 pb-4 sm:p-6">
+                <div class="sm:flex sm:items-start">
+                    <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
+                        <p class="text-sm text-gray-700 font-semibold mb-3">
+                            Are you sure you want to submit this Family Data collection Form?
+                        </p>
+                        <p class="text-xs text-gray-500 leading-relaxed mb-4">
+                            আপনি কি নিশ্চিত যে আপনি এই ফ্যামিলি ডেটা কালেকশন ফর্মটি জমা দিতে চান? একবার জমা দিলে আর
+                            কোনো পরিবর্তন করা যাবে না।
+                        </p>
 
-                            <div
-                                class="bg-amber-50 border border-amber-200 rounded p-3 text-xs text-amber-900 space-y-1.5">
-                                <div><strong>Head of Family:</strong> {{ $formData['hof_name'] ?? 'N/A' }}</div>
-                                <div><strong>Contact Number:</strong> {{ $formData['contact_no'] ?? 'N/A' }}</div>
-                                <div><strong>Total Family Members:</strong> {{ count($members) + 1 }}</div>
-                            </div>
+                        <div
+                            class="bg-amber-50 border border-amber-200 rounded p-3 text-xs text-amber-900 space-y-1.5">
+                            <div><strong>Head of Family:</strong> {{ $formData['hof_name'] ?? 'N/A' }}</div>
+                            <div><strong>Contact Number:</strong> {{ $formData['contact_no'] ?? 'N/A' }}</div>
+                            <div><strong>Total Family Members:</strong> {{ count($members) + 1 }}</div>
                         </div>
                     </div>
                 </div>
-                <div class="bg-amber-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
-                    <button type="button" wire:click="save"
-                        x-on:click="Livewire.dispatch('showLoader')"
-                        class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-emerald-600 text-base font-medium text-white hover:bg-emerald-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm transition duration-150">
-                        Yes, Submit / হ্যাঁ, জমা দিন
-                    </button>
-                    <button type="button" wire:click="closeSubmitModal"
-                        class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm transition duration-150">
-                        Cancel / বাতিল করুন
-                    </button>
-                </div>
+            </div>
+            <div class="bg-amber-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
+                <button type="button" wire:click="save" x-on:click="$dispatch('showloader')"
+                    class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-emerald-600 text-base font-medium text-white hover:bg-emerald-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm transition duration-150">
+                    Yes, Submit / হ্যাঁ, জমা দিন
+                </button>
+                <button type="button" wire:click="closeSubmitModal"
+                    class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm transition duration-150">
+                    Cancel / বাতিল করুন
+                </button>
             </div>
         </div>
+    </div>
     @endif
-{{-- Global Upload Modal for the entire form --}}
+    {{-- Global Upload Modal for the entire form --}}
     @include('livewire.annapurna.global-upload-modal')
+
+    {{-- Form Preview Modal (separate Livewire component) --}}
+    @livewire('form-preview-modal')
+
+    {{-- ✅ Application Submission Success Modal --}}
+    @if ($showSuccessModal)
+    <div class="fixed inset-0 z-[9999] flex items-center justify-center"
+        style="background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);">
+        <div class="relative bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden"
+            style="border-top: 6px solid #16a34a;">
+
+            {{-- Header ribbon --}}
+            <div class="px-6 pt-8 pb-4 text-center" style="background: linear-gradient(135deg, #f0fdf4, #dcfce7);">
+                {{-- Animated checkmark --}}
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full mb-4 shadow-lg"
+                    style="background: linear-gradient(135deg, #16a34a, #15803d);">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-green-800">Application Submitted!</h2>
+                <p class="text-green-700 text-sm mt-1 font-medium">আবেদন সফলভাবে জমা হয়েছে</p>
+            </div>
+
+            {{-- Body --}}
+            <div class="px-6 py-5 space-y-4">
+
+                {{-- Application ID highlighted box --}}
+                <div class="rounded-xl p-4 text-center" style="background: linear-gradient(135deg, #78350f, #92400e); color: white;">
+                    <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #fde68a;">Your Temporary Application ID / আবেদন নম্বর</p>
+                    <p class="text-xl font-mono font-bold tracking-wider break-all" style="color: #fef3c7;">{{ $submittedAppId }}</p>
+                </div>
+
+                {{-- Details --}}
+                <div class="divide-y divide-gray-100 rounded-xl border border-gray-200 overflow-hidden">
+                    <div class="flex items-center gap-3 px-4 py-3 bg-gray-50">
+                        <svg class="w-5 h-5 flex-shrink-0" style="color: #b45309;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-wide font-semibold">Head of Family (HOF)</p>
+                            <p class="text-sm font-semibold text-gray-800">{{ $submittedHofName ?: '—' }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 px-4 py-3 bg-white">
+                        <svg class="w-5 h-5 flex-shrink-0" style="color: #b45309;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-wide font-semibold">Submission Date &amp; Time</p>
+                            <p class="text-sm font-semibold text-gray-800">{{ $submittedDate }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Instruction note --}}
+                <div class="flex items-start gap-2 rounded-lg px-3 py-2" style="background: #fffbeb; border: 1px solid #fde68a;">
+                    <svg class="w-4 h-4 flex-shrink-0 mt-0.5" style="color: #b45309;" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <p class="text-xs text-amber-800">Please note your Application ID for future reference. আবেদন নম্বরটি ভবিষ্যতের জন্য সংরক্ষণ করুন।</p>
+                </div>
+            </div>
+
+            {{-- Footer button --}}
+            <div class="px-6 pb-6">
+               <button type="button" wire:click="closeSuccessModal" id="close-success-modal-btn"
+                    class="w-full flex justify-center items-center px-4 py-3 rounded-xl font-semibold text-white text-sm shadow-md transition-all duration-200"
+                    style="background: linear-gradient(135deg, #16a34a, #15803d);"
+                    onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'"
+                    wire:loading.attr="disabled"
+                    wire:loading.class="opacity-75 cursor-wait">
+                    
+                    <div wire:loading.remove wire:target="closeSuccessModal" class="flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>OK, Done / ঠিক আছে</span>
+                    </div>
+
+                    <div wire:loading wire:target="closeSuccessModal" class="flex items-center gap-2" style="display: none;">
+                        <svg class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Please Wait... / অপেক্ষা করুন...</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
+
 </form>

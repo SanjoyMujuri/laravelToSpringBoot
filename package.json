@@ -10,7 +10,7 @@
         "axios": "^1.6.4",
         "laravel-vite-plugin": "^1.0",
         "tailwindcss": "^4.1.11",
-        "vite": "^8.0.14"
+        "vite": "^6.0.0"
     },
     "dependencies": {
         "@fortawesome/fontawesome-free": "^7.2.0",

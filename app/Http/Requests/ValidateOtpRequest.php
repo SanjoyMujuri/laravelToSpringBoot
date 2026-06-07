@@ -9,6 +9,7 @@ class ValidateOtpRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        // dump('pass_1');
         return true;
     }
 
@@ -19,9 +20,8 @@ class ValidateOtpRequest extends FormRequest
      */
     public function rules(): array
     {
+        // dump('pass_2');
         return [
-            'token_id' => ['required',new UserIdRule()],
-            'source_type' => ['required',new SourceTypeRule()],
             'otp' => 'required|regex:/[0-9]{6}/|digits:6',
             'captcha' => 'required|captcha',
 
@@ -29,16 +29,14 @@ class ValidateOtpRequest extends FormRequest
     }
     public function messages()
     {
-       
+        // dd('pass_3');
         return [
-            'token_id.required' => __('messages.invalidSignature'),
-            'source_type.required' => __('messages.invalidSignature'),
             'otp.required' => __('messages.Otprequired'),
             'otp.regex' => __('messages.invalidOtp'),
             'otp.digits' => __('messages.otp6digit'),
             'captcha.required' => __('messages.Captcharequired'),
             'captcha.captcha' => __('messages.invalidCaptcha'),
-            
+
         ];
     }
 }

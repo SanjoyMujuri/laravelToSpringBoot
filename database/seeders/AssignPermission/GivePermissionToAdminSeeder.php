@@ -25,6 +25,7 @@ class GivePermissionToAdminSeeder extends Seeder
             'create offices',
             'view users',
             'create users',
+            'user create',
             'view user permission',
             'view permission',
             'master-tab',
@@ -34,7 +35,8 @@ class GivePermissionToAdminSeeder extends Seeder
             'scheme-capacity-setting',
             'import-janma-mrityu-data',
             'dynamic-workflow-management',
-            'cmo-data-fetch'
+            'cmo-data-fetch',
+            'view-mis-report'
         ];
         // 1) find role
         try {

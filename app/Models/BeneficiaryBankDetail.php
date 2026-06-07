@@ -5,6 +5,7 @@ namespace App\Models;
 
 class BeneficiaryBankDetail extends BaseAuditableModel
 {
+    use \App\Traits\ZoneAwareModel;
     protected $table = "pension.beneficiary_banks";
     protected $primaryKey = 'application_id';
     public $incrementing = false;
@@ -31,3 +32,4 @@ class BeneficiaryBankDetail extends BaseAuditableModel
         }
     }
 }
+

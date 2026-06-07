@@ -4,11 +4,13 @@
     'options' => [],
     'required' => false,
     'allowCustom' => false,
+    'disabled' => false,
 ])
 
 <div x-data="{
     open: false,
     search: '',
+    disabled: {{ $disabled ? 'true' : 'false' }},
     selected: @entangle($attributes->wire('model')).live || [],
     options: Object.entries({{ Js::from($options) }}).map(
         ([value, label]) => ({ value, label })
@@ -21,12 +23,13 @@
         return typeof item === 'object' ? item.value : item;
     },
     isSelected(item) {
-        return this.selected.includes(this.getValue(item));
+        return this.selected.some(v => String(v) === String(this.getValue(item)));
     },
     toggle(item) {
+        if (this.disabled) return;
         let value = this.getValue(item);
         this.isSelected(item) ?
-            this.selected = this.selected.filter(v => v !== value) :
+            this.selected = this.selected.filter(v => String(v) !== String(value)) :
             this.selected.push(value);
     },
     get filteredOptions() {
@@ -36,9 +39,9 @@
     addCustom() {
         if (!{{ $allowCustom ? 'true' : 'false' }}) return;
         let val = this.search.trim();
-        if (val !== '' && !this.selected.includes(val)) {
+        if (val !== '' && !this.selected.some(v => String(v) === String(val))) {
             this.selected.push(val);
-            if (!this.options.some(i => this.getValue(i) === val)) {
+            if (!this.options.some(i => String(this.getValue(i)) === String(val))) {
                 this.options.push({ value: val, label: val });
             }
         }
@@ -57,8 +60,9 @@
     @endif
 
     {{-- Selected box --}}
-    <div @click="open = !open"
-        class="border border-gray-300 hover:border-blue-500 focus:border-cyan-500 focus:ring-cyan-500 outline-none text-gray-900 text-sm rounded-lg block w-full bg-white cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-white dark:placeholder-gray-400 dark:hover:border-blue-400 dark:focus:border-green-400 dark:focus:ring-green-400">
+    <div @click="if(!disabled) open = !open"
+        class="border border-gray-300 outline-none text-gray-900 text-sm rounded-lg block w-full dark:border-gray-600 dark:text-white dark:placeholder-gray-400"
+        :class="disabled ? 'bg-gray-100 cursor-not-allowed dark:bg-gray-800' : 'bg-white cursor-pointer hover:border-blue-500 focus:border-cyan-500 focus:ring-cyan-500 dark:bg-gray-700 dark:hover:border-blue-400 dark:focus:border-green-400 dark:focus:ring-green-400'">
 
         <div class="px-2.5 py-2 max-h-36 overflow-y-auto min-h-[42px] custom-scrollbar">
             <template x-if="!selected || selected.length === 0">
@@ -71,10 +75,10 @@
                         class="bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded text-sm flex items-center gap-1 mt-0.5">
                         <span
                             x-text="
-                                options.find(o => getValue(o) === value)?.label ?? value
+                                options.find(o => String(getValue(o)) === String(value))?.label ?? value
                             "></span>
 
-                        <button type="button" @click.stop="selected.splice(index,1)"
+                        <button x-show="!disabled" type="button" @click.stop="selected.splice(index,1)"
                             class="text-indigo-900 border-l border-indigo-200 pl-1 ml-1 hover:text-red-600 font-bold focus:outline-none">
                             &times;
                         </button>

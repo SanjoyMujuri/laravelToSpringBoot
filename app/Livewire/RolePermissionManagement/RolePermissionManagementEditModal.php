@@ -13,14 +13,18 @@ class RolePermissionManagementEditModal extends Component
 {
 
     public $isOpen = false;
+    /** @var mixed */
     public $roleId;
+    /** @var mixed */
     public $roleName;
+    /** @var mixed */
     public $permissions = [];
+    /** @var mixed */
     public $selectedPermissions = [];
 
     protected $listeners = ['UpdateRolePermission' => 'open'];
 
-    public function open($roleId)
+    public function open(mixed $roleId)
     {
         // dd($userId);
         $this->resetValidation();
@@ -73,12 +77,14 @@ class RolePermissionManagementEditModal extends Component
                 // Add all selected permissions to role
                 $permissions = Permission::whereIn('id', $selectedIds)->get();
                 $role->givePermissionTo($permissions);
-                $usersWithRole = $role->users()->get();
-                // dd($usersWithRole);
-                if ($usersWithRole->isNotEmpty()) {
-                    // chunking for safety if there are many users
-                    foreach ($usersWithRole as $user) {
-                        // direct assign permission to each user
+                
+                $mappings = \App\Models\UserRoleSchemeOfficeMapping::where('role_id', $role->id)->where('is_active', 1)->get();
+                foreach ($mappings as $mapping) {
+                    if ($mapping->scheme_id) {
+                        app(PermissionRegistrar::class)->setPermissionsTeamId($mapping->scheme_id);
+                    }
+                    $user = \App\Models\User::find($mapping->user_id);
+                    if ($user) {
                         $user->givePermissionTo($permissions);
                     }
                 }
@@ -87,13 +93,15 @@ class RolePermissionManagementEditModal extends Component
                 if (!empty($toAdd)) {
                     // dd($toAdd);
                     $permissionsToAdd = Permission::whereIn('id', $toAdd)->get();
-                    // dd($permissionsToAdd);
                     $role->givePermissionTo($permissionsToAdd);
-                    $usersWithRole = $role->users()->get();
-                    // dd($usersWithRole);
-                    if ($usersWithRole->isNotEmpty()) {
-                        foreach ($usersWithRole as $user) {
-                            // direct assign permission to each user
+                    
+                    $mappings = \App\Models\UserRoleSchemeOfficeMapping::where('role_id', $role->id)->where('is_active', 1)->get();
+                    foreach ($mappings as $mapping) {
+                        if ($mapping->scheme_id) {
+                            app(PermissionRegistrar::class)->setPermissionsTeamId($mapping->scheme_id);
+                        }
+                        $user = \App\Models\User::find($mapping->user_id);
+                        if ($user) {
                             $user->givePermissionTo($permissionsToAdd);
                         }
                     }
@@ -101,11 +109,14 @@ class RolePermissionManagementEditModal extends Component
                 if (!empty($toRemove)) {
                     $permissionsToRemove = Permission::whereIn('id', $toRemove)->get();
                     $role->revokePermissionTo($permissionsToRemove);
-                    $usersWithRole = $role->users()->get();
-                    // dd($usersWithRole);
-                    if ($usersWithRole->isNotEmpty()) {
-                        foreach ($usersWithRole as $user) {
-                            // direct assign permission to each user
+                    
+                    $mappings = \App\Models\UserRoleSchemeOfficeMapping::where('role_id', $role->id)->where('is_active', 1)->get();
+                    foreach ($mappings as $mapping) {
+                        if ($mapping->scheme_id) {
+                            app(PermissionRegistrar::class)->setPermissionsTeamId($mapping->scheme_id);
+                        }
+                        $user = \App\Models\User::find($mapping->user_id);
+                        if ($user) {
                             $user->revokePermissionTo($permissionsToRemove);
                         }
                     }

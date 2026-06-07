@@ -18,8 +18,9 @@
                 autofocus
                 autocomplete="off"
                 :value="old('otp')"
-                class="w-full h-12 px-5 border border-gray-300 rounded-2xl text-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+                required
+                x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
+                class="w-full h-12 px-5 border border-gray-300 rounded-2xl text-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <!-- Captcha -->
@@ -27,11 +28,12 @@
             <x-publicForm.text-input
                 id="captcha"
                 name="captcha"
+                maxlength="2"
                 placeholder="Captcha"
                 :value="old('captcha')"
                 class="w-full sm:w-[55%] h-12 px-5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-            />
+                x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
+                required />
             <x-publicForm.captcha />
         </div>
 
@@ -40,9 +42,9 @@
                 Validate OTP
             </x-publicForm.button>
 
-            <x-publicForm.button onclick="resendOtp()" class="w-full h-12 bg-green-600 hover:bg-green-700 text-white text-lg font-semibold rounded-xl shadow-md transition-colors duration-200">
+            <button type="button" onclick="resendOtp()" class="w-full h-12 bg-green-600 hover:bg-green-700 text-white text-lg font-semibold rounded-xl shadow-md transition-colors duration-200">
                 Resend Code
-            </x-publicForm.button>
+            </button>
         </div>
 
         <!-- Resend Link -->
@@ -64,7 +66,7 @@
         </div>
 
         <!-- Submit Button -->
-        
+
     </form>
 
     <!-- Resend OTP Form -->
@@ -79,6 +81,7 @@
         function resendOtp() {
             document.getElementById("resendForm").submit();
         }
+
         function encryptPasswordsforLoginForm() {
             encryptPasswords(
                 document.getElementById('password'),

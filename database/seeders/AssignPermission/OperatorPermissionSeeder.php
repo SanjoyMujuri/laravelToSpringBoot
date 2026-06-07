@@ -24,8 +24,9 @@ class OperatorPermissionSeeder extends Seeder
             'view caste modification list',
             'edit caste',
             'update caste',
-'sarasori-mukhyamantri',
+            'sarasori-mukhyamantri',
             'cmo-grievance-mark',
+            'view-mis-report',
         ];
 
         // 1) find role
@@ -84,4 +85,3 @@ class OperatorPermissionSeeder extends Seeder
         $this->command->info('GivePermissionToOperatorSeeder finished.');
     }
 }
-    

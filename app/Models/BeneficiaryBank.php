@@ -7,6 +7,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 class BeneficiaryBank extends Model implements Auditable
 {
+    use \App\Traits\ZoneAwareModel;
     use \OwenIt\Auditing\Auditable;
     protected $guarded = [
         'id',
@@ -62,3 +63,4 @@ class BeneficiaryBank extends Model implements Auditable
         }
     }
 }
+

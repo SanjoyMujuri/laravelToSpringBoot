@@ -16,7 +16,7 @@
                         Digital Ration Card? * <br><span
                             class="text-xs text-gray-500 font-normal">রেশন কার্ড আছে
                             কি?</span></label>
-                    <select wire:model="formData.has_digital_ration_card"
+                    <select wire:model.live="formData.has_digital_ration_card"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">-- Select --</option>
                         <option value="Yes">Yes / হ্যাঁ</option>
@@ -26,47 +26,38 @@
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
                 </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">If Yes, Card Type
-                        <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
-                            ধরন</span></label>
-                    <select wire:model="formData.ration_card_type"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">-- Select --</option>
-                        @foreach ($rcTypes as $type)
-                            @php
-                                $val = $type;
-                                if ($type === 'RKSY-I') {
-                                    $val = 'RKSY1';
-                                } elseif ($type === 'RKSY-II') {
-                                    $val = 'RKSY2';
-                                } elseif ($type === 'Non-Subsidized') {
-                                    $val = 'Non-subsidized';
-                                }
-                            @endphp
-                            <option value="{{ $val }}">
-                                {{ $type }}
-                                @if ($type === 'AAY')
-                                    (Antyodaya Anna Yojana)
-                                @elseif($type === 'PHH')
-                                    (Priority Household)
-                                @elseif($type === 'SPHH')
-                                    (Special Priority Household)
-                                @elseif($type === 'Non-Subsidized')
-                                    / ভর্তুকিহীন
-                                @endif
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('formData.ration_card_type')
-                        <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
-                    @enderror
+                @if (($formData['has_digital_ration_card'] ?? '') === 'Yes')
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card Number
+                            <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ড নম্বর</span></label>
+                        <input type="text" wire:model="formData.hof_ration_card_id"
+                            @input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
+                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        @error('formData.hof_ration_card_id')
+                            <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">If Yes, Card Type
+                            <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
+                                ধরন</span></label>
+                        <select wire:model.live="formData.ration_card_type"
+                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">-- Select --</option>
+                            @foreach ($rcTypes as $val => $label)
+                                <option value="{{ $val }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('formData.ration_card_type')
+                            <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
+                        @enderror
 
-                    @if (($formData['has_digital_ration_card'] ?? '') === 'Yes')
-                        <x-upload-button doc-id="105" />
-                    @endif
-                </div>
-                <div>
+                        {{-- @if (!empty($formData['ration_card_type'] ?? ''))
+                            <x-upload-button doc-id="105_hof" />
+                        @endif --}}
+                    </div>
+                @endif
+                {{-- <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Lifting Monthly
                         Ration? * <br><span class="text-xs text-gray-500 font-normal">রেশন পাচ্ছেন
                             কি?</span></label>
@@ -79,7 +70,7 @@
                     @error('formData.is_lifting_ration')
                         <span class="text-red-600 text-xs">{{ $message }}</span>
                     @enderror
-                </div>
+                </div> --}}
             </div>
         </div>
     @else
@@ -104,7 +95,7 @@
                         Digital Ration Card? <br><span
                             class="text-xs text-gray-500 font-normal">রেশন কার্ড আছে
                             কি?</span></label>
-                    <select wire:model="members.{{ $index }}.has_digital_ration_card"
+                    <select wire:model.live="members.{{ $index }}.has_digital_ration_card"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                         <option value="">-- Select --</option>
                         <option value="Yes">Yes / হ্যাঁ</option>
@@ -114,50 +105,38 @@
                         <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
                     @enderror
                 </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card
-                        Number <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ড
-                            নম্বর</span></label>
-                    <input type="text" wire:model="members.{{ $index }}.ration_card_no"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    @error("members.{$index}.ration_card_no")
-                        <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
-                    @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card Type
-                        <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
-                            ধরন</span></label>
-                    <select wire:model="members.{{ $index }}.ration_card_type"
-                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">-- Select --</option>
-                        @foreach ($rcTypes as $type)
-                            @php
-                                $val = $type;
-                                if ($type === 'RKSY-I') {
-                                    $val = 'RKSY1';
-                                } elseif ($type === 'RKSY-II') {
-                                    $val = 'RKSY2';
-                                } elseif ($type === 'Non-Subsidized') {
-                                    $val = 'Non-subsidized';
-                                }
-                            @endphp
-                            <option value="{{ $val }}">
-                                {{ $type }}
-                                @if ($type === 'Non-Subsidized')
-                                    / ভর্তুকিহীন
-                                @endif
-                            </option>
-                        @endforeach
-                    </select>
-                    @error("members.{$index}.ration_card_type")
-                        <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
-                    @enderror
+                @if (($members[$index]['has_digital_ration_card'] ?? '') === 'Yes')
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card
+                            Number <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ড
+                                নম্বর</span></label>
+                        <input type="text" wire:model="members.{{ $index }}.ration_card_no"
+                            @input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
+                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        @error("members.{$index}.ration_card_no")
+                            <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card Type
+                            <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
+                                ধরন</span></label>
+                        <select wire:model.live="members.{{ $index }}.ration_card_type"
+                            class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="">-- Select --</option>
+                            @foreach ($rcTypes as $val => $label)
+                                <option value="{{ $val }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error("members.{$index}.ration_card_type")
+                            <span class="text-red-600 text-xs block mt-1">{{ $message }}</span>
+                        @enderror
 
-                    @if (($members[$index]['has_digital_ration_card'] ?? '') === 'Yes')
-                        <x-upload-button doc-id="105" />
-                    @endif
-                </div>
+                        {{-- @if (!empty($members[$index]['ration_card_type'] ?? ''))
+                            <x-upload-button doc-id="105_member_{{ $index }}" />
+                        @endif --}}
+                    </div>
+                @endif
             </div>
         </div>
     @endif

@@ -32,6 +32,7 @@ const verhoeffTables = {
 
 window.validateVerhoeff = function(num) {
     if (!/^\d{12}$/.test(num)) return false;
+    if (num.startsWith('0')) return false; // Aadhaar cannot start with zero
     let c = 0;
     const arr = num.split('').reverse().map(Number);
     for (let i = 0; i < arr.length; i++) {
@@ -41,17 +42,53 @@ window.validateVerhoeff = function(num) {
 };
 
 window.validateEpic = function(val) {
-    return /^[A-Z]{3}[0-9]{7}$/.test(val);
+    return /^[A-Z]{3}[0-9]{7}$/.test(val) || /^[A-Z0-9\/]{8,25}$/.test(val);
 };
 
 window.validatePan = function(val) {
-    return /^[A-Z]{3}[CPHFATBLJG][A-Z][0-9]{4}[A-Z]$/.test(val);
+    // Generic PAN pattern validation (without strict 4th character validation)
+    return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(val);
 };
 
 window.validateVehicle = function(val) {
     if (!val) return false;
-    let cleaned = val.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    return /^[A-Z]{2}[0-9]{2}[A-Z]{1,3}[0-9]{4}$/.test(cleaned);
+    // Strip only dashes/spaces to support WB-01-AB-1234 and WB01AB1234
+    let cleaned = val.replace(/[\s-]/g, '').toUpperCase();
+    return /^[A-Z0-9]{6,11}$/.test(cleaned);
+};
+
+// Format a raw vehicle reg string into WB-01-AB-1234 pattern
+window.formatVehicleReg = function(val) {
+    if (!val) return '';
+    // Keep only letters and digits, uppercase, max 11 chars
+    let raw = val.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 11);
+    if (raw.length === 0) return '';
+
+    // State code: first 2 chars (letters)
+    let state  = raw.slice(0, 2);
+    let rest   = raw.slice(2);
+
+    // District: next up to 2 digits
+    let dist   = '';
+    let i = 0;
+    while (i < rest.length && i < 2 && /[0-9]/.test(rest[i])) { dist += rest[i++]; }
+    rest = rest.slice(i);
+
+    // Series: next up to 3 letters
+    let series = '';
+    i = 0;
+    while (i < rest.length && i < 3 && /[A-Z]/.test(rest[i])) { series += rest[i++]; }
+    rest = rest.slice(i);
+
+    // Number: next up to 4 digits
+    let num = rest.slice(0, 4);
+
+    // Build formatted string
+    let result = state;
+    if (dist)   result += '-' + dist;
+    if (series) result += '-' + series;
+    if (num)    result += '-' + num;
+    return result;
 };
 
 // Real-time Input Sanitizers
@@ -66,9 +103,20 @@ window.cleanInput = {
         let cleaned = val.toString().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
         return maxLen ? cleaned.slice(0, maxLen) : cleaned;
     },
+    vehicleReg(val) {
+        // Only allow: A-Z, 0-9, hyphen, space — strip everything else, uppercase
+        if (val === null || val === undefined) return '';
+        return val.toString().replace(/[^A-Za-z0-9\- ]/g, '').toUpperCase();
+    },
+    epic(val, maxLen) {
+        if (val === null || val === undefined) return '';
+        let cleaned = val.toString().replace(/[^A-Za-z0-9\/]/g, '').toUpperCase();
+        return maxLen ? cleaned.slice(0, maxLen) : cleaned;
+    },
     lettersOnly(val) {
         if (val === null || val === undefined) return '';
-        return val.toString().replace(/[^A-Za-z\s.]/g, '');
+        // Allowed letters, spaces, dots, hyphens
+        return val.toString().replace(/[^A-Za-z\s.-]/g, '');
     }
 };
 
@@ -87,10 +135,14 @@ window.checkValid = {
         return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(val);
     },
     contact_no(val) {
-        return /^[0-9]{10}$/.test(val);
+        // Must start with 6-9
+        return /^[6-9][0-9]{9}$/.test(val);
     },
     pincode(val) {
         return /^[0-9]{6}$/.test(val);
+    },
+    ration_card_id(val) {
+        return /^[0-9]{8,10}$/.test(val);
     },
     vehicle(val) {
         return window.validateVehicle(val);
@@ -99,6 +151,21 @@ window.checkValid = {
         return /^[0-9]{9,18}$/.test(val);
     },
     name(val) {
-        return val.trim().length > 0 && /^[A-Za-z\s.]+$/.test(val);
+        // Min 2, Max 100, letters/spaces/dots/hyphens
+        let trimmed = val.trim();
+        return trimmed.length >= 2 && trimmed.length <= 100 && /^[A-Za-z\s.\-]+$/.test(trimmed);
+    },
+    gstin(val) {
+        return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(val);
+    },
+    landholding(val) {
+        if (!val || isNaN(val)) return false;
+        let num = parseFloat(val);
+        return num >= 0.01 && /^\d+(\.\d{1,5})?$/.test(val);
+    },
+    currency(val) {
+        if (!val || isNaN(val)) return false;
+        let num = parseFloat(val);
+        return num >= 0 && /^\d+(\.\d{1,2})?$/.test(val);
     }
 };

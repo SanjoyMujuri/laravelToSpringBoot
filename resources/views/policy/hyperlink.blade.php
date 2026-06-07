@@ -1,0 +1,3 @@
+<x-layouts.public>
+    At many places in this application, you will find links to other applications/websites/portals. These links have been placed for your convenience.Govt of West Bengal is not in any way responsible for the contents and reliability of the linked websites and does not necessarily endorse the views expressed in by them. Mere presence of the link or its listing on this website should not be assumed as endorsement of any kind. We cannot guarantee that these links will work all the time and we have no control over availability of linked pages.
+</x-layouts.public>

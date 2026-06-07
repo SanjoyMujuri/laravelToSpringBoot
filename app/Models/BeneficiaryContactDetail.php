@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class BeneficiaryContactDetail extends BaseAuditableModel
 {
+    use \App\Traits\ZoneAwareModel;
     protected $table = "pension.beneficiary_contacts";
     protected $primaryKey = 'application_id';
     public $incrementing = false;
@@ -149,3 +150,4 @@ class BeneficiaryContactDetail extends BaseAuditableModel
         return $this->belongsTo(Subdivision::class, 'sub_division_id', 'id');
     }
 }
+

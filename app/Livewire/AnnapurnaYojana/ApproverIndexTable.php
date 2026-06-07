@@ -2,11 +2,18 @@
 
 namespace App\Livewire\AnnapurnaYojana;
 
+use App\Facades\ZoneDB;
+use App\Models\Block;
+use App\Models\District;
+use App\Models\Municipality;
+use App\Models\Panchayat;
+use App\Models\Ward;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Crypt;
 
 class ApproverIndexTable extends Component
 {
@@ -20,21 +27,16 @@ class ApproverIndexTable extends Component
     public $gp_ward        = null; // panchayat_id (Rural) or ward_id (Urban)
 
     // ── Other filters ───────────────────────────────────────────────────────
-    public string $gender  = '';
     public string $search  = '';
+    public string $entry_by = 'All';
     public int    $perPage = 15;
-    public string $application_queue = 'pending'; // 'pending' or 'reverted'
+    public string $application_queue = 'pending'; // 'pending' or 'done'
 
-    // ── Modal action properties ─────────────────────────────────────────────
-    public $showActionModal = false;
-    public $selectedFamilyId = null;
-    public $selectedMemberId = null;
-    public $modalOpType = 'Approve'; // 'Approve', 'Revert', 'Reject'
-    public $modalRemarks = '';
+    public $conn = null;
 
     protected $queryString = [
         'search'            => ['except' => ''],
-        'gender'            => ['except' => ''],
+        'entry_by'          => ['except' => 'All'],
         'application_queue' => ['except' => 'pending'],
     ];
 
@@ -42,6 +44,7 @@ class ApproverIndexTable extends Component
     #[On('filtersApplied')]
     public function filtersApplied(array $filters): void
     {
+        $this->dispatch('hideLoader');
         $this->district_id    = $filters['district_id']    ?? null;
         $this->rural_urban    = $filters['rural_urban']    ?? null;
         $this->subdivision_id = $filters['subdivision_id'] ?? null;
@@ -54,105 +57,31 @@ class ApproverIndexTable extends Component
     {
         $this->resetPage();
     }
-    public function updatingGender(): void
-    {
-        $this->resetPage();
-    }
 
     public function mount()
     {
-        $this->ensureSchema();
-
+        $this->conn = 'psql_conRead';
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
         if (!empty($select_lgd['district_id'])) {
-            $this->district_id = (int) \Illuminate\Support\Facades\Crypt::decryptString($select_lgd['district_id']);
+            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
         }
 
         if (!empty($select_lgd['block_id'])) {
-            $this->blockurban = (int) \Illuminate\Support\Facades\Crypt::decryptString($select_lgd['block_id']);
+            $this->blockurban  = (int) Crypt::decryptString($select_lgd['block_id']);
             $this->rural_urban = 2;
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
-            $this->subdivision_id = (int) \Illuminate\Support\Facades\Crypt::decryptString($select_lgd['subdivision_id']);
-            $this->rural_urban = 1;
-        }
-    }
-
-    /**
-     * Run dynamic ALTER TABLE commands to ensure verification/approval remarks and document columns exist.
-     */
-    protected function ensureSchema(): void
-    {
-        try {
-            $conn = DB::connection('pgsql_annapurna');
-
-            // Columns to add to families
-            $familiesCols = [
-                'next_level_role_id' => 'SMALLINT DEFAULT 0',
-                'is_reverted' => 'SMALLINT DEFAULT 0',
-                'verification_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'approval_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'verification_remarks' => 'TEXT',
-                'verification_doc_path' => 'TEXT',
-                'approval_remarks' => 'TEXT',
-                'approval_doc_path' => 'TEXT'
-            ];
-
-            foreach ($familiesCols as $colName => $colType) {
-                $exists = $conn->selectOne("
-                    SELECT 1 
-                    FROM information_schema.columns 
-                    WHERE table_schema = 'dbt_apy' 
-                      AND table_name = 'families' 
-                      AND column_name = ?
-                ", [$colName]);
-
-                if (!$exists) {
-                    $conn->statement("ALTER TABLE dbt_apy.families ADD COLUMN {$colName} {$colType}");
-                }
-            }
-
-            // Columns to add to family_members
-            $membersCols = [
-                'next_level_role_id' => 'SMALLINT DEFAULT 0',
-                'is_reverted' => 'SMALLINT DEFAULT 0',
-                'verification_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'approval_datetime' => 'TIMESTAMP WITHOUT TIME ZONE'
-            ];
-
-            foreach ($membersCols as $colName => $colType) {
-                $exists = $conn->selectOne("
-                    SELECT 1 
-                    FROM information_schema.columns 
-                    WHERE table_schema = 'dbt_apy' 
-                      AND table_name = 'family_members' 
-                      AND column_name = ?
-                ", [$colName]);
-
-                if (!$exists) {
-                    $conn->statement("ALTER TABLE dbt_apy.family_members ADD COLUMN {$colName} {$colType}");
-                }
-            }
-
-            // Clean up any non-applying members who accidentally got role ID updated
-            $conn->statement("
-                UPDATE dbt_apy.family_members 
-                SET    next_level_role_id = 0, 
-                       is_reverted = 0 
-                WHERE  COALESCE(applying_for_annapurna_bhandar, false) = false 
-                  AND  next_level_role_id != 0
-            ");
-        } catch (\Exception $e) {
-            \Log::warning('Dynamic schema update failed on index: ' . $e->getMessage());
+            $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+            $this->rural_urban    = 1;
         }
     }
 
     public function setQueue($queue): void
     {
-        if (in_array($queue, ['pending', 'reverted'])) {
+        if (in_array($queue, ['pending', 'done'])) {
             $this->application_queue = $queue;
             $this->resetPage();
         }
@@ -160,13 +89,12 @@ class ApproverIndexTable extends Component
 
     public function resetFilters(): void
     {
-        $this->search        = '';
-        $this->gender        = '';
-        $this->district_id   = null;
-        $this->rural_urban   = null;
-        $this->subdivision_id = null;
-        $this->blockurban    = null;
-        $this->gp_ward       = null;
+        $this->search            = '';
+        $this->district_id       = null;
+        $this->rural_urban       = null;
+        $this->subdivision_id    = null;
+        $this->blockurban        = null;
+        $this->gp_ward           = null;
         $this->application_queue = 'pending';
         $this->resetPage();
         $this->dispatch('resetChildFilters');
@@ -174,46 +102,30 @@ class ApproverIndexTable extends Component
 
     /**
      * Build shared WHERE clause and bindings for Approver Queue.
+     * Approver sees: f.next_level_role_id = 20 (verified by verifier, pending approval)
      */
     private function buildWhere(): array
     {
         $conditions = [];
         $bindings   = [];
 
-        $conditions[] = 'COALESCE(fm.applying_for_annapurna_bhandar, false) = true';
-        $conditions[] = "fm.gender ILIKE 'Female'";
-        $conditions[] = "fm.date_of_birth IS NOT NULL AND fm.date_of_birth::text != '' AND EXTRACT(YEAR FROM AGE(fm.date_of_birth::date)) >= 25 AND EXTRACT(YEAR FROM AGE(fm.date_of_birth::date)) < 60";
-
-        // Apply queue filtration
-        if ($this->application_queue === 'reverted') {
-            $conditions[] = 'COALESCE(fm.is_reverted, 0) = 1';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Reverted by Approver to Verifier
-        } else {
-            $conditions[] = 'COALESCE(fm.is_reverted, 0) = 0';
-            $conditions[] = 'COALESCE(fm.next_level_role_id, 0) = 50'; // Verified applications pending approval
-        }
+        // Family-level: approver sees families where next_level_role_id = 20
+        $conditions[] = 'f.next_level_role_id = 20';
+        $conditions[] = "f.application_status = 'ACCEPTED'";
 
         if ($this->district_id) {
-            $conditions[] = 'fm.created_by_dist_code = ?';
+            $conditions[] = 'f.created_by_dist_code = ?';
             $bindings[]   = $this->district_id;
         }
 
         if ($this->subdivision_id) {
-            $muniIds = \App\Models\Municipality::where('subdivision_id', $this->subdivision_id)->pluck('id')->toArray();
-            if (!empty($muniIds)) {
-                $placeholders = implode(',', array_fill(0, count($muniIds), '?'));
-                $conditions[] = "f.ulb IN ({$placeholders})";
-                foreach ($muniIds as $id) {
-                    $bindings[] = $id;
-                }
-            } else {
-                $conditions[] = '1 = 0';
-            }
+            $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
         }
 
         if ($this->rural_urban == 1) {
+            // Urban
             if ($this->blockurban) {
-                $conditions[] = 'f.ulb = ?';
+                $conditions[] = 'f.lgd_block_mc_code = ?';
                 $bindings[]   = $this->blockurban;
             }
             if ($this->gp_ward) {
@@ -221,8 +133,9 @@ class ApproverIndexTable extends Component
                 $bindings[]   = $this->gp_ward;
             }
         } elseif ($this->rural_urban == 2) {
+            // Rural
             if ($this->blockurban) {
-                $conditions[] = 'fm.created_by_local_body_code = ?';
+                $conditions[] = 'f.lgd_block_mc_code = ?';
                 $bindings[]   = $this->blockurban;
             }
             if ($this->gp_ward) {
@@ -231,16 +144,17 @@ class ApproverIndexTable extends Component
             }
         }
 
-        if ($this->gender !== '') {
-            $conditions[] = 'fm.gender ILIKE ?';
-            $bindings[]   = $this->gender;
+        if ($this->entry_by === 'Citizen') {
+            $conditions[] = "f.create_mode = 'C'";
+        } elseif ($this->entry_by === 'Office') {
+            $conditions[] = "f.create_mode IN ('O', 'o')";
         }
 
         if ($this->search !== '') {
-            $conditions[] = '(CAST(f.application_id AS TEXT) ILIKE ?
-                              OR fm.member_name ILIKE ?
-                              OR fm.aadhaar_no  ILIKE ?
-                              OR fm.mobile_no   ILIKE ?)';
+            $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
+                              OR CAST(f.app_serial AS TEXT) ILIKE ?
+                              OR hof.member_name ILIKE ?
+                              OR hof.mobile_no   ILIKE ?)';
             $term         = '%' . $this->search . '%';
             $bindings[]   = $term;
             $bindings[]   = $term;
@@ -251,28 +165,6 @@ class ApproverIndexTable extends Component
         return [implode(' AND ', $conditions), $bindings];
     }
 
-    /**
-     * Action Modal controls
-     */
-    public function openActionModal($familyId, $opType = 'Approve', $memberId = null)
-    {
-        $this->selectedFamilyId = (int)$familyId;
-        $this->selectedMemberId = $memberId ? (int)$memberId : null;
-        $this->modalOpType = $opType;
-        $this->modalRemarks = '';
-        $this->resetErrorBag();
-        $this->showActionModal = true;
-    }
-
-    public function closeActionModal()
-    {
-        $this->showActionModal = false;
-        $this->selectedFamilyId = null;
-        $this->selectedMemberId = null;
-        $this->modalRemarks = '';
-        $this->resetErrorBag();
-    }
-
     public function render()
     {
         [$where, $bindings] = $this->buildWhere();
@@ -280,96 +172,99 @@ class ApproverIndexTable extends Component
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
-            FROM   dbt_apy.families f
-            INNER  JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+            FROM   consolidation.families f
+            LEFT JOIN consolidation.family_members hof
+                   ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
         ";
 
-        $total = (int) DB::connection('pgsql_annapurna')
+        $total = (int) DB::connection($this->conn)
             ->selectOne($countSql, $bindings)
             ->total;
 
-        // ── 2. Paginate family IDs ───────────────────────────────────────────
+        // ── 2. Get paginated family IDs ──────────────────────────────────────
         $page   = $this->getPage();
         $offset = ($page - 1) * $this->perPage;
 
-        $familyIdSql = "
-            SELECT DISTINCT f.id AS family_id
-            FROM   dbt_apy.families f
-            INNER  JOIN dbt_apy.family_members fm ON fm.family_id = f.id
+        $familyIdsSql = "
+            SELECT DISTINCT f.id AS family_id, f.verification_datetime
+            FROM   consolidation.families f
+            LEFT JOIN consolidation.family_members hof
+                   ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
-            ORDER  BY f.id ASC
+            ORDER  BY f.verification_datetime DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
 
-        $familyIds = collect(
-            DB::connection('pgsql_annapurna')
-                ->select($familyIdSql, array_merge($bindings, [$this->perPage, $offset]))
-        )->pluck('family_id')->toArray();
+        $familyIdRows = DB::connection($this->conn)
+            ->select($familyIdsSql, array_merge($bindings, [$this->perPage, $offset]));
 
-        // ── 3. Fetch all members for those families ──────────────────────────
-        $families = collect();
+        $familyIds = array_map(fn($r) => $r->family_id, $familyIdRows);
 
-        if (!empty($familyIds)) {
-            // Approver: fetch ONLY eligible, verified members matching the queue (role=50)
-            $placeholders   = implode(',', array_fill(0, count($familyIds), '?'));
-            
-            $revertedVal = $this->application_queue === 'reverted' ? 1 : 0;
-            $roleIdVal   = 50;
-
-            // Bind family IDs first, then queue values
-            $memberBindings = array_merge($familyIds, [$revertedVal, $roleIdVal]);
-
-            $membersSql = "
-                SELECT
-                    f.id                                 AS family_id,
-                    CAST(f.application_id AS TEXT)       AS application_id,
-                    f.area_type,
-                    f.lgd_gp_ward_code,
-                    f.ulb,
-                    fm.created_by_dist_code,
-                    fm.created_by_local_body_code,
-                    f.application_status,
-                    f.next_level_role_id,
-                    f.is_reverted,
-                    f.total_family_members,
-                    fm.id                                AS member_id,
-                    fm.member_name,
-                    fm.is_hof,
-                    fm.mobile_no,
-                    fm.aadhaar_no,
-                    fm.date_of_birth,
-                    fm.gender,
-                    fm.social_category,
-                    fm.digital_ration_card_no,
-                    fm.applying_for_annapurna_bhandar,
-                    fm.next_level_role_id                AS member_role_id,
-                    fm.is_reverted                       AS member_is_reverted
-                FROM   dbt_apy.families f
-                INNER  JOIN dbt_apy.family_members fm ON fm.family_id = f.id
-                WHERE  fm.family_id IN ({$placeholders})
-                  AND  COALESCE(fm.applying_for_annapurna_bhandar, false) = true
-                  AND  fm.gender ILIKE 'Female'
-                  AND  fm.date_of_birth IS NOT NULL
-                  AND  fm.date_of_birth::text != ''
-                  AND  EXTRACT(YEAR FROM AGE(fm.date_of_birth::date)) >= 25
-                  AND  EXTRACT(YEAR FROM AGE(fm.date_of_birth::date)) < 60
-                  AND  COALESCE(fm.is_reverted, 0) = ?
-                  AND  COALESCE(fm.next_level_role_id, 0) = ?
-                ORDER  BY f.id ASC, fm.next_level_role_id DESC, fm.id ASC
-            ";
-
-            $rows = DB::connection('pgsql_annapurna')->select($membersSql, $memberBindings);
-
-            // Resolve location names dynamically
-            $this->resolveLocationNames($rows);
-
-            $families = collect($rows)->groupBy('family_id');
+        if (empty($familyIds)) {
+            $paginator = new LengthAwarePaginator(
+                collect(),
+                $total,
+                $this->perPage,
+                $page,
+                ['path' => request()->url(), 'query' => request()->query()]
+            );
+            return view('livewire.annapurna-yojana.approver-index-table', [
+                'families'  => collect(),
+                'paginator' => $paginator,
+            ]);
         }
 
-        // ── 5. Paginator for links ───────────────────────────────────────────
+        // ── 3. Fetch family + all members for those families ─────────────────
+        $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
+
+        $membersSql = "
+            SELECT
+                f.id                               AS family_id,
+                f.app_serial,
+                f.created_by_dist_code,
+                f.application_status               AS family_status,
+                f.next_level_role_id               AS family_role_id,
+                f.is_reverted                      AS family_is_reverted,
+                f.total_family_members,
+                f.area_type,
+                f.lgd_district_code                AS family_lgd_district_code,
+                f.lgd_block_mc_code,
+                f.lgd_gp_ward_code,
+                f.created_at,
+                f.verification_datetime,
+                f.create_mode,
+                CAST(f.tmp_application_id AS TEXT) AS application_id,
+                fm.id                              AS member_id,
+                fm.member_name,
+                fm.is_hof,
+                fm.gender,
+                fm.date_of_birth,
+                fm.aadhaar_no,
+                fm.mobile_no,
+                fm.applying_for_annapurna_bhandar,
+                fm.next_level_role_id              AS member_role_id,
+                fm.application_status              AS member_status,
+                fm.is_reverted                     AS member_is_reverted,
+                fm.family_serial,
+                fm.lgd_district_code               AS member_lgd_district_code
+            FROM   consolidation.families f
+            JOIN   consolidation.family_members fm ON fm.family_id = f.id
+            WHERE  f.id IN ({$placeholders})
+            ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
+        ";
+
+        $rows = DB::connection($this->conn)->select($membersSql, $familyIds);
+
+        // ── 4. Resolve location names ────────────────────────────────────────
+        $this->resolveLocationNames($rows);
+
+        // ── 5. Group by family_id ────────────────────────────────────────────
+        $families = collect($rows)->groupBy('family_id');
+
+        // ── 6. Paginator ─────────────────────────────────────────────────────
         $paginator = new LengthAwarePaginator(
-            $families->values(),
+            $families,
             $total,
             $this->perPage,
             $page,
@@ -382,50 +277,61 @@ class ApproverIndexTable extends Component
         ]);
     }
 
+
+
     /**
-     * Bulk resolve LGD names from the default connection to avoid N+1 queries.
+     * Bulk resolve LGD names — works with aliased family_lgd_district_code column.
      */
     protected function resolveLocationNames(array $rows): void
     {
         if (empty($rows)) return;
 
         $districtIds = [];
-        $blockIds = [];
-        $gpIds = [];
-        $ulbIds = [];
-        $wardIds = [];
+        $blockIds    = [];
+        $gpIds       = [];
+        $ulbIds      = [];
+        $wardIds     = [];
 
         foreach ($rows as $row) {
-            if (!empty($row->created_by_dist_code)) $districtIds[] = $row->created_by_dist_code;
-            if ($row->area_type === 'Rural') {
-                if (!empty($row->created_by_local_body_code)) $blockIds[] = $row->created_by_local_body_code;
-                if (!empty($row->lgd_gp_ward_code)) $gpIds[] = $row->lgd_gp_ward_code;
+            $distCode  = $row->family_lgd_district_code ?? null;
+            $blockCode = $row->lgd_block_mc_code ?? null;
+            $gpCode    = $row->lgd_gp_ward_code  ?? null;
+            $areaType  = strtoupper($row->area_type ?? '');
+
+            if ($distCode) $districtIds[] = $distCode;
+            if ($areaType === 'RURAL') {
+                if ($blockCode) $blockIds[] = $blockCode;
+                if ($gpCode)    $gpIds[]    = $gpCode;
             } else {
-                if (!empty($row->ulb)) $ulbIds[] = $row->ulb;
-                if (!empty($row->lgd_gp_ward_code)) $wardIds[] = $row->lgd_gp_ward_code;
+                if ($blockCode) $ulbIds[]  = $blockCode;
+                if ($gpCode)    $wardIds[] = $gpCode;
             }
         }
 
-        $districts = !empty($districtIds) ? \App\Models\District::whereIn('id', array_unique($districtIds))->pluck('name', 'id') : collect();
-        $blocks = !empty($blockIds) ? \App\Models\Block::whereIn('id', array_unique($blockIds))->pluck('name', 'id') : collect();
-        $gps = !empty($gpIds) ? \App\Models\Panchayat::whereIn('id', array_unique($gpIds))->pluck('name', 'id') : collect();
-        $ulbs = !empty($ulbIds) ? \App\Models\Municipality::whereIn('id', array_unique($ulbIds))->pluck('name', 'id') : collect();
-        $wards = !empty($wardIds) ? \App\Models\Ward::whereIn('id', array_unique($wardIds))->pluck('name', 'id') : collect();
+        $districts = !empty($districtIds) ? District::whereIn('lgd_code', array_unique($districtIds))->pluck('name', 'lgd_code') : collect();
+        $blocks    = !empty($blockIds)    ? Block::whereIn('lgd_code', array_unique($blockIds))->pluck('name', 'lgd_code')       : collect();
+        $gps       = !empty($gpIds)       ? Panchayat::whereIn('lgd_code', array_unique($gpIds))->pluck('name', 'lgd_code')      : collect();
+        $ulbs      = !empty($ulbIds)      ? Municipality::whereIn('lgd_code', array_unique($ulbIds))->pluck('name', 'lgd_code')  : collect();
+        $wards     = !empty($wardIds)     ? Ward::whereIn('lgd_code', array_unique($wardIds))->pluck('name', 'lgd_code')          : collect();
 
         foreach ($rows as $row) {
-            $row->district = $districts[$row->created_by_dist_code] ?? null;
-            if ($row->area_type === 'Rural') {
-                $row->block = $blocks[$row->created_by_local_body_code] ?? null;
-                $row->gp = $gps[$row->lgd_gp_ward_code] ?? null;
-                $row->ward = null;
-                $row->ulb = null;
+            $distCode  = $row->family_lgd_district_code ?? null;
+            $blockCode = $row->lgd_block_mc_code ?? null;
+            $gpCode    = $row->lgd_gp_ward_code  ?? null;
+            $areaType  = strtoupper($row->area_type ?? '');
+
+            $row->district = $districts[$distCode] ?? null;
+            if ($areaType === 'RURAL') {
+                $row->block = $blocks[$blockCode] ?? null;
+                $row->gp    = $gps[$gpCode] ?? null;
+                $row->ward  = null;
+                $row->ulb   = null;
             } else {
                 $row->block = null;
-                $row->gp = null;
-                $row->ulb = $ulbs[$row->ulb] ?? null;
-                $row->ward = $wards[$row->lgd_gp_ward_code] ?? null;
+                $row->gp    = null;
+                $row->ulb   = $ulbs[$blockCode] ?? null;
+                $row->ward  = $wards[$gpCode]   ?? null;
             }
-            $row->status = $row->application_status ?? null;
         }
     }
 }

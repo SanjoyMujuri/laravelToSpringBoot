@@ -21,18 +21,25 @@ use App\Models\UserRoleSchemeOfficeMapping;
 use Illuminate\Support\Facades\DB;
 use App\Attributes\Loggable;
 use Spatie\Permission\PermissionRegistrar;
+use Illuminate\Support\Facades\Crypt;
 class Create extends Component
 {
+    /** @var mixed */
     public $name, $email, $password, $mobile;
+    /** @var mixed */
     public $role, $mapping_level, $selectscheme, $office, $selectedMappingLevel, $selectedState, $selectedDistrict, $Role, $role_id;
+    /** @var mixed */
+    public $blockId, $subdivisionId;
 
+    /** @var mixed */
     public $roles = [], $offices = [], $states = [], $mapping_levels = [], $districts = [];
+    /** @var mixed */
     public $scheme = [], $schemes = [];
 
     protected $rules = [
         'name' => 'required|string|max:255',
-        'mobile' => 'required|digits:10|unique:users,mobile_no',
-        'email' => 'required|email|unique:users,email',
+        'mobile' => 'required|digits:10|unique:users,mobile_no,NULL,id,is_active,1',
+        'email' => 'required|email|unique:users,email,NULL,id,is_active,1',
         'password' => 'required|min:6',
         'role' => 'required|exists:roles,id',
         'scheme' => 'required|array|min:1',
@@ -44,14 +51,57 @@ class Create extends Component
 
     public function mount()
     {
-        $this->roles = Role::all();
-        $this->schemes = Scheme::pluck('name', 'id')->toArray();
+        $lgd = session('lgd_session');
+        $currentRoleId = !empty($lgd['role_id'])? Crypt::decryptString($lgd['role_id']):null;
+        $this->selectedDistrict = !empty($lgd['district_id'])? Crypt::decryptString($lgd['district_id']):null;
+        $this->blockId = !empty($lgd['block_id'])? Crypt::decryptString($lgd['block_id']):null;
+        $this->subdivisionId = !empty($lgd['subdivision_id'])? Crypt::decryptString($lgd['subdivision_id']):null;
+        $scheme_ids = [];
+        if (!empty($lgd['scheme_id']) && count($lgd['scheme_id']) > 0) {
+            for ($i = 0; $i < count($lgd['scheme_id']); $i++) {
+                $scheme_ids[] = Crypt::decryptString($lgd['scheme_id'][$i]);
+            }
+            $this->schemes = Scheme::whereIn('id', $scheme_ids)->pluck('name', 'id')->toArray();
+        } else {
+            $this->schemes = Scheme::pluck('name', 'id')->toArray();
+        }
+        if ($currentRoleId) {
+            $currentRoleRank = Role::where('id', $currentRoleId)->value('rank');
+            $this->roles = Role::where('rank', '<', $currentRoleRank)->get();
+        } else {
+            $this->roles = Role::all();
+        }
+        if ($this->selectedDistrict) {
+            $this->districts = District::where('id', $this->selectedDistrict)->get();
+            $allowedOfficeTypes = [151, 152, 153, 154];
+            if ($this->blockId) {
+                $allowedOfficeTypes = [153];
+            } elseif ($this->subdivisionId) {
+                $allowedOfficeTypes = [154];
+            } elseif ($this->selectedDistrict) {
+                $allowedOfficeTypes = [152, 153, 154];
+            }
+
+            $this->mapping_levels = RoleOfficeTypeMapping::with('officeType')
+                ->where('role_id', $this->role)
+                ->whereHas('officeType', function ($q) use ($allowedOfficeTypes) {
+                    $q->whereIn('code', $allowedOfficeTypes);
+                })
+                ->get()
+                ->unique('office_type_id');
+            $this->selectedMappingLevel = !empty($lgd['office_type_id'])? Crypt::decryptString($lgd['office_type_id']):null;
+        } else {
+            $this->districts = District::orderBy('name', 'asc')->get();
+        }
         $this->states = State::where('is_active', 1)
             ->where('lgd_code', 19)
             ->get();
-        $this->districts = District::orderBy('name', 'asc')->get();
+            
+        if ($this->states->count() === 1) {
+            $this->selectedState = $this->states->first()->id;
+        }
     }
-    public function updatedRole($value)
+    public function updatedRole(mixed $value)
     {
         $this->mapping_level = null;
         $this->mapping_levels = [];
@@ -59,17 +109,33 @@ class Create extends Component
         $this->offices = [];
         $this->selectedMappingLevel = null;
 
+        $lgd = session('lgd_session');
+        $fixedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
+        $fixedBlock = !empty($lgd['block_id']) ? Crypt::decryptString($lgd['block_id']) : null;
+        $fixedSubdivision = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
+
         if ($value) {
+            $allowedOfficeTypes = [151, 152, 153, 154];
+            if ($fixedBlock) {
+                $allowedOfficeTypes = [153];
+            } elseif ($fixedSubdivision) {
+                $allowedOfficeTypes = [154];
+            } elseif ($fixedDistrict) {
+                $allowedOfficeTypes = [152, 153, 154];
+            }
+
             $this->mapping_levels = RoleOfficeTypeMapping::with('officeType')
                 ->where('role_id', $value)
-                ->whereHas('officeType', function ($q) {
-                    $q->whereIn('code', [151, 152, 153, 154]);
+                ->whereHas('officeType', function ($q) use ($allowedOfficeTypes) {
+                    $q->whereIn('code', $allowedOfficeTypes);
                 })
                 ->get()
                 ->unique('office_type_id');
         }
 
-        if (!in_array($value, [153, 154])) {
+        if ($fixedDistrict) {
+            $this->selectedDistrict = $fixedDistrict;
+        } else {
             $this->selectedDistrict = null;
         }
     }
@@ -80,11 +146,29 @@ class Create extends Component
         $this->offices = [];
 
         if ($value) {
-            $this->offices = OfficeMaster::where('office_type_id', $value)->get();
+            $query = OfficeMaster::where('office_type_id', $value);
+
+            if ($this->selectedDistrict) {
+                $query->where('district_id', $this->selectedDistrict);
+            }
+            if ($value == 153 && $this->blockId) {
+                $query->where('block_id', $this->blockId);
+            }
+            if ($value == 154 && $this->subdivisionId) {
+                $query->where('subdivision_id', $this->subdivisionId);
+            }
+
+            $this->offices = $query->get();
         }
 
         if (!in_array($value, [153, 154])) {
-            $this->selectedDistrict = null;
+            $lgd = session('lgd_session');
+            $fixedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
+            if ($fixedDistrict) {
+                $this->selectedDistrict = $fixedDistrict;
+            } else {
+                $this->selectedDistrict = null;
+            }
         }
     }
 
@@ -94,9 +178,17 @@ class Create extends Component
         $this->offices = [];
 
         if ($districtId && in_array($this->selectedMappingLevel, [153, 154])) {
-            $this->offices = OfficeMaster::where('office_type_id', $this->selectedMappingLevel)
-                ->where('district_id', $districtId)
-                ->get();
+            $query = OfficeMaster::where('office_type_id', $this->selectedMappingLevel)
+                ->where('district_id', $districtId);
+
+            if ($this->selectedMappingLevel == 153 && $this->blockId) {
+                $query->where('block_id', $this->blockId);
+            }
+            if ($this->selectedMappingLevel == 154 && $this->subdivisionId) {
+                $query->where('subdivision_id', $this->subdivisionId);
+            }
+
+            $this->offices = $query->get();
         }
     }
     #[Loggable(level: 'C', nickname: 'Create User')]
@@ -194,8 +286,15 @@ class Create extends Component
             'selectedMappingLevel',
             'selectedState',
             'scheme',
-            'selectedDistrict'
         ]);
+
+        $lgd = session('lgd_session');
+        $fixedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
+        if ($fixedDistrict) {
+            $this->selectedDistrict = $fixedDistrict;
+        } else {
+            $this->selectedDistrict = null;
+        }
 
         $this->resetValidation();
     }

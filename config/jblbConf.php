@@ -2,8 +2,8 @@
 
 $portal = config('app.app_portal', 'ay');
 if ($portal == 'ay') {
-    $title = 'Annapurna Yojana | Government of West Bengal';
-    $headLine = 'Annapurna Yojana';
+    $title = 'Family Level Data Collection Form | Government of West Bengal';
+    $headLine = 'Family Level Data Collection Form';
     $logo = 'biswo.png';
     $headerlogo = 'Emblem_of_India.png';
     $logo_class = 'w-48 sm:w-64 mb-4';
@@ -14,10 +14,9 @@ if ($portal == 'ay') {
     $schemeIds = [21];
     $footerText = 'Design and develpod By NIC.';
     $deptName = 'Women and Child Development & Social Welfare Department';
-    $indexName = 'Annapurna Yojana | Government of West Bengal';
+    $indexName = 'Family Level Data Collection Form | Government of West Bengal';
     $initiallogo = 'biswo.png';
     $dept_logo = 'biswo.png';
-    $indexName = 'Women and Child Development & Social Welfare Department | Government of West Bengal';
     $footerDescription = 'A comprehensive Direct Benefit Transfer initiative by the Government of West Bengal for holistic development and welfare.';
 } else if ($portal == 'jb') {
     $title = 'Jai Bangla Portal | Government of West Bengal';

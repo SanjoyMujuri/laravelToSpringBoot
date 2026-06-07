@@ -90,6 +90,15 @@
         @if ($isRequired && empty($existingDoc) && !$singleDocument && $showErrors)
         <p class="text-red-500 text-sm mt-2">{{ $docName }} document is required.</p>
         @endif
+
+        <div x-show="$wire.uploadedDocuments['{{ $docTypeId }}']" class="mt-2 flex items-center gap-2">
+            <span class="text-xs text-green-600 font-bold">✓ Uploaded</span>
+            <button type="button" wire:click="downloadDocument('{{ $docTypeId }}')"
+                class="text-blue-600 underline text-xs font-medium">Download</button>
+            <button type="button" wire:click="removeDocument('{{ $docTypeId }}')"
+                class="text-red-600 underline text-xs font-medium border-l border-gray-300 pl-2 ml-1">Remove</button>
+        </div>
+
         <template x-if="docId == {{ $docTypeId }} && successMessage">
             <div class="mt-2 p-2 rounded bg-green-100 text-green-700 text-sm">
                 <span x-text="successMessage"></span>
