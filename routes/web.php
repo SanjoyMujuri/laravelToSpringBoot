@@ -220,6 +220,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
      Route::controller(CreatedUsersMisController::class)->group(function () {
-        Route::get('created-users-mis', 'index')->middleware('permission.redirect:canMisReport')->name('created-users-mis');
+        Route::get('created-users-mis', 'index')->middleware('permission.redirect:canViewCreatedUsersMis')->name('created-users-mis');
     });
 });
