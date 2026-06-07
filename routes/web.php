@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\MisReport\CreatedUsersMisController;
+use App\Http\Controllers\MisReport\AYMisDistrictController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -221,5 +222,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
      Route::controller(CreatedUsersMisController::class)->group(function () {
         Route::get('created-users-mis', 'index')->middleware('permission.redirect:canViewCreatedUsersMis')->name('created-users-mis');
+    });
+
+     Route::controller(AYMisDistrictController::class)->group(function () {
+        Route::get('ay-mis-district', 'index')->name('ay-mis-district');
     });
 });
