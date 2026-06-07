@@ -456,8 +456,19 @@ class WorkFlowPermissionHelper
     {
         return self::canProcessVerifyApplication($schemeId) || self::canProcessApproveApplication($schemeId);
     }
+
     public static function canViewCreatedUsersMis($schemeId = null): bool
     {
         return self::hasPermission('view-created-users-mis', $schemeId);
+    }
+
+    public static function canViewApplicationMisReports($schemeId = null): bool
+    {
+        return self::hasPermission('view-application-mis-reports', $schemeId);
+    }
+
+    public static function canViewMisReports($schemeId = null): bool
+    {
+        return self::hasPermission('view-mis-report', $schemeId);
     }
 }

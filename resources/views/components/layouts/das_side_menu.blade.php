@@ -65,12 +65,6 @@ $menuItems = [
     //     'permission' => 'canMisReport',
     // ],
     [
-        'label' => 'Created Users MIS',
-        'route' => 'created-users-mis',
-        'icon' => $icons['default'] . $icons['dashboard_smile'],
-        'permission' => 'canViewCreatedUsersMis',
-    ],
-    [
         'label' => 'Family Level Data Collection Form',
         'key' => 'LBFrom',
         'icon' => $icons['default'] . $icons['dashboard_smile'],
@@ -90,6 +84,17 @@ $menuItems = [
         'children' => [
             ['label' => 'Verify Application', 'route' => 'annapurna-yojana-verification', 'permission' => 'canProcessVerifyApplication'],
             ['label' => 'Approve Application', 'route' => 'annapurna-yojana-approval', 'permission' => 'canProcessApproveApplication'],
+        ],
+    ],
+    [
+        'label' => 'MIS Reports',
+        'key' => 'MISReports',
+        'icon' => $icons['default'] . $icons['dashboard_smile'],
+        'permission' => 'canViewMisReports',
+        'children' => [
+            [ 'label' => 'Application Mis Report', 'route' => 'annapurna-yojana-mis', 'permission' => 'canViewApplicationMisReports'],
+            [ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],
+            
         ],
     ],
 ];
