@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AnnapurnaMISController;
+use App\Http\Controllers\MisReport\CreatedUsersMisController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -216,5 +217,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
      Route::controller(AnnapurnaMISController::class)->group(function () {
         Route::get('annapurna-yojana-mis', 'index')->middleware('permission.redirect:canMisReport')->name('annapurna-yojana-mis');
+    });
+
+     Route::controller(CreatedUsersMisController::class)->group(function () {
+        Route::get('created-users-mis', 'index')->middleware('permission.redirect:canMisReport')->name('created-users-mis');
     });
 });

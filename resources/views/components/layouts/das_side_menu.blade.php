@@ -65,6 +65,12 @@ $menuItems = [
     //     'permission' => 'canMisReport',
     // ],
     [
+        'label' => 'Created Users MIS',
+        'route' => 'created-users-mis',
+        'icon' => $icons['default'] . $icons['dashboard_smile'],
+        'permission' => 'canViewCreatedUsersMis',
+    ],
+    [
         'label' => 'Family Level Data Collection Form',
         'key' => 'LBFrom',
         'icon' => $icons['default'] . $icons['dashboard_smile'],
