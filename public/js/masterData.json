@@ -4,6 +4,16 @@
         "F": "Female / মহিলা",
         "Others": "Others / অন্যান্য"
     },
+    "religions": {
+        "Buddhism": "Buddhism / বৌদ্ধ ধর্ম",
+        "Christianity": "Christianity / খ্রিষ্ট ধর্ম",
+        "Hinduism": "Hinduism / হিন্দু ধর্ম",
+        "Islam": "Islam / ইসলাম",
+        "Jainism": "Jainism / জৈন ধর্ম",
+        "Sikhism": "Sikhism / শিখ ধর্ম",
+        "Zoroastrianism": "Zoroastrianism / জরাথুস্ট্রবাদ",
+        "Others": "Others / অন্যান্য"
+    },
     "categories": ["UR", "EWS", "SC", "ST", "OBC"],
     "rcTypes": {
         "AAY": "AAY (Antyodaya Anna Yojana)",

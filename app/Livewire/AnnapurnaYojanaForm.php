@@ -93,6 +93,7 @@ class AnnapurnaYojanaForm extends Component
     public $benefitSchemes = [];
 
     public $relations = [];
+    public $religions = [];
 
     public $qualifications = [];
 
@@ -165,6 +166,7 @@ class AnnapurnaYojanaForm extends Component
             'num_family_members' => 1,
             'contact_no' => '',
             'category' => '', // UR, UR-EWS, SC, ST, OBC, PVTG
+            'religion' => '',
             'caste_certificate_no' => '',
             'ews_certificate_no' => '',
             'pvtg_certificate_no' => '',
@@ -278,6 +280,7 @@ class AnnapurnaYojanaForm extends Component
             $this->schoolGrades = $masterData['schoolGrades'] ?? [];
             $this->benefitSchemes = $masterData['benefitSchemes'] ?? [];
             $this->relations = $masterData['relations'] ?? [];
+            $this->religions = $masterData['religions'] ?? [];
             $this->qualifications = $masterData['qualifications'] ?? [];
         }
 
@@ -716,6 +719,7 @@ class AnnapurnaYojanaForm extends Component
             'aadhaar' => '',
             'contact_no' => '',
             'applying_for_ay' => '',
+            'religion' => '',
             'bank_name' => '',
             'acc_no' => '',
             'ifsc' => '',
@@ -1276,13 +1280,8 @@ class AnnapurnaYojanaForm extends Component
                     strlen($this->formData['pincode']) === 6 &&
                     ! empty($this->formData['hof_aadhaar']) &&
                     strlen($this->formData['hof_aadhaar']) === 12 &&
-                    ! empty($this->formData['hof_physical_disability']);
-                // ! empty($this->formData['hof_physical_disability']);
-                //  &&
-                // ! empty($this->formData['hof_bank_name']) &&
-                // ! empty($this->formData['hof_acc_no']) &&
-                // ! empty($this->formData['hof_ifsc']) &&
-                // strlen($this->formData['hof_ifsc']) === 11;
+                    ! empty($this->formData['hof_physical_disability']) &&
+                    ! empty($this->formData['religion']);
             }
 
             if ($section === 'ration_subsidy') {
@@ -2057,6 +2056,8 @@ class AnnapurnaYojanaForm extends Component
                     //     },
                     // ];
 
+                    $rules['formData.religion'] = 'required|in:Buddhism,Christianity,Hinduism,Islam,Jainism,Sikhism,Zoroastrianism,Others';
+
                     // Category check with document dependency validation
                     $category = $this->formData['category'] ?? '';
                     $rules['formData.category'] = [
@@ -2225,6 +2226,7 @@ class AnnapurnaYojanaForm extends Component
                         },
                     ];
                     $rules["members.{$index}.gender"] = 'required';
+                    $rules["members.{$index}.religion"] = 'required|in:Buddhism,Christianity,Hinduism,Islam,Jainism,Sikhism,Zoroastrianism,Others';
                     $rules["members.{$index}.relation"] = [
                         'required',
                         'string',
@@ -2747,6 +2749,8 @@ class AnnapurnaYojanaForm extends Component
                 $rules['formData.hof_epic_no'] = ['nullable', $epicRegex];
             }
 
+            $rules['formData.religion'] = 'required|in:Buddhism,Christianity,Hinduism,Islam,Jainism,Sikhism,Zoroastrianism,Others';
+
             // HOF Category and Documents dependency
             $category = $this->formData['category'] ?? '';
             $rules['formData.category'] = [
@@ -3041,6 +3045,7 @@ class AnnapurnaYojanaForm extends Component
                     },
                 ];
                 $rules["members.{$index}.gender"] = 'required';
+                $rules["members.{$index}.religion"] = 'required|in:Buddhism,Christianity,Hinduism,Islam,Jainism,Sikhism,Zoroastrianism,Others';
                 $rules["members.{$index}.relation"] = [
                     'required',
                     'string',
@@ -3337,6 +3342,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.contact_no.regex'] = 'Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
                     // $messages['formData.hof_ration_card_id.regex'] = 'Ration card Household ID must be between 8 and 10 digits.';
                     $messages['formData.category.required'] = 'Category is required.';
+                    $messages['formData.religion.required'] = 'Religion is required.';
                     $messages['formData.category.in'] = 'Category must be UR, UR-EWS, SC, ST, OBC, or PVTG.';
                     $messages['formData.caste_certificate_no.required'] = 'Caste Certificate number is required for SC/ST/OBC.';
                     $messages['formData.ews_certificate_no.required'] = 'EWS Certificate number is required for General (EWS).';
@@ -3384,6 +3390,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages["members.{$index}.dob.before_or_equal"] = 'Member Date of Birth must be in the past or today.';
                     $messages["members.{$index}.gender.required"] = 'Member Gender is required.';
                     $messages["members.{$index}.relation.required"] = 'Member Relation is required.';
+                    $messages["members.{$index}.religion.required"] = 'Member Religion is required.';
                     $messages["members.{$index}.physical_disability.required"] = 'Please select whether the member has a physical disability. (অনুগ্রহ করে জানান সদস্যের শারীরিক প্রতিবন্ধকতা আছে কি না)';
                     // $messages["members.{$index}.physical_disability_percentage.required"] = 'Please enter the percentage of physical disability for the member. (অনুগ্রহ করে সদস্যের শারীরিক প্রতিবন্ধকতার শতাংশ উল্লেখ করুন)';
                     $messages["members.{$index}.aadhaar.required"] = 'Member Aadhaar number is required.';
@@ -3642,6 +3649,7 @@ class AnnapurnaYojanaForm extends Component
                 'uploadedDocuments.115_hof.required' => 'HOF Signature document upload is required.',
                 'uploadedDocuments.123_hof.required' => 'HOF Disability Certificate document upload is required.',
                 'formData.category.required' => 'Category is required.',
+                'formData.religion.required' => 'Religion is required.',
             ];
 
             // HOF cards validation messages
@@ -3671,6 +3679,7 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.dob.before_or_equal"] = 'Member #' . ($index + 1) . ' Date of Birth must be in the past or today.';
                 $messages["members.{$index}.gender.required"] = 'Member #' . ($index + 1) . ' Gender is required.';
                 $messages["members.{$index}.relation.required"] = 'Member #' . ($index + 1) . ' Relation is required.';
+                $messages["members.{$index}.religion.required"] = 'Member #' . ($index + 1) . ' Religion is required.';
                 $messages["members.{$index}.aadhaar.required"] = 'Member #' . ($index + 1) . ' Aadhaar number is required.';
                 $messages["members.{$index}.aadhaar.regex"] = 'Member #' . ($index + 1) . ' Aadhaar must be exactly 12 digits and cannot start with zero.';
                 $messages["members.{$index}.contact_no.required"] = 'Member #' . ($index + 1) . ' Contact number is required for adult members.';
@@ -4380,6 +4389,7 @@ class AnnapurnaYojanaForm extends Component
                 'has_digital_ration_card' => $hasDigitalRationCard,
                 // 'lifting_monthly_ration' => $liftingMonthlyRation,
                 'social_category' => $this->formData['category'] ?? null,
+                'religion' => $this->formData['religion'] ?? null,
                 'bank_name' => $this->formData['hof_bank_name'] ?? null,
                 'bank_account_no' => $this->formData['hof_acc_no'] ?? null,
                 'ifsc_code' => $this->formData['hof_ifsc'] ?? null,
@@ -4513,6 +4523,7 @@ class AnnapurnaYojanaForm extends Component
                     'has_digital_ration_card' => $mHasDigitalRationCard,
                     'lifting_monthly_ration' => ! $isChild && $mHasDigitalRationCard && (($member['is_lifting_ration'] ?? '') === 'Yes'),
                     'social_category' => $this->formData['category'] ?? null,
+                    'religion' => $member['religion'] ?? null,
                     'bank_name' => $mBankName,
                     'bank_account_no' => $mAccNo,
                     'ifsc_code' => $mIfsc,
@@ -4822,6 +4833,7 @@ class AnnapurnaYojanaForm extends Component
                 'has_digital_ration_card' => $hasDigitalRationCard,
                 // 'lifting_monthly_ration' => $liftingMonthlyRation,
                 'social_category' => $this->formData['category'] ?? null,
+                'religion' => $this->formData['religion'] ?? null,
                 'bank_name' => $this->formData['hof_bank_name'] ?? null,
                 'bank_account_no' => $this->formData['hof_acc_no'] ?? null,
                 'ifsc_code' => $this->formData['hof_ifsc'] ?? null,
@@ -4961,6 +4973,7 @@ class AnnapurnaYojanaForm extends Component
                     'has_digital_ration_card' => $mHasDigitalRationCard,
                     'lifting_monthly_ration' => ! $isChild && $mHasDigitalRationCard && (($member['is_lifting_ration'] ?? '') === 'Yes'),
                     'social_category' => $this->formData['category'] ?? null,
+                    'religion' => $member['religion'] ?? null,
                     'bank_name' => $mBankName,
                     'bank_account_no' => $mAccNo,
                     'ifsc_code' => $mIfsc,
@@ -5054,7 +5067,7 @@ class AnnapurnaYojanaForm extends Component
             // Mark as clean — no unsaved changes anymore
             $this->isDirty = false;
         } catch (\Exception $e) {
-            // dd($e->getMessage());
+            // dd($e);
             DB::connection($this->conn)->rollBack();
             $this->familyId = $originalFamilyId;
             $this->appId = $originalAppId;
