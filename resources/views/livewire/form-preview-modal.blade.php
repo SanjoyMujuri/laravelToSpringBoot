@@ -73,6 +73,7 @@
                             @include('livewire.partials.preview-row', ['label'=>'Aadhaar', 'value'=>$formData['hof_aadhaar'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Contact No.', 'value'=>$formData['contact_no'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Category', 'value'=>$formData['category'] ?? '—'])
+                            @include('livewire.partials.preview-row', ['label'=>'Religion', 'value'=>$formData['religion'] ?? '—'])
 
                             @include('livewire.partials.preview-row', ['label'=>'District', 'value'=>$districtLabel])
                             @include('livewire.partials.preview-row', ['label'=>'Block/ULB', 'value'=>$blockLabel])
@@ -137,6 +138,7 @@
                             @include('livewire.partials.preview-row', ['label'=>'Date of Birth', 'value'=>$member['dob'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Gender', 'value'=>$genderMap[$member['gender'] ?? ''] ?? ($member['gender'] ?? '—')])
                             @include('livewire.partials.preview-row', ['label'=>'Relation to HOF', 'value'=>$member['relation'] ?? '—'])
+                            @include('livewire.partials.preview-row', ['label'=>'Religion', 'value'=>$member['religion'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Aadhaar', 'value'=>$member['aadhaar'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Contact No.', 'value'=>$member['contact_no'] ?? '—'])
 
