@@ -92,7 +92,7 @@ $menuItems = [
         'icon' => $icons['default'] . $icons['dashboard_smile'],
         'permission' => 'canViewMisReports',
         'children' => [
-            [ 'label' => 'Application Mis Report', 'route' => 'annapurna-yojana-mis', 'permission' => 'canViewApplicationMisReports'],
+            [ 'label' => 'Application Mis Report', 'route' => 'ay-mis-district', 'permission' => 'canViewApplicationMisReports'],
             [ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],
             
         ],
