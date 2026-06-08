@@ -12,6 +12,8 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class AnnapurnaYojanaMIS extends Component
 {
+
+
     use WithPagination;
 
     // ── LGD Filter values (populated by filtersApplied event) ────────────
@@ -26,6 +28,8 @@ class AnnapurnaYojanaMIS extends Component
     public $gp_ward = null;
 
     public $conn = null;
+
+    public string $entry_by = 'All';
 
     // ── Computed level for query selection ────────────────────────────────
     // Levels: 'state' → 'district' → 'block'/'subdivision' → 'gp'/'municipality' → 'ward'
@@ -57,6 +61,10 @@ class AnnapurnaYojanaMIS extends Component
             $this->blockurban = $filters['blockurban'] ?? null;
             $this->gp_ward = $filters['gp_ward'] ?? null;
 
+            if (isset($filters['entry_by'])) {
+                $this->entry_by = $filters['entry_by'];
+            }
+
             $this->determineLevel();
             $this->loadReport();
         } finally {
@@ -66,6 +74,8 @@ class AnnapurnaYojanaMIS extends Component
 
     public function mount()
     {
+        ini_set('max_execution_time', 600);
+        ini_set('memory_limit', '512M');
         // MIS report always uses the dedicated 'psql_mis' connection
         $this->conn = 'psql_mis';
 
@@ -87,6 +97,7 @@ class AnnapurnaYojanaMIS extends Component
         }
 
         $this->determineLevel();
+        $this->loadReport();
     }
 
     /**
@@ -133,44 +144,52 @@ class AnnapurnaYojanaMIS extends Component
 
         $conn = $this->conn;
 
+        if ($this->entry_by == 'Citizen') {
+            $reportOn = 'Citizen';
+        } elseif ($this->entry_by == 'Office') {
+            $reportOn = 'Office';
+        } else {
+            $reportOn = 'All-(Office+Citizen)';
+        }
+
         switch ($this->reportLevel) {
             case 'state':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — District Wise Report';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — District Wise Report-' . $reportOn;
                 $this->reportData = $this->getDistrictReport($conn);
                 break;
 
             case 'block-subdivision':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Block & Subdivision Wise Report';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Block & Subdivision Wise Report-' . $reportOn;
                 $this->reportData = $this->getBlockSubdivisionReport($conn, $this->district_id);
                 break;
 
             case 'block':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Block Wise Report';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Block Wise Report-' . $reportOn;
                 $this->reportData = $this->getBlockReport($conn, $this->district_id);
                 break;
 
             case 'subdivision':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Sub-Division Wise Report';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Sub-Division Wise Report-' . $reportOn;
                 $this->reportData = $this->getSubdivisionReport($conn, $this->district_id);
                 break;
 
             case 'municipality':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Municipality Wise Report — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Municipality Wise Report — Based on Applicant Contact Details-' . $reportOn;
                 $this->reportData = $this->getMunicipalityReport($conn, $this->subdivision_id, $this->district_id);
                 break;
 
             case 'gp':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Gram Panchayat Wise Report — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Gram Panchayat Wise Report — Based on Applicant Contact Details-' . $reportOn;
                 $this->reportData = $this->getGPReport($conn, $this->blockurban, $this->district_id);
                 break;
 
             case 'ward':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Ward Wise Report — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Ward Wise Report — Based on Applicant Contact Details-' . $reportOn;
                 $this->reportData = $this->getWardReport($conn, $this->blockurban, $this->district_id);
                 break;
 
             case 'gp_ward_selected':
-                $this->reportHeading = config('jblbConf.headLine').' MIS — Location Summary — Based on Applicant Contact Details';
+                $this->reportHeading = config('jblbConf.headLine') . ' MIS — Location Summary — Based on Applicant Contact Details-' . $reportOn;
                 // Show the same level data based on rural/urban
                 if ($this->rural_urban == 2) {
                     $this->reportData = $this->getGPReport($conn, $this->blockurban, $this->district_id);
@@ -182,6 +201,17 @@ class AnnapurnaYojanaMIS extends Component
 
         // Calculate totals
         $this->totals = $this->calculateTotals($this->reportData);
+    }
+
+    private function getEntryByCondition(): string
+    {
+        if ($this->entry_by === 'Citizen') {
+            return " AND f.create_mode = 'C'";
+        } elseif ($this->entry_by === 'Office') {
+            return " AND (f.create_mode = 'O' or f.create_mode = 'o' or f.create_mode = '0')";
+        }
+
+        return '';
     }
 
     /**
@@ -222,10 +252,11 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE f.next_level_role_id = 20 AND fm.next_level_role_id = 30) AS fm_a_total,
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
+                WHERE 1=1 " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
             ORDER BY A.location_name
-        ";
+        ';
 
         return DB::connection($conn)->select($sql);
     }
@@ -269,10 +300,11 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
-        ";
+        ';
 
         return DB::connection($conn)->select($sql, [$districtId, $districtId]);
     }
@@ -319,10 +351,11 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
-        ";
+        ';
         // dd($sql);
 
         return DB::connection($conn)->select($sql, [$districtId, $districtId, $districtId]);
@@ -367,10 +400,11 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.created_by_dist_code = ?
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_local_body_code
             ) app ON app.created_by_local_body_code = A.location_id::integer
             ORDER BY A.location_name
-        ";
+        ';
 
         return DB::connection($conn)->select($sql, [$districtId, $districtId]);
     }
@@ -414,10 +448,11 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ?
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.lgd_block_mc_code
             ) app ON app.lgd_block_mc_code = A.location_id::integer
             ORDER BY A.location_name
-        ";
+        ';
 
         return DB::connection($conn)->select($sql, [$subdivisionId, $districtId]);
     }
@@ -461,10 +496,11 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.lgd_gp_ward_code
             ) app ON app.lgd_gp_ward_code = A.location_id::integer
             ORDER BY A.location_name
-        ";
+        ';
 
         return DB::connection($conn)->select($sql, [$blockId, $districtId, $blockId]);
     }
@@ -507,10 +543,11 @@ class AnnapurnaYojanaMIS extends Component
                     COUNT(fm.id) FILTER (WHERE (f.next_level_role_id < 0 ) OR (f.next_level_role_id in (10,20) and fm.next_level_role_id < 0 )) AS fm_r_total
                 FROM consolidation.families f INNER JOIN consolidation.family_members fm ON fm.family_id = f.id
                 WHERE fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ?
+                " . $this->getEntryByCondition() . '
                 GROUP BY fm.created_by_dist_code
             ) app ON app.created_by_dist_code = A.location_id::integer
             ORDER BY A.location_name
-        ";
+        ';
 
         return DB::connection($conn)->select($sql, [$municipalityId, $districtId, $municipalityId]);
     }
@@ -624,7 +661,7 @@ class AnnapurnaYojanaMIS extends Component
             'Rejected',
         ];
 
-        $filename = 'family_level_data_collection_mis_'.strtolower(str_replace([' ', '/'], '_', $locationLabel)).'_'.now()->format('Ymd_His').'.xlsx';
+        $filename = 'family_level_data_collection_mis_' . strtolower(str_replace([' ', '/'], '_', $locationLabel)) . '_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),

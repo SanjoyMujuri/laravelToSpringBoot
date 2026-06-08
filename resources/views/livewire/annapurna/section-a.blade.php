@@ -209,6 +209,21 @@
                 @enderror
             </div>
 
+            <div class="md:col-span-1 lg:col-span-1">
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Religion *
+                    <br><span class="text-xs text-gray-500 font-normal">ধর্ম</span></label>
+                <select wire:model.live="formData.religion"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    @foreach ($religions as $val => $label)
+                    <option value="{{ $val }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('formData.religion')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+
             @if (in_array($formData['category'] ?? '', ['SC', 'ST', 'OBC']))
             <div class="md:col-span-2 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Caste Certificate No. <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র নং</span></label>
@@ -884,14 +899,23 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">
-                    @if (($members[$index]['member_type'] ?? 'adult') === 'child')
-                        Aadhaar Number (Optional if &lt;5 yrs)
-                    @else
-                        Aadhaar Number *
-                    @endif
-                    <br><span class="text-xs text-gray-500 font-normal">আধার নম্বর</span>
-                </label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Religion *
+                    <br><span class="text-xs text-gray-500 font-normal">ধর্ম</span></label>
+                <select wire:model.live="members.{{ $index }}.religion"
+                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">-- Select --</option>
+                    @foreach ($religions as $val => $label)
+                    <option value="{{ $val }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error("members.{$index}.religion")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar Number
+                    (Optional for child &lt;5 years)<br><span class="text-xs text-gray-500 font-normal">আধার
+                        নম্বর</span></label>
                 <div x-data="{
                         val: @entangle('members.' . $index . '.aadhaar'),
                         error: '',

@@ -28,6 +28,7 @@ class ApproverIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
+    public string $entry_by = 'All';
     public int    $perPage = 15;
     public string $application_queue = 'pending'; // 'pending' or 'done'
 
@@ -35,6 +36,7 @@ class ApproverIndexTable extends Component
 
     protected $queryString = [
         'search'            => ['except' => ''],
+        'entry_by'          => ['except' => 'All'],
         'application_queue' => ['except' => 'pending'],
     ];
 
@@ -58,7 +60,7 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = ZoneDB::getWriteConnection();
+        $this->conn = 'psql_conRead';
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -142,6 +144,12 @@ class ApproverIndexTable extends Component
             }
         }
 
+        if ($this->entry_by === 'Citizen') {
+            $conditions[] = "f.create_mode = 'C'";
+        } elseif ($this->entry_by === 'Office') {
+            $conditions[] = "f.create_mode IN ('O', 'o')";
+        }
+
         if ($this->search !== '') {
             $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
@@ -164,8 +172,8 @@ class ApproverIndexTable extends Component
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
-            FROM   dbt_apy.families f
-            LEFT JOIN dbt_apy.family_members hof
+            FROM   consolidation.families f
+            LEFT JOIN consolidation.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
         ";
@@ -180,8 +188,8 @@ class ApproverIndexTable extends Component
 
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.verification_datetime
-            FROM   dbt_apy.families f
-            LEFT JOIN dbt_apy.family_members hof
+            FROM   consolidation.families f
+            LEFT JOIN consolidation.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
             ORDER  BY f.verification_datetime DESC, f.id ASC
@@ -225,6 +233,7 @@ class ApproverIndexTable extends Component
                 f.lgd_gp_ward_code,
                 f.created_at,
                 f.verification_datetime,
+                f.create_mode,
                 CAST(f.tmp_application_id AS TEXT) AS application_id,
                 fm.id                              AS member_id,
                 fm.member_name,
@@ -239,8 +248,8 @@ class ApproverIndexTable extends Component
                 fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
-            FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
+            FROM   consolidation.families f
+            JOIN   consolidation.family_members fm ON fm.family_id = f.id
             WHERE  f.id IN ({$placeholders})
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";

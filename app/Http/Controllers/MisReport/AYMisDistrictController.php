@@ -1,0 +1,14 @@
+<?php
+
+namespace App\Http\Controllers\MisReport;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+
+class AYMisDistrictController extends Controller
+{
+    public function index()
+    {
+        return view('mis-report.ay-mis-district');
+    }
+}

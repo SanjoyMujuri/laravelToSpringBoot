@@ -13,6 +13,8 @@ use App\Http\Controllers\DynamicWorkflow\UpdateMarkBeneficiaryDetailsController;
 use App\Http\Controllers\ElasticSearchController;
 use App\Http\Controllers\Formcontroller;
 use App\Http\Controllers\MasterTabCreationController;
+use App\Http\Controllers\MisReport\AYMisDistrictController;
+use App\Http\Controllers\MisReport\CreatedUsersMisController;
 use App\Http\Controllers\OfficeMastersController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PrivacyController;
@@ -42,8 +44,8 @@ use App\Livewire\RolerankManagement;
 use App\Livewire\SchemeTabFieldManager;
 use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
-use Illuminate\Support\Facades\Route;
 use App\Livewire\Users\Edit as UsersEdit;
+use Illuminate\Support\Facades\Route;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -195,8 +197,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('beneficiary-details', 'BeneficiaryDetailslogs')->name('beneficiary-details');
     });
 
-  
-   Route::controller(AnnapurnaYojanaVerificationController::class)->group(function () {
+    Route::controller(AnnapurnaYojanaVerificationController::class)->group(function () {
         Route::get('annapurna-yojana-verification', 'verifierIndex')->middleware('permission.redirect:canProcessVerifyApplication')->name('annapurna-yojana-verification');
         Route::get('annapurna-yojana-approval', 'approverIndex')->middleware('permission.redirect:canProcessApproveApplication')->name('annapurna-yojana-approval');
         Route::get('annapurna-yojana-details/{family_id}', 'details')->name('annapurna-yojana.details');
@@ -214,7 +215,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/confirm-verification', 'confirmVerification')->name('annapurna-yojana.confirm-verification');
     });
 
-     Route::controller(AnnapurnaMISController::class)->group(function () {
+    Route::controller(AnnapurnaMISController::class)->group(function () {
         Route::get('annapurna-yojana-mis', 'index')->middleware('permission.redirect:canMisReport')->name('annapurna-yojana-mis');
+    });
+
+    Route::controller(CreatedUsersMisController::class)->group(function () {
+        Route::get('created-users-mis', 'index')->middleware('permission.redirect:canViewCreatedUsersMis')->name('created-users-mis');
+    });
+
+    Route::controller(AYMisDistrictController::class)->group(function () {
+        Route::get('ay-mis-district', 'index')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-district');
     });
 });
