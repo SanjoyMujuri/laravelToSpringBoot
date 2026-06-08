@@ -209,8 +209,8 @@
                 @enderror
             </div>
 
-            <div class="md:col-span-1 lg:col-span-1">
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Religion *
+            <div class="md:col-span-1 lg:col-span-2">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Religion *
                     <br><span class="text-xs text-gray-500 font-normal">ধর্ম</span></label>
                 <select wire:model.live="formData.religion"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -225,7 +225,7 @@
             </div>
 
             @if (in_array($formData['category'] ?? '', ['SC', 'ST', 'OBC']))
-            <div class="md:col-span-2 lg:col-span-2">
+            <div class="md:col-span-1 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Caste Certificate No. <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.caste_certificate_no"
                     placeholder="Enter Caste Certificate Number"
@@ -235,7 +235,7 @@
                 @enderror
             </div>
             @elseif (($formData['category'] ?? '') == 'UR-EWS')
-            <div class="md:col-span-2 lg:col-span-2">
+            <div class="md:col-span-1 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">EWS Certificate No. <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.ews_certificate_no"
                     placeholder="Enter EWS Certificate Number"
@@ -245,7 +245,7 @@
                 @enderror
             </div>
             @elseif (($formData['category'] ?? '') == 'PVTG')
-            <div class="md:col-span-2 lg:col-span-2">
+            <div class="md:col-span-1 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">PVTG Certificate/Declaration No. <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি সংশাপত্র নং</span></label>
                 <input type="text" wire:model="formData.pvtg_certificate_no"
                     placeholder="Enter PVTG ID/Declaration No"
@@ -256,7 +256,7 @@
             </div>
             @endif
 
-            <div class="md:col-span-2 lg:col-span-2">
+            <div class="md:col-span-1 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">No. of Family Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য সংখ্যা</span></label>
                 <input type="number" min="1" wire:model.live="formData.num_family_members" readonly
                     class="w-full border border-gray-300 rounded p-2 text-sm font-semibold text-gray-700 bg-gray-100 cursor-not-allowed">

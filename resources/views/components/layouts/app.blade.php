@@ -57,10 +57,10 @@
     <script>
         document.addEventListener('alpine:init', () => {
             Alpine.store('app', {
-                sidebar: window.innerWidth > 768,
+                sidebar: window.innerWidth >= 1024,
                 init() {
                     window.addEventListener('resize', () => {
-                        if (window.innerWidth <= 768) {
+                        if (window.innerWidth < 1024) {
                             if (this.sidebar) this.sidebar = false;
                         } else {
                             if (!this.sidebar) this.sidebar = true;
