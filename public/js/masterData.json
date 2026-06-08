@@ -167,5 +167,6 @@
         "12": "Class 12",
         "NA": "NA"
     },
-    "maxUserPerRoleOffice": 10
+    "maxUserPerRoleOffice": 10,
+    "maxUserOperatorKolkataKMC": 144
 }

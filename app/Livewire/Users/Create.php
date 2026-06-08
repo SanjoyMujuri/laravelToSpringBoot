@@ -209,6 +209,16 @@ class Create extends Component
             $masterData = json_decode(file_get_contents($masterDataPath), true);
             $maxUsers = $masterData['maxUserPerRoleOffice'];
         }
+        //Kolkata KMC Operator - Special case
+        $roleObj = Role::find($this->role);
+        $officeObj = OfficeMaster::with('district')->find($this->office);
+        if (
+            $roleObj && strcasecmp(trim($roleObj->name), 'Operator') === 0 &&
+            $officeObj && $officeObj->district_id == 315
+        ) {
+            $maxUsers = $masterData['maxUserOperatorKolkataKMC'];
+        }
+        //Kolkata KMC Operator - Special case End
 
         // Check if there are already $maxUsers users for this role and office
         $userCount = UserRoleSchemeOfficeMapping::where('role_id', $this->role)
