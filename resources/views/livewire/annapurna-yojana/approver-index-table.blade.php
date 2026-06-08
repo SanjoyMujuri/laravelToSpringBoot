@@ -63,20 +63,6 @@ $buildAddress = function ($row): string {
     {{-- ── Filters ─────────────────────────────────────────────────────────── --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-3">
 
-        {{-- Queue Tabs Switcher --}}
-        <div class="flex border-b border-gray-100 dark:border-gray-700 mb-2">
-            <button wire:click="setQueue('pending')"
-                class="px-5 py-2.5 text-xs font-bold border-b-2 transition duration-150 flex items-center gap-2 {{ $application_queue === 'pending' ? 'border-emerald-600 text-emerald-700 bg-emerald-50/30' : 'border-transparent text-gray-400 hover:text-gray-600' }}">
-                <i class="fas fa-hourglass-half"></i>
-                Pending Approval ({{ $application_queue === 'pending' ? number_format($paginator->total()) : '...' }})
-            </button>
-            <button wire:click="setQueue('done')"
-                class="px-5 py-2.5 text-xs font-bold border-b-2 transition duration-150 flex items-center gap-2 {{ $application_queue === 'done' ? 'border-emerald-600 text-emerald-700 bg-emerald-50/30' : 'border-transparent text-gray-400 hover:text-gray-600' }}">
-                <i class="fas fa-check-double"></i>
-                Processed ({{ $application_queue === 'done' ? number_format($paginator->total()) : '...' }})
-            </button>
-        </div>
-
         {{-- LGD Location Filter --}}
         <livewire:filter-lgd-master :button_show="1" />
 

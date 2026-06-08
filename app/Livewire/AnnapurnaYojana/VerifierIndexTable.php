@@ -31,6 +31,7 @@ class VerifierIndexTable extends Component
     public string $entry_by = 'All';
     public int    $perPage = 15;
     public string $application_queue = 'pending'; // 'pending' or 'reverted'
+    public int    $verifier_filter = 0; // 0=>ALL, 1=>Pending, 2=>Enquiry, 3=>Accepted
 
     public $conn = null;
 
@@ -38,6 +39,7 @@ class VerifierIndexTable extends Component
         'search'            => ['except' => ''],
         'entry_by'          => ['except' => 'All'],
         'application_queue' => ['except' => 'pending'],
+        'verifier_filter'   => ['except' => 0],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -60,7 +62,7 @@ class VerifierIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = 'psql_conRead';
+        $this->conn = ZoneDB::getReadConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -96,6 +98,7 @@ class VerifierIndexTable extends Component
         $this->blockurban         = null;
         $this->gp_ward            = null;
         $this->application_queue  = 'pending';
+        $this->verifier_filter    = 0;
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
@@ -112,15 +115,18 @@ class VerifierIndexTable extends Component
         $conditions = [];
         $bindings   = [];
 
-        // Family-level queue filtration
-        if ($this->application_queue === 'reverted') {
-            $conditions[] = 'COALESCE(f.is_reverted, 0) = 1';
-            $conditions[] = 'f.next_level_role_id = 10'; // Reverted by verifier back to operator
-        } else {
-            // Pending: submitted (role=10) or accepted but not yet verified by verifier
+        // Verifier filter condition:
+        if ($this->verifier_filter == 1) {
             $conditions[] = 'f.next_level_role_id = 10';
-            $conditions[] = 'COALESCE(f.is_reverted, 0) = 0';
-            $conditions[] = 'f.application_status NOT IN (\'REJECTED\', \'DRAFT\')';
+            $conditions[] = 'fm.next_level_role_id = 10';
+        } elseif ($this->verifier_filter == 2) {
+            $conditions[] = 'f.next_level_role_id = 15';
+            $conditions[] = 'fm.next_level_role_id = 15';
+        } elseif ($this->verifier_filter == 3) {
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 18';
+        } else { // 0 => ALL
+            $conditions[] = '((f.next_level_role_id = 10 AND fm.next_level_role_id = 10) OR (f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 18 AND fm.next_level_role_id = 18))';
         }
 
         if ($this->district_id) {
@@ -182,8 +188,10 @@ class VerifierIndexTable extends Component
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
         ";
@@ -198,8 +206,10 @@ class VerifierIndexTable extends Component
 
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.created_at
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
             ORDER  BY f.created_at DESC, f.id ASC
@@ -257,8 +267,8 @@ class VerifierIndexTable extends Component
                 fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
-            FROM   consolidation.families f
-            JOIN   consolidation.family_members fm ON fm.family_id = f.id
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
             WHERE  f.id IN ({$placeholders})
             ORDER  BY f.created_at DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";

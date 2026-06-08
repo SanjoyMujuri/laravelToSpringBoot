@@ -212,6 +212,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/accept-family', 'acceptFamily')->name('annapurna-yojana.accept-family');
         Route::post('annapurna-yojana-verification/reject-family', 'rejectFamily')->name('annapurna-yojana.reject-family');
         Route::post('annapurna-yojana-verification/revert-family', 'revertFamily')->name('annapurna-yojana.revert-family');
+        Route::post('annapurna-yojana-verification/recommend-enquiry', 'recommendEnquiry')->name('annapurna-yojana.recommend-enquiry');
         Route::post('annapurna-yojana-verification/confirm-verification', 'confirmVerification')->name('annapurna-yojana.confirm-verification');
     });
 

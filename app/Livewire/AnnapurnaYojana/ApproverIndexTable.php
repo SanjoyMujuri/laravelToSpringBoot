@@ -60,7 +60,7 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = 'psql_conRead';
+        $this->conn = ZoneDB::getReadConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -109,10 +109,8 @@ class ApproverIndexTable extends Component
         $conditions = [];
         $bindings   = [];
 
-        // Family-level: approver sees families where next_level_role_id = 20
-        $conditions[] = 'f.next_level_role_id = 20';
-        $conditions[] = "f.application_status = 'ACCEPTED'";
-
+        $conditions[] = 'fm.next_level_role_id = 20';
+        $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         if ($this->district_id) {
             $conditions[] = 'f.created_by_dist_code = ?';
             $bindings[]   = $this->district_id;
@@ -172,8 +170,10 @@ class ApproverIndexTable extends Component
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
         ";
@@ -188,8 +188,10 @@ class ApproverIndexTable extends Component
 
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.verification_datetime
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
             ORDER  BY f.verification_datetime DESC, f.id ASC
@@ -248,8 +250,8 @@ class ApproverIndexTable extends Component
                 fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
-            FROM   consolidation.families f
-            JOIN   consolidation.family_members fm ON fm.family_id = f.id
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id AND fm.applying_for_annapurna_bhandar = true AND fm.next_level_role_id = 20
             WHERE  f.id IN ({$placeholders})
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
