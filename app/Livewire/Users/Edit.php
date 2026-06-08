@@ -27,19 +27,19 @@ class Edit extends Component
 {
     /** @var mixed */
     public $userId;
-    
+
     /** @var mixed */
     public $name, $email, $password, $mobile;
-    
+
     /** @var mixed */
     public $role, $mapping_level, $office, $selectedMappingLevel, $selectedState, $selectedDistrict;
-    
+
     /** @var mixed */
     public $blockId, $subdivisionId;
 
     /** @var mixed */
     public $roles = [], $offices = [], $states = [], $mapping_levels = [], $districts = [];
-    
+
     /** @var mixed */
     public $scheme = [], $schemes = [];
 
@@ -64,7 +64,7 @@ class Edit extends Component
             $rules['password'] = 'min:6';
         }
 
-        if (in_array($this->selectedMappingLevel, [153, 154])) {
+        if (in_array($this->selectedMappingLevel, [153, 154, 156, 159])) {
             $rules['selectedDistrict'] = 'required|exists:districts,id';
         }
 
@@ -91,7 +91,7 @@ class Edit extends Component
         $sessionDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
         $this->blockId = !empty($lgd['block_id']) ? Crypt::decryptString($lgd['block_id']) : null;
         $this->subdivisionId = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
-        
+
         $scheme_ids = [];
         if (!empty($lgd['scheme_id']) && count($lgd['scheme_id']) > 0) {
             for ($i = 0; $i < count($lgd['scheme_id']); $i++) {
@@ -112,7 +112,7 @@ class Edit extends Component
         $this->states = State::where('is_active', 1)
             ->where('lgd_code', 19)
             ->get();
-            
+
         if (count($this->states) === 1) {
             $this->selectedState = $this->states[0]->id;
         }
@@ -163,13 +163,13 @@ class Edit extends Component
         $fixedSubdivision = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
 
         if ($value) {
-            $allowedOfficeTypes = [151, 152, 153, 154];
+            $allowedOfficeTypes = [151, 152, 153, 154, 156, 159];
             if ($fixedBlock) {
-                $allowedOfficeTypes = [153];
+                $allowedOfficeTypes = [153, 156];
             } elseif ($fixedSubdivision) {
-                $allowedOfficeTypes = [154];
+                $allowedOfficeTypes = [154, 159];
             } elseif ($fixedDistrict) {
-                $allowedOfficeTypes = [152, 153, 154];
+                $allowedOfficeTypes = [152, 153, 154, 156, 159];
             }
 
             $this->mapping_levels = RoleOfficeTypeMapping::with('officeType')
@@ -209,15 +209,15 @@ class Edit extends Component
                 $query->where('district_id', $fixedDistrict);
             }
 
-            if ($value == 153 && $this->blockId) {
+            if (in_array($value, [153, 156]) && $this->blockId) {
                 $query->where('block_id', $this->blockId);
             }
-            if ($value == 154 && $this->subdivisionId) {
+            if (in_array($value, [154, 159]) && $this->subdivisionId) {
                 $query->where('subdivision_id', $this->subdivisionId);
             }
 
             $this->offices = $query->get();
-            
+
             // Populate districts
             if ($this->selectedDistrict) {
                 $this->districts = District::where('id', $this->selectedDistrict)->get();
@@ -227,7 +227,7 @@ class Edit extends Component
         }
 
         if (!$isMount) {
-            if (!in_array($value, [153, 154])) {
+            if (!in_array($value, [153, 154, 156, 159])) {
                 if ($fixedDistrict) {
                     $this->selectedDistrict = $fixedDistrict;
                 } else {
@@ -244,14 +244,14 @@ class Edit extends Component
             $this->offices = [];
         }
 
-        if ($districtId && in_array($this->selectedMappingLevel, [153, 154])) {
+        if ($districtId && in_array($this->selectedMappingLevel, [153, 154, 156, 159])) {
             $query = OfficeMaster::where('office_type_id', $this->selectedMappingLevel)
                 ->where('district_id', $districtId);
 
-            if ($this->selectedMappingLevel == 153 && $this->blockId) {
+            if (in_array($this->selectedMappingLevel, [153, 156]) && $this->blockId) {
                 $query->where('block_id', $this->blockId);
             }
-            if ($this->selectedMappingLevel == 154 && $this->subdivisionId) {
+            if (in_array($this->selectedMappingLevel, [154, 159]) && $this->subdivisionId) {
                 $query->where('subdivision_id', $this->subdivisionId);
             }
 
@@ -298,7 +298,7 @@ class Edit extends Component
             $user->name = $this->name;
             $user->mobile_no = $this->mobile;
             $user->email = $this->email;
-            
+
             if (!empty($this->password)) {
                 $user->password = Hash::make($this->password);
                 $user->password_set_time = Carbon::now()->format('Y/m/d H:i:s');
