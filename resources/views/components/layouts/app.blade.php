@@ -57,7 +57,16 @@
     <script>
         document.addEventListener('alpine:init', () => {
             Alpine.store('app', {
-                sidebar: true,
+                sidebar: window.innerWidth > 768,
+                init() {
+                    window.addEventListener('resize', () => {
+                        if (window.innerWidth <= 768) {
+                            if (this.sidebar) this.sidebar = false;
+                        } else {
+                            if (!this.sidebar) this.sidebar = true;
+                        }
+                    });
+                },
                 toggleSidebar() {
                     this.sidebar = !this.sidebar;
                     this.activeMenu = null;
