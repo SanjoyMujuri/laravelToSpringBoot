@@ -166,8 +166,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('application-lists', [Formcontroller::class, 'applicationLists'])->name('application-lists');
     Route::get('/define-workflow1', [workflowmanagementController::class, 'index'])->name('define-workflow1');
     Route::get('/form-edit', [Formcontroller::class, 'edit'])->middleware('permission.redirect:canEntry')->name('form-edit');
-    Route::get('/draft-applications', DraftApplicationsList::class)->name('draft-applications');
-    Route::get('/submitted-applications', SubmittedApplicationsList::class)->name('submitted-applications');
+    Route::get('/draft-applications', DraftApplicationsList::class)->middleware('permission.redirect:canDraftApplications')->name('draft-applications');
+    Route::get('/submitted-applications', SubmittedApplicationsList::class)->middleware('permission.redirect:canSubmittedApplications')->name('submitted-applications');
 
     // / Global Dynamic Workflow Routes
     Route::get('dynamic-workflow-config', WorkflowWizard::class)->middleware('permission.redirect:canDynamicWorkflowManagement')->name('dynamic-workflow-config');

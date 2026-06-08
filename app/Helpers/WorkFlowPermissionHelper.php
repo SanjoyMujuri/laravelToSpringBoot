@@ -288,11 +288,6 @@ class WorkFlowPermissionHelper
         return self::hasPermission('Revert Allow', $schemeId);
     }
 
-    public static function canAnyLbMenu($schemeId = null): bool
-    {
-        return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId);
-    }
-
     public static function canDutyManagement($schemeId = null): bool
     {
         return self::hasPermission('view users', $schemeId)
@@ -470,5 +465,20 @@ class WorkFlowPermissionHelper
     public static function canViewMisReports($schemeId = null): bool
     {
         return self::hasPermission('view-mis-report', $schemeId);
+    }
+
+    public static function canSubmittedApplications($schemeId = null): bool
+    {
+        return self::hasPermission('submitted-applications-list', $schemeId);
+    }
+
+    public static function canDraftApplications($schemeId = null): bool
+    {
+        return self::hasPermission('draft-applications-list', $schemeId);
+    }
+
+    public static function canAnyLbMenu($schemeId = null): bool
+    {
+        return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId) || self::hasPermission('submitted-applications', $schemeId) || self::hasPermission('draft-applications', $schemeId);
     }
 }
