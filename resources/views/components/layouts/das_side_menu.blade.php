@@ -128,19 +128,35 @@ break;
 }
 }
 @endphp
-<aside :class="sidebar ? 'w-60' : 'w-16'"
-    class="transition-all duration-300 bg-gradient-to-b from-[#b34700] via-[#e06b00] to-[#f5a623] shadow-2xl flex flex-col h-screen border-r border-orange-900/30"
+<!-- Mobile Backdrop -->
+<div x-show="$store.app.sidebar" @click="$store.app.toggleSidebar()" class="fixed inset-0 bg-black/50 z-40 lg:hidden" style="display: none;"
+    x-transition:enter="transition-opacity ease-linear duration-300"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition-opacity ease-linear duration-300"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0">
+</div>
+
+<aside :class="$store.app.sidebar ? 'w-60 translate-x-0' : '-translate-x-full w-60 lg:w-16 lg:translate-x-0'"
+    class="-translate-x-full lg:translate-x-0 w-60 fixed lg:static inset-y-0 left-0 z-50 transition-all duration-300 bg-gradient-to-b from-[#b34700] via-[#e06b00] to-[#f5a623] shadow-2xl flex flex-col h-screen border-r border-orange-900/30"
     x-data="{ activeMenu: '{{ $activeMenu }}' }">
     <!-- Logo -->
-    <div
-        class="flex flex-col items-center border-b border-orange-900/30 bg-white py-2 {{ config('jblbConf.das_logo_class') }}">
+    <div class="relative flex flex-col items-center border-b border-orange-900/30 bg-white py-2 {{ config('jblbConf.das_logo_class') }}">
         <img src="{{ asset('images/' . config('jblbConf.das_logo')) }}" alt="Annapurna Yojana"
             class="{{ config('jblbConf.logo_das_width') }}" />
         @if (config('jblbConf.is_ay'))
-        <template x-if="sidebar">
+        <template x-if="$store.app.sidebar">
             <div class="text-center font-bold text-sm text-orange-700">{{ config('jblbConf.headLine') }}</div>
         </template>
         @endif
+        
+        <!-- Close Button for Mobile -->
+        <button @click="$store.app.toggleSidebar()" class="lg:hidden absolute top-2 right-2 p-1 text-gray-500 hover:text-red-500 rounded-full hover:bg-gray-100 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
     </div>
     <!-- Menu -->
     <nav class="flex-1 overflow-y-auto mt-2 space-y-1 text-sm">

@@ -12,7 +12,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Name of Head of
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Name of Head of
                         Family (HOF) * <br><span class="text-xs text-gray-500 font-normal">পরিবার
                             প্রধানের নাম</span></label>
                     <div x-data="{
@@ -45,7 +45,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Date of Birth of
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Date of Birth of
                         HOF * <br><span class="text-xs text-gray-500 font-normal">জন্ম
                             তারিখ</span></label>
                     <input type="date" wire:model.blur="formData.hof_dob"
@@ -73,7 +73,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Gender of HOF *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Gender of HOF *
                         <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
                     <select wire:model.live="formData.hof_gender"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -88,7 +88,7 @@
                 </div>
                 @if ($this->isHofFemale25to60())
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Applying for
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Applying for
                             Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার জন্য
                                 আবেদন
                                 করছেন?</span></label>
@@ -107,7 +107,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar of HOF *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Aadhaar of HOF *
                         <br><span class="text-xs text-gray-500 font-normal">আধার
                             নম্বর</span></label>
                     <div x-data="{
@@ -142,7 +142,7 @@
                     <x-upload-button doc-id="101_hof" />
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Household ID of
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Household ID of
                         Digital Ration Card, if any <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
                             গৃহস্থালি
                             আইডি</span></label>
@@ -176,7 +176,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Family
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">No. of Family
                         Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য
                             সংখ্যা</span></label>
                     <input type="number" min="1" wire:model.live="formData.num_family_members" readonly
@@ -186,7 +186,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Contact No *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Contact No *
                         <br><span class="text-xs text-gray-500 font-normal">যোগাযোগ নম্বর
                             (মোবাইল)</span></label>
                     <div x-data="{
@@ -219,7 +219,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Category *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Category *
                         <br><span class="text-xs text-gray-500 font-normal">শ্রেণী</span></label>
                     <select wire:model.live="formData.category"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -256,7 +256,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
                 @if (in_array($formData['category'] ?? '', ['SC', 'ST', 'OBC']))
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Caste
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Caste
                             Certificate No. * <br><span class="text-xs text-gray-500 font-normal">জাতিগত সংশাপত্র
                                 নং</span></label>
                         <input type="text" wire:model="formData.caste_certificate_no"
@@ -269,7 +269,7 @@
                     </div>
                 @elseif (($formData['category'] ?? '') == 'UR-EWS')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">EWS
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">EWS
                             Certificate No. * <br><span class="text-xs text-gray-500 font-normal">ইডব্লিউএস সংশাপত্র
                                 নং</span></label>
                         <input type="text" wire:model="formData.ews_certificate_no"
@@ -282,7 +282,7 @@
                     </div>
                 @elseif (($formData['category'] ?? '') == 'PVTG')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">PVTG
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">PVTG
                             Certificate/Declaration No. * <br><span class="text-xs text-gray-500 font-normal">পিভিটিজি
                                 সংশাপত্র
                                 নং</span></label>
@@ -310,13 +310,13 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">State * <br><span
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">State * <br><span
                             class="text-xs text-gray-500 font-normal">রাজ্য</span></label>
                     <input type="text" wire:model="formData.state" readonly
                         class="w-full bg-gray-100 border border-gray-300 rounded p-2 text-sm font-semibold">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">District *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">District *
                         <br><span class="text-xs text-gray-500 font-normal">জেলা</span></label>
                     <select wire:model.live="formData.district_id"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -331,7 +331,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Rural / Urban *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Rural / Urban *
                         <br><span class="text-xs text-gray-500 font-normal">গ্রামীণ / শহর
                             এলাকা</span></label>
                     <select wire:model.live="formData.rural_urban"
@@ -348,7 +348,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Block /
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Block /
                         Municipality * <br><span class="text-xs text-gray-500 font-normal">ব্লক /
                             পৌরসভা</span></label>
                     <select wire:model.live="formData.blockurban"
@@ -365,7 +365,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">GP / Ward *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">GP / Ward *
                         <br><span class="text-xs text-gray-500 font-normal">গ্রাম পঞ্চায়েত /
                             ওয়ার্ড</span></label>
                     <select wire:model="formData.gpward"
@@ -382,7 +382,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Village / Town /
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Village / Town /
                         City * <br><span class="text-xs text-gray-500 font-normal">গ্রাম /
                             শহর</span></label>
                     <input type="text" wire:model="formData.village_town"
@@ -395,14 +395,14 @@
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">House / Premise
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">House / Premise
                         No <br><span class="text-xs text-gray-500 font-normal">বাড়ির
                             নম্বর</span></label>
                     <input type="text" wire:model="formData.house_no"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Police Station *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Police Station *
                         <br><span class="text-xs text-gray-500 font-normal">থানা</span></label>
                     <select wire:model="formData.police_station"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500"
@@ -482,7 +482,7 @@
                         updateSuggestions();
                     });
                 " @click.away="isOpen = false" class="relative">
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Post Office *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Post Office *
                         <br><span class="text-xs text-gray-500 font-normal">ডাকঘর</span></label>
                     <input type="text" 
                            x-model="val" 
@@ -533,7 +533,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Pincode *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Pincode *
                         <br><span class="text-xs text-gray-500 font-normal">পিন কোড</span></label>
                     <div x-data="{
                         val: @entangle('formData.pincode'),
@@ -581,7 +581,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">HOF IFSC Code *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">HOF IFSC Code *
                         <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
                             কোড</span></label>
                     <div class="relative" x-data="{
@@ -681,7 +681,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Bank Name *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">HOF Bank Name *
                         <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
                             নাম</span></label>
                     <div x-data="{
@@ -717,7 +717,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">HOF Account
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">HOF Account
                         Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
                             নম্বর</span></label>
                     <div x-data="{
@@ -766,7 +766,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">HOF EPIC/Voter
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">HOF EPIC/Voter
                         No. @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
                             *
                         @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
@@ -804,7 +804,7 @@
                     <x-upload-button doc-id="102_hof" />
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Assembly Constituency No.
                         @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
                             *
                         @endif <br><span class="text-xs text-gray-500 font-normal">বিধানসভা
@@ -823,7 +823,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Part No. of Electoral Roll
                         @if ($this->getAgeFromDob($formData['hof_dob'] ?? '') >= 18)
                             *
                         @endif <br><span class="text-xs text-gray-500 font-normal">পার্ট
@@ -878,7 +878,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Full Name *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Full Name *
                         <br><span class="text-xs text-gray-500 font-normal">সদস্যের
                             নাম</span></label>
                     <div x-data="{
@@ -911,7 +911,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Date of Birth *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Date of Birth *
                         <br><span class="text-xs text-gray-500 font-normal">জন্ম
                             তারিখ</span></label>
                     <input type="date" wire:model.blur="members.{{ $index }}.dob"
@@ -948,7 +948,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Gender *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Gender *
                         <br><span class="text-xs text-gray-500 font-normal">লিঙ্গ</span></label>
                     <select wire:model.live="members.{{ $index }}.gender"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -962,7 +962,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Relation to HOF *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Relation to HOF *
                         <br><span class="text-xs text-gray-500 font-normal">পরিবার প্রধানের সাথে
                             সম্পর্ক</span></label>
                     <div x-data="{
@@ -1062,7 +1062,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar Number
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Aadhaar Number
                         (Optional for child &lt;5 years)<br><span class="text-xs text-gray-500 font-normal">আধার
                             নম্বর</span></label>
                     <div x-data="{
@@ -1105,7 +1105,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-4 pt-4 border-t border-gray-200">
                     @if ($this->isMemberFemale25to60($index))
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Applying for
+                            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Applying for
                                 Annapurna Yojana? <br><span class="text-xs text-gray-500 font-normal">অন্নপূর্ণা যোজনার
                                     জন্য
                                     আবেদন করছেন কি?</span></label>
@@ -1121,7 +1121,7 @@
                         </div>
                     @endif
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Member
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Member
                             EPIC/Voter No. @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18)
                                 *
                             @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
@@ -1161,7 +1161,7 @@
                         <x-upload-button doc-id="102_member_{{ $index }}" />
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Assembly Constituency No.
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Assembly Constituency No.
                             <br><span class="text-xs text-gray-500 font-normal">বিধানসভা নং</span></label>
                         <select wire:model.live="members.{{ $index }}.assembly_constituency"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -1176,7 +1176,7 @@
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Part No. of Electoral Roll
                             <br><span class="text-xs text-gray-500 font-normal">পার্ট নং</span></label>
                         <input type="text" wire:model.live="members.{{ $index }}.part_no"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -1205,7 +1205,7 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">IFSC Code *
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">IFSC Code *
                             <br><span class="text-xs text-gray-500 font-normal">আইএফএসসি
                                 কোড</span></label>
                         <div class="relative" x-data="{
@@ -1306,7 +1306,7 @@
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Bank Name *
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Bank Name *
                             <br><span class="text-xs text-gray-500 font-normal">ব্যাংকের
                                 নাম</span></label>
                         <div x-data="{
@@ -1342,7 +1342,7 @@
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Account
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Account
                             Number * <br><span class="text-xs text-gray-500 font-normal">অ্যাকাউন্ট
                                 নম্বর</span></label>
                         <div x-data="{

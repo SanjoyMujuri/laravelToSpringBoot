@@ -12,7 +12,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Do you have a
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Do you have a
                         Digital Ration Card? * <br><span
                             class="text-xs text-gray-500 font-normal">রেশন কার্ড আছে
                             কি?</span></label>
@@ -28,7 +28,7 @@
                 </div>
                 @if (($formData['has_digital_ration_card'] ?? '') === 'Yes')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card Number
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Ration Card Number
                             <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ড নম্বর</span></label>
                         <input type="text" wire:model="formData.hof_ration_card_id"
                             @input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
@@ -38,7 +38,7 @@
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">If Yes, Card Type
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">If Yes, Card Type
                             <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
                                 ধরন</span></label>
                         <select wire:model.live="formData.ration_card_type"
@@ -58,7 +58,7 @@
                     </div>
                 @endif
                 {{-- <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Lifting Monthly
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Lifting Monthly
                         Ration? * <br><span class="text-xs text-gray-500 font-normal">রেশন পাচ্ছেন
                             কি?</span></label>
                     <select wire:model="formData.is_lifting_ration"
@@ -91,7 +91,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Do they have a
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Do they have a
                         Digital Ration Card? <br><span
                             class="text-xs text-gray-500 font-normal">রেশন কার্ড আছে
                             কি?</span></label>
@@ -107,7 +107,7 @@
                 </div>
                 @if (($members[$index]['has_digital_ration_card'] ?? '') === 'Yes')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Ration Card
                             Number <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ড
                                 নম্বর</span></label>
                         <input type="text" wire:model="members.{{ $index }}.ration_card_no"
@@ -118,7 +118,7 @@
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Ration Card Type
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Ration Card Type
                             <br><span class="text-xs text-gray-500 font-normal">রেশন কার্ডের
                                 ধরন</span></label>
                         <select wire:model.live="members.{{ $index }}.ration_card_type"

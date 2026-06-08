@@ -14,7 +14,7 @@
             {{-- Land & house --}}
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">House size: &ge;
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">House size: &ge;
                         3 Pucca Rooms? * <br><span class="text-xs text-gray-500 font-normal">৩ বা
                             তার বেশি পাকা ঘর আছে কি?</span></label>
                     <select wire:model="formData.has_pucca_rooms"
@@ -28,7 +28,7 @@
                     @enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Owns land? *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Owns land? *
                         <br><span class="text-xs text-gray-500 font-normal">জমি আছে
                             কি?</span></label>
                     <select wire:model.live="formData.owns_land"
@@ -43,7 +43,7 @@
                 </div>
                 @if (($formData['owns_land'] ?? '') === 'Yes')
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Size of Land (in
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Size of Land (in
                         Decimals) * <br><span class="text-xs text-gray-500 font-normal">জমির মোট
                             পরিমাণ (ডেসিমেলে)</span></label>
                     <input type="number" step="0.01" wire:model="formData.land_size_decimals"
@@ -60,7 +60,7 @@
             {{-- 4-Wheeler + Vehicle Count --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Owns 4-Wheeler? *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Owns 4-Wheeler? *
                         <br><span class="text-xs text-gray-500 font-normal">৪-চাকার গাড়ি আছে
                             কি?</span></label>
                     <select wire:model.live="formData.owns_4_wheeler"
@@ -75,7 +75,7 @@
                 </div>
                 @if (($formData['owns_4_wheeler'] ?? '') === 'Yes')
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">No. of Vehicles *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">No. of Vehicles *
                         <br><span class="text-xs text-gray-500 font-normal">গাড়ির
                             সংখ্যা</span></label>
                     <input type="number" min="0" wire:model.live="formData.num_vehicles"
@@ -160,7 +160,7 @@
         <div class="border-t border-gray-200 pt-4 mt-4">
             <div class="grid grid-cols-1 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Total Annual
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Total Annual
                         Family Income (INR) * <br><span
                             class="text-xs text-gray-500 font-normal">বার্ষিক মোট পারিবারিক
                             আয়</span></label>
@@ -188,7 +188,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Has Health Insurance? *
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Has Health Insurance? *
                         <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য বীমা আছে কি?</span></label>
                     <select wire:model.live="formData.has_health_insurance"
                         class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -203,7 +203,7 @@
 
                 @if (($formData['has_health_insurance'] ?? '') === 'Yes')
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Health Insurance
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Health Insurance
                         Type * <br><span class="text-xs text-gray-500 font-normal">বীমার
                             প্রকার</span></label>
                     <select wire:model.live="formData.health_insurance_type"
@@ -220,7 +220,7 @@
                 </div>
                 @if (($formData['health_insurance_type'] ?? '') === 'Government')
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Swasthya Sathi URN No. (Optional)
                         <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
                     <input type="text" wire:model="formData.swasthya_sathi_urn"
                         maxlength="17"
@@ -253,7 +253,7 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Has Health Insurance? *
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Has Health Insurance? *
                             <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য বীমা আছে কি?</span></label>
                         <select wire:model.live="members.{{ $index }}.has_health_insurance"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -268,7 +268,7 @@
 
                     @if (($members[$index]['has_health_insurance'] ?? '') === 'Yes')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Health
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Health
                             Insurance Type * <br><span
                                 class="text-xs text-gray-500 font-normal">বীমার
                                 প্রকার</span></label>
@@ -286,7 +286,7 @@
                     </div>
                     @if (($members[$index]['health_insurance_type'] ?? '') === 'Government')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Swasthya Sathi URN No. (Optional)
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Swasthya Sathi URN No. (Optional)
                             <br><span class="text-xs text-gray-500 font-normal">স্বাস্থ্য সাথী ইউ.আর.এন নম্বর (ঐচ্ছিক)</span></label>
                         <input type="text" wire:model="members.{{ $index }}.swasthya_sathi_urn"
                             maxlength="17"
