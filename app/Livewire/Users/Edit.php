@@ -104,7 +104,7 @@ class Edit extends Component
 
         if ($currentRoleId) {
             $currentRoleRank = Role::where('id', $currentRoleId)->value('rank');
-            $this->roles = Role::where('rank', '<', $currentRoleRank)->get();
+            $this->roles = Role::where('rank', '<=', $currentRoleRank)->get();
         } else {
             $this->roles = Role::all();
         }
@@ -263,6 +263,33 @@ class Edit extends Component
     public function submit()
     {
         $this->validate();
+
+        if ($this->canUpdateRoleScheme) {
+            $masterDataPath = public_path('js/masterData.json');
+
+            if (file_exists($masterDataPath)) {
+                $masterData = json_decode(file_get_contents($masterDataPath), true);
+                $maxUsers = $masterData['maxUserPerRoleOffice'];
+            }
+
+            $userCount = UserRoleSchemeOfficeMapping::where('role_id', $this->role)
+                ->where('office_id', $this->office)
+                ->where('user_id', '!=', $this->userId)
+                ->where('is_active', 1)
+                ->whereHas('User', function ($query) {
+                    $query->where('is_active', 1);
+                })
+                ->distinct('user_id')
+                ->count('user_id');
+
+            if ($userCount >= $maxUsers) {
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => 'Maximum ' . $maxUsers . ' users are allowed for this Role in the selected Office.',
+                ]);
+                return;
+            }
+        }
 
         try {
             DB::beginTransaction();

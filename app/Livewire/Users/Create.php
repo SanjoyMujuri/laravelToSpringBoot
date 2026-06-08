@@ -203,6 +203,30 @@ class Create extends Component
 
         $this->validate($rules);
 
+        $masterDataPath = public_path('js/masterData.json');
+        if (file_exists($masterDataPath)) {
+            $masterData = json_decode(file_get_contents($masterDataPath), true);
+            $maxUsers = $masterData['maxUserPerRoleOffice'];
+        }
+
+        // Check if there are already $maxUsers users for this role and office
+        $userCount = UserRoleSchemeOfficeMapping::where('role_id', $this->role)
+            ->where('office_id', $this->office)
+            ->where('is_active', 1)
+            ->whereHas('User', function ($query) {
+                $query->where('is_active', 1);
+            })
+            ->distinct('user_id')
+            ->count('user_id');
+
+        if ($userCount >= $maxUsers) {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Maximum ' . $maxUsers . ' users are allowed for this Role in the selected Office.',
+            ]);
+            return;
+        }
+
         $c_time = Carbon::now()->format('Y/m/d H:i:s');
 
         $password_expires_at = Carbon::now()
