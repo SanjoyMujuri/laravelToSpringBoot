@@ -178,9 +178,15 @@ class SubmittedApplicationsList extends Component
         if (! empty($this->createMode)) {
             $mode = strtolower(trim($this->createMode));
             if ($mode === 'o') {
-                $query->whereIn('f.create_mode', ['O', 'o']);
+                $query->where(function ($q) {
+                    $q->where('f.create_mode', 'O')
+                      ->orWhere('f.create_mode', 'o');
+                });
             } elseif ($mode === 'c') {
-                $query->whereIn('f.create_mode', ['C', 'c']);
+                $query->where(function ($q) {
+                    $q->where('f.create_mode', 'C')
+                      ->orWhere('f.create_mode', 'c');
+                });
             }
         }
 
