@@ -203,7 +203,7 @@ break;
                     @endphp
                     @if ($canShowChild)
                     <li>
-                        <a href="{{ $childUrl }}"
+                        <a href="{{ $childUrl }}" x-on:click="$dispatch('showloader')"
                             class="flex items-center px-3 py-1.5 text-left text-yellow-100 rounded-md transition-all duration-200 hover:bg-black/15 hover:text-white {{ $isChildActive ? 'bg-black/20 text-yellow-200 font-semibold border-l-2 border-yellow-300' : '' }}">
                             <svg class="w-5 h-5 mr-2 flex-shrink-0"
                                 xmlns="http://www.w3.org/2000/svg" fill="none"
@@ -218,7 +218,7 @@ break;
                 </ul>
             </div>
             @else
-            <a href="{{ route($item['route']) }}"
+            <a href="{{ route($item['route']) }}" x-on:click="$dispatch('showloader')"
                 class="flex items-center w-full px-4 py-2.5 text-left transition-all duration-200 hover:bg-black/15 text-yellow-50 hover:text-white rounded-lg {{ $isActive ? 'bg-black/20 border-l-4 border-yellow-300 text-white font-semibold' : '' }}">
                 <svg class="w-5 h-5 mr-2 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none"
                     viewBox="0 0 24 24" stroke="currentColor">

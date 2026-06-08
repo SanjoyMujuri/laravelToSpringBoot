@@ -70,6 +70,7 @@ class DraftApplicationsList extends Component
                 ->first();
 
             if (! $family) {
+                $this->dispatch('hideloader');
                 $this->dispatch('toastr', [
                     'type' => 'error',
                     'message' => 'Draft application not found.',
@@ -649,6 +650,7 @@ class DraftApplicationsList extends Component
 
             return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
+            $this->dispatch('hideloader');
             Log::error('Error loading draft details inside DraftApplicationsList: ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',

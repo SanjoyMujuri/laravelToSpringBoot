@@ -5,7 +5,8 @@
     @show-loader.window="show = true"
     @hide-loader.window="show = false"
     x-show="show"
-    class="fixed inset-0 bg-opacity-80 flex items-center justify-center z-[9999]"
-    style="display: none; background-color: rgba(0, 0, 0, 0.5);">
-    <img src="{{ asset('images/loader.gif') }}" alt="Loading..." class="w-16 h-16">
+    class="fixed inset-0 z-[9999] bg-gray-900/40 dark:bg-gray-900/60 backdrop-blur-sm flex items-center justify-center transition-all"
+    style="display: none;">
+    
+    <x-loader-ui />
 </div>

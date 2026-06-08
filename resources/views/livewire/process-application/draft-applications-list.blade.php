@@ -1,4 +1,7 @@
-<div class="w-full space-y-6">
+<div class="w-full space-y-6 relative">
+    <!-- Full Page Loader -->
+    <x-full-page-loader />
+
     <!-- Header Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex items-center justify-between">
@@ -121,7 +124,7 @@
                                 {{ \Carbon\Carbon::parse($draft->created_at)->format('d M Y, h:i A') }}
                             </td>
                             <td class="px-6 py-4 text-center space-x-2 whitespace-nowrap">
-                                <button wire:click="editDraft('{{ $draft->family_id }}')"
+                                <button wire:click="editDraft('{{ $draft->family_id }}')" x-on:click="$dispatch('showloader')"
                                     class="inline-flex items-center px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition duration-150">
                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor">
