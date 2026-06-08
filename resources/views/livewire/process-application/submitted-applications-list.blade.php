@@ -1,4 +1,7 @@
-<div class="w-full space-y-6">
+<div class="w-full space-y-6 relative">
+    <!-- Full Page Loader -->
+    <x-full-page-loader />
+
     <!-- Header Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex items-center justify-between">

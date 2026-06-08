@@ -2265,4 +2265,424 @@ window.masterDataV2.police_stations = [
         id: "Boxirhat PS",
         text: "Boxirhat PS",
     },
+    {
+        district_code: "315",
+        id: "Alipore PS",
+        text: "Alipore PS",
+    },
+    {
+        district_code: "315",
+        id: "Amherst Street PS",
+        text: "Amherst Street PS",
+    },
+    {
+        district_code: "315",
+        id: "Anandpur PS",
+        text: "Anandpur PS",
+    },
+    {
+        district_code: "315",
+        id: "Ballygunge PS",
+        text: "Ballygunge PS",
+    },
+    {
+        district_code: "315",
+        id: "Bansdroni PS",
+        text: "Bansdroni PS",
+    },
+    {
+        district_code: "315",
+        id: "Behala PS",
+        text: "Behala PS",
+    },
+    {
+        district_code: "315",
+        id: "Beliaghata PS",
+        text: "Beliaghata PS",
+    },
+    {
+        district_code: "315",
+        id: "Beniapukur PS",
+        text: "Beniapukur PS",
+    },
+    {
+        district_code: "315",
+        id: "Bhangar PS",
+        text: "Bhangar PS",
+    },
+    {
+        district_code: "315",
+        id: "Bhowanipur PS",
+        text: "Bhowanipur PS",
+    },
+    {
+        district_code: "315",
+        id: "Bijoyganj Bazar PS",
+        text: "Bijoyganj Bazar PS",
+    },
+    {
+        district_code: "315",
+        id: "Bodra PS",
+        text: "Bodra PS",
+    },
+    {
+        district_code: "315",
+        id: "Bowbazar PS",
+        text: "Bowbazar PS",
+    },
+    {
+        district_code: "315",
+        id: "Burrabazar PS",
+        text: "Burrabazar PS",
+    },
+    {
+        district_code: "315",
+        id: "Burtolla PS",
+        text: "Burtolla PS",
+    },
+    {
+        district_code: "315",
+        id: "Chandaneswar PS",
+        text: "Chandaneswar PS",
+    },
+    {
+        district_code: "315",
+        id: "Charu Market PS",
+        text: "Charu Market PS",
+    },
+    {
+        district_code: "315",
+        id: "Chetla PS",
+        text: "Chetla PS",
+    },
+    {
+        district_code: "315",
+        id: "Chitpur PS",
+        text: "Chitpur PS",
+    },
+    {
+        district_code: "315",
+        id: "Cossipore PS",
+        text: "Cossipore PS",
+    },
+    {
+        district_code: "315",
+        id: "Ekbalpur PS",
+        text: "Ekbalpur PS",
+    },
+    {
+        district_code: "315",
+        id: "Entally PS",
+        text: "Entally PS",
+    },
+    {
+        district_code: "315",
+        id: "Garden Reach PS",
+        text: "Garden Reach PS",
+    },
+    {
+        district_code: "315",
+        id: "Garfa PS",
+        text: "Garfa PS",
+    },
+    {
+        district_code: "315",
+        id: "Gariahat PS",
+        text: "Gariahat PS",
+    },
+    {
+        district_code: "315",
+        id: "Girish Park PS",
+        text: "Girish Park PS",
+    },
+    {
+        district_code: "315",
+        id: "Golf Green PS",
+        text: "Golf Green PS",
+    },
+    {
+        district_code: "315",
+        id: "Hare Street PS",
+        text: "Hare Street PS",
+    },
+    {
+        district_code: "315",
+        id: "Haridevpur PS",
+        text: "Haridevpur PS",
+    },
+    {
+        district_code: "315",
+        id: "Hastings PS",
+        text: "Hastings PS",
+    },
+    {
+        district_code: "315",
+        id: "Hatishala PS",
+        text: "Hatishala PS",
+    },
+    {
+        district_code: "315",
+        id: "Jadavpur PS",
+        text: "Jadavpur PS",
+    },
+    {
+        district_code: "315",
+        id: "Jorabagan PS",
+        text: "Jorabagan PS",
+    },
+    {
+        district_code: "315",
+        id: "Jorasanko PS",
+        text: "Jorasanko PS",
+    },
+    {
+        district_code: "315",
+        id: "Kalighat PS",
+        text: "Kalighat PS",
+    },
+    {
+        district_code: "315",
+        id: "Karaya PS",
+        text: "Karaya PS",
+    },
+    {
+        district_code: "315",
+        id: "Kasba PS",
+        text: "Kasba PS",
+    },
+    {
+        district_code: "315",
+        id: "Kolkata Leather Complex PS",
+        text: "Kolkata Leather Complex PS",
+    },
+    {
+        district_code: "315",
+        id: "Lake PS",
+        text: "Lake PS",
+    },
+    {
+        district_code: "315",
+        id: "Madhabpur PS",
+        text: "Madhabpur PS",
+    },
+    {
+        district_code: "315",
+        id: "Maidan PS",
+        text: "Maidan PS",
+    },
+    {
+        district_code: "315",
+        id: "Manicktala PS",
+        text: "Manicktala PS",
+    },
+    {
+        district_code: "315",
+        id: "Metiabruz PS",
+        text: "Metiabruz PS",
+    },
+    {
+        district_code: "315",
+        id: "Muchipara PS",
+        text: "Muchipara PS",
+    },
+    {
+        district_code: "315",
+        id: "Nadial PS",
+        text: "Nadial PS",
+    },
+    {
+        district_code: "315",
+        id: "Narkeldanga PS",
+        text: "Narkeldanga PS",
+    },
+    {
+        district_code: "315",
+        id: "Netaji Nagar PS",
+        text: "Netaji Nagar PS",
+    },
+    {
+        district_code: "315",
+        id: "New Alipore PS",
+        text: "New Alipore PS",
+    },
+    {
+        district_code: "315",
+        id: "New Market PS",
+        text: "New Market PS",
+    },
+    {
+        district_code: "315",
+        id: "North Port PS",
+        text: "North Port PS",
+    },
+    {
+        district_code: "315",
+        id: "Panchasayar PS",
+        text: "Panchasayar PS",
+    },
+    {
+        district_code: "315",
+        id: "Park Street PS",
+        text: "Park Street PS",
+    },
+    {
+        district_code: "315",
+        id: "Parnashree PS",
+        text: "Parnashree PS",
+    },
+    {
+        district_code: "315",
+        id: "Patuli PS",
+        text: "Patuli PS",
+    },
+    {
+        district_code: "315",
+        id: "Phoolbagan PS",
+        text: "Phoolbagan PS",
+    },
+    {
+        district_code: "315",
+        id: "Polerhat PS",
+        text: "Polerhat PS",
+    },
+    {
+        district_code: "315",
+        id: "Posta PS",
+        text: "Posta PS",
+    },
+    {
+        district_code: "315",
+        id: "Pragati Maidan PS",
+        text: "Pragati Maidan PS",
+    },
+    {
+        district_code: "315",
+        id: "Purba Jadavpur PS",
+        text: "Purba Jadavpur PS",
+    },
+    {
+        district_code: "315",
+        id: "Rabindra Sarobar PS",
+        text: "Rabindra Sarobar PS",
+    },
+    {
+        district_code: "315",
+        id: "Rajabagan PS",
+        text: "Rajabagan PS",
+    },
+    {
+        district_code: "315",
+        id: "Regent Park PS",
+        text: "Regent Park PS",
+    },
+    {
+        district_code: "315",
+        id: "Sarsuna PS",
+        text: "Sarsuna PS",
+    },
+    {
+        district_code: "315",
+        id: "Shakespeare Sarani PS",
+        text: "Shakespeare Sarani PS",
+    },
+    {
+        district_code: "315",
+        id: "Shyampukur PS",
+        text: "Shyampukur PS",
+    },
+    {
+        district_code: "315",
+        id: "Sinthee PS",
+        text: "Sinthee PS",
+    },
+    {
+        district_code: "315",
+        id: "South Port PS",
+        text: "South Port PS",
+    },
+    {
+        district_code: "315",
+        id: "Survey Park PS",
+        text: "Survey Park PS",
+    },
+    {
+        district_code: "315",
+        id: "Tala PS",
+        text: "Tala PS",
+    },
+    {
+        district_code: "315",
+        id: "Taltala PS",
+        text: "Taltala PS",
+    },
+    {
+        district_code: "315",
+        id: "Tangra PS",
+        text: "Tangra PS",
+    },
+    {
+        district_code: "315",
+        id: "Taratala PS",
+        text: "Taratala PS",
+    },
+    {
+        district_code: "315",
+        id: "Thakurpukur PS",
+        text: "Thakurpukur PS",
+    },
+    {
+        district_code: "315",
+        id: "Tiljala PS",
+        text: "Tiljala PS",
+    },
+    {
+        district_code: "315",
+        id: "Tollygunge PS",
+        text: "Tollygunge PS",
+    },
+    {
+        district_code: "315",
+        id: "Topsia PS",
+        text: "Topsia PS",
+    },
+    {
+        district_code: "315",
+        id: "Ultadanga PS",
+        text: "Ultadanga PS",
+    },
+    {
+        district_code: "315",
+        id: "Uttar Kashipur PS",
+        text: "Uttar Kashipur PS",
+    },
+    {
+        district_code: "315",
+        id: "Watgunge PS",
+        text: "Watgunge PS",
+    },
+    {
+        district_code: "315",
+        id: "West Port PS",
+        text: "West Port PS",
+    },
+    {
+        district_code: "304",
+        id: "Bijoyganj Bazar PS",
+        text: "Bijoyganj Bazar PS",
+    },
+    {
+        district_code: "304",
+        id: "Polerhat PS",
+        text: "Polerhat PS",
+    },
+    {
+        district_code: "304",
+        id: "Hatishala PS",
+        text: "Hatishala PS",
+    },
+    {
+        district_code: "304",
+        id: "Kolkata Leather Complex PS",
+        text: "Kolkata Leather Complex PS",
+    },
 ];
