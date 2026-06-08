@@ -26,7 +26,28 @@ class SubmittedApplicationsList extends Component
 
     public $gpsMap = [];
 
+    public $expandedFamilyId = null;
+    
+    public $familyMembers = [];
+
     protected $conn;
+
+    public function toggleFamilyMembers($familyId)
+    {
+        if ($this->expandedFamilyId === $familyId) {
+            $this->expandedFamilyId = null;
+            $this->familyMembers = [];
+        } else {
+            $this->expandedFamilyId = $familyId;
+            $this->familyMembers = json_decode(json_encode(DB::connection($this->conn)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false)
+                ->where('is_hof', false)
+                ->select('member_name', 'relation_with_head_of_family', 'aadhaar_no', 'mobile_no')
+                ->get()), true);
+        }
+    }
 
     public function boot()
     {

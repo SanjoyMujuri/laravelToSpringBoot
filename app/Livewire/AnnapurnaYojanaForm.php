@@ -1081,9 +1081,9 @@ class AnnapurnaYojanaForm extends Component
             }
             $this->uploadPendingDocuments();
             // Only save if something actually changed
-            if ($this->isDirty) {
-                $this->saveDraft();
-            }
+            // if ($this->isDirty) {
+            //     $this->saveDraft();
+            // }
             $this->activeMemberIndex = $index;
 
             // Ensure the active section is valid for the newly selected member
@@ -1148,9 +1148,9 @@ class AnnapurnaYojanaForm extends Component
             $this->uploadPendingDocuments();
 
             // Only hit DB if something actually changed
-            if ($this->isDirty) {
-                $this->saveDraft();
-            }
+            // if ($this->isDirty) {
+            //     $this->saveDraft();
+            // }
             $this->activeSection = $section;
         } finally {
             $this->dispatch('hideLoader');
@@ -4659,9 +4659,11 @@ class AnnapurnaYojanaForm extends Component
     }
 
     public function saveDraft()
-    {
-        // Don't save draft if HOF name and contact are both completely blank
-        if (empty($this->formData['hof_name']) && empty($this->formData['contact_no'])) {
+    {       
+        $this->validateSection($this->activeSection);
+
+        // Don't save draft if HOF name, contact no, and aadhaar are all completely blank
+        if (empty($this->formData['hof_name']) && empty($this->formData['contact_no']) && empty($this->formData['hof_aadhaar'])) {
             return;
         }
 
