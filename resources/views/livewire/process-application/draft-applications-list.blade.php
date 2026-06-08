@@ -40,9 +40,27 @@
                                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <input wire:model.live.debounce.300ms="search" type="text"
-                        class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
-                        placeholder="Search by Name,Aadhaar or Mobile..." />
+                    <div x-data="{ 
+                        localSearch: '{{ str_replace('\'', '\\\'', $search) }}',
+                        checkSearch() {
+                            let input = this.localSearch.trim();
+                            if (input === '') {
+                                $wire.set('search', input);
+                                return;
+                            }
+                            if (/^\d+$/.test(input)) {
+                                if (input.length === 10 || input.length === 12) {
+                                    $wire.set('search', input);
+                                }
+                            } else {
+                                $wire.set('search', input);
+                            }
+                        }
+                    }">
+                        <input x-model="localSearch" @input.debounce.300ms="checkSearch" type="text"
+                            class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
+                            placeholder="Search by Name,Aadhaar or Mobile..." />
+                    </div>
                 </div>
 
                 <!-- Rows Per Page & Showing Counts -->
