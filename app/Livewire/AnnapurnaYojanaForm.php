@@ -1320,9 +1320,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($this->formData['health_insurance_type'])) {
                         return false;
                     }
-                    // if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
-                    //     return false;
-                    // }
+                    if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
+                        return false;
+                    }
                 }
                 // if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
                 //     return false;
@@ -1478,9 +1478,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($member['health_insurance_type'])) {
                         return false;
                     }
-                    // if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
-                    //     return false;
-                    // }
+                    if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
+                        return false;
+                    }
                 }
 
                 return true;
@@ -2411,7 +2411,7 @@ class AnnapurnaYojanaForm extends Component
                     if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
                         $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
                         if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                            // $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+                            $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
                         }
                         // $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                         // $rules['formData.health_insurance_sum_assured'] = [
@@ -2432,7 +2432,7 @@ class AnnapurnaYojanaForm extends Component
                         if (($member['has_health_insurance'] ?? '') === 'Yes') {
                             $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
                             if (($member['health_insurance_type'] ?? '') === 'Government') {
-                                // $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                                $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
                             }
                             // $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                             // $rules["members.{$index}.health_insurance_sum_assured"] = [
@@ -2839,7 +2839,7 @@ class AnnapurnaYojanaForm extends Component
             // }
 
             if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                // $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+                $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
             }
 
             // HOF PAN Check
@@ -3145,7 +3145,7 @@ class AnnapurnaYojanaForm extends Component
                     // }
 
                     if (($member['health_insurance_type'] ?? '') === 'Government') {
-                        // $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                        $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
                     }
 
                     // $rules["members.{$index}.caa_status"] = 'required|in:Not Applicable,Applied,Issued';
@@ -3447,7 +3447,7 @@ class AnnapurnaYojanaForm extends Component
                     $messages['formData.owns_4_wheeler.required'] = '4-wheeler ownership selection is required.';
                     $messages['formData.has_health_insurance.required'] = 'Health insurance selection is required.';
                     $messages['formData.health_insurance_type.required'] = 'Health insurance type selection is required.';
-                    // $messages['formData.swasthya_sathi_urn.required'] = 'Swasthya Sathi URN is required when Government insurance is selected.';
+                    $messages['formData.swasthya_sathi_urn.required'] = 'Swasthya Sathi URN is required when Government insurance is selected.';
                     $messages['formData.health_insurance_premium.required'] = 'Health insurance premium is required.';
                     $messages['formData.health_insurance_premium.regex'] = 'Health insurance premium must have at most 2 decimal places.';
                     $messages['formData.health_insurance_sum_assured.required'] = 'Health insurance sum assured is required.';
@@ -3471,7 +3471,7 @@ class AnnapurnaYojanaForm extends Component
                     $index = $this->activeMemberIndex - 1;
                     $messages["members.{$index}.has_health_insurance.required"] = 'Health insurance selection is required.';
                     $messages["members.{$index}.health_insurance_type.required"] = 'Health insurance type selection is required.';
-                    // $messages["members.{$index}.swasthya_sathi_urn.required"] = 'Swasthya Sathi URN is required when Government insurance is selected.';
+                    $messages["members.{$index}.swasthya_sathi_urn.required"] = 'Swasthya Sathi URN is required when Government insurance is selected.';
                     $messages["members.{$index}.health_insurance_premium.required"] = 'Health insurance premium is required.';
                     $messages["members.{$index}.health_insurance_premium.regex"] = 'Premium must have at most 2 decimal places.';
                     $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Sum assured is required.';
@@ -3608,7 +3608,7 @@ class AnnapurnaYojanaForm extends Component
                 'formData.owns_4_wheeler.required' => '4-wheeler ownership selection is required.',
                 'formData.has_health_insurance.required' => 'Health insurance selection is required.',
                 'formData.health_insurance_type.required' => 'Health insurance type selection is required.',
-                // 'formData.swasthya_sathi_urn.required' => 'Swasthya Sathi URN is required when Government insurance is selected.',
+                'formData.swasthya_sathi_urn.required' => 'Swasthya Sathi URN is required when Government insurance is selected.',
                 'formData.health_insurance_premium.required' => 'Premium is required.',
                 'formData.health_insurance_premium.regex' => 'Premium must have at most 2 decimal places.',
                 'formData.health_insurance_sum_assured.required' => 'Sum assured is required.',
@@ -3689,7 +3689,7 @@ class AnnapurnaYojanaForm extends Component
                 $messages["members.{$index}.contact_no.regex"] = 'Member #' . ($index + 1) . ' Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
                 $messages["members.{$index}.has_health_insurance.required"] = 'Member #' . ($index + 1) . ' health insurance selection is required.';
                 $messages["members.{$index}.health_insurance_type.required"] = 'Member #' . ($index + 1) . ' health insurance type selection is required.';
-                // $messages["members.{$index}.swasthya_sathi_urn.required"] = 'Member #' . ($index + 1) . ' Swasthya Sathi URN is required when Government insurance is selected.';
+                $messages["members.{$index}.swasthya_sathi_urn.required"] = 'Member #' . ($index + 1) . ' Swasthya Sathi URN is required when Government insurance is selected.';
                 $messages["members.{$index}.health_insurance_premium.required"] = 'Member #' . ($index + 1) . ' premium is required.';
                 $messages["members.{$index}.health_insurance_premium.regex"] = 'Member #' . ($index + 1) . ' premium must have at most 2 decimal places.';
                 $messages["members.{$index}.health_insurance_sum_assured.required"] = 'Member #' . ($index + 1) . ' sum assured is required.';
