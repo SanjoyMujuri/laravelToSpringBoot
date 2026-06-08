@@ -15,6 +15,8 @@ class SubmittedApplicationsList extends Component
 
     public $search = '';
 
+    public $createMode = '';
+
     public $perPage = 10;
 
     // Location names mapping
@@ -38,6 +40,11 @@ class SubmittedApplicationsList extends Component
     }
 
     public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingCreateMode()
     {
         $this->resetPage();
     }
@@ -110,7 +117,7 @@ class SubmittedApplicationsList extends Component
             ->where('fm.is_deleted', false)
             ->where('f.application_status', 'SUBMITTED')
             ->where('f.next_level_role_id', 10)
-            ->where('f.create_mode', '!=', 'C')
+            // ->where('f.create_mode', '!=', 'C')
             ->selectRaw(
                 "f.id as family_id,
                     f.tmp_application_id as application_id,
@@ -167,6 +174,16 @@ class SubmittedApplicationsList extends Component
                 }
             });
         }
+
+        if (! empty($this->createMode)) {
+            $mode = strtolower(trim($this->createMode));
+            if ($mode === 'o') {
+                $query->whereIn('f.create_mode', ['O', 'o']);
+            } elseif ($mode === 'c') {
+                $query->whereIn('f.create_mode', ['C', 'c']);
+            }
+        }
+
         // dd($this->conn);
         $submissions = $query->paginate($this->perPage);
         // $submissions = $query->get();
