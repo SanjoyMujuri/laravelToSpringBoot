@@ -71,9 +71,9 @@
                         <div class="relative inline-block">
                             <select wire:model.live="createMode"
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
-                                <option value="">All</option>
+                                {{-- <option value="">All</option> --}}
                                 <option value="o">Office (O)</option>
-                                <option value="c">Citizen (C)</option>
+                                {{-- <option value="c">Citizen (C)</option> --}}
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-amber-600 dark:text-amber-500">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -143,7 +143,7 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {{ $sub->hof_aadhaar ? substr($sub->hof_aadhaar, 0, 4) . ' - XXXX - ' . substr($sub->hof_aadhaar, -4) : 'N/A' }}
+                                {{ $sub->hof_aadhaar ? 'XXXX - XXXX - ' . substr($sub->hof_aadhaar, -4) : 'N/A' }}
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
                                 {{ $sub->contact_no ?: 'N/A' }}
@@ -189,7 +189,7 @@
                                                                     {{ $member['relation_with_head_of_family'] ?? 'N/A' }}
                                                                 </span>
                                                             </td>
-                                                            <td class="py-2.5 px-4 font-mono">{{ !empty($member['aadhaar_no']) ? substr($member['aadhaar_no'], 0, 4) . ' - XXXX - ' . substr($member['aadhaar_no'], -4) : 'N/A' }}</td>
+                                                            <td class="py-2.5 px-4 font-mono">{{ !empty($member['aadhaar_no']) ? 'XXXX - XXXX - ' . substr($member['aadhaar_no'], -4) : 'N/A' }}</td>
                                                             <td class="py-2.5 px-4 font-mono">{{ !empty($member['mobile_no']) ? $member['mobile_no'] : 'N/A' }}</td>
                                                         </tr>
                                                     @endforeach

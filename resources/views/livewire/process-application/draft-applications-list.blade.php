@@ -124,7 +124,7 @@
                                 {{ $draft->hof_name }}
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {{ $draft->hof_aadhaar ? substr($draft->hof_aadhaar, 0, 4) . ' - XXXX - ' . substr($draft->hof_aadhaar, -4) : 'N/A' }}
+                                {{ $draft->hof_aadhaar ? 'XXXX - XXXX - ' . substr($draft->hof_aadhaar, -4) : 'N/A' }}
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
                                 {{ $draft->contact_no ?: 'N/A' }}

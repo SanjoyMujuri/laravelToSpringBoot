@@ -337,8 +337,8 @@ window.masterDataV2.police_stations = [
     },
     {
         district_code: "304",
-        id: "Kashipur PS",
-        text: "Kashipur PS",
+        id: "Uttar Kashipur PS",
+        text: "Uttar Kashipur PS",
     },
     {
         district_code: "304",
