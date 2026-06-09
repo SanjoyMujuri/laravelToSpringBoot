@@ -265,12 +265,28 @@ class Edit extends Component
         $this->validate();
 
         if ($this->canUpdateRoleScheme) {
-            $masterDataPath = public_path('js/masterData.json');
+            // $masterDataPath = public_path('js/masterData.json');
 
-            if (file_exists($masterDataPath)) {
-                $masterData = json_decode(file_get_contents($masterDataPath), true);
-                $maxUsers = $masterData['maxUserPerRoleOffice'];
+            // if (file_exists($masterDataPath)) {
+            //     $masterData = json_decode(file_get_contents($masterDataPath), true);
+            //     $maxUsers = $masterData['maxUserPerRoleOffice'];
+            // }
+
+            //user create limit
+            $roleObj = Role::find($this->role);
+            $officeObj = OfficeMaster::with('district')->find($this->office);
+            $masterData = json_decode(file_get_contents(public_path('js/masterData.json')), true);
+            $defaultMax = $masterData['maxUserPerRoleOffice'];
+            $maxUsers = $defaultMax;
+            if ($roleObj && $officeObj) {
+                $roleName = strtolower(trim($roleObj->name));
+                if (str_contains($roleName, 'operator')) {
+                    $maxUsers = $officeObj->max_operator ?? $defaultMax;
+                } elseif (str_contains($roleName, 'verifier')) {
+                    $maxUsers = $officeObj->max_verifier ?? $defaultMax;
+                }
             }
+            //end user create limit
 
             $userCount = UserRoleSchemeOfficeMapping::where('role_id', $this->role)
                 ->where('office_id', $this->office)

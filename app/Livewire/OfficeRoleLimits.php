@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\OfficeMaster;
+use Livewire\Component;
+use Livewire\WithPagination;
+use App\Models\District;
+use App\Models\Codemaster;
+use App\Models\UserRoleSchemeOfficeMapping;
+use App\Models\Role;
+
+class OfficeRoleLimits extends Component
+{
+    use WithPagination;
+
+    public $search = '';
+    public $selectedDistrict = '';
+    public $selectedOfficeType = '';
+    public $limits = [];
+    public $districts = [];
+    public $officeTypes = [];
+    public $perPage = 10;
+
+    protected $paginationTheme = 'bootstrap';
+
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSelectedDistrict()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSelectedOfficeType()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingPerPage()
+    {
+        $this->resetPage();
+    }
+
+    public function mount()
+    {
+        $this->districts = District::orderBy('name', 'asc')->get();
+        // Only fetch office types that have Operator or Verifier roles (Block & Subdivision)
+        $this->officeTypes = Codemaster::whereIn('code', [153, 154])->get();
+    }
+
+    public function save()
+    {
+        $this->validate([
+            'limits.*.max_operator' => 'nullable|integer|min:1',
+            'limits.*.max_verifier' => 'nullable|integer|min:1',
+        ]);
+
+        foreach ($this->limits as $id => $limit) {
+            $updateData = [];
+            if (isset($limit['max_operator'])) {
+                $updateData['max_operator'] = $limit['max_operator'];
+            }
+            if (isset($limit['max_verifier'])) {
+                $updateData['max_verifier'] = $limit['max_verifier'];
+            }
+            if (!empty($updateData)) {
+                OfficeMaster::where('id', $id)->update($updateData);
+            }
+        }
+
+        $this->dispatch('toastr', ['type' => 'success', 'message' => 'Office role limits updated successfully.']);
+    }
+
+    public function render()
+    {
+        $query = OfficeMaster::with('district')->whereIn('office_type_id', [153, 154]);
+
+        if (!empty($this->selectedDistrict)) {
+            $query->where('district_id', $this->selectedDistrict);
+        }
+
+        if (!empty($this->selectedOfficeType)) {
+            $query->where('office_type_id', $this->selectedOfficeType);
+        }
+
+        if (!empty($this->search)) {
+            $query->where(function ($q) {
+                $q->where('name', 'like', '%' . $this->search . '%')
+                    ->orWhereHas('district', function ($q2) {
+                        $q2->where('name', 'like', '%' . $this->search . '%');
+                    });
+            });
+        }
+
+        $offices = $query->orderBy('id', 'asc')->paginate($this->perPage);
+
+        $officeIds = $offices->pluck('id')->toArray();
+
+        // Get counts
+        $counts = UserRoleSchemeOfficeMapping::select('office_id', 'role_id', \Illuminate\Support\Facades\DB::raw('count(distinct user_id) as user_count'))
+            ->whereIn('office_id', $officeIds)
+            ->where('is_active', 1)
+            ->whereHas('User', function ($query) {
+                $query->where('is_active', 1);
+            })
+            ->groupBy('office_id', 'role_id')
+            ->get();
+
+        $roles = Role::all();
+        $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
+        $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
+        $approverRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'approver'))->pluck('id')->toArray();
+        $enquiryRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'enquiry officer'))->pluck('id')->toArray();
+
+        $userCounts = [];
+        foreach ($officeIds as $id) {
+            $userCounts[$id] = ['operator' => 0, 'verifier' => 0, 'approver' => 0, 'enquiry_officer' => 0];
+        }
+
+        foreach ($counts as $count) {
+            $oId = $count->office_id;
+            $rId = $count->role_id;
+            $c = $count->user_count;
+
+            if (in_array($rId, $operatorRoles)) $userCounts[$oId]['operator'] += $c;
+            if (in_array($rId, $verifierRoles)) $userCounts[$oId]['verifier'] += $c;
+            if (in_array($rId, $approverRoles)) $userCounts[$oId]['approver'] += $c;
+            if (in_array($rId, $enquiryRoles)) $userCounts[$oId]['enquiry_officer'] += $c;
+        }
+
+        foreach ($offices as $office) {
+            if (!isset($this->limits[$office->id])) {
+                $this->limits[$office->id] = [
+                    'max_operator' => $office->max_operator ?? 1,
+                    'max_verifier' => $office->max_verifier ?? 1,
+                ];
+            }
+        }
+
+        return view('livewire.office-role-limits', [
+            'offices' => $offices,
+            'userCounts' => $userCounts,
+        ]);
+    }
+}

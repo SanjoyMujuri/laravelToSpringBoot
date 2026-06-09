@@ -204,22 +204,37 @@ class Create extends Component
 
         $this->validate($rules);
 
-        $masterDataPath = public_path('js/masterData.json');
-        if (file_exists($masterDataPath)) {
-            $masterData = json_decode(file_get_contents($masterDataPath), true);
-            $maxUsers = $masterData['maxUserPerRoleOffice'];
-        }
-        //Kolkata KMC Operator - Special case
-        $roleObj = Role::find($this->role);
-        $officeObj = OfficeMaster::with('district')->find($this->office);
-        if (
-            $roleObj && strcasecmp(trim($roleObj->name), 'Operator') === 0 &&
-            $officeObj && $officeObj->district_id == 315
-        ) {
-            $maxUsers = $masterData['maxUserOperatorKolkataKMC'];
-        }
+        // $masterDataPath = public_path('js/masterData.json');
+        // if (file_exists($masterDataPath)) {
+        //     $masterData = json_decode(file_get_contents($masterDataPath), true);
+        //     $maxUsers = $masterData['maxUserPerRoleOffice'];
+        // }
+        // //Kolkata KMC Operator - Special case
+        // $roleObj = Role::find($this->role);
+        // $officeObj = OfficeMaster::with('district')->find($this->office);
+        // if (
+        //     $roleObj && strcasecmp(trim($roleObj->name), 'Operator') === 0 &&
+        //     $officeObj && $officeObj->district_id == 315
+        // ) {
+        //     $maxUsers = $masterData['maxUserOperatorKolkataKMC'];
+        // }
         //Kolkata KMC Operator - Special case End
 
+        //user create limit
+        $roleObj = Role::find($this->role);
+        $officeObj = OfficeMaster::with('district')->find($this->office);
+        $masterData = json_decode(file_get_contents(public_path('js/masterData.json')), true);
+        $defaultMax = $masterData['maxUserPerRoleOffice'];
+        $maxUsers = $defaultMax;
+        if ($roleObj && $officeObj) {
+            $roleName = strtolower(trim($roleObj->name));
+            if (str_contains($roleName, 'operator')) {
+                $maxUsers = $officeObj->max_operator ?? $defaultMax;
+            } elseif (str_contains($roleName, 'verifier')) {
+                $maxUsers = $officeObj->max_verifier ?? $defaultMax;
+            }
+        }
+        //end user create limit
         // Check if there are already $maxUsers users for this role and office
         $userCount = UserRoleSchemeOfficeMapping::where('role_id', $this->role)
             ->where('office_id', $this->office)

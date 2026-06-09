@@ -35,6 +35,7 @@ $menuItems = [
 ],
 ['label' => 'Office Masters', 'route' => 'officemasters', 'permission' => 'canViewOffices'],
 ['label' => 'Users', 'route' => 'user-managements', 'permission' => 'canViewUser'],
+['label' => 'Office Role Limits', 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],
 ],
 ],
 [
