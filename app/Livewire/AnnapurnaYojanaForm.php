@@ -5026,16 +5026,18 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            $hofQuery = DB::connection($this->conn)
+            $hofMemberId = DB::connection($this->conn)
                 ->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
-                ->where('lgd_district_code', $lgdDistrictCode)
-                ->where('is_deleted', 0);
-            $hofMemberId = $hofQuery->value('id');
+                ->where('is_deleted', 0)
+                ->value('id');
             if ($hofMemberId) {
                 $hofMemberData['updated_by'] = Auth::id();
-                $hofQuery->where('lgd_district_code', $lgdDistrictCode)->update($hofMemberData);
+                DB::connection($this->conn)
+                    ->table('dbt_apy.family_members')
+                    ->where('id', $hofMemberId)
+                    ->update($hofMemberData);
             } else {
                 $hofMemberData['created_by'] = Auth::id();
                 $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')->insertGetId($hofMemberData, 'id');
@@ -5231,7 +5233,7 @@ class AnnapurnaYojanaForm extends Component
             $this->familyId = $originalFamilyId;
             $this->appId = $originalAppId;
             $this->members = $originalMembers;
-            Log::error('Error saving draft of Annapurna Yojana: ');
+            Log::error('Error saving draft of Annapurna Yojana');
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Something went wrong. Please try again.',
