@@ -18,7 +18,12 @@ class RevertedApplicationsList extends Component
 
     public $perPage = 10;
 
+    // Delete Modal State
+    public $showDeleteModal = false;
 
+    public $deletingFamilyId = null;
+
+    public $deletingHofName = '';
 
     // Location names mapping
     public $districtsMap = [];
@@ -36,12 +41,12 @@ class RevertedApplicationsList extends Component
     //     $this->showDeleteModal = true;
     // }
 
-    // public function cancelDelete()
-    // {
-    //     $this->showDeleteModal = false;
-    //     $this->deletingFamilyId = null;
-    //     $this->deletingHofName = '';
-    // }
+    public function cancelDelete()
+    {
+        $this->showDeleteModal = false;
+        $this->deletingFamilyId = null;
+        $this->deletingHofName = '';
+    }
 
     public function boot()
     {
@@ -721,99 +726,80 @@ class RevertedApplicationsList extends Component
         }
     }
 
-    public function render()
+     public function render()
     {
-        $query = DB::connection($this->conn)->table('dbt_apy.families as f')
-            // ->join('dbt_apy.family_members as fm', function ($join) {
-            //     $join->on('fm.family_id', '=', 'f.id');
-            // })
-            ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
-            ->where('fm.is_hof', true)
-            ->where('fm.is_deleted', false)
-            ->where('f.application_status', 'REVERTED')
-            ->where('f.next_level_role_id', 7)
-            ->where(function ($q) {
-                $q->where('f.create_mode', 'O')
-                  ->orWhere('f.create_mode', 'o');
-            })
-            ->selectRaw(
-                'f.id as family_id,
-                    f.tmp_application_id as application_id,
-                    f.created_at,
-                    f.updated_at,
-                    f.lgd_district_code,
-                    f.lgd_block_mc_code,
-                    f.lgd_gp_ward_code,
-                    fm.member_name as hof_name,
-                    fm.mobile_no as contact_no,
-                    fm.aadhaar_no as hof_aadhaar'
-            )
-            ->orderBy('f.created_at', 'desc');
-
+        $whereCon = '1=1 ';
         // Apply LGD Location session filter
         $selectLgd = session('lgd_session');
         if (! empty($selectLgd['district_id'])) {
             $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $query->where('f.created_by_dist_code', $districtId);
+            $whereCon = 'and f.created_by_dist_code = '.$districtId;
+            // $query->where('f.created_by_dist_code', $districtId);
         }
 
         if (! empty($selectLgd['block_id'])) {
             $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $query->where('f.created_by_local_body_code', $blockId);
+            $whereCon = 'and f.created_by_local_body_code = '.$blockId;
+            // $query->where('f.created_by_local_body_code', $blockId);
         }
 
         if (! empty($selectLgd['subdivision_id'])) {
             $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $query->where('f.created_by_local_body_code', $subdivId);
+            $whereCon = 'and f.created_by_local_body_code = '.$subdivId;
+            // $query->where('f.created_by_local_body_code', $subdivId);
         }
 
         // Apply search term
-        // if (! empty(trim($this->search))) {
-        //     $searchTerm = '%' . strtolower(trim($this->search)) . '%';
-        //     $query->where(function ($q) use ($searchTerm) {
-        //         $q->where(DB::raw('LOWER(CAST(f.tmp_application_id AS VARCHAR))'), 'like', $searchTerm)
-        //             ->orWhere(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm)
-        //             ->orWhere('fm.mobile_no', 'like', $searchTerm)
-        //             ->orWhere('fm.aadhaar_no', 'like', $searchTerm);
-        //     });
-        // }
         if (! empty(trim($this->search))) {
             $searchValue = trim($this->search);
             $length = strlen($searchValue);
 
-            $query->where(function ($q) use ($searchValue, $length) {
-                if ($length === 10 && is_numeric($searchValue)) {
-                    $q->where('fm.mobile_no', $searchValue);
-                } elseif ($length === 12 && is_numeric($searchValue)) {
-                    $q->where('fm.aadhaar_no', $searchValue);
-                } else {
-                    $searchTerm = '%'.strtolower($searchValue).'%';
-                    $q->where(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm);
-                }
-            });
+            if ($length === 10 && is_numeric($searchValue)) {
+                $whereCon .= " and fm.mobile_no = '".addslashes($searchValue)."'";
+            } elseif ($length === 12 && is_numeric($searchValue)) {
+                $whereCon .= " and fm.aadhaar_no = '".addslashes($searchValue)."'";
+            } else {
+                $searchTerm = strtolower($searchValue);
+                $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
+            }
         }
 
-        $page = method_exists($this, 'getPage') ? $this->getPage() : ($this->page ?? 1);
-        
-        $countQuery = clone $query;
-        $countQuery->orders = null; // Remove order by for count
-        $total = $countQuery->count();
+        if (! empty($this->createMode)) {
+            $mode = strtolower(trim($this->createMode));
+            if ($mode === 'o') {
+                $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
+            } 
+            // elseif ($mode === 'c') {
+            //     $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
+            // }
+        }
 
-        $items = $query->offset(($page - 1) * $this->perPage)
-                       ->limit($this->perPage)
-                       ->get();
+        $baseSql = 'SELECT f.id as family_id, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 7 '.$whereCon.'';
+
+        // Count for pagination
+        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 7 '.$whereCon.'';
+        $totalResult = DB::connection($this->conn)->select($countSql);
+        $total = $totalResult[0]->total ?? 0;
+
+        // Paginated results
+        $page = method_exists($this, 'getPage') ? $this->getPage() : ($this->page ?? 1);
+        $perPage = $this->perPage;
+        $offset = ($page - 1) * $perPage;
+
+        $sql = $baseSql." ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
+        $items = DB::connection($this->conn)->select($sql);
 
         $drafts = new LengthAwarePaginator(
             $items,
             $total,
-            $this->perPage,
+            $perPage,
             $page,
             ['path' => request()->url(), 'query' => request()->query()]
         );
 
-        return view('livewire.process-application.reverted-applications-list', [
+        return view('livewire.process-application.draft-applications-list', [
             'drafts' => $drafts,
         ]);
-        // ->layout('components.layouts.app')
     }
+
 }

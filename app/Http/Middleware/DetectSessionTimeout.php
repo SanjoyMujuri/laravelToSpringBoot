@@ -22,7 +22,7 @@ class DetectSessionTimeout
             if ($lastActivity) {
                 $inactive = Carbon::parse($lastActivity)
                     ->diffInMinutes(now());
-                $timeoutThreshold = (env('SESSION_LIFETIME') - 5);
+               $timeoutThreshold = (config('session.lifetime') - 2);;
                 if ($inactive > $timeoutThreshold) {
                     $sessionId = session()->getId();
                     activity('auth')
