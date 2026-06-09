@@ -5,6 +5,7 @@ namespace App\Livewire;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 {
@@ -788,7 +789,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
                 ->whereIn('id_type', $toDelete)
-                ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                ->update([
+                    'is_deleted' => 1,                    
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
         }
 
         // Restore, Update or Insert active ones
@@ -813,6 +818,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             'is_deleted' => 0,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             } else {
@@ -823,7 +830,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'issue_date' => $issueDate,
                     'issuing_authority' => $issuingAuthority,
                     'lgd_district_code' => $lgdDistrictCode,
-                    'is_deleted' => 0,
+                    'is_deleted' => 0,                   
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
                 ]);
             }
         }
@@ -861,7 +870,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('family_member_id', $hofMemberId)
                     ->where('id_type', $type)
-                    ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                    ->update([
+                        'is_deleted' => 1, 
+                        'updated_at' => now(),
+                        'updated_by' => Auth::id(),
+                    ]);
             }
         }
 
@@ -879,6 +892,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             'is_deleted' => 0,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             } else {
@@ -887,7 +902,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'id_type' => $idType,
                     'id_no' => $idNo,
                     'lgd_district_code' => $lgdDistrictCode,
-                    'is_deleted' => 0,
+                    'is_deleted' => 0,                  
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
                 ]);
             }
         }
@@ -944,6 +961,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->update([
                     'no_of_literate_adults' => $numLiterate,
                     'no_of_illiterate_adults' => $numIlliterate,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
                 ]);
         }
     }
