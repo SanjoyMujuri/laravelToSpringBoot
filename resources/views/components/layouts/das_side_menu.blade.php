@@ -35,6 +35,7 @@ $menuItems = [
 ],
 ['label' => 'Office Masters', 'route' => 'officemasters', 'permission' => 'canViewOffices'],
 ['label' => 'Users', 'route' => 'user-managements', 'permission' => 'canViewUser'],
+['label' => 'Office Role Limits', 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],
 ],
 ],
 [
@@ -73,6 +74,7 @@ $menuItems = [
             ['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
             ['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canDraftApplications'],
             ['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canSubmittedApplications'],            
+            ['label' => 'Reverted Applications', 'route' => 'reverted-applications', 'permission' => 'canRevertedApplications'],
         ],
     ],
 

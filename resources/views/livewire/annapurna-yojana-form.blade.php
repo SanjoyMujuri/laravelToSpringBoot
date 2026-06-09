@@ -313,24 +313,16 @@
                 <div class="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-2">
                     @if ($activeSection === 'declaration')
                     {{-- Preview Form Button --}}
-                 <button type="button" wire:click="openPreview" id="preview-form-btn"
-                        class="w-full sm:w-auto hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-md shadow transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-indigo-600 text-center">
+                    <button type="button" wire:click="openPreview" id="preview-form-btn" x-on:click="$dispatch('showloader')"
+                        class="w-full sm:w-auto hover:bg-opacity-90 text-white font-bold px-6 py-3 rounded-md shadow hover:shadow-lg transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-amber-700 text-center"
+                        style="background-color: #b45309;">
                         <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
-                        <span>Preview Form</span>
-                    </button>
-                    <button type="submit" x-on:click="$dispatch('showloader')"
-                        class="w-full sm:w-auto hover:bg-opacity-90 text-white font-bold px-6 py-3 rounded-md shadow hover:shadow-lg transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-amber-700 text-center"
-                        style="background-color: #b45309;">
-                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>Submit Application / আবেদন জমা দিন</span>
+                        <span>Preview Application / প্রিভিউ দেখুন</span>
                     </button>
                     @elseif ($activeMemberIndex > 0)
                     {{-- Member tab flow --}}
@@ -338,7 +330,7 @@
                     @if ($activeMemberIndex < count($members))
                         {{-- Next member tab --}}
                         <button type="button"
-                        wire:click="selectMember({{ $activeMemberIndex + 1 }}); selectSection('family_identity')"
+                        wire:click="saveAndSelectMember({{ $activeMemberIndex + 1 }})"
                         x-on:click="$dispatch('showloader')"
                         class="w-full sm:w-auto hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-emerald-600 text-center">
                         <span>Next Member / পরবর্তী সদস্য</span>
@@ -349,7 +341,7 @@
                         </button>
                         @else
                         {{-- Last member: guide to common Declaration tab --}}
-                        <button type="button" wire:click="selectSection('declaration')"
+                        <button type="button" wire:click="saveAndSelectSection('declaration')"
                             x-on:click="$dispatch('showloader')"
                             class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
                             <span>Go to Declaration / ঘোষণা ও সম্মতি</span>
@@ -376,7 +368,7 @@
                         @if ($isLastInputSection)
                         @if (count($members) > 0)
                         {{-- Next member tab --}}
-                        <button type="button" wire:click="selectMember(1); selectSection('family_identity')"
+                        <button type="button" wire:click="saveAndSelectMember(1)"
                             x-on:click="$dispatch('showloader')"
                             class="w-full sm:w-auto hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-emerald-600 text-center">
                             <span>Next Member / পরবর্তী সদস্য</span>
@@ -387,7 +379,7 @@
                         </button>
                         @else
                         {{-- Go to Declaration tab --}}
-                        <button type="button" wire:click="selectSection('declaration')"
+                        <button type="button" wire:click="saveAndSelectSection('declaration')"
                             x-on:click="$dispatch('showloader')"
                             class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
                             <span>Go to Declaration / ঘোষণা ও সম্মতি</span>
@@ -550,27 +542,49 @@
             </div>
 
             {{-- Footer button --}}
-            <div class="px-6 pb-6">
-               <button type="button" wire:click="closeSuccessModal" id="close-success-modal-btn"
-                    class="w-full flex justify-center items-center px-4 py-3 rounded-xl font-semibold text-white text-sm shadow-md transition-all duration-200"
-                    style="background: linear-gradient(135deg, #16a34a, #15803d);"
-                    onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'"
+            <div class="px-6 pb-6 flex flex-col gap-3">
+                {{-- Primary Action: Download PDF --}}
+                <button type="button" wire:click="downloadPdf"
+                    class="w-full flex justify-center items-center px-4 py-3.5 rounded-xl font-bold text-white shadow-md hover:shadow-lg transition-all duration-200"
+                    style="background: #b45309;"
                     wire:loading.attr="disabled"
                     wire:loading.class="opacity-75 cursor-wait">
                     
-                    <div wire:loading.remove wire:target="closeSuccessModal" class="flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    <div wire:loading.remove wire:target="downloadPdf" class="flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        <span>OK, Done / ঠিক আছে</span>
+                        <span class="text-[15px] tracking-wide">Download PDF / ডাউনলোড</span>
                     </div>
 
-                    <div wire:loading wire:target="closeSuccessModal" class="flex items-center gap-2" style="display: none;">
-                        <svg class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <div wire:loading wire:target="downloadPdf" class="flex items-center justify-center gap-2" style="display: none;">
+                        <svg class="animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <span>Please Wait... / অপেক্ষা করুন...</span>
+                        <span class="text-[15px] tracking-wide">Generating... / তৈরি হচ্ছে...</span>
+                    </div>
+                </button>
+
+                {{-- Secondary Action: OK, Done --}}
+                <button type="button" wire:click="closeSuccessModal" id="close-success-modal-btn"
+                    class="w-full flex justify-center items-center px-4 py-3.5 rounded-xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all duration-200 border border-transparent"
+                    wire:loading.attr="disabled"
+                    wire:loading.class="opacity-75 cursor-wait">
+                    
+                    <div wire:loading.remove wire:target="closeSuccessModal, downloadPdf" class="flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span class="text-[15px] tracking-wide">OK, Done / ঠিক আছে</span>
+                    </div>
+
+                    <div wire:loading wire:target="closeSuccessModal" class="flex items-center justify-center gap-2" style="display: none;">
+                        <svg class="animate-spin w-5 h-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-[15px] tracking-wide">Closing... / বন্ধ হচ্ছে...</span>
                     </div>
                 </button>
             </div>

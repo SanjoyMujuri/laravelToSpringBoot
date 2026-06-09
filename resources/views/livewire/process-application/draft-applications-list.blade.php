@@ -122,8 +122,8 @@
                         <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150">
                             <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium">
                                 {{ $draft->hof_name }}
-                            </td>
-                            <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
+                            </td>                          
+                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
                                 {{ $draft->hof_aadhaar ? 'XXXX - XXXX - ' . substr($draft->hof_aadhaar, -4) : 'N/A' }}
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
