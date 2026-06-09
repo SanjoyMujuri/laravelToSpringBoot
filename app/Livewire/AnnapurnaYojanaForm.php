@@ -1248,6 +1248,32 @@ class AnnapurnaYojanaForm extends Component
         }
     }
 
+    // public function previousSection()
+    // {
+    //     try {
+    //         $sections = array_keys($this->getSections());
+    //         $currentIndex = array_search($this->activeSection, $sections);
+
+    //         if ($currentIndex !== false && $currentIndex > 0) {
+    //             $this->activeSection = $sections[$currentIndex - 1];
+    //         }
+    //     } finally {
+    //         $this->dispatch('hideLoader');
+    //     }
+    // }
+
+    // public function openPreview()
+    // {
+    //     $this->dispatch('openFormPreview', [
+    //         'formData'   => $this->formData,
+    //         'members'    => $this->members,
+    //         'districts'  => json_decode(json_encode($this->districts), true),
+    //         'blocks'     => json_decode(json_encode($this->blocks), true),
+    //         'gps'        => json_decode(json_encode($this->gps), true),
+    //         'assemblies' => json_decode(json_encode($this->assemblies), true),
+    //     ]);
+    // }
+
     public function isSectionFilled($memberIndex, $section)
     {
         if ($memberIndex === 0) {
@@ -3920,11 +3946,34 @@ class AnnapurnaYojanaForm extends Component
 
     public function closeSuccessModal()
     {
+        if ($this->submittedAppId) {
+            session()->forget('pdf_data_' . $this->submittedAppId);
+        }
         $this->showSuccessModal = false;
         $this->submittedAppId = null;
         $this->submittedHofName = null;
         $this->submittedDate = null;
         // return redirect()->route('dashboard');
+    }
+
+    public function downloadPdf()
+    {
+        $pdfData = session('pdf_data_' . $this->submittedAppId, []);
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.annapurna-application-receipt', [
+            'formData' => $pdfData['formData'] ?? [],
+            'members' => $pdfData['members'] ?? [],
+            'districts' => $pdfData['districts'] ?? [],
+            'blocks' => $pdfData['blocks'] ?? [],
+            'gps' => $pdfData['gps'] ?? [],
+            'submittedAppId' => $this->submittedAppId,
+            'submittedHofName' => $this->submittedHofName,
+            'submittedDate' => $this->submittedDate,
+        ]);
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf->output();
+        }, 'Application_Receipt_' . $this->submittedAppId . '.pdf');
     }
 
     public function showConfirmation()
@@ -4631,6 +4680,15 @@ class AnnapurnaYojanaForm extends Component
             $savedHofName = $this->formData['hof_name'] ?? '';
             $savedDate = now()->format('d M Y, h:i A');
 
+            // Capture pdf data in session against the Application ID
+            session()->put('pdf_data_' . $savedAppId, [
+                'formData' => $this->formData,
+                'members' => $this->members,
+                'districts' => $this->districts,
+                'blocks' => $this->blocks,
+                'gps' => $this->gps,
+            ]);
+
             // Reset form first
             $this->showSubmitModal = false;
             $this->successMessage = null;
@@ -4659,7 +4717,7 @@ class AnnapurnaYojanaForm extends Component
     }
 
     public function saveDraft()
-    {       
+    {
         $this->validateSection($this->activeSection);
 
         // Don't save draft if HOF name, contact no, and aadhaar are all completely blank
@@ -5653,10 +5711,10 @@ class AnnapurnaYojanaForm extends Component
 
     public function render()
     {
-        Log::info('AnnapurnaYojanaForm rendering', [
-            'district_id' => $this->formData['district_id'] ?? null,
-            'activeSection' => $this->activeSection,
-        ]);
+        // Log::info('AnnapurnaYojanaForm rendering', [
+        //     'district_id' => $this->formData['district_id'] ?? null,
+        //     'activeSection' => $this->activeSection,
+        // ]);
 
         return view('livewire.annapurna-yojana-form');
     }
