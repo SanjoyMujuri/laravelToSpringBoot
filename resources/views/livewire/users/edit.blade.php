@@ -64,7 +64,7 @@
                         @endforeach
                     </x-form.select>
 
-                    @if (in_array($selectedMappingLevel, [153, 154]))
+                    @if (in_array($selectedMappingLevel, [153, 154, 156, 159]))
                         <x-form.select name="district" label="District" wire:model.live="selectedDistrict" required :disabled="!$canUpdateRoleScheme || count($districts) == 1">
                             @if(count($districts) != 1)
                                 <option value="">-- Select District --</option>

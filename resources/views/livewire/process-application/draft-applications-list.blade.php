@@ -1,4 +1,7 @@
-<div class="w-full space-y-6">
+<div class="w-full space-y-6 relative">
+    <!-- Full Page Loader -->
+    <x-full-page-loader />
+
     <!-- Header Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex items-center justify-between">
@@ -37,9 +40,27 @@
                                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <input wire:model.live.debounce.300ms="search" type="text"
-                        class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
-                        placeholder="Search by Name,Aadhaar or Mobile..." />
+                    <div x-data="{ 
+                        localSearch: '{{ str_replace('\'', '\\\'', $search) }}',
+                        checkSearch() {
+                            let input = this.localSearch.trim();
+                            if (input === '') {
+                                $wire.set('search', input);
+                                return;
+                            }
+                            if (/^\d+$/.test(input)) {
+                                if (input.length === 10 || input.length === 12) {
+                                    $wire.set('search', input);
+                                }
+                            } else {
+                                $wire.set('search', input);
+                            }
+                        }
+                    }">
+                        <input x-model="localSearch" @input.debounce.300ms="checkSearch" type="text"
+                            class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
+                            placeholder="Search by Name,Aadhaar or Mobile..." />
+                    </div>
                 </div>
 
                 <!-- Rows Per Page & Showing Counts -->
@@ -103,7 +124,7 @@
                                 {{ $draft->hof_name }}
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {{ $draft->hof_aadhaar ? substr($draft->hof_aadhaar, 0, 4) . ' - XXXX - ' . substr($draft->hof_aadhaar, -4) : 'N/A' }}
+                                {{ $draft->hof_aadhaar ? 'XXXX - XXXX - ' . substr($draft->hof_aadhaar, -4) : 'N/A' }}
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
                                 {{ $draft->contact_no ?: 'N/A' }}
@@ -121,7 +142,7 @@
                                 {{ \Carbon\Carbon::parse($draft->created_at)->format('d M Y, h:i A') }}
                             </td>
                             <td class="px-6 py-4 text-center space-x-2 whitespace-nowrap">
-                                <button wire:click="editDraft('{{ $draft->family_id }}')"
+                                <button wire:click="editDraft('{{ $draft->family_id }}')" x-on:click="$dispatch('showloader')"
                                     class="inline-flex items-center px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition duration-150">
                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor">

@@ -17,7 +17,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Class / Grade
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Class / Grade
                     <br><span class="text-xs text-gray-500 font-normal">শ্রেণী</span></label>
                 <select wire:model.live="members.{{ $index }}.school_grade"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -31,7 +31,7 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">School Name
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">School Name
                     <br><span class="text-xs text-gray-500 font-normal">বিদ্যালয়ের
                         নাম</span></label>
                 <input type="text" wire:model="members.{{ $index }}.school_name"
@@ -42,7 +42,7 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">School Type
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">School Type
                     <br><span class="text-xs text-gray-500 font-normal">বিদ্যালয়ের
                         প্রকার</span></label>
                 <select wire:model.live="members.{{ $index }}.school_type"
@@ -80,7 +80,7 @@
         @if (($members[$index]['school_type'] ?? '') === 'Others')
         <div class="grid grid-cols-1 gap-6 mt-4">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">School Type Name
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">School Type Name
                      <br><span
                         class="text-xs text-gray-500 font-normal">বিদ্যালয়ের প্রকারের নাম</span></label>
                 <input type="text"
@@ -109,7 +109,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Vaccinated?
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Vaccinated?
                     <br><span class="text-xs text-gray-500 font-normal">টিকাকরণ করা
                         হয়েছে?</span></label>
                 <select wire:model.live="members.{{ $index }}.vaccination_status"
@@ -124,7 +124,7 @@
             </div>
             {{-- @if (($members[$index]['vaccination_status'] ?? '') === 'Yes' || ($members[$index]['vaccination_status'] ?? '') === 'Partial')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Vaccination Card
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Vaccination Card
                     ID <br><span class="text-xs text-gray-500 font-normal">টিকা কার্ড
                         আইডি</span></label>
                 <input type="text"
@@ -140,7 +140,7 @@
             @endif
             @if (($members[$index]['vaccination_status'] ?? '') === 'No' || ($members[$index]['vaccination_status'] ?? '') === 'Partial')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Last Date or
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Last Date or
                     Reason Skipped <br><span class="text-xs text-gray-500 font-normal">সর্বশেষ
                         তারিখ বা বাদ দেওয়ার কারণ</span></label>
                 <input type="text"

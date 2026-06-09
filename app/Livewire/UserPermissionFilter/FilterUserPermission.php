@@ -78,13 +78,13 @@ class FilterUserPermission extends Component
 
         if ($this->selectedDistrict) {
             $this->districts = District::where('id', $this->selectedDistrict)->get();
-            $allowedOfficeTypes = [151, 152, 153, 154];
+            $allowedOfficeTypes = [151, 152, 153, 154, 156, 159];
             if ($this->blockId) {
-                $allowedOfficeTypes = [153];
+                $allowedOfficeTypes = [153, 156];
             } elseif ($this->subdivisionId) {
-                $allowedOfficeTypes = [154];
+                $allowedOfficeTypes = [154, 159];
             } elseif ($this->selectedDistrict) {
-                $allowedOfficeTypes = [152, 153, 154];
+                $allowedOfficeTypes = [152, 153, 154, 156, 159];
             }
 
             $this->mapping_levels = RoleOfficeTypeMapping::with('officeType')
@@ -121,13 +121,13 @@ class FilterUserPermission extends Component
         $fixedSubdivision = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
 
         if ($value) {
-            $allowedOfficeTypes = [151, 152, 153, 154];
+            $allowedOfficeTypes = [151, 152, 153, 154, 156, 159];
             if ($fixedBlock) {
-                $allowedOfficeTypes = [153];
+                $allowedOfficeTypes = [153, 156];
             } elseif ($fixedSubdivision) {
-                $allowedOfficeTypes = [154];
+                $allowedOfficeTypes = [154, 159];
             } elseif ($fixedDistrict) {
-                $allowedOfficeTypes = [152, 153, 154];
+                $allowedOfficeTypes = [152, 153, 154, 156, 159];
             }
 
             $this->mapping_levels = RoleOfficeTypeMapping::with('officeType')
@@ -142,7 +142,7 @@ class FilterUserPermission extends Component
         if ($fixedDistrict) {
             $this->selectedDistrict = $fixedDistrict;
         } else {
-            if (!in_array($value, [153, 154])) {
+            if (!in_array($value, [153, 154, 156, 159])) {
                 $this->selectedDistrict = null;
             }
         }
@@ -161,17 +161,17 @@ class FilterUserPermission extends Component
             if ($this->selectedDistrict) {
                 $query->where('district_id', $this->selectedDistrict);
             }
-            if ($value == 153 && $this->blockId) {
+            if (in_array($value, [153, 156]) && $this->blockId) {
                 $query->where('block_id', $this->blockId);
             }
-            if ($value == 154 && $this->subdivisionId) {
+            if (in_array($value, [154, 159]) && $this->subdivisionId) {
                 $query->where('subdivision_id', $this->subdivisionId);
             }
 
             $this->offices = $query->get();
         }
 
-        if (!in_array($value, [153, 154])) {
+        if (!in_array($value, [153, 154, 156, 159])) {
             $lgd = session('lgd_session');
             $fixedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
             if ($fixedDistrict) {
@@ -207,10 +207,10 @@ class FilterUserPermission extends Component
         if ($value) {
             $query = OfficeMaster::where('office_type_id', $this->ml)->where('district_id', $value);
 
-            if ($this->ml == 153 && $this->blockId) {
+            if (in_array($this->ml, [153, 156]) && $this->blockId) {
                 $query->where('block_id', $this->blockId);
             }
-            if ($this->ml == 154 && $this->subdivisionId) {
+            if (in_array($this->ml, [154, 159]) && $this->subdivisionId) {
                 $query->where('subdivision_id', $this->subdivisionId);
             }
 

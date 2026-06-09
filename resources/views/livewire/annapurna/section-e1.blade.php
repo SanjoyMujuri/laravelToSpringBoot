@@ -13,7 +13,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">CAA Application
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">CAA Application
                     Status <br><span class="text-xs text-gray-500 font-normal">সিএএ
                         স্থিতি</span></label>
                 <select wire:model.live="formData.hof_caa_status"
@@ -29,7 +29,7 @@
             </div>
             @if ($formData['hof_caa_status'] === 'Applied')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">CAA
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">CAA
                     Application Number * <br><span
                         class="text-xs text-gray-500 font-normal">সিএএ আবেদন
                         নম্বর</span></label>
@@ -42,7 +42,7 @@
             </div>
             @elseif ($formData['hof_caa_status'] === 'Issued')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">CAA
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">CAA
                     Certificate Number * <br><span
                         class="text-xs text-gray-500 font-normal">সিএএ সংশাপত্র
                         নম্বর</span></label>
@@ -90,7 +90,7 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-6 pr-8">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Card Type
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Card Type
                             <br><span class="text-xs text-gray-500 font-normal">কার্ডের প্রকার</span></label>
                         @php
                         $selectedHofTypes = [];
@@ -125,7 +125,7 @@
                     </div>
                     @if (!empty($card['type']) && $card['type'] !== 'None')
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Card ID Number *
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Card ID Number *
                             <br><span class="text-xs text-gray-500 font-normal">কার্ড আইডি নম্বর</span></label>
                         <input type="text" wire:model="formData.hof_kcc_cards.{{ $ki }}.id_no"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -134,7 +134,7 @@
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Issue Date
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Issue Date
                             <br><span class="text-xs text-gray-500 font-normal">প্রদানের তারিখ</span></label>
                         <input type="date" wire:model="formData.hof_kcc_cards.{{ $ki }}.date"
                             max="{{ date('Y-m-d') }}"
@@ -155,7 +155,7 @@
                         @enderror
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-1">Issuing Authority
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Issuing Authority
                             <br><span class="text-xs text-gray-500 font-normal">প্রদানকারী কর্তৃপক্ষ</span></label>
                         <input type="text" wire:model="formData.hof_kcc_cards.{{ $ki }}.issuing_authority"
                             class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -188,7 +188,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">SIR Tribunal
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">SIR Tribunal
                     Status <br><span class="text-xs text-gray-500 font-normal">ট্রাইব্যুনাল
                         স্থিতি</span></label>
                 <select wire:model.live="formData.hof_sir_status"
@@ -204,7 +204,7 @@
             </div>
             @if ($formData['hof_sir_status'] === 'Yes')
             <div class="md:col-span-2">
-                <label class="block text-sm font-semibold text-gray-700 mb-1">SIR Case
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">SIR Case
                     Details * <br><span class="text-xs text-gray-500 font-normal">মামলার
                         বিবরণ</span></label>
                 <input type="text" wire:model="formData.hof_sir_case_details"
@@ -239,7 +239,7 @@
         {{-- CAA status --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pb-4 border-b border-gray-200">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">CAA
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">CAA
                     Application Status <br><span
                         class="text-xs text-gray-500 font-normal">সিএএ
                         স্থিতি</span></label>
@@ -256,7 +256,7 @@
             </div>
             @if (($members[$index]['caa_status'] ?? '') === 'Applied')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">CAA
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">CAA
                     Application Number * <br><span
                         class="text-xs text-gray-500 font-normal">সিএএ আবেদন
                         নম্বর</span></label>
@@ -270,7 +270,7 @@
             </div>
             @elseif (($members[$index]['caa_status'] ?? '') === 'Issued')
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">CAA
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">CAA
                     Certificate Number * <br><span
                         class="text-xs text-gray-500 font-normal">সিএএ সংশাপত্র
                         নম্বর</span></label>
@@ -315,7 +315,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-6 pr-8">
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Card Type
+                            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Card Type
                                 <br><span class="text-xs text-gray-500 font-normal">কার্ডের প্রকার</span></label>
                             @php
                             $selectedMemberTypes = [];
@@ -350,7 +350,7 @@
                         </div>
                         @if (!empty($card['type']) && $card['type'] !== 'None')
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Card ID Number *
+                            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Card ID Number *
                                 <br><span class="text-xs text-gray-500 font-normal">কার্ড আইডি নম্বর</span></label>
                             <input type="text" wire:model="members.{{ $index }}.kcc_cards.{{ $ci }}.id_no"
                                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -359,7 +359,7 @@
                             @enderror
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Issue Date
+                            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Issue Date
                                 <br><span class="text-xs text-gray-500 font-normal">প্রদানের তারিখ</span></label>
                             <input type="date" wire:model="members.{{ $index }}.kcc_cards.{{ $ci }}.date"
                                 max="{{ date('Y-m-d') }}"
@@ -380,7 +380,7 @@
                             @enderror
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-gray-700 mb-1">Issuing Authority
+                            <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Issuing Authority
                                 <br><span class="text-xs text-gray-500 font-normal">প্রদানকারী কর্তৃপক্ষ</span></label>
                             <input type="text" wire:model="members.{{ $index }}.kcc_cards.{{ $ci }}.issuing_authority"
                                 class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
@@ -402,7 +402,7 @@
         {{-- SIR Status --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">SIR Tribunal
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">SIR Tribunal
                     Status <br><span
                         class="text-xs text-gray-500 font-normal">ট্রাইব্যুনাল
                         স্থিতি</span></label>
@@ -419,7 +419,7 @@
             </div>
             @if (($members[$index]['sir_status'] ?? '') === 'Yes')
             <div class="md:col-span-2">
-                <label class="block text-sm font-semibold text-gray-700 mb-1">SIR Case
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">SIR Case
                     Details * <br><span
                         class="text-xs text-gray-500 font-normal">মামলার
                         বিবরণ</span></label>

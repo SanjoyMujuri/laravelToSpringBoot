@@ -7,26 +7,33 @@ use App\Models\State;
 use App\Models\District;
 use App\Models\Subdivision;
 use App\Models\Block;
+use App\Models\Panchayat;
+use App\Models\Municipality;
+use App\Models\Ward;
 use App\Models\Codemaster;
 use App\Models\OfficeMaster;
 use Illuminate\Support\Facades\DB;
 use App\Attributes\Loggable;
+
 class Create extends Component
 {
     public $name, $address, $zip;
-    public $selectedMappingLevel, $selectedState, $selectedDistrict, $selectedSubdivision, $selectedBlockurban;
+    public $selectedMappingLevel, $selectedState, $selectedDistrict, $selectedSubdivision, $selectedBlockurban, $selectedMunicipality, $selectedWard, $selectedPanchayat;
 
     public $mapping_levels = [];
     public $states = [];
     public $districts = [];
     public $subdivisions = [];
     public $blocks = [];
+    public $municipalities = [];
+    public $wards = [];
+    public $panchayats = [];
 
     public function mount()
     {
         $this->states = State::where('is_active', 1)->where('lgd_code', 19)->get();
         $officetype = Codemaster::getIdByCode(15);
-        $this->mapping_levels = Codemaster::where('parent_id', $officetype)->whereIn('code', [151, 152, 153, 154])->get();
+        $this->mapping_levels = Codemaster::where('parent_id', $officetype)->whereIn('code', [151, 152, 153, 154, 156, 159])->get();
     }
 
     public function updatedSelectedMappingLevel($value)
@@ -34,11 +41,17 @@ class Create extends Component
         $this->selectedDistrict = null;
         $this->selectedSubdivision = null;
         $this->selectedBlockurban = null;
+        $this->selectedMunicipality = null;
+        $this->selectedWard = null;
+        $this->selectedPanchayat = null;
         $this->districts = [];
         $this->subdivisions = [];
         $this->blocks = [];
+        $this->municipalities = [];
+        $this->wards = [];
+        $this->panchayats = [];
 
-        if (in_array($value, ['152', '153', '154']) && $this->selectedState) {
+        if (in_array($value, ['152', '153', '154', '156', '159']) && $this->selectedState) {
             $this->districts = District::where('state_id', $this->selectedState)->get();
         }
     }
@@ -48,11 +61,17 @@ class Create extends Component
         $this->selectedDistrict = null;
         $this->selectedSubdivision = null;
         $this->selectedBlockurban = null;
+        $this->selectedMunicipality = null;
+        $this->selectedWard = null;
+        $this->selectedPanchayat = null;
         $this->districts = [];
         $this->subdivisions = [];
         $this->blocks = [];
+        $this->municipalities = [];
+        $this->wards = [];
+        $this->panchayats = [];
 
-        if ($stateId && in_array($this->selectedMappingLevel, ['152', '153', '154'])) {
+        if ($stateId && in_array($this->selectedMappingLevel, ['152', '153', '154', '156', '159'])) {
             $this->districts = District::where('state_id', $stateId)->get();
         }
     }
@@ -61,15 +80,53 @@ class Create extends Component
     {
         $this->selectedSubdivision = null;
         $this->selectedBlockurban = null;
+        $this->selectedMunicipality = null;
+        $this->selectedWard = null;
+        $this->selectedPanchayat = null;
         $this->subdivisions = [];
         $this->blocks = [];
+        $this->municipalities = [];
+        $this->wards = [];
+        $this->panchayats = [];
 
-        if ($this->selectedMappingLevel == '154' && $districtId) {
+        if (in_array($this->selectedMappingLevel, ['154', '159']) && $districtId) {
             $this->subdivisions = Subdivision::where('district_id', $districtId)->get();
         }
 
-        if ($this->selectedMappingLevel == '153' && $districtId) {
+        if (in_array($this->selectedMappingLevel, ['153', '156']) && $districtId) {
             $this->blocks = Block::where('district_id', $districtId)->get();
+        }
+    }
+
+    public function updatedSelectedSubdivision($subdivisionId)
+    {
+        $this->selectedMunicipality = null;
+        $this->selectedWard = null;
+        $this->municipalities = [];
+        $this->wards = [];
+
+        if ($this->selectedMappingLevel == '159' && $subdivisionId) {
+            $this->municipalities = Municipality::where('subdivision_id', $subdivisionId)->get();
+        }
+    }
+
+    public function updatedSelectedMunicipality($municipalityId)
+    {
+        $this->selectedWard = null;
+        $this->wards = [];
+
+        if ($this->selectedMappingLevel == '159' && $municipalityId) {
+            $this->wards = Ward::where('municipality_id', $municipalityId)->get();
+        }
+    }
+
+    public function updatedSelectedBlockurban($blockId)
+    {
+        $this->selectedPanchayat = null;
+        $this->panchayats = [];
+
+        if ($this->selectedMappingLevel == '156' && $blockId) {
+            $this->panchayats = Panchayat::where('block_id', $blockId)->get();
         }
     }
     #[Loggable(level: 'C', nickname: 'Create OfficeMaster')]
@@ -83,14 +140,21 @@ class Create extends Component
             'selectedState' => 'required',
         ];
 
-        if (in_array($this->selectedMappingLevel, ['152', '153', '154'])) {
+        if (in_array($this->selectedMappingLevel, ['152', '153', '154', '156', '159'])) {
             $rules['selectedDistrict'] = 'required';
         }
-        if ($this->selectedMappingLevel == '154') {
+        if (in_array($this->selectedMappingLevel, ['154', '159'])) {
             $rules['selectedSubdivision'] = 'required';
         }
-        if ($this->selectedMappingLevel == '153') {
+        if (in_array($this->selectedMappingLevel, ['153', '156'])) {
             $rules['selectedBlockurban'] = 'required';
+        }
+        if ($this->selectedMappingLevel == '156') {
+            $rules['selectedPanchayat'] = 'required';
+        }
+        if ($this->selectedMappingLevel == '159') {
+            $rules['selectedMunicipality'] = 'required';
+            $rules['selectedWard'] = 'required';
         }
 
         $this->validate($rules);
@@ -107,6 +171,9 @@ class Create extends Component
                 'district_id' => $this->selectedDistrict ?? null,
                 'subdivision_id' => $this->selectedSubdivision ?? null,
                 'block_id' => $this->selectedBlockurban ?? null,
+                'municipalitiy_id' => $this->selectedMunicipality ?? null,
+                'ward_id' => $this->selectedWard ?? null,
+                'panchayat_id' => $this->selectedPanchayat ?? null,
             ]);
             DB::commit();
 
@@ -119,7 +186,7 @@ class Create extends Component
     }
     public function updateReset()
     {
-        $this->reset(['name', 'address', 'zip', 'selectedMappingLevel', 'selectedState', 'selectedDistrict', 'selectedSubdivision', 'selectedBlockurban']);
+        $this->reset(['name', 'address', 'zip', 'selectedMappingLevel', 'selectedState', 'selectedDistrict', 'selectedSubdivision', 'selectedBlockurban', 'selectedMunicipality', 'selectedWard', 'selectedPanchayat']);
     }
 
     public function render()

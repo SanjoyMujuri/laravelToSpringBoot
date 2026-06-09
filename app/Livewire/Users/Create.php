@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use App\Attributes\Loggable;
 use Spatie\Permission\PermissionRegistrar;
 use Illuminate\Support\Facades\Crypt;
+
 class Create extends Component
 {
     /** @var mixed */
@@ -52,10 +53,10 @@ class Create extends Component
     public function mount()
     {
         $lgd = session('lgd_session');
-        $currentRoleId = !empty($lgd['role_id'])? Crypt::decryptString($lgd['role_id']):null;
-        $this->selectedDistrict = !empty($lgd['district_id'])? Crypt::decryptString($lgd['district_id']):null;
-        $this->blockId = !empty($lgd['block_id'])? Crypt::decryptString($lgd['block_id']):null;
-        $this->subdivisionId = !empty($lgd['subdivision_id'])? Crypt::decryptString($lgd['subdivision_id']):null;
+        $currentRoleId = !empty($lgd['role_id']) ? Crypt::decryptString($lgd['role_id']) : null;
+        $this->selectedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
+        $this->blockId = !empty($lgd['block_id']) ? Crypt::decryptString($lgd['block_id']) : null;
+        $this->subdivisionId = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
         $scheme_ids = [];
         if (!empty($lgd['scheme_id']) && count($lgd['scheme_id']) > 0) {
             for ($i = 0; $i < count($lgd['scheme_id']); $i++) {
@@ -73,13 +74,13 @@ class Create extends Component
         }
         if ($this->selectedDistrict) {
             $this->districts = District::where('id', $this->selectedDistrict)->get();
-            $allowedOfficeTypes = [151, 152, 153, 154];
+            $allowedOfficeTypes = [151, 152, 153, 154, 156, 159];
             if ($this->blockId) {
-                $allowedOfficeTypes = [153];
+                $allowedOfficeTypes = [153, 156];
             } elseif ($this->subdivisionId) {
-                $allowedOfficeTypes = [154];
+                $allowedOfficeTypes = [154, 159];
             } elseif ($this->selectedDistrict) {
-                $allowedOfficeTypes = [152, 153, 154];
+                $allowedOfficeTypes = [152, 153, 154, 156, 159];
             }
 
             $this->mapping_levels = RoleOfficeTypeMapping::with('officeType')
@@ -89,14 +90,14 @@ class Create extends Component
                 })
                 ->get()
                 ->unique('office_type_id');
-            $this->selectedMappingLevel = !empty($lgd['office_type_id'])? Crypt::decryptString($lgd['office_type_id']):null;
+            $this->selectedMappingLevel = !empty($lgd['office_type_id']) ? Crypt::decryptString($lgd['office_type_id']) : null;
         } else {
             $this->districts = District::orderBy('name', 'asc')->get();
         }
         $this->states = State::where('is_active', 1)
             ->where('lgd_code', 19)
             ->get();
-            
+
         if ($this->states->count() === 1) {
             $this->selectedState = $this->states->first()->id;
         }
@@ -115,13 +116,13 @@ class Create extends Component
         $fixedSubdivision = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
 
         if ($value) {
-            $allowedOfficeTypes = [151, 152, 153, 154];
+            $allowedOfficeTypes = [151, 152, 153, 154, 156, 159];
             if ($fixedBlock) {
-                $allowedOfficeTypes = [153];
+                $allowedOfficeTypes = [153, 156];
             } elseif ($fixedSubdivision) {
-                $allowedOfficeTypes = [154];
+                $allowedOfficeTypes = [154, 159];
             } elseif ($fixedDistrict) {
-                $allowedOfficeTypes = [152, 153, 154];
+                $allowedOfficeTypes = [152, 153, 154, 156, 159];
             }
 
             $this->mapping_levels = RoleOfficeTypeMapping::with('officeType')
@@ -151,17 +152,17 @@ class Create extends Component
             if ($this->selectedDistrict) {
                 $query->where('district_id', $this->selectedDistrict);
             }
-            if ($value == 153 && $this->blockId) {
+            if (in_array($value, [153, 156]) && $this->blockId) {
                 $query->where('block_id', $this->blockId);
             }
-            if ($value == 154 && $this->subdivisionId) {
+            if (in_array($value, [154, 159]) && $this->subdivisionId) {
                 $query->where('subdivision_id', $this->subdivisionId);
             }
 
             $this->offices = $query->get();
         }
 
-        if (!in_array($value, [153, 154])) {
+        if (!in_array($value, [153, 154, 156, 159])) {
             $lgd = session('lgd_session');
             $fixedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
             if ($fixedDistrict) {
@@ -177,14 +178,14 @@ class Create extends Component
         $this->office = null;
         $this->offices = [];
 
-        if ($districtId && in_array($this->selectedMappingLevel, [153, 154])) {
+        if ($districtId && in_array($this->selectedMappingLevel, [153, 154, 156, 159])) {
             $query = OfficeMaster::where('office_type_id', $this->selectedMappingLevel)
                 ->where('district_id', $districtId);
 
-            if ($this->selectedMappingLevel == 153 && $this->blockId) {
+            if (in_array($this->selectedMappingLevel, [153, 156]) && $this->blockId) {
                 $query->where('block_id', $this->blockId);
             }
-            if ($this->selectedMappingLevel == 154 && $this->subdivisionId) {
+            if (in_array($this->selectedMappingLevel, [154, 159]) && $this->subdivisionId) {
                 $query->where('subdivision_id', $this->subdivisionId);
             }
 
@@ -197,11 +198,45 @@ class Create extends Component
         $rules = $this->rules;
 
         // Conditionally require district
-        if (in_array($this->selectedMappingLevel, [153, 154])) {
+        if (in_array($this->selectedMappingLevel, [153, 154, 156, 159])) {
             $rules['selectedDistrict'] = 'required|exists:districts,id';
         }
 
         $this->validate($rules);
+
+        $masterDataPath = public_path('js/masterData.json');
+        if (file_exists($masterDataPath)) {
+            $masterData = json_decode(file_get_contents($masterDataPath), true);
+            $maxUsers = $masterData['maxUserPerRoleOffice'];
+        }
+        //Kolkata KMC Operator - Special case
+        $roleObj = Role::find($this->role);
+        $officeObj = OfficeMaster::with('district')->find($this->office);
+        if (
+            $roleObj && strcasecmp(trim($roleObj->name), 'Operator') === 0 &&
+            $officeObj && $officeObj->district_id == 315
+        ) {
+            $maxUsers = $masterData['maxUserOperatorKolkataKMC'];
+        }
+        //Kolkata KMC Operator - Special case End
+
+        // Check if there are already $maxUsers users for this role and office
+        $userCount = UserRoleSchemeOfficeMapping::where('role_id', $this->role)
+            ->where('office_id', $this->office)
+            ->where('is_active', 1)
+            ->whereHas('User', function ($query) {
+                $query->where('is_active', 1);
+            })
+            ->distinct('user_id')
+            ->count('user_id');
+
+        if ($userCount >= $maxUsers) {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Maximum ' . $maxUsers . ' users are allowed for this Role in the selected Office.',
+            ]);
+            return;
+        }
 
         $c_time = Carbon::now()->format('Y/m/d H:i:s');
 

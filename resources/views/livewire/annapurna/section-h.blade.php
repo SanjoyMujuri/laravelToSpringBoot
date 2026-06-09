@@ -33,7 +33,7 @@
             @enderror
 
             <div class="mt-6 border-t border-indigo-100 pt-6">
-                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">
                     Signature of HOF (Optional) | পরিবার প্রধানের স্বাক্ষর (ঐচ্ছিক)
                     <br>                  
                 </label>
