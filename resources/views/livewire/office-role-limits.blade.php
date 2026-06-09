@@ -82,10 +82,12 @@
                 <table class="w-full text-left border-collapse bg-white">
                     <thead class="bg-[#a03c17] text-white">
                         <tr class="text-xs uppercase tracking-wider">
-                            <th class="py-4 px-6 font-semibold w-[40%]">OFFICE DETAILS</th>
-                            <th class="py-4 px-6 font-semibold w-[25%]">LOCATION</th>
-                            <th class="py-4 px-6 font-semibold text-center w-[17.5%]">MAX OPERATORS</th>
-                            <th class="py-4 px-6 font-semibold text-center w-[17.5%]">MAX VERIFIERS</th>
+                            <th class="py-4 px-6 font-semibold w-[30%]">OFFICE DETAILS</th>
+                            <th class="py-4 px-6 font-semibold w-[22%]">LOCATION</th>
+                            <th class="py-4 px-4 font-semibold text-center w-[12%]">PRESENT OPERATORS</th>
+                            <th class="py-4 px-4 font-semibold text-center w-[12%]">MAX OPERATORS</th>
+                            <th class="py-4 px-4 font-semibold text-center w-[12%]">PRESENT VERIFIERS</th>
+                            <th class="py-4 px-4 font-semibold text-center w-[12%]">MAX VERIFIERS</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -105,24 +107,40 @@
                                 <div class="font-bold text-slate-700 uppercase text-[13px] tracking-wide">{{ $office->district->name ?? 'N/A' }}</div>
                                 <div class="text-slate-500 uppercase text-xs mt-1 tracking-wide">{{ $office->officeType->name ?? 'N/A' }}</div>
                             </td>
-                            <td class="py-4 px-6">
-                                <div class="flex items-center mx-auto border border-orange-200 rounded-md overflow-hidden bg-white max-w-[120px] shadow-sm focus-within:ring-2 focus-within:ring-orange-500 focus-within:border-transparent transition">
-                                    <span class="bg-slate-50 text-slate-600 px-3 py-2 text-xs font-medium border-r border-orange-200 whitespace-nowrap" title="Existing / Limit">{{ $userCounts[$office->id]['operator'] }} /</span>
-                                    <input type="number" min="1" class="w-full border-0 text-center font-bold text-slate-800 py-2 px-2 text-sm focus:outline-none focus:ring-0 bg-transparent" wire:model.defer="limits.{{ $office->id }}.max_operator">
+
+                            <!-- Present Operators -->
+                            <td class="py-4 px-4 text-center">
+                                <div class="inline-block border border-orange-200 rounded-md bg-slate-50 text-slate-500 shadow-sm w-24 py-2 text-sm font-medium">
+                                    {{ $userCounts[$office->id]['operator'] }}
+                                </div>
+                            </td>
+
+                            <!-- Max Operators -->
+                            <td class="py-4 px-4">
+                                <div class="mx-auto border border-orange-300 rounded-md bg-white shadow-sm focus-within:ring-2 focus-within:ring-orange-500 focus-within:border-transparent transition w-24 overflow-hidden">
+                                    <input type="number" min="{{ max(0, $userCounts[$office->id]['operator']) }}" class="w-full border-0 text-center font-bold text-slate-800 py-2 text-sm focus:outline-none focus:ring-0 bg-transparent" wire:model.defer="limits.{{ $office->id }}.max_operator">
                                 </div>
                                 @error('limits.'.$office->id.'.max_operator') <div class="text-red-500 text-[11px] mt-1.5 text-center font-medium">{{ $message }}</div> @enderror
                             </td>
-                            <td class="py-4 px-6">
-                                <div class="flex items-center mx-auto border border-orange-200 rounded-md overflow-hidden bg-white max-w-[120px] shadow-sm focus-within:ring-2 focus-within:ring-orange-500 focus-within:border-transparent transition">
-                                    <span class="bg-slate-50 text-slate-600 px-3 py-2 text-xs font-medium border-r border-orange-200 whitespace-nowrap" title="Existing / Limit">{{ $userCounts[$office->id]['verifier'] }} /</span>
-                                    <input type="number" min="1" class="w-full border-0 text-center font-bold text-slate-800 py-2 px-2 text-sm focus:outline-none focus:ring-0 bg-transparent" wire:model.defer="limits.{{ $office->id }}.max_verifier">
+
+                            <!-- Present Verifiers -->
+                            <td class="py-4 px-4 text-center">
+                                <div class="inline-block border border-orange-200 rounded-md bg-slate-50 text-slate-500 shadow-sm w-24 py-2 text-sm font-medium">
+                                    {{ $userCounts[$office->id]['verifier'] }}
+                                </div>
+                            </td>
+
+                            <!-- Max Verifiers -->
+                            <td class="py-4 px-4">
+                                <div class="mx-auto border border-orange-300 rounded-md bg-white shadow-sm focus-within:ring-2 focus-within:ring-orange-500 focus-within:border-transparent transition w-24 overflow-hidden">
+                                    <input type="number" min="{{ max(0, $userCounts[$office->id]['verifier']) }}" class="w-full border-0 text-center font-bold text-slate-800 py-2 text-sm focus:outline-none focus:ring-0 bg-transparent" wire:model.defer="limits.{{ $office->id }}.max_verifier">
                                 </div>
                                 @error('limits.'.$office->id.'.max_verifier') <div class="text-red-500 text-[11px] mt-1.5 text-center font-medium">{{ $message }}</div> @enderror
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="4" class="text-center py-12">
+                            <td colspan="6" class="text-center py-12">
                                 <div class="mb-4"><i class="fa fa-folder-open-o text-5xl text-slate-300"></i></div>
                                 <div class="text-slate-500 font-medium text-sm">No offices found matching your criteria.</div>
                             </td>

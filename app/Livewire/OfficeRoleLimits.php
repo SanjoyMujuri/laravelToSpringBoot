@@ -9,6 +9,7 @@ use App\Models\District;
 use App\Models\Codemaster;
 use App\Models\UserRoleSchemeOfficeMapping;
 use App\Models\Role;
+use Illuminate\Support\Facades\DB;
 
 class OfficeRoleLimits extends Component
 {
@@ -54,9 +55,61 @@ class OfficeRoleLimits extends Component
     public function save()
     {
         $this->validate([
-            'limits.*.max_operator' => 'nullable|integer|min:1',
-            'limits.*.max_verifier' => 'nullable|integer|min:1',
+            'limits.*.max_operator' => 'nullable|integer|min:0',
+            'limits.*.max_verifier' => 'nullable|integer|min:0',
+        ], [
+            'limits.*.max_operator.min' => 'Must be at least 0.',
+            'limits.*.max_operator.integer' => 'Must be a valid number.',
+            'limits.*.max_verifier.min' => 'Must be at least 0.',
+            'limits.*.max_verifier.integer' => 'Must be a valid number.',
         ]);
+
+        $officeIds = array_keys($this->limits);
+
+        // Re-fetch current active user counts for validation
+        $counts = UserRoleSchemeOfficeMapping::select('office_id', 'role_id', DB::raw('count(distinct user_id) as user_count'))
+            ->whereIn('office_id', $officeIds)
+            ->where('is_active', 1)
+            ->whereHas('User', function ($query) {
+                $query->where('is_active', 1);
+            })
+            ->groupBy('office_id', 'role_id')
+            ->get();
+
+        $roles = Role::all();
+        $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
+        $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
+
+        $userCounts = [];
+        foreach ($officeIds as $id) {
+            $userCounts[$id] = ['operator' => 0, 'verifier' => 0];
+        }
+
+        foreach ($counts as $count) {
+            $oId = $count->office_id;
+            $rId = $count->role_id;
+            $c = $count->user_count;
+
+            if (in_array($rId, $operatorRoles)) $userCounts[$oId]['operator'] += $c;
+            if (in_array($rId, $verifierRoles)) $userCounts[$oId]['verifier'] += $c;
+        }
+
+        $hasErrors = false;
+        foreach ($this->limits as $id => $limit) {
+            if (isset($limit['max_operator']) && $limit['max_operator'] < $userCounts[$id]['operator']) {
+                $this->addError("limits.{$id}.max_operator", "Cannot be less than present ({$userCounts[$id]['operator']})");
+                $hasErrors = true;
+            }
+            if (isset($limit['max_verifier']) && $limit['max_verifier'] < $userCounts[$id]['verifier']) {
+                $this->addError("limits.{$id}.max_verifier", "Cannot be less than present ({$userCounts[$id]['verifier']})");
+                $hasErrors = true;
+            }
+        }
+
+        if ($hasErrors) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Limit cannot be less than present users.']);
+            return;
+        }
 
         foreach ($this->limits as $id => $limit) {
             $updateData = [];
@@ -100,7 +153,7 @@ class OfficeRoleLimits extends Component
         $officeIds = $offices->pluck('id')->toArray();
 
         // Get counts
-        $counts = UserRoleSchemeOfficeMapping::select('office_id', 'role_id', \Illuminate\Support\Facades\DB::raw('count(distinct user_id) as user_count'))
+        $counts = UserRoleSchemeOfficeMapping::select('office_id', 'role_id', DB::raw('count(distinct user_id) as user_count'))
             ->whereIn('office_id', $officeIds)
             ->where('is_active', 1)
             ->whereHas('User', function ($query) {
