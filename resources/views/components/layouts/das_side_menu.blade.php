@@ -35,7 +35,6 @@ $menuItems = [
 ],
 ['label' => 'Office Masters', 'route' => 'officemasters', 'permission' => 'canViewOffices'],
 ['label' => 'Users', 'route' => 'user-managements', 'permission' => 'canViewUser'],
-['label' => 'Office Role Limits', 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],
 ],
 ],
 [
@@ -99,6 +98,7 @@ $menuItems = [
             
         ],
     ],
+    ['label' => 'Office Role Limits', 'icon' => $icons['default'] . $icons['dashboard_smile'], 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],
 ];
 
 // Helper to check if any child is active
