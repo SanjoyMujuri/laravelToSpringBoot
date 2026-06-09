@@ -23,7 +23,7 @@ class OfficeRoleLimits extends Component
     public $officeTypes = [];
     public $perPage = 10;
 
-    protected $paginationTheme = 'bootstrap';
+    protected $paginationTheme = 'tailwind';
 
     public function updatingSearch()
     {
