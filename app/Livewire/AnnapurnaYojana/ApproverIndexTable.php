@@ -30,14 +30,11 @@ class ApproverIndexTable extends Component
     public string $search  = '';
     public string $entry_by = 'All';
     public int    $perPage = 15;
-    public string $application_queue = 'pending'; // 'pending' or 'done'
-
     public $conn = null;
 
     protected $queryString = [
         'search'            => ['except' => ''],
         'entry_by'          => ['except' => 'All'],
-        'application_queue' => ['except' => 'pending'],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -79,14 +76,6 @@ class ApproverIndexTable extends Component
         }
     }
 
-    public function setQueue($queue): void
-    {
-        if (in_array($queue, ['pending', 'done'])) {
-            $this->application_queue = $queue;
-            $this->resetPage();
-        }
-    }
-
     public function resetFilters(): void
     {
         $this->search            = '';
@@ -95,7 +84,6 @@ class ApproverIndexTable extends Component
         $this->subdivision_id    = null;
         $this->blockurban        = null;
         $this->gp_ward           = null;
-        $this->application_queue = 'pending';
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }

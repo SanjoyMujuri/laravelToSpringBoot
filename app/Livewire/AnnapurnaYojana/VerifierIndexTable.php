@@ -30,7 +30,6 @@ class VerifierIndexTable extends Component
     public string $search  = '';
     public string $entry_by = 'All';
     public int    $perPage = 15;
-    public string $application_queue = 'pending'; // 'pending' or 'reverted'
     public int    $verifier_filter = 0; // 0=>ALL, 1=>Pending, 2=>Enquiry, 3=>Accepted
 
     public $conn = null;
@@ -38,7 +37,6 @@ class VerifierIndexTable extends Component
     protected $queryString = [
         'search'            => ['except' => ''],
         'entry_by'          => ['except' => 'All'],
-        'application_queue' => ['except' => 'pending'],
         'verifier_filter'   => ['except' => 0],
     ];
 
@@ -81,14 +79,6 @@ class VerifierIndexTable extends Component
         }
     }
 
-    public function setQueue($queue): void
-    {
-        if (in_array($queue, ['pending', 'reverted'])) {
-            $this->application_queue = $queue;
-            $this->resetPage();
-        }
-    }
-
     public function resetFilters(): void
     {
         $this->search             = '';
@@ -97,7 +87,6 @@ class VerifierIndexTable extends Component
         $this->subdivision_id     = null;
         $this->blockurban         = null;
         $this->gp_ward            = null;
-        $this->application_queue  = 'pending';
         $this->verifier_filter    = 0;
         $this->resetPage();
         $this->dispatch('resetChildFilters');
@@ -117,16 +106,13 @@ class VerifierIndexTable extends Component
 
         // Verifier filter condition:
         if ($this->verifier_filter == 1) {
-            $conditions[] = 'f.next_level_role_id = 10';
-            $conditions[] = 'fm.next_level_role_id = 10';
+            $conditions[] = "f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o')";
         } elseif ($this->verifier_filter == 2) {
-            $conditions[] = 'f.next_level_role_id = 15';
-            $conditions[] = 'fm.next_level_role_id = 15';
+            $conditions[] = "f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode = 'C' AND fm.create_mode = 'C'";
         } elseif ($this->verifier_filter == 3) {
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 18';
+            $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
         } else { // 0 => ALL
-            $conditions[] = '((f.next_level_role_id = 10 AND fm.next_level_role_id = 10) OR (f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 18 AND fm.next_level_role_id = 18))';
+            $conditions[] = "((f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o')) OR (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode = 'C' AND fm.create_mode = 'C') OR (f.next_level_role_id = 18 AND fm.next_level_role_id = 18))";
         }
 
         if ($this->district_id) {
