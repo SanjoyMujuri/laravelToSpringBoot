@@ -46,6 +46,7 @@ use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use App\Livewire\Users\Edit as UsersEdit;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\OfficeRoleLimits;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -226,4 +227,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::controller(AYMisDistrictController::class)->group(function () {
         Route::get('ay-mis-district', 'index')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-district');
     });
+
+    Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
 });
