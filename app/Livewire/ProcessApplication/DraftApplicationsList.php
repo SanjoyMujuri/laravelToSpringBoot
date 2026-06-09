@@ -284,8 +284,8 @@ class DraftApplicationsList extends Component
                 $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium;
                 $formData['swasthya_sathi_urn'] = $hof->insurance_no ?: '';
 
-                $formData['hof_literate_status'] = $hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status;
-                $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications;
+                $formData['hof_literate_status'] = ($hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status) ?? '';
+                $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications ?? '';
                 $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
                 $formData['has_pan_card'] = is_null($hof->has_pan_card) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
                 $formData['hof_pan_no'] = $hof->pan_no;
@@ -352,6 +352,8 @@ class DraftApplicationsList extends Component
                         ];
                     }
                     $formData['hof_dbt_benefits'] = $benefits;
+                } else {
+                    $formData['hof_has_dbt_benefits'] = 'No';
                 }
 
                 // HOF Credit cards and Certificates
@@ -420,13 +422,13 @@ class DraftApplicationsList extends Component
                     'physical_disability_cert_no' => $dbm->disability_cert_no,
 
                     'member_type' => $dbm->is_child ? 'child' : 'adult',
-                    'school_grade' => $dbm->school_grade,
-                    'school_name' => $dbm->school_name,
-                    'school_type' => $dbm->school_type,
-                    'school_type_other' => $dbm->school_type_other,
-                    'vaccination_card_id' => $dbm->vaccination_card_id,
-                    'vaccination_status' => $dbm->vaccination_status,
-                    'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date,
+                    'school_grade' => $dbm->school_grade ?? '',
+                    'school_name' => $dbm->school_name ?? '',
+                    'school_type' => $dbm->school_type ?? '',
+                    'school_type_other' => $dbm->school_type_other ?? '',
+                    'vaccination_card_id' => $dbm->vaccination_card_id ?? '',
+                    'vaccination_status' => $dbm->vaccination_status ?? '',
+                    'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date ?? '',
 
                     // Section B
                     'has_digital_ration_card' => ($dbm->has_digital_ration_card || ! empty($dbm->digital_ration_card_no)) ? 'Yes' : 'No',
@@ -446,8 +448,8 @@ class DraftApplicationsList extends Component
                     'pan_name' => $dbm->pan_name,
                     'pan_no' => $dbm->pan_no,
                     'employment_nature' => '',
-                    'literate_status' => $dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status,
-                    'highest_qualification' => $dbm->highest_educational_qualifications,
+                    'literate_status' => ($dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status) ?? '',
+                    'highest_qualification' => $dbm->highest_educational_qualifications ?? '',
 
                     // Section E — Other docs (new UI field names)
                     'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
@@ -511,14 +513,16 @@ class DraftApplicationsList extends Component
                     ->get();
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
-                    $mBenefits = [];
-                    foreach ($mSchemes as $mScheme) {
-                        $mBenefits[] = [
-                            'scheme_name' => $mScheme->scheme_name,
-                            'opt_out' => (bool) $mScheme->opt_out,
+                    $benefits = [];
+                    foreach ($mSchemes as $scheme) {
+                        $benefits[] = [
+                            'scheme_name' => $scheme->scheme_name,
+                            'opt_out' => (bool) $scheme->opt_out,
                         ];
                     }
-                    $mStructure['dbt_benefits'] = $mBenefits;
+                    $mStructure['dbt_benefits'] = $benefits;
+                } else {
+                    $mStructure['has_dbt_benefits'] = 'No';
                 }
 
                 // Member KCC Cards
@@ -602,7 +606,7 @@ class DraftApplicationsList extends Component
                             $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id . '_hof';
+                        $docKey = $doc->doc_type_id.'_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -628,7 +632,7 @@ class DraftApplicationsList extends Component
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
+                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
                         }
                     }
                 }
@@ -648,10 +652,10 @@ class DraftApplicationsList extends Component
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
             $this->dispatch('hideloader');
-            Log::error('Error loading draft details inside DraftApplicationsList: ' . $e->getMessage());
+            Log::error('Error loading draft details inside DraftApplicationsList: '.$e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
@@ -718,7 +722,7 @@ class DraftApplicationsList extends Component
             $this->cancelDelete();
         } catch (\Exception $e) {
             DB::connection($writeConn)->rollBack();
-            Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
+            Log::error('Error deleting draft family ID '.$familyId.': '.$e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to delete draft application.',
@@ -729,9 +733,9 @@ class DraftApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/' . $filename);
+        $filePath = public_path('js/master-data/'.$filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/' . $filename);
+            $filePath = base_path('public/js/master-data/'.$filename);
             if (! file_exists($filePath)) {
                 return [];
             }
@@ -783,7 +787,7 @@ class DraftApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: ' . $e->getMessage());
+            Log::error('Error loading locations map: '.$e->getMessage());
         }
     }
 
@@ -800,7 +804,7 @@ class DraftApplicationsList extends Component
             ->where('f.next_level_role_id', 0)
             ->where('f.create_mode', '!=', 'C')
             ->selectRaw(
-                "f.id as family_id,
+                'f.id as family_id,
                     f.tmp_application_id as application_id,
                     f.created_at,
                     f.updated_at,
@@ -809,7 +813,7 @@ class DraftApplicationsList extends Component
                     f.lgd_gp_ward_code,
                     fm.member_name as hof_name,
                     fm.mobile_no as contact_no,
-                    fm.aadhaar_no as hof_aadhaar"
+                    fm.aadhaar_no as hof_aadhaar'
             )
             ->orderBy('f.created_at', 'desc');
 
@@ -850,7 +854,7 @@ class DraftApplicationsList extends Component
                 } elseif ($length === 12 && is_numeric($searchValue)) {
                     $q->where('fm.aadhaar_no', $searchValue);
                 } else {
-                    $searchTerm = '%' . strtolower($searchValue) . '%';
+                    $searchTerm = '%'.strtolower($searchValue).'%';
                     $q->where(DB::raw('LOWER(fm.member_name)'), 'like', $searchTerm);
                 }
             });
