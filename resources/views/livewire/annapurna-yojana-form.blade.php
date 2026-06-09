@@ -313,24 +313,16 @@
                 <div class="w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-2">
                     @if ($activeSection === 'declaration')
                     {{-- Preview Form Button --}}
-                 <button type="button" wire:click="openPreview" id="preview-form-btn"
-                        class="w-full sm:w-auto hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-md shadow transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-indigo-600 text-center">
+                    <button type="button" wire:click="openPreview" id="preview-form-btn"
+                        class="w-full sm:w-auto hover:bg-opacity-90 text-white font-bold px-6 py-3 rounded-md shadow hover:shadow-lg transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-amber-700 text-center"
+                        style="background-color: #b45309;">
                         <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
-                        <span>Preview Form</span>
-                    </button>
-                    <button type="submit" x-on:click="$dispatch('showloader')"
-                        class="w-full sm:w-auto hover:bg-opacity-90 text-white font-bold px-6 py-3 rounded-md shadow hover:shadow-lg transition flex items-center justify-center gap-2 text-sm uppercase tracking-wider bg-amber-700 text-center"
-                        style="background-color: #b45309;">
-                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>Submit Application / আবেদন জমা দিন</span>
+                        <span>Preview Application / প্রিভিউ দেখুন</span>
                     </button>
                     @elseif ($activeMemberIndex > 0)
                     {{-- Member tab flow --}}
