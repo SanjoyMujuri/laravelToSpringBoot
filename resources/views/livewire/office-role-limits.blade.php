@@ -28,14 +28,14 @@
             @endif
 
             <!-- Filter Row -->
-            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
                 <!-- Search Input -->
-                <div class="relative w-full lg:w-auto flex-grow max-w-md">
+                <div class="relative w-full sm:w-auto flex-grow sm:max-w-xs md:max-w-sm">
                     <i class="fa fa-search absolute text-orange-600 left-4 top-1/2 -translate-y-1/2"></i>
-                    <input type="text" class="w-full border border-orange-200 text-slate-700 pl-11 pr-4 py-2.5 rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent shadow-sm text-sm" placeholder="Search by office or district name..." wire:model.live.debounce.300ms="search">
+                    <input type="text" class="w-full border border-orange-200 text-slate-700 pl-11 pr-4 py-2 rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent shadow-sm text-sm" placeholder="Search by office or district..." wire:model.live.debounce.300ms="search">
                 </div>
 
-                <div class="flex items-center flex-wrap gap-4 lg:gap-6">
+                <div class="flex items-center flex-wrap gap-4">
                     <!-- District Select -->
                     <div class="flex items-center">
                         <span class="text-slate-500 mr-2 text-sm font-semibold">District:</span>
@@ -60,7 +60,7 @@
 
                     <!-- Rows per page -->
                     <div class="flex items-center">
-                        <span class="text-slate-500 mr-2 text-sm font-semibold">Rows per page:</span>
+                        <span class="text-slate-500 mr-2 text-sm font-semibold">Rows:</span>
                         <select class="border border-orange-200 text-slate-700 bg-white rounded-md py-1.5 pl-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent shadow-sm" wire:model.live="perPage">
                             <option value="10">10</option>
                             <option value="25">25</option>
@@ -69,10 +69,15 @@
                         </select>
                     </div>
 
+                    <!-- Reset Filters Button -->
+                    <button wire:click="resetFilters" class="flex items-center text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3 py-1.5 rounded-md shadow-sm text-sm font-medium transition" title="Reset Filters">
+                        <i class="fa fa-refresh mr-1.5"></i> Reset
+                    </button>
+
                     <!-- Showing count -->
-                    <div class="flex items-center px-4 py-1.5 bg-orange-50 border border-orange-100 rounded-full shadow-sm">
-                        <span class="text-orange-500 text-[8px] mr-2"><i class="fa fa-circle"></i></span>
-                        <span class="text-sm font-bold text-orange-800">Showing {{ $offices->firstItem() ?? 0 }} - {{ $offices->lastItem() ?? 0 }} of {{ $offices->total() }} offices</span>
+                    <div class="flex items-center px-3 py-1.5 bg-orange-50 border border-orange-100 rounded-full shadow-sm">
+                        <span class="text-orange-500 text-[8px] mr-1.5"><i class="fa fa-circle"></i></span>
+                        <span class="text-xs font-bold text-orange-800 whitespace-nowrap">Showing {{ $offices->firstItem() ?? 0 }} - {{ $offices->lastItem() ?? 0 }} of {{ $offices->total() }}</span>
                     </div>
                 </div>
             </div>

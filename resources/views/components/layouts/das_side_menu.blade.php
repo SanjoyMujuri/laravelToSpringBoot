@@ -74,6 +74,7 @@ $menuItems = [
             ['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
             ['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canDraftApplications'],
             ['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canSubmittedApplications'],            
+            ['label' => 'Reverted Applications', 'route' => 'reverted-applications', 'permission' => 'canRevertedApplications'],
         ],
     ],
 

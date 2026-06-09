@@ -719,6 +719,24 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $familyId = $familyIdBefore ?: $this->familyId;
         if ($familyId) {
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
+
+            // Force update status to SUBMITTED and role to 10 if it was reverted
+            DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                ->update([
+                    'application_status' => 'SUBMITTED',
+                    'next_level_role_id' => 10,
+                    'updated_at' => now()
+                ]);
+
+            DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                ->update([
+                    'application_status' => 'SUBMITTED',
+                    'next_level_role_id' => 10
+                ]);
         }
 
         $this->updateLiteracyCountsInDb();

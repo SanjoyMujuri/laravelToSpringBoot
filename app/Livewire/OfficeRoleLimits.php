@@ -45,6 +45,15 @@ class OfficeRoleLimits extends Component
         $this->resetPage();
     }
 
+    public function resetFilters()
+    {
+        $this->search = '';
+        $this->selectedDistrict = '';
+        $this->selectedOfficeType = '';
+        $this->perPage = 10;
+        $this->resetPage();
+    }
+
     public function mount()
     {
         $this->districts = District::orderBy('name', 'asc')->get();
@@ -187,8 +196,8 @@ class OfficeRoleLimits extends Component
         foreach ($offices as $office) {
             if (!isset($this->limits[$office->id])) {
                 $this->limits[$office->id] = [
-                    'max_operator' => $office->max_operator ?? 1,
-                    'max_verifier' => $office->max_verifier ?? 1,
+                    'max_operator' => $office->max_operator ?? max($userCounts[$office->id]['operator'], 10),
+                    'max_verifier' => $office->max_verifier ?? max($userCounts[$office->id]['verifier'], 10),
                 ];
             }
         }

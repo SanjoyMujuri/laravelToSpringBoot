@@ -486,4 +486,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('office-role-limits-set', $schemeId);
     }
+
+    public static function canRevertedApplications($schemeId = null): bool
+    {
+        return self::hasPermission('reverted-applications-list', $schemeId);
+    }   
 }
