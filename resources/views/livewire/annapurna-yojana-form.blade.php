@@ -330,7 +330,7 @@
                     @if ($activeMemberIndex < count($members))
                         {{-- Next member tab --}}
                         <button type="button"
-                        wire:click="selectMember({{ $activeMemberIndex + 1 }}); selectSection('family_identity')"
+                        wire:click="saveAndSelectMember({{ $activeMemberIndex + 1 }})"
                         x-on:click="$dispatch('showloader')"
                         class="w-full sm:w-auto hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-emerald-600 text-center">
                         <span>Next Member / পরবর্তী সদস্য</span>
@@ -341,7 +341,7 @@
                         </button>
                         @else
                         {{-- Last member: guide to common Declaration tab --}}
-                        <button type="button" wire:click="selectSection('declaration')"
+                        <button type="button" wire:click="saveAndSelectSection('declaration')"
                             x-on:click="$dispatch('showloader')"
                             class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
                             <span>Go to Declaration / ঘোষণা ও সম্মতি</span>
@@ -368,7 +368,7 @@
                         @if ($isLastInputSection)
                         @if (count($members) > 0)
                         {{-- Next member tab --}}
-                        <button type="button" wire:click="selectMember(1); selectSection('family_identity')"
+                        <button type="button" wire:click="saveAndSelectMember(1)"
                             x-on:click="$dispatch('showloader')"
                             class="w-full sm:w-auto hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-emerald-600 text-center">
                             <span>Next Member / পরবর্তী সদস্য</span>
@@ -379,7 +379,7 @@
                         </button>
                         @else
                         {{-- Go to Declaration tab --}}
-                        <button type="button" wire:click="selectSection('declaration')"
+                        <button type="button" wire:click="saveAndSelectSection('declaration')"
                             x-on:click="$dispatch('showloader')"
                             class="w-full sm:w-auto hover:bg-amber-800 text-white font-bold px-6 py-3 rounded-md shadow transition text-sm flex items-center justify-center gap-2 uppercase tracking-wider bg-amber-700 text-center">
                             <span>Go to Declaration / ঘোষণা ও সম্মতি</span>
