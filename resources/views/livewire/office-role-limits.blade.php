@@ -97,7 +97,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($offices as $office)
-                        <tr class="hover:bg-slate-50 transition duration-150 ease-in-out">
+                        <tr wire:key="office-{{ $office->id }}" class="hover:bg-slate-50 transition duration-150 ease-in-out">
                             <td class="py-4 px-6">
                                 <div class="flex items-center">
                                     <div class="flex justify-center items-center mr-4 w-8 h-8 border border-orange-200 bg-orange-50 text-orange-600 rounded-full shrink-0 shadow-sm">
