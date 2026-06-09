@@ -856,7 +856,22 @@ class DraftApplicationsList extends Component
             });
         }
 
-        $drafts = $query->paginate($this->perPage);
+        // $drafts = $query->paginate($this->perPage);
+
+        $page = $this->getPage() ?: 1;
+        $totalQuery = clone $query;
+        $totalCount = $totalQuery->count();
+
+        $offset = ($page - 1) * $this->perPage;
+        $items = $query->offset($offset)->limit($this->perPage)->get();
+
+        $drafts = new \Illuminate\Pagination\LengthAwarePaginator(
+            $items,
+            $totalCount,
+            $this->perPage,
+            $page,
+            ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath()]
+        );
 
         return view('livewire.process-application.draft-applications-list', [
             'drafts' => $drafts,

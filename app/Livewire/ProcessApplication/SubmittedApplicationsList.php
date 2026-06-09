@@ -212,8 +212,20 @@ class SubmittedApplicationsList extends Component
         }
 
         // dd($this->conn);
-        $submissions = $query->paginate($this->perPage);
-        // $submissions = $query->get();
+        $page = $this->getPage() ?: 1;
+        $totalQuery = clone $query;
+        $totalCount = $totalQuery->count();
+
+        $offset = ($page - 1) * $this->perPage;
+        $items = $query->offset($offset)->limit($this->perPage)->get();
+
+        $submissions = new \Illuminate\Pagination\LengthAwarePaginator(
+            $items,
+            $totalCount,
+            $this->perPage,
+            $page,
+            ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath()]
+        );
 
 
         return view('livewire.process-application.submitted-applications-list', [
