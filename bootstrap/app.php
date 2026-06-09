@@ -57,7 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // ✅ WEB MIDDLEWARE
         $middleware->web(append: [
-            \App\Http\Middleware\PageVisitlog::class,
+            // \App\Http\Middleware\PageVisitlog::class, // Disabled as requested
             \App\Http\Middleware\DetectSessionTimeout::class,
             \App\Http\Middleware\SetPermissionTeamId::class,
         ]);

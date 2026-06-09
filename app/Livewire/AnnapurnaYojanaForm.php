@@ -5655,10 +5655,10 @@ class AnnapurnaYojanaForm extends Component
 
     public function render()
     {
-        Log::info('AnnapurnaYojanaForm rendering', [
-            'district_id' => $this->formData['district_id'] ?? null,
-            'activeSection' => $this->activeSection,
-        ]);
+        // Log::info('AnnapurnaYojanaForm rendering', [
+        //     'district_id' => $this->formData['district_id'] ?? null,
+        //     'activeSection' => $this->activeSection,
+        // ]);
 
         return view('livewire.annapurna-yojana-form');
     }
