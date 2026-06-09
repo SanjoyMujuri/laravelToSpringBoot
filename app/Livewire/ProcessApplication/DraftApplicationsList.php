@@ -860,7 +860,7 @@ class DraftApplicationsList extends Component
 
         $page = $this->getPage() ?: 1;
         $totalQuery = clone $query;
-        $totalCount = $totalQuery->count();
+        $totalCount = $totalQuery->count(\Illuminate\Support\Facades\DB::raw('1'));
 
         $offset = ($page - 1) * $this->perPage;
         $items = $query->offset($offset)->limit($this->perPage)->get();
