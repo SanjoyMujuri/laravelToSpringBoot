@@ -1398,9 +1398,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($this->formData['health_insurance_type'])) {
                         return false;
                     }
-                    if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
-                        return false;
-                    }
+                    // if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
+                    //     return false;
+                    // }
                 }
                 // if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
                 //     return false;
@@ -1557,9 +1557,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($member['health_insurance_type'])) {
                         return false;
                     }
-                    if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
-                        return false;
-                    }
+                    // if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
+                    //     return false;
+                    // }
                 }
 
                 return true;
@@ -2493,9 +2493,9 @@ class AnnapurnaYojanaForm extends Component
 
                     if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
                         $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
-                        if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                            $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
-                        }
+                        // if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+                        //     $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+                        // }
                         // $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                         // $rules['formData.health_insurance_sum_assured'] = [
                         //     'required',
@@ -2514,9 +2514,9 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.has_health_insurance"] = 'required|in:Yes,No';
                         if (($member['has_health_insurance'] ?? '') === 'Yes') {
                             $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
-                            if (($member['health_insurance_type'] ?? '') === 'Government') {
-                                $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
-                            }
+                            // if (($member['health_insurance_type'] ?? '') === 'Government') {
+                            //     $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                            // }
                             // $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                             // $rules["members.{$index}.health_insurance_sum_assured"] = [
                             //     'required',
@@ -2921,9 +2921,9 @@ class AnnapurnaYojanaForm extends Component
             //     }
             // }
 
-            if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
-            }
+            // if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+            //     $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+            // }
 
             // HOF PAN Check
             if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
@@ -3228,9 +3228,9 @@ class AnnapurnaYojanaForm extends Component
                     //     }
                     // }
 
-                    if (($member['health_insurance_type'] ?? '') === 'Government') {
-                        $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
-                    }
+                    // if (($member['health_insurance_type'] ?? '') === 'Government') {
+                    //     $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                    // }
 
                     // $rules["members.{$index}.caa_status"] = 'required|in:Not Applicable,Applied,Issued';
                     // if (($member['caa_status'] ?? '') === 'Applied') {
