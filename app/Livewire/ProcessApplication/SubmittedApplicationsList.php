@@ -214,11 +214,13 @@ class SubmittedApplicationsList extends Component
     public function downloadApplication($familyId)
     {
         try {
-            $writeConn = ZoneDB::getWriteConnection();
+            /* 
+            $writeConn = ZoneDB::getReadConnection();
             DB::connection($writeConn)
                 ->table('dbt_apy.families')
                 ->where('id', $familyId)
                 ->increment('download_count');
+            */
             
             $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
             if (!$family) {

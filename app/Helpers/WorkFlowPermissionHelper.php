@@ -472,6 +472,11 @@ class WorkFlowPermissionHelper
         return self::hasPermission('submitted-applications-list', $schemeId);
     }
 
+    public static function canDownloadApplication($schemeId = null): bool
+    {
+        return self::hasPermission('download-application', $schemeId);
+    }
+
     public static function canDraftApplications($schemeId = null): bool
     {
         return self::hasPermission('draft-applications-list', $schemeId);

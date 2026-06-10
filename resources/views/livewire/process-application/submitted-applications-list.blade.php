@@ -126,8 +126,10 @@
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Mobile No</th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Location</th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Submission Date</th>
-                        <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Downloads</th>
+                        {{-- <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Downloads</th> --}}
+                        @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
                         <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Action</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
@@ -160,11 +162,12 @@
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
                                 {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
                             </td>
-                            <td class="px-6 py-4 text-center font-bold text-gray-700 dark:text-gray-300">
+                            {{-- <td class="px-6 py-4 text-center font-bold text-gray-700 dark:text-gray-300">
                                 <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 py-0.5 px-2.5 rounded-full text-xs">
                                     {{ $sub->download_count ?? 0 }}
                                 </span>
-                            </td>
+                            </td> --}}
+                            @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
                             <td class="px-6 py-4 text-center">
                                 <button wire:click.stop="downloadApplication('{{ $sub->family_id }}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -173,6 +176,7 @@
                                     Download
                                 </button>
                             </td>
+                            @endif
                         </tr>
                         @if($expandedFamilyId === (string) $sub->family_id)
                         <tr class="bg-amber-50/10 dark:bg-gray-900/40">

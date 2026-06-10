@@ -116,11 +116,11 @@
 
     <div style="text-align: center; margin-bottom: 15px; border-bottom: 2px solid #78350f; padding-bottom: 10px;">
         <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: #78350f;">Government of West Bengal</h2>
-        <div style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #b45309;">ANNAPURNA YOJANA APPLICATION RECEIPT</div>
+        <div style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #b45309;">FDLC Submitted Application Form Receipt</div>
     </div>
 
     <div class="header-box">
-        <div class="label">Your FDLC Form Application ID</div>
+        <div class="label">FDLC Submitted Application ID</div>
         <div class="value">{{ $submittedAppId }}</div>
     </div>
 
