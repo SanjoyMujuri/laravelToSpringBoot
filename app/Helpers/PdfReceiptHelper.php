@@ -133,7 +133,6 @@ class PdfReceiptHelper
                 ['label' => 'Contact No. (Mobile)', 'value' => $member['contact_no'] ?? '—'],
                 ['label' => 'Apply Annapurna Yojana?', 'value' => $member['applying_for_ay'] ?? '—'],
                 ['label' => 'Member Category', 'value' => ucfirst($memberType)],
-                ['label' => 'Category', 'value' => $member['category'] ?? '—'],
                 ['label' => 'Religion', 'value' => $member['religion'] ?? '—'],
                 ['label' => 'EPIC/Voter ID No.', 'value' => $member['epic_no'] ?? '—'],
                 ['label' => 'Disability Yes/No', 'value' => $member['physical_disability'] ?? '—'],
