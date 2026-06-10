@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title>Application Receipt - {{ $submittedAppId }}</title>
     <style>
         body {
@@ -10,6 +11,7 @@
             color: #333;
             line-height: 1.4;
         }
+
         .header-box {
             background-color: #78350f;
             color: white;
@@ -18,6 +20,7 @@
             text-align: center;
             margin-bottom: 20px;
         }
+
         .header-box .label {
             font-size: 10px;
             font-weight: bold;
@@ -25,6 +28,7 @@
             color: #fde68a;
             margin-bottom: 5px;
         }
+
         .header-box .value {
             font-size: 20px;
             font-family: monospace;
@@ -32,19 +36,23 @@
             color: #fef3c7;
             margin: 0;
         }
+
         .info-table {
             width: 100%;
             border: 1px solid #e5e7eb;
             border-collapse: collapse;
             margin-bottom: 20px;
         }
+
         .info-table td {
             padding: 8px;
             border-bottom: 1px solid #f3f4f6;
         }
+
         .info-table .bg-gray {
             background-color: #f9fafb;
         }
+
         .info-table .label {
             font-size: 10px;
             color: #6b7280;
@@ -52,12 +60,13 @@
             font-weight: bold;
             margin-bottom: 2px;
         }
+
         .info-table .value {
             font-size: 13px;
             font-weight: bold;
             color: #1f2937;
         }
-        
+
         /* Data tables */
         .section-title {
             font-size: 12px;
@@ -69,12 +78,14 @@
             margin-top: 15px;
             text-transform: uppercase;
         }
+
         .data-table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
             table-layout: fixed;
         }
+
         .data-table td {
             padding: 5px 4px;
             vertical-align: top;
@@ -82,18 +93,20 @@
             word-wrap: break-word;
             overflow-wrap: break-word;
         }
+
         .data-table td.field-label {
             width: 30%;
             font-weight: bold;
             color: #4b5563;
             font-size: 10px;
         }
+
         .data-table td.field-value {
             width: 20%;
             color: #1f2937;
             font-size: 11px;
         }
-        
+
         /* Watermark */
         .watermark {
             position: fixed;
@@ -106,17 +119,21 @@
             z-index: -1;
             font-size: 55px;
             font-weight: bold;
-            color: rgba(0, 0, 0, 0.08); /* Use rgba instead of opacity for DOMPDF */
+            color: rgba(0, 0, 0, 0.08);
+            /* Use rgba instead of opacity for DOMPDF */
         }
     </style>
 </head>
+
 <body>
 
     <div class="watermark">GOVERNMENT OF WEST BENGAL</div>
 
     <div style="text-align: center; margin-bottom: 15px; border-bottom: 2px solid #78350f; padding-bottom: 10px;">
-        <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: #78350f;">Government of West Bengal</h2>
-        <div style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #b45309;">FDLC Submitted Application Form Receipt</div>
+        <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: #78350f;">
+            Government of West Bengal</h2>
+        <div style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #b45309;">FDLC Submitted Application
+            Form Receipt</div>
     </div>
 
     <div class="header-box">
@@ -138,6 +155,13 @@
     </table>
 
     @php
+        function maskAadhaar($aadhaar)
+        {
+            if (!$aadhaar || strlen(trim($aadhaar)) < 4)
+                return trim($aadhaar) ?: '—';
+            return 'XXXX - XXXX - ' . substr(trim($aadhaar), -4);
+        }
+
         $districtLabel = data_get(collect($districts)->firstWhere('id', $formData['district_id'] ?? null), 'name') ?? ($formData['district_id'] ?? '—');
         $blockLabel = data_get(collect($blocks)->firstWhere('id', $formData['blockurban'] ?? null), 'name') ?? ($formData['blockurban'] ?? '—');
         $gpLabel = data_get(collect($gps)->firstWhere('id', $formData['gpward'] ?? null), 'name') ?? ($formData['gpward'] ?? '—');
@@ -148,8 +172,9 @@
             : ($formData['hof_employment_nature'] ?? '—');
 
         $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other',];
-        
-        function renderSection($fields) {
+
+        function renderSection($fields)
+        {
             $html = '<table class="data-table">';
             $chunks = array_chunk($fields, 2);
             foreach ($chunks as $chunk) {
@@ -158,7 +183,7 @@
                 $label1 = $chunk[0]['label'];
                 $val1 = htmlspecialchars($chunk[0]['value'] ?? '—');
                 $html .= "<td class='field-label'>{$label1}</td><td class='field-value'>{$val1}</td>";
-                
+
                 // Second column
                 if (isset($chunk[1])) {
                     $label2 = $chunk[1]['label'];
@@ -230,15 +255,16 @@
     @if(!empty($members) && count($members) > 0)
         <div style="page-break-before: always;"></div>
         <div class="section-title">Family Members</div>
-        
+
         @foreach($members as $index => $member)
-            <div style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
+            <div
+                style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
                 Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
             </div>
             @php
                 $memberType = $member['member_type'] ?? 'adult';
-                $memberEmployment = is_array($member['employment_nature'] ?? null) 
-                    ? implode(', ', $member['employment_nature']) 
+                $memberEmployment = is_array($member['employment_nature'] ?? null)
+                    ? implode(', ', $member['employment_nature'])
                     : ($member['employment_nature'] ?? '—');
                 
                 $memberFields = [
@@ -297,4 +323,5 @@
     </div>
 
 </body>
+
 </html>
