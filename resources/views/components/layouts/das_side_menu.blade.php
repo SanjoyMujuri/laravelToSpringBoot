@@ -94,8 +94,8 @@ $menuItems = [
         'permission' => 'canViewMisReports',
         'children' => [
             [ 'label' => 'Application Mis Report', 'route' => 'ay-mis-district', 'permission' => 'canViewApplicationMisReports'],
-            [ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],
-            
+            [ 'label' => 'Application Block/Subdivision MIS Report', 'route' => 'ay-mis-block-subdivision', 'permission' => 'canViewApplicationMisReports'],
+            [ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],           
         ],
     ],
     ['label' => 'Office Role Limits', 'icon' => $icons['default'] . $icons['dashboard_smile'], 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],

@@ -28,16 +28,19 @@ class OfficeRoleLimits extends Component
     public function updatingSearch()
     {
         $this->resetPage();
+        $this->limits = [];
     }
 
     public function updatingSelectedDistrict()
     {
         $this->resetPage();
+        $this->limits = [];
     }
 
     public function updatingSelectedOfficeType()
     {
         $this->resetPage();
+        $this->limits = [];
     }
 
     public function updatingPerPage()
@@ -153,7 +156,12 @@ class OfficeRoleLimits extends Component
 
     public function render()
     {
-        $query = OfficeMaster::with('district')->whereIn('office_type_id', [153, 154]);
+        $query = OfficeMaster::with([
+            'district:id,name',
+            'officeType:code,name'
+        ])
+        ->select('id', 'name', 'district_id', 'office_type_id', 'max_operator', 'max_verifier')
+        ->whereIn('office_type_id', [153, 154]);
 
         if (!empty($this->selectedDistrict)) {
             $query->where('district_id', $this->selectedDistrict);
@@ -186,7 +194,7 @@ class OfficeRoleLimits extends Component
             ->groupBy('office_id', 'role_id')
             ->get();
 
-        $roles = Role::all();
+        $roles = Role::select('id', 'name')->get();
         $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
         $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
 
