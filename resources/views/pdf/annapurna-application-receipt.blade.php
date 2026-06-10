@@ -99,14 +99,12 @@
             left: 5%;
             width: 90%;
             text-align: center;
-            opacity: 0.08;
             transform: rotate(-35deg);
             transform-origin: 50% 50%;
-            z-index: -1000;
+            z-index: -1;
             font-size: 55px;
             font-weight: bold;
-            color: #000;
-            pointer-events: none;
+            color: rgba(0, 0, 0, 0.08); /* Use rgba instead of opacity for DOMPDF */
         }
     </style>
 </head>
@@ -146,7 +144,11 @@
             ? implode(', ', $formData['hof_employment_nature'])
             : ($formData['hof_employment_nature'] ?? '—');
 
-        $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+        $hofGovtBenefits = ($formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes' && !empty($formData['hof_dbt_benefits'])
+            ? (is_array($formData['hof_dbt_benefits']) ? implode(', ', array_filter(array_column($formData['hof_dbt_benefits'], 'scheme_name'))) : $formData['hof_dbt_benefits'])
+            : ($formData['hof_has_dbt_benefits'] ?? '—');
+
+        $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other',];
         
         function renderSection($fields) {
             $html = '<table class="data-table">';
@@ -178,7 +180,7 @@
         ['label' => 'Name', 'value' => $formData['hof_name'] ?? '—'],
         ['label' => 'Date of Birth', 'value' => $formData['hof_dob'] ?? '—'],
         ['label' => 'Gender', 'value' => $genderMap[$formData['hof_gender'] ?? ''] ?? ($formData['hof_gender'] ?? '—')],
-        ['label' => 'Aadhaar', 'value' => $formData['hof_aadhaar'] ?? '—'],
+        ['label' => 'Aadhaar', 'value' => !empty($formData['hof_aadhaar']) ? '********' . substr($formData['hof_aadhaar'], -4) : '—'],
         ['label' => 'Contact No.', 'value' => $formData['contact_no'] ?? '—'],
         ['label' => 'Category', 'value' => $formData['category'] ?? '—'],
         ['label' => 'Religion', 'value' => $formData['religion'] ?? '—'],
@@ -214,6 +216,7 @@
         ['label' => 'Annual Income', 'value' => $formData['total_annual_income'] ?? '—'],
         ['label' => 'Has PAN?', 'value' => $formData['has_pan_card'] ?? '—'],
         ['label' => 'PAN No.', 'value' => $formData['hof_pan_no'] ?? '—'],
+        ['label' => 'Govt Benefits?', 'value' => $hofGovtBenefits],
     ]) !!}
 
     @if(!empty($members) && count($members) > 0)
@@ -230,10 +233,14 @@
                     ? implode(', ', $member['employment_nature']) 
                     : ($member['employment_nature'] ?? '—');
                 
+                $memberGovtBenefits = ($member['has_dbt_benefits'] ?? 'No') === 'Yes' && !empty($member['dbt_benefits'])
+                    ? (is_array($member['dbt_benefits']) ? implode(', ', array_filter(array_column($member['dbt_benefits'], 'scheme_name'))) : $member['dbt_benefits'])
+                    : ($member['has_dbt_benefits'] ?? '—');
+                
                 $memberFields = [
                     ['label' => 'Date of Birth', 'value' => $member['dob'] ?? '—'],
                     ['label' => 'Gender', 'value' => $genderMap[$member['gender'] ?? ''] ?? ($member['gender'] ?? '—')],
-                    ['label' => 'Aadhaar', 'value' => $member['aadhaar'] ?? '—'],
+                    ['label' => 'Aadhaar', 'value' => !empty($member['aadhaar']) ? '********' . substr($member['aadhaar'], -4) : '—'],
                     ['label' => 'Contact No.', 'value' => $member['contact_no'] ?? '—'],
                     ['label' => 'Applying for AY?', 'value' => $member['applying_for_ay'] ?? '—'],
                     ['label' => 'Member Type', 'value' => ucfirst($memberType)],
@@ -257,7 +264,7 @@
                         ['label' => 'PAN No.', 'value' => $member['pan_no'] ?? '—'],
                         ['label' => 'CAA Applied?', 'value' => $member['caa_applied'] ?? '—'],
                         ['label' => 'SIR Tribunal?', 'value' => $member['sir_tribunal_pending'] ?? '—'],
-                        ['label' => 'Govt Benefits?', 'value' => $member['has_dbt_benefits'] ?? '—'],
+                        ['label' => 'Govt Benefits?', 'value' => $memberGovtBenefits],
                     ]);
                 } else {
                     $memberFields = array_merge($memberFields, [
