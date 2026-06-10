@@ -1494,7 +1494,7 @@ class AnnapurnaYojanaForm extends Component
                     return true;
                 }
 
-                if ($this->getAgeFromDob($member['dob'] ?? '') >= 18) {
+                if ($this->getAgeFromDob($member['dob'] ?? '') >= 20) {
                     if (empty($member['epic_no']) || empty($member['assembly_constituency']) || empty($member['part_no'])) {
                         return false;
                     }
@@ -2210,7 +2210,8 @@ class AnnapurnaYojanaForm extends Component
                     // $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
 
                     $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
-                    if ($isHof18Plus || ! empty($this->formData['hof_epic_no'])) {
+                    $isHofEpicMandatory = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
+                    if ($isHofEpicMandatory || ! empty($this->formData['hof_epic_no'])) {
                         $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                         $rules['formData.hof_assembly_constituency'] = 'required';
                         $rules['formData.hof_part_no'] = 'required|regex:/^\d+$/|max:10';
@@ -2338,7 +2339,8 @@ class AnnapurnaYojanaForm extends Component
                         ];
 
                         $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                        if ($isMember18Plus || ! empty($member['epic_no'])) {
+                        $isMemberEpicMandatory = $this->getAgeFromDob($member['dob'] ?? '') >= 20;
+                        if ($isMemberEpicMandatory || ! empty($member['epic_no'])) {
                             $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                             $rules["members.{$index}.assembly_constituency"] = 'required';
                             $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -2377,7 +2379,7 @@ class AnnapurnaYojanaForm extends Component
                         // if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                         //     $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                         // }
-                        if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                        if (($isMemberEpicMandatory || ! empty($member['epic_no'])) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                             $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                         }
                     } else {
@@ -3152,7 +3154,8 @@ class AnnapurnaYojanaForm extends Component
                     ];
 
                     $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                    if ($isMember18Plus || ! empty($member['epic_no'])) {
+                    $isMemberEpicMandatory = $this->getAgeFromDob($member['dob'] ?? '') >= 20;
+                    if ($isMemberEpicMandatory || ! empty($member['epic_no'])) {
                         $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                         $rules["members.{$index}.assembly_constituency"] = 'required';
                         $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -3297,7 +3300,7 @@ class AnnapurnaYojanaForm extends Component
                     // if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                     //     $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                     // }
-                    if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                    if (($isMemberEpicMandatory || ! empty($member['epic_no'])) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                         $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {

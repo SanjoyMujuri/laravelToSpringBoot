@@ -1006,7 +1006,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4 pt-4 border-t border-gray-200">
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Member
-                    EPIC/Voter No. @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18)
+                    EPIC/Voter No. @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 20)
                     *
                     @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
                         নম্বর</span></label>
