@@ -2391,32 +2391,34 @@ class AnnapurnaYojanaForm extends Component
                         }
                     } else {
                         // Child under 5: Aadhaar optional, otherwise required
-                        $rules["members.{$index}.aadhaar"] = [
-                            function ($attribute, $value, $fail) use ($member) {
-                                $age = $this->getAgeFromDob($member['dob'] ?? '');
-                                if ($age >= 5 && empty($value)) {
-                                    $fail('Aadhaar number is required for family members aged 5 years or above.');
+                        $age = $this->getAgeFromDob($member['dob'] ?? '');
+                        $rules["members.{$index}.aadhaar"] = [];
+                        if ($age > 5) {
+                            $rules["members.{$index}.aadhaar"][] = 'required';
+                        }
+                        $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) use ($member, $age) {
+                            if (empty($value)) {
+                                return;
+                            }
+                            if (! preg_match('/^[1-9]\d{11}$/', $value)) {
+                                $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
 
-                                    return;
-                                }
-                                if (! empty($value)) {
-                                    if (! preg_match('/^[1-9]\d{11}$/', $value)) {
-                                        $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
-
-                                        return;
-                                    }
-                                    if (! $this->validateVerhoeff($value)) {
-                                        $fail('The Member Aadhaar number is invalid (checksum validation failed).');
-                                    }
-                                    if ($this->checkAadhaarLocalCount($value) > 1) {
-                                        $fail('Duplicate Aadhaar number detected within this family.');
-                                    }
-                                    if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                        $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
-                                    }
-                                }
-                            },
-                        ];
+                                return;
+                            }
+                            if (! $this->validateVerhoeff($value)) {
+                                $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                            }
+                            if ($this->checkAadhaarLocalCount($value) > 1) {
+                                $fail('Duplicate Aadhaar number detected within this family.');
+                            }
+                            if (! $this->checkAadhaarUniqueGlobally($value)) {
+                                $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
+                            }
+                        };
+                        $ageForDoc = $this->getAgeFromDob($member['dob'] ?? '');
+                        if (($ageForDoc > 5 || ! empty($member['aadhaar'])) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
+                            $rules["uploadedDocuments.1050_member_{$index}"] = 'required';
+                        }
                     }
                 }
             } elseif ($section === 'ration_subsidy') {
@@ -3339,35 +3341,33 @@ class AnnapurnaYojanaForm extends Component
                     //     $rules["members.{$index}.vaccination_skip_reason_or_date"] = 'required|string|max:255';
                     // }
 
-                    // Child Aadhaar constraint (required if >= 5 years)
-                    $rules["members.{$index}.aadhaar"] = [
-                        function ($attribute, $value, $fail) use ($member) {
-                            $age = $this->getAgeFromDob($member['dob'] ?? '');
-                            if ($age >= 5 && empty($value)) {
-                                $fail('Aadhaar number is required for family members aged 5 years or above.');
+                    // Child Aadhaar constraint (required if > 5 years)
+                    $age = $this->getAgeFromDob($member['dob'] ?? '');
+                    $rules["members.{$index}.aadhaar"] = [];
+                    if ($age > 5) {
+                        $rules["members.{$index}.aadhaar"][] = 'required';
+                    }
+                    $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) use ($member, $age) {
+                        if (empty($value)) {
+                            return;
+                        }
+                        if (! preg_match('/^[1-9]\d{11}$/', $value)) {
+                            $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
 
-                                return;
-                            }
-                            if (! empty($value)) {
-                                if (! preg_match('/^[1-9]\d{11}$/', $value)) {
-                                    $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
-
-                                    return;
-                                }
-                                if (! $this->validateVerhoeff($value)) {
-                                    $fail('The Member Aadhaar number is invalid (checksum validation failed).');
-                                }
-                                if ($this->checkAadhaarLocalCount($value) > 1) {
-                                    $fail('Duplicate Aadhaar number detected within this family.');
-                                }
-                                if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                    $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
-                                }
-                            }
-                        },
-                    ];
-
-                    if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
+                            return;
+                        }
+                        if (! $this->validateVerhoeff($value)) {
+                            $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                        }
+                        if ($this->checkAadhaarLocalCount($value) > 1) {
+                            $fail('Duplicate Aadhaar number detected within this family.');
+                        }
+                        if (! $this->checkAadhaarUniqueGlobally($value)) {
+                            $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
+                        }
+                    };
+                    $ageForDoc = $this->getAgeFromDob($member['dob'] ?? '');
+                    if (($ageForDoc > 5 || ! empty($member['aadhaar'])) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
                         $rules["uploadedDocuments.1050_member_{$index}"] = 'required';
                     }
                 }

@@ -140,6 +140,9 @@
                 <div class="mt-2">
                     <x-upload-button doc-id="1050_hof" />
                 </div>
+                @error('uploadedDocuments.1050_hof')
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
             </div>
             
             <div class="md:col-span-1 lg:col-span-1">
@@ -916,9 +919,13 @@
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
+            @php
+                $memberAge = $this->getAgeFromDob($members[$index]['dob'] ?? '');
+                $isAadhaarRequired = ($members[$index]['member_type'] ?? 'adult') === 'adult' || $memberAge > 5;
+            @endphp
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar Number
-                    (Optional for child &lt;5 years)<br><span class="text-xs text-gray-500 font-normal">আধার
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Aadhaar Number @if($isAadhaarRequired) * @else <span class="font-normal text-xs text-gray-600">(Optional for child &lt;=5 years)</span> @endif
+                    <br><span class="text-xs text-gray-500 font-normal">আধার
                         নম্বর</span></label>
                 <div x-data="{
                         val: @entangle('members.' . $index . '.aadhaar'),
@@ -951,6 +958,9 @@
                     <x-upload-button doc-id="1050_member_{{ $index }}" />
                 </div>
                 @error("members.{$index}.aadhaar")
+                <span class="text-red-600 text-xs">{{ $message }}</span>
+                @enderror
+                @error("uploadedDocuments.1050_member_{$index}")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
