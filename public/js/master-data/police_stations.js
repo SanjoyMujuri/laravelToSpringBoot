@@ -2152,6 +2152,16 @@ window.masterDataV2.police_stations = [
     },
     {
         district_code: "314",
+        id: "New Jalpaiguri PS",
+        text: "New Jalpaiguri PS",
+    },
+    {
+        district_code: "309",
+        id: "Bhaktinagar PS",
+        text: "Bhaktinagar PS",
+    },
+    {
+        district_code: "314",
         id: "Matelli PS",
         text: "Matelli PS",
     },
