@@ -87,7 +87,7 @@ Route::controller(PrivacyController::class)->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     // Bulk Aadhaar Availability Checker
     Route::get('/aadhaar-checker', [AadhaarCheckerController::class, 'index'])->name('aadhaar-checker');
-    
+
     // Dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

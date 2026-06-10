@@ -1,5 +1,4 @@
-<div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4 rounded-2xl">
-
+<div class="p-4">
     @php
         $unchecked = collect($entries)->where('status', null)->count();
         $available = collect($entries)->where('status', 'available')->count();
