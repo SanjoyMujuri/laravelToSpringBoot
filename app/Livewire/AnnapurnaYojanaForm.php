@@ -1398,9 +1398,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($this->formData['health_insurance_type'])) {
                         return false;
                     }
-                    if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
-                        return false;
-                    }
+                    // if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
+                    //     return false;
+                    // }
                 }
                 // if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
                 //     return false;
@@ -1501,7 +1501,7 @@ class AnnapurnaYojanaForm extends Component
                     return true;
                 }
 
-                if ($this->getAgeFromDob($member['dob'] ?? '') >= 18) {
+                if ($this->getAgeFromDob($member['dob'] ?? '') >= 20) {
                     if (empty($member['epic_no']) || empty($member['assembly_constituency']) || empty($member['part_no'])) {
                         return false;
                     }
@@ -1557,9 +1557,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($member['health_insurance_type'])) {
                         return false;
                     }
-                    if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
-                        return false;
-                    }
+                    // if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
+                    //     return false;
+                    // }
                 }
 
                 return true;
@@ -2217,7 +2217,8 @@ class AnnapurnaYojanaForm extends Component
                     // $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
 
                     $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
-                    if ($isHof18Plus || ! empty($this->formData['hof_epic_no'])) {
+                    $isHofEpicMandatory = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
+                    if ($isHofEpicMandatory || ! empty($this->formData['hof_epic_no'])) {
                         $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                         $rules['formData.hof_assembly_constituency'] = 'required';
                         $rules['formData.hof_part_no'] = 'required|regex:/^\d+$/|max:10';
@@ -2345,7 +2346,8 @@ class AnnapurnaYojanaForm extends Component
                         ];
 
                         $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                        if ($isMember18Plus || ! empty($member['epic_no'])) {
+                        $isMemberEpicMandatory = $this->getAgeFromDob($member['dob'] ?? '') >= 20;
+                        if ($isMemberEpicMandatory || ! empty($member['epic_no'])) {
                             $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                             $rules["members.{$index}.assembly_constituency"] = 'required';
                             $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -2384,7 +2386,7 @@ class AnnapurnaYojanaForm extends Component
                         // if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                         //     $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                         // }
-                        if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                        if (($isMemberEpicMandatory || ! empty($member['epic_no'])) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                             $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                         }
                     } else {
@@ -2491,9 +2493,9 @@ class AnnapurnaYojanaForm extends Component
 
                     if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
                         $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
-                        if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                            $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
-                        }
+                        // if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+                        //     $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+                        // }
                         // $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                         // $rules['formData.health_insurance_sum_assured'] = [
                         //     'required',
@@ -2512,9 +2514,9 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.has_health_insurance"] = 'required|in:Yes,No';
                         if (($member['has_health_insurance'] ?? '') === 'Yes') {
                             $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
-                            if (($member['health_insurance_type'] ?? '') === 'Government') {
-                                $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
-                            }
+                            // if (($member['health_insurance_type'] ?? '') === 'Government') {
+                            //     $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                            // }
                             // $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                             // $rules["members.{$index}.health_insurance_sum_assured"] = [
                             //     'required',
@@ -2919,9 +2921,9 @@ class AnnapurnaYojanaForm extends Component
             //     }
             // }
 
-            if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
-            }
+            // if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+            //     $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+            // }
 
             // HOF PAN Check
             if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
@@ -3159,7 +3161,8 @@ class AnnapurnaYojanaForm extends Component
                     ];
 
                     $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                    if ($isMember18Plus || ! empty($member['epic_no'])) {
+                    $isMemberEpicMandatory = $this->getAgeFromDob($member['dob'] ?? '') >= 20;
+                    if ($isMemberEpicMandatory || ! empty($member['epic_no'])) {
                         $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                         $rules["members.{$index}.assembly_constituency"] = 'required';
                         $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -3225,9 +3228,9 @@ class AnnapurnaYojanaForm extends Component
                     //     }
                     // }
 
-                    if (($member['health_insurance_type'] ?? '') === 'Government') {
-                        $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
-                    }
+                    // if (($member['health_insurance_type'] ?? '') === 'Government') {
+                    //     $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                    // }
 
                     // $rules["members.{$index}.caa_status"] = 'required|in:Not Applicable,Applied,Issued';
                     // if (($member['caa_status'] ?? '') === 'Applied') {
@@ -3304,7 +3307,7 @@ class AnnapurnaYojanaForm extends Component
                     // if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                     //     $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                     // }
-                    if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                    if (($isMemberEpicMandatory || ! empty($member['epic_no'])) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                         $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {

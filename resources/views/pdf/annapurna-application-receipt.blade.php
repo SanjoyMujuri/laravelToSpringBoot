@@ -91,12 +91,36 @@
             color: #1f2937;
             font-size: 11px;
         }
+        
+        /* Watermark */
+        .watermark {
+            position: fixed;
+            top: 40%;
+            left: 5%;
+            width: 90%;
+            text-align: center;
+            opacity: 0.08;
+            transform: rotate(-35deg);
+            transform-origin: 50% 50%;
+            z-index: -1000;
+            font-size: 55px;
+            font-weight: bold;
+            color: #000;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
+    <div class="watermark">GOVERNMENT OF WEST BENGAL</div>
+
+    <div style="text-align: center; margin-bottom: 15px; border-bottom: 2px solid #78350f; padding-bottom: 10px;">
+        <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: #78350f;">Government of West Bengal</h2>
+        <div style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #b45309;">FDLC Submitted Application Form Receipt</div>
+    </div>
+
     <div class="header-box">
-        <div class="label">Your FDLC Form Application ID</div>
+        <div class="label">FDLC Submitted Application ID</div>
         <div class="value">{{ $submittedAppId }}</div>
     </div>
 
