@@ -251,10 +251,12 @@ class SubmittedApplicationsList extends Component
             $districtsList = collect($this->getMasterDataArray('districts.js', 'districts'));
             $blocksList = collect(array_merge($this->getMasterDataArray('blocks.js', 'blocks'), $this->getMasterDataArray('ulbs.js', 'ulbs')));
             $gpsList = collect(array_merge($this->getMasterDataArray('gps.js', 'gps'), $this->getMasterDataArray('ulb_wards.js', 'ulb_wards')));
+            $assembliesList = collect($this->getMasterDataArray('assemblies.js', 'assemblies'));
 
             $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
             $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
             $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
+            $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
 
             $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.annapurna-application-receipt', [
                 'formData' => $formData,
@@ -352,15 +354,16 @@ class SubmittedApplicationsList extends Component
             'swasthya_sathi_urn' => $blankToNull($hof->insurance_no ?? null),
             'has_digital_ration_card' => ($hof->has_digital_ration_card || !empty($hof->digital_ration_card_no)) ? 'Yes' : 'No',
             'ration_card_type' => $blankToNull($hof->digital_ration_card_type ?? null),
-            'hof_employment_nature' => [],
+            'hof_employment_nature' => '—',
+            'hof_dbt_benefits' => 'No',
         ];
 
         $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
             ->first();
+        $natures = [];
         if ($hofEmp) {
-            $natures = [];
             if ($hofEmp->government_sector) $natures[] = 'Government Sector';
             if ($hofEmp->private_sector) $natures[] = 'Salaried in Private';
             if ($hofEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
@@ -369,7 +372,18 @@ class SubmittedApplicationsList extends Component
             if ($hofEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
             if ($hofEmp->unemployed) $natures[] = 'Unemployed';
             if ($hofEmp->others) $natures[] = 'Others';
-            $data['hof_employment_nature'] = $natures;
+        }
+        if (!empty($natures)) {
+            $data['hof_employment_nature'] = implode(', ', $natures);
+        }
+
+        $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+            ->where('family_member_id', $hof->id)
+            ->where('is_deleted', 0)
+            ->pluck('scheme_name')
+            ->toArray();
+        if (!empty($hofSchemes)) {
+            $data['hof_dbt_benefits'] = implode(', ', $hofSchemes);
         }
 
         return $data;
@@ -392,7 +406,8 @@ class SubmittedApplicationsList extends Component
             $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                 ->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', 0)
-                ->pluck('family_member_id');
+                ->get()
+                ->groupBy('family_member_id');
         }
 
         $blankToNull = function($val) {
@@ -431,14 +446,14 @@ class SubmittedApplicationsList extends Component
                 'school_name' => $blankToNull($m->school_name ?? null),
                 'school_type' => $blankToNull($m->school_type ?? null),
                 'vaccination_status' => $blankToNull($m->vaccination_status ?? null),
-                'has_dbt_benefits' => 'No',
-                'employment_nature' => [],
+                'employment_nature' => '—',
+                'dbt_benefits' => 'No',
             ];
 
             // Member employment nature
             $mEmp = $allMemberEmp->get($m->id);
+            $natures = [];
             if ($mEmp) {
-                $natures = [];
                 if ($mEmp->government_sector) $natures[] = 'Government Sector';
                 if ($mEmp->private_sector) $natures[] = 'Salaried in Private';
                 if ($mEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
@@ -447,7 +462,15 @@ class SubmittedApplicationsList extends Component
                 if ($mEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
                 if ($mEmp->unemployed) $natures[] = 'Unemployed';
                 if ($mEmp->others) $natures[] = 'Others';
-                $mStructure['employment_nature'] = $natures;
+            }
+            if (!empty($natures)) {
+                $mStructure['employment_nature'] = implode(', ', $natures);
+            }
+
+            // Member Govt schemes / DBT
+            $mSchemes = $allMemberSchemes->get($m->id);
+            if ($mSchemes && $mSchemes->isNotEmpty()) {
+                $mStructure['dbt_benefits'] = $mSchemes->pluck('scheme_name')->filter()->implode(', ');
             }
 
             // Member Govt schemes / DBT

@@ -16,9 +16,9 @@
             background-color: #78350f;
             color: white;
             border-radius: 8px;
-            padding: 15px;
+            padding: 10px;
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
 
         .header-box .label {
@@ -26,11 +26,11 @@
             font-weight: bold;
             text-transform: uppercase;
             color: #fde68a;
-            margin-bottom: 5px;
+            margin-bottom: 3px;
         }
 
         .header-box .value {
-            font-size: 20px;
+            font-size: 18px;
             font-family: monospace;
             font-weight: bold;
             color: #fef3c7;
@@ -41,11 +41,11 @@
             width: 100%;
             border: 1px solid #e5e7eb;
             border-collapse: collapse;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
 
         .info-table td {
-            padding: 8px;
+            padding: 6px 8px;
             border-bottom: 1px solid #f3f4f6;
         }
 
@@ -73,21 +73,21 @@
             font-weight: bold;
             color: #b45309;
             border-bottom: 1px solid #b45309;
-            margin-bottom: 8px;
-            padding-bottom: 4px;
-            margin-top: 15px;
+            margin-bottom: 5px;
+            padding-bottom: 2px;
+            margin-top: 10px;
             text-transform: uppercase;
         }
 
         .data-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             table-layout: fixed;
         }
 
         .data-table td {
-            padding: 5px 4px;
+            padding: 3px 4px;
             vertical-align: top;
             border-bottom: 1px dotted #ccc;
         }
@@ -161,27 +161,6 @@
             return 'XXXX - XXXX - ' . substr(trim($aadhaar), -4);
         }
 
-        $districtLabel =
-            data_get(collect($districts)->firstWhere('id', $formData['district_id'] ?? null), 'name') ??
-            ($formData['district_id'] ?? '—');
-        $blockLabel =
-            data_get(collect($blocks)->firstWhere('id', $formData['blockurban'] ?? null), 'name') ??
-            ($formData['blockurban'] ?? '—');
-        $gpLabel =
-            data_get(collect($gps)->firstWhere('id', $formData['gpward'] ?? null), 'name') ??
-            ($formData['gpward'] ?? '—');
-
-        $hofEmployment = is_array($formData['hof_employment_nature'] ?? null)
-            ? implode(', ', $formData['hof_employment_nature'])
-            : $formData['hof_employment_nature'] ?? '—';
-
-        $hofGovtBenefits =
-            ($formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes' && !empty($formData['hof_dbt_benefits'])
-                ? (is_array($formData['hof_dbt_benefits'])
-                    ? implode(', ', array_filter(array_column($formData['hof_dbt_benefits'], 'scheme_name')))
-                    : $formData['hof_dbt_benefits'])
-                : $formData['hof_has_dbt_benefits'] ?? '—';
-
         $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
 
         function renderSection($fields)
@@ -226,9 +205,9 @@
 
     <div class="section-title">Address Details</div>
     {!! renderSection([
-        ['label' => 'District', 'value' => $districtLabel],
-        ['label' => 'Block / ULB', 'value' => $blockLabel],
-        ['label' => 'GP / Ward', 'value' => $gpLabel],
+        ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
+        ['label' => 'Block / ULB', 'value' => $formData['blockurban'] ?? '—'],
+        ['label' => 'GP / Ward', 'value' => $formData['gpward'] ?? '—'],
         ['label' => 'Village / Town / City', 'value' => $formData['village_town'] ?? '—'],
         ['label' => 'Post Office', 'value' => $formData['post_office'] ?? '—'],
         ['label' => 'Pincode', 'value' => $formData['pincode'] ?? '—'],
@@ -249,12 +228,12 @@
         ['label' => 'Health Insurance covered?', 'value' => $formData['has_health_insurance'] ?? '—'],
         ['label' => 'Swasthya Sathi URN', 'value' => $formData['swasthya_sathi_urn'] ?? '—'],
         ['label' => 'Literacy Status', 'value' => $formData['hof_literate_status'] ?? '—'],
-        ['label' => 'Nature of Employment', 'value' => $hofEmployment],
+        ['label' => 'Nature of Employment', 'value' => $formData['hof_employment_nature'] ?? '—'],
         ['label' => 'Pays Income or Professional Tax?', 'value' => $formData['pays_tax'] ?? '—'],
         ['label' => 'Total annual family income (in Rs.)', 'value' => $formData['total_annual_income'] ?? '—'],
         ['label' => 'Has PAN card?', 'value' => $formData['has_pan_card'] ?? '—'],
         ['label' => 'PAN Number', 'value' => $formData['hof_pan_no'] ?? '—'],
-        ['label' => 'Does HOF receive Govt benefits?', 'value' => $hofGovtBenefits],
+        ['label' => 'Does HOF receive Govt benefits?', 'value' => $formData['hof_dbt_benefits'] ?? '—'],
     ]) !!}
 
     @if (!empty($members) && count($members) > 0)
@@ -268,16 +247,6 @@
             </div>
             @php
                 $memberType = $member['member_type'] ?? 'adult';
-                $memberEmployment = is_array($member['employment_nature'] ?? null)
-                    ? implode(', ', $member['employment_nature'])
-                    : $member['employment_nature'] ?? '—';
-
-                $memberGovtBenefits =
-                    ($member['has_dbt_benefits'] ?? 'No') === 'Yes' && !empty($member['dbt_benefits'])
-                        ? (is_array($member['dbt_benefits'])
-                            ? implode(', ', array_filter(array_column($member['dbt_benefits'], 'scheme_name')))
-                            : $member['dbt_benefits'])
-                        : $member['has_dbt_benefits'] ?? '—';
 
                 $memberFields = [
                     ['label' => 'Date of Birth', 'value' => $member['dob'] ?? '—'],
@@ -304,13 +273,13 @@
 
                 if ($memberType !== 'child') {
                     $memberFields = array_merge($memberFields, [
-                        ['label' => 'Nature of Employment', 'value' => $memberEmployment],
+                        ['label' => 'Nature of Employment', 'value' => $member['employment_nature'] ?? '—'],
                         ['label' => 'Has PAN card?', 'value' => $member['has_pan_card'] ?? '—'],
                         ['label' => 'Name as on PAN Card', 'value' => $member['pan_name'] ?? '—'],
                         ['label' => 'PAN Number', 'value' => $member['pan_no'] ?? '—'],
                         ['label' => 'CAA Application Status', 'value' => $member['caa_applied'] ?? '—'],
                         ['label' => 'SIR 2026 / Tribunal Pending?', 'value' => $member['sir_tribunal_pending'] ?? '—'],
-                        ['label' => 'Does Member receive Govt benefits?', 'value' => $memberGovtBenefits],
+                        ['label' => 'Does Member receive Govt benefits?', 'value' => $member['dbt_benefits'] ?? '—'],
                     ]);
                 } else {
                     $memberFields = array_merge($memberFields, [
