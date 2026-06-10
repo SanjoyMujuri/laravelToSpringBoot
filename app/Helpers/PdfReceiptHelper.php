@@ -10,7 +10,7 @@ class PdfReceiptHelper
             return trim($aadhaar) ?: '—';
         }
 
-        return 'XXXX - XXXX - '.substr(trim($aadhaar), -4);
+        return 'XXXX - XXXX - ' . substr(trim($aadhaar), -4);
     }
 
     public static function renderSectionHtml($fields)
@@ -132,7 +132,7 @@ class PdfReceiptHelper
                 ['label' => 'Aadhaar Number', 'value' => self::maskAadhaar($member['aadhaar'] ?? '')],
                 ['label' => 'Contact No. (Mobile)', 'value' => $member['contact_no'] ?? '—'],
                 ['label' => 'Apply Annapurna Yojana?', 'value' => $member['applying_for_ay'] ?? '—'],
-                ['label' => 'Member Category', 'value' => ucfirst($memberType)],
+                ['label' => 'Member Type', 'value' => ucfirst($memberType)],
                 ['label' => 'Religion', 'value' => $member['religion'] ?? '—'],
                 ['label' => 'EPIC/Voter ID No.', 'value' => $member['epic_no'] ?? '—'],
                 ['label' => 'Disability Yes/No', 'value' => $member['physical_disability'] ?? '—'],
