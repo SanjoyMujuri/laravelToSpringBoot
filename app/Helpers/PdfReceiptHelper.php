@@ -167,7 +167,7 @@ class PdfReceiptHelper
                 $memberFields = array_merge($memberFields, [
                     ['label' => 'Nature of Employment', 'value' => $memberEmp],
                     ['label' => 'Has PAN card?', 'value' => $member['has_pan_card'] ?? '—'],
-                    ['label' => 'Name as on PAN Card', 'value' => $member['pan_name'] ?? '—'],
+                    // ['label' => 'Name as on PAN Card', 'value' => $member['pan_name'] ?? '—'],
                     ['label' => 'PAN Number', 'value' => $member['pan_no'] ?? '—'],
                     ['label' => 'Have you applied under CAA ?', 'value' => $member['caa_applied'] ?? '—'],
                     ['label' => 'If Deleted in SIR 2026, whether case pending in Tribunal ?', 'value' => $member['sir_tribunal_pending'] ?? '—'],
