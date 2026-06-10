@@ -77,10 +77,6 @@ class VerifierIndexTable extends Component
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
             $this->rural_urban    = 1;
         }
-
-       if(empty($this->district_id) && ) {
-           
-       }
     }
 
     public function resetFilters(): void

@@ -15,6 +15,7 @@ use App\Models\Ward;
 use Illuminate\Support\Facades\Log;
 use App\Facades\ZoneDB;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Validator;
 
 class AnnapurnaYojanaVerificationController extends Controller
 {
@@ -183,7 +184,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $canProcessMembersApprover = $isApprover;
 
         $eligibleMembersMap = collect($members)
-            ->filter(function($m) use ($calcAge) {
+            ->filter(function ($m) use ($calcAge) {
                 if (!($m->applying_for_annapurna_bhandar ?? false)) {
                     return false;
                 }
@@ -495,7 +496,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function acceptFamily(Request $request)
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id'         => 'required|string',
             'lgd_district_code' => 'nullable|string',
             'remarks'           => 'nullable|string|max:1000',
@@ -588,7 +589,7 @@ class AnnapurnaYojanaVerificationController extends Controller
     public function confirmVerification(Request $request)
     {
         // dd($request->all());
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id' => 'required|string',
             'decisions' => 'required|string', // JSON string from Alpine.js
         ]);
@@ -849,7 +850,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function rejectFamily(Request $request)
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id'         => 'required|string',
             'lgd_district_code' => 'nullable|string',
             'remarks'           => 'required|string|min:5|max:1000',
@@ -948,7 +949,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function revertFamily(Request $request)
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id'         => 'required|string',
             'lgd_district_code' => 'nullable|string',
             'remarks'           => 'required|string|min:5|max:1000',
@@ -1050,7 +1051,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function verify(Request $request)
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id'         => 'required|string',
             'member_id'         => 'required|string',
             'lgd_district_code' => 'required|string',
@@ -1146,7 +1147,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function approve(Request $request)
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id'         => 'required|string',
             'member_id'         => 'required|string',
             'remarks'           => 'nullable|string|max:1000',
@@ -1245,7 +1246,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function revert(Request $request)
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id'         => 'required|string',
             'member_id'         => 'nullable|string',
             'remarks'           => 'required|string|max:1000',
@@ -1370,7 +1371,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function reject(Request $request)
     {
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
             'family_id'         => 'required|string',
             'member_id'         => 'nullable|string',
             'remarks'           => 'required|string|min:5|max:1000',
