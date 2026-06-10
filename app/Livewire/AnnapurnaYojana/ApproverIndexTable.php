@@ -215,7 +215,6 @@ class ApproverIndexTable extends Component
                 f.created_by_dist_code,
                 f.application_status               AS family_status,
                 f.next_level_role_id               AS family_role_id,
-                f.is_reverted                      AS family_is_reverted,
                 f.total_family_members,
                 f.area_type,
                 f.lgd_district_code                AS family_lgd_district_code,
@@ -235,7 +234,6 @@ class ApproverIndexTable extends Component
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
                 fm.application_status              AS member_status,
-                fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f

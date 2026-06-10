@@ -144,7 +144,6 @@ $buildAddress = function ($row): string {
                     $totalCount = count($members);
                     $verifiedCount = $members->filter(function($m) {
                         return $m->member_role_id == 20
-                            && empty($m->member_is_reverted)
                             && !empty($m->applying_for_annapurna_bhandar);
                     })->count();
                     @endphp

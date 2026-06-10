@@ -22,15 +22,15 @@ $buildAddress = function ($row): string {
     return $parts ? implode(' / ', $parts) : '—';
 };
 
-$statusBadge = function (?int $roleId, ?string $status, ?int $isReverted): array {
-    if ($isReverted && $roleId == 10) return ['bg-orange-100 text-orange-800 border-orange-200', 'Reverted'];
-    if ($roleId == 11) return ['bg-amber-100 text-amber-800 border-amber-200', 'Sent for Enquiry'];
+$statusBadge = function (?int $roleId, ?string $status): array {
+    if ($roleId == 7)  return ['bg-orange-100 text-orange-800 border-orange-200', 'Reverted to Operator'];
     if ($roleId == 15) return ['bg-violet-100 text-violet-800 border-violet-200', 'Enquiry Processed'];
-    if ($roleId == 18) return ['bg-blue-100 text-blue-800 border-blue-200', 'Accepted Family'];
+    if ($roleId == 18) return ['bg-blue-100 text-blue-800 border-blue-200', 'Accepted — Pending Verification'];
     if (strtoupper($status ?? '') === 'ACCEPTED') return ['bg-blue-100 text-blue-800 border-blue-200', 'Accepted'];
     if ($roleId == 10)  return ['bg-amber-100 text-amber-800 border-amber-200', 'Pending Verification'];
-    if ($roleId == 20)  return ['bg-blue-100 text-blue-800 border-blue-200', 'Accepted'];
-    if ($roleId == -100 || $roleId == -18 || $roleId == -101 || $roleId == -102) return ['bg-red-100 text-red-800 border-red-200', 'Rejected'];
+    if ($roleId == 20)  return ['bg-indigo-100 text-indigo-800 border-indigo-200', 'Verified'];
+    if ($roleId == 30)  return ['bg-emerald-100 text-emerald-800 border-emerald-200', 'Approved'];
+    if ($roleId < 0)    return ['bg-red-100 text-red-800 border-red-200', 'Rejected'];
     return ['bg-gray-100 text-gray-700 border-gray-200', $status ?? 'Unknown'];
 };
 @endphp
@@ -150,8 +150,7 @@ $statusBadge = function (?int $roleId, ?string $status, ?int $isReverted): array
                     $hof = $members->firstWhere('is_hof', true) ?? $firstMember;
                     [$badgeClass, $badgeLabel] = $statusBadge(
                         (int)($firstMember->family_role_id ?? 10),
-                        $firstMember->family_status ?? null,
-                        (int)($firstMember->family_is_reverted ?? 0)
+                        $firstMember->family_status ?? null
                     );
                     $rowBg = $loop->even ? 'bg-white dark:bg-gray-800' : 'bg-violet-50/30 dark:bg-gray-750';
                     @endphp

@@ -77,6 +77,10 @@ class VerifierIndexTable extends Component
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
             $this->rural_urban    = 1;
         }
+
+       if(empty($this->district_id) && ) {
+           
+       }
     }
 
     public function resetFilters(): void
@@ -95,9 +99,10 @@ class VerifierIndexTable extends Component
     /**
      * Build shared WHERE clause and bindings for Verifier Queue.
      * Filters on FAMILY level (f.next_level_role_id).
-     * Verifier sees: f.next_level_role_id IN (10, 20)
-     *   - pending queue  → f.next_level_role_id = 10 (submitted, not yet accepted)
-     *   - reverted queue → f.next_level_role_id = 10 AND f.is_reverted = 1
+     * Verifier sees: f.next_level_role_id IN (10, 15, 18)
+     *   - filter 1 = pending queue  (Office entry, role=10)
+     *   - filter 2 = after enquiry  (Citizen entry, role=15)
+     *   - filter 3 = accepted       (role=18)
      */
     private function buildWhere(): array
     {
@@ -231,7 +236,6 @@ class VerifierIndexTable extends Component
                 f.created_by_dist_code,
                 f.application_status               AS family_status,
                 f.next_level_role_id               AS family_role_id,
-                f.is_reverted                      AS family_is_reverted,
                 f.total_family_members,
                 f.area_type,
                 f.lgd_district_code                AS family_lgd_district_code,
@@ -250,7 +254,6 @@ class VerifierIndexTable extends Component
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
                 fm.application_status              AS member_status,
-                fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f
