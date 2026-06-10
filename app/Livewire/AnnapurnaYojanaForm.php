@@ -313,12 +313,19 @@ class AnnapurnaYojanaForm extends Component
         $selectLgd = session('lgd_session');
         if (! empty($selectLgd['district_id'])) {
             $this->createdByDistCode = (int) Crypt::decryptString($selectLgd['district_id']);
+            // Lock the district field to the logged-in user's district
+            $this->formData['district_id'] = $this->createdByDistCode;
         }
         if (! empty($selectLgd['block_id'])) {
             $this->createdByLocalBodyCode = (int) Crypt::decryptString($selectLgd['block_id']);
         }
         if (! empty($selectLgd['subdivision_id'])) {
             $this->createdByLocalBodyCode = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+        }
+
+        // Pre-load blocks and police stations for the locked district
+        if (! empty($this->formData['district_id'])) {
+            $this->loadPoliceStations();
         }
     }
 

@@ -284,14 +284,15 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">District *
                     <br><span class="text-xs text-gray-500 font-normal">জেলা</span></label>
-                <select wire:model.live="formData.district_id"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="">-- Select District --</option>
-                    @foreach ($districts as $d)
-                    <option value="{{ $d->id }}">{{ strtoupper($d->name) }}
-                    </option>
-                    @endforeach
-                </select>
+                @php
+                    $lockedDistrict = collect($districts)->firstWhere('id', $formData['district_id'] ?? '');
+                @endphp
+                <input type="text"
+                    value="{{ $lockedDistrict ? strtoupper($lockedDistrict->name) : '' }}"
+                    readonly
+                    class="w-full bg-gray-100 border border-gray-300 rounded p-2 text-sm font-semibold cursor-not-allowed text-gray-700">
+                {{-- Hidden input to keep the wire:model binding active --}}
+                <input type="hidden" wire:model="formData.district_id">
                 @error('formData.district_id')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
