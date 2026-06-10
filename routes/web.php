@@ -46,6 +46,7 @@ use App\Livewire\SchemeTabFieldManager;
 use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use App\Livewire\Users\Edit as UsersEdit;
+use App\Http\Controllers\AadhaarCheckerController;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\OfficeRoleLimits;
 
@@ -84,6 +85,9 @@ Route::controller(PrivacyController::class)->group(function () {
 
 // Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
+    // Bulk Aadhaar Availability Checker
+    Route::get('/aadhaar-checker', [AadhaarCheckerController::class, 'index'])->name('aadhaar-checker');
+    
     // Dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -226,7 +230,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('created-users-mis', 'index')->middleware('permission.redirect:canViewCreatedUsersMis')->name('created-users-mis');
     });
 
-   Route::controller(AYMisDistrictController::class)->group(function () {
+    Route::controller(AYMisDistrictController::class)->group(function () {
         Route::get('ay-mis-district', 'index')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-district');
         Route::get('ay-mis-block-subdivision', 'blockSubdivisionIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-block-subdivision');
     });
