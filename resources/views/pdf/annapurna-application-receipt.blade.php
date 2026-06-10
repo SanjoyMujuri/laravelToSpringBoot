@@ -166,16 +166,16 @@
     {!! $otherDetailsHtml !!}
 
     @if (!empty($members) && count($members) > 0)
-        <div style="page-break-before: always;"></div>
-        <div class="section-title">Family Members</div>
+        <div class="section-title" style="margin-top: 15px;">Family Members</div>
 
         @foreach ($members as $index => $member)
-            <div
-                style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
-                Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
+            <div style="page-break-inside: avoid; margin-bottom: 15px;">
+                <div
+                    style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
+                    Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
+                </div>
+                {!! $member['html'] !!}
             </div>
-            {!! $member['html'] !!}
-            <div style="margin-bottom: 15px;"></div>
         @endforeach
     @endif
 

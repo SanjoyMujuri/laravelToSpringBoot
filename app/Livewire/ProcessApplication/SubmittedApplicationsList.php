@@ -339,6 +339,9 @@ class SubmittedApplicationsList extends Component
             'contact_no' => $blankToNull($hof->mobile_no ?? null),
             'category' => $blankToNull($hof->social_category ?? null),
             'religion' => $blankToNull($hof->religion ?? null),
+            'hof_physical_disability' => ($hof->is_disabled ?? false) ? 'Yes' : 'No',
+            'hof_physical_disability_percentage' => $blankToNull($hof->disability_percentage ?? null),
+            'hof_physical_disability_cert_no' => $blankToNull($hof->disability_cert_no ?? null),
             'hof_applying_for_ay' => ($hof->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',
             'hof_epic_no' => $blankToNull($hof->epic_no ?? null),
             'hof_assembly_constituency' => $blankToNull($hof->assembly_constituency_no ?? null),
@@ -350,11 +353,20 @@ class SubmittedApplicationsList extends Component
             'hof_pan_no' => $blankToNull($hof->pan_no ?? null),
             'has_pucca_rooms' => ($hof->has_three_pucca_rooms ?? false) ? 'Yes' : 'No',
             'owns_land' => ($hof->owns_land ?? false) ? 'Yes' : 'No',
+            'land_size_decimals' => $blankToNull($hof->landholding_size_decimals ?? null),
             'owns_4_wheeler' => ($hof->has_four_wheeler ?? false) ? 'Yes' : 'No',
+            'num_vehicles' => $blankToNull($hof->vehicle_count ?? null),
             'has_health_insurance' => ($hof->has_health_insurance ?? false) ? 'Yes' : 'No',
+            'health_insurance_type' => $blankToNull($hof->health_insurance_type ?? null),
             'swasthya_sathi_urn' => $blankToNull($hof->insurance_no ?? null),
             'has_digital_ration_card' => ($hof->has_digital_ration_card || !empty($hof->digital_ration_card_no)) ? 'Yes' : 'No',
             'ration_card_type' => $blankToNull($hof->digital_ration_card_type ?? null),
+            'hof_ration_card_id' => $blankToNull($hof->digital_ration_card_no ?? null),
+            'has_constitutional_post' => ($hof->holds_constitutional_post ?? false) ? 'Yes' : 'No',
+            'has_gst_reg' => ($hof->is_registered_gst ?? false) ? 'Yes' : 'No',
+            'gstin' => $blankToNull($hof->gstin ?? null),
+            'hof_caa_applied' => (! empty($hof->caa_application_status) && $hof->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+            'hof_sir_tribunal_pending' => in_array($hof->sir2026tribunal_status ?? '', ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : null,
             'hof_employment_nature' => '—',
             'hof_dbt_benefits' => 'No',
         ];
@@ -400,8 +412,20 @@ class SubmittedApplicationsList extends Component
             ->pluck('scheme_name')
             ->toArray();
         if (!empty($hofSchemes)) {
-            $data['hof_dbt_benefits'] = implode(', ', $hofSchemes);
+            $data['hof_dbt_benefits'] = 'Yes (' . implode(', ', $hofSchemes) . ')';
+            $data['hof_has_dbt_benefits'] = 'Yes';
         }
+
+        $vehiclesArr = [];
+        if (!empty($hof->vehicle_registration_no)) {
+            $regNos = json_decode($hof->vehicle_registration_no, true);
+            if (is_array($regNos)) {
+                foreach ($regNos as $reg) {
+                    $vehiclesArr[] = ['reg_no' => $reg];
+                }
+            }
+        }
+        $data['vehicles'] = $vehiclesArr;
 
         return $data;
     }
@@ -460,8 +484,10 @@ class SubmittedApplicationsList extends Component
                 'physical_disability_percentage' => $blankToNull($m->disability_percentage ?? null),
                 'physical_disability_cert_no' => $blankToNull($m->disability_cert_no ?? null),
                 'has_digital_ration_card' => ($m->has_digital_ration_card || !empty($m->digital_ration_card_no)) ? 'Yes' : 'No',
+                'ration_card_no' => $blankToNull($m->digital_ration_card_no ?? null),
                 'ration_card_type' => $blankToNull($m->digital_ration_card_type ?? null),
                 'has_health_insurance' => ($m->has_health_insurance ?? false) ? 'Yes' : 'No',
+                'health_insurance_type' => $blankToNull($m->health_insurance_type ?? null),
                 'swasthya_sathi_urn' => $blankToNull($m->insurance_no ?? null),
                 'member_type' => ($m->is_child ?? false) ? 'child' : 'adult',
                 'has_pan_card' => is_null($m->has_pan_card) ? null : ($m->has_pan_card ? 'Yes' : 'No'),
@@ -504,11 +530,7 @@ class SubmittedApplicationsList extends Component
             // Member Govt schemes / DBT
             $mSchemes = $allMemberSchemes->get($m->id);
             if ($mSchemes && $mSchemes->isNotEmpty()) {
-                $mStructure['dbt_benefits'] = $mSchemes->pluck('scheme_name')->filter()->implode(', ');
-            }
-
-            // Member Govt schemes / DBT
-            if ($allMemberSchemes->contains($m->id)) {
+                $mStructure['dbt_benefits'] = 'Yes (' . $mSchemes->pluck('scheme_name')->filter()->implode(', ') . ')';
                 $mStructure['has_dbt_benefits'] = 'Yes';
             }
 
