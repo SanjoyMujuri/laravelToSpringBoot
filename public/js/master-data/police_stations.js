@@ -2156,7 +2156,7 @@ window.masterDataV2.police_stations = [
         text: "New Jalpaiguri PS",
     },
     {
-        district_code: "309",
+        district_code: "314",
         id: "Bhaktinagar PS",
         text: "Bhaktinagar PS",
     },
