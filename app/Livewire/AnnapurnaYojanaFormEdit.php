@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -322,8 +323,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium;
                 $formData['swasthya_sathi_urn'] = $hof->insurance_no ?: '';
 
-                $formData['hof_literate_status'] = $hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status;
-                $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications;
+                $formData['hof_literate_status'] = ($hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status) ?? '';
+                $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications ?? '';
                 $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
                 $formData['has_pan_card'] = is_null($hof->has_pan_card) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
                 $formData['hof_pan_no'] = $hof->pan_no;
@@ -390,6 +391,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ];
                     }
                     $formData['hof_dbt_benefits'] = $benefits;
+                } else {
+                    $formData['hof_has_dbt_benefits'] = 'No';
                 }
 
                 // HOF Credit cards and Certificates
@@ -421,7 +424,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             ];
                         }
                     }
-                    if (!empty($cards)) {
+                    if (! empty($cards)) {
                         $formData['hof_kcc_cards'] = $cards;
                     }
                 }
@@ -458,13 +461,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'physical_disability_cert_no' => $dbm->disability_cert_no,
 
                     'member_type' => $dbm->is_child ? 'child' : 'adult',
-                    'school_grade' => $dbm->school_grade,
-                    'school_name' => $dbm->school_name,
-                    'school_type' => $dbm->school_type,
-                    'school_type_other' => $dbm->school_type_other,
-                    'vaccination_card_id' => $dbm->vaccination_card_id,
-                    'vaccination_status' => $dbm->vaccination_status,
-                    'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date,
+                    'school_grade' => $dbm->school_grade ?? '',
+                    'school_name' => $dbm->school_name ?? '',
+                    'school_type' => $dbm->school_type ?? '',
+                    'school_type_other' => $dbm->school_type_other ?? '',
+                    'vaccination_card_id' => $dbm->vaccination_card_id ?? '',
+                    'vaccination_status' => $dbm->vaccination_status ?? '',
+                    'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date ?? '',
 
                     // Section B
                     'has_digital_ration_card' => ($dbm->has_digital_ration_card || ! empty($dbm->digital_ration_card_no)) ? 'Yes' : 'No',
@@ -484,8 +487,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'pan_name' => $dbm->pan_name,
                     'pan_no' => $dbm->pan_no,
                     'employment_nature' => '',
-                    'literate_status' => $dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status,
-                    'highest_qualification' => $dbm->highest_educational_qualifications,
+                    'literate_status' => ($dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status) ?? '',
+                    'highest_qualification' => $dbm->highest_educational_qualifications ?? '',
 
                     // Section E — Other docs (new UI field names)
                     'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
@@ -549,14 +552,16 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     ->get();
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
-                    $mBenefits = [];
-                    foreach ($mSchemes as $mScheme) {
-                        $mBenefits[] = [
-                            'scheme_name' => $mScheme->scheme_name,
-                            'opt_out' => (bool) $mScheme->opt_out,
+                    $benefits = [];
+                    foreach ($mSchemes as $scheme) {
+                        $benefits[] = [
+                            'scheme_name' => $scheme->scheme_name,
+                            'opt_out' => (bool) $scheme->opt_out,
                         ];
                     }
-                    $mStructure['dbt_benefits'] = $mBenefits;
+                    $mStructure['dbt_benefits'] = $benefits;
+                } else {
+                    $mStructure['has_dbt_benefits'] = 'No';
                 }
 
                 // Member KCC Cards
@@ -596,7 +601,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $uploadedDocuments = [];
             foreach ($dbDocs as $doc) {
                 $docKey = '';
-                $isKccDoc = (($doc->doc_type_id >= 116 && $doc->doc_type_id <= 122) 
+                $isKccDoc = (($doc->doc_type_id >= 116 && $doc->doc_type_id <= 122)
                     || ($doc->doc_type_id == 114 && ($formData['category'] ?? '') !== 'PVTG')
                     || ($doc->doc_type_id == 114 && isset($uploadedDocuments['114_hof'])));
 
@@ -607,7 +612,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         foreach ($formData['hof_kcc_cards'] ?? [] as $ki => $card) {
                             if ($card['type'] === $cardType) {
                                 $potentialKey = "114_hof_kcc_{$ki}";
-                                if (!isset($uploadedDocuments[$potentialKey])) {
+                                if (! isset($uploadedDocuments[$potentialKey])) {
                                     $foundIndex = $ki;
                                     break;
                                 }
@@ -616,10 +621,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         if ($foundIndex !== -1) {
                             $docKey = "114_hof_kcc_{$foundIndex}";
                         } else {
-                            $docKey = "114_hof_kcc_0";
+                            $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id . '_hof';
+                        $docKey = $doc->doc_type_id.'_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -633,7 +638,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             foreach ($memberCards as $ci => $card) {
                                 if ($card['type'] === $cardType) {
                                     $potentialKey = "114_member_{$mIdx}_kcc_{$ci}";
-                                    if (!isset($uploadedDocuments[$potentialKey])) {
+                                    if (! isset($uploadedDocuments[$potentialKey])) {
                                         $foundIndex = $ci;
                                         break;
                                     }
@@ -645,7 +650,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
+                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
                         }
                     }
                 }
@@ -686,36 +691,54 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     public function saveDraft()
     {
         $this->preprocessBeforeSave();
-        
+
         $familyIdBefore = $this->familyId;
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
-        
+
         parent::saveDraft();
-        
+
         $familyId = $familyIdBefore ?: $this->familyId;
         if ($familyId) {
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
         }
-        
+
         $this->updateLiteracyCountsInDb();
     }
 
     public function save()
     {
         $this->preprocessBeforeSave();
-        
+
         $familyIdBefore = $this->familyId;
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
-        
+
         parent::save();
-        
+
         $familyId = $familyIdBefore ?: $this->familyId;
         if ($familyId) {
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
+
+            // Force update status to SUBMITTED and role to 10 if it was reverted
+            DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                ->update([
+                    'application_status' => 'SUBMITTED',
+                    'next_level_role_id' => 10,
+                    'updated_at' => now()
+                ]);
+
+            DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                ->update([
+                    'application_status' => 'SUBMITTED',
+                    'next_level_role_id' => 10
+                ]);
         }
-        
+
         $this->updateLiteracyCountsInDb();
     }
 
@@ -739,9 +762,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if (is_array($members)) {
             foreach ($members as $index => $member) {
                 $isChild = (($member['member_type'] ?? 'adult') === 'child');
-                
+
                 $memberId = $member['id'] ?? null;
-                if (!$memberId && !empty($member['aadhaar'])) {
+                if (! $memberId && ! empty($member['aadhaar'])) {
                     $dbMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('family_id', $familyId)
                         ->where('aadhaar_no', $member['aadhaar'])
@@ -751,9 +774,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         $memberId = $dbMember->id;
                     }
                 }
-                
-                if (!$isChild && $memberId) {
-                    $memberKcc = !empty($member['kcc_cards']) ? $member['kcc_cards'] : [];
+
+                if (! $isChild && $memberId) {
+                    $memberKcc = ! empty($member['kcc_cards']) ? $member['kcc_cards'] : [];
                     $this->syncMemberOtherIdsManually($memberId, $memberKcc, $lgdDistrictCode);
                 }
             }
@@ -788,7 +811,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
                 ->whereIn('id_type', $toDelete)
-                ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                ->update([
+                    'is_deleted' => 1,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
         }
 
         // Restore, Update or Insert active ones
@@ -799,10 +826,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1 
-                    || (string) $record->issue_date !== (string) $issueDate 
-                    || (string) $record->id_no !== (string) $idNo 
-                    || (string) $record->issuing_authority !== (string) $issuingAuthority 
+                if ($record->is_deleted == 1
+                    || (string) $record->issue_date !== (string) $issueDate
+                    || (string) $record->id_no !== (string) $idNo
+                    || (string) $record->issuing_authority !== (string) $issuingAuthority
                     || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
@@ -813,6 +840,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             'is_deleted' => 0,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             } else {
@@ -824,6 +853,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'issuing_authority' => $issuingAuthority,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
                 ]);
             }
         }
@@ -861,7 +892,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('family_member_id', $hofMemberId)
                     ->where('id_type', $type)
-                    ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                    ->update([
+                        'is_deleted' => 1,
+                        'updated_at' => now(),
+                        'updated_by' => Auth::id(),
+                    ]);
             }
         }
 
@@ -869,8 +904,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         foreach ($activeCerts as $idType => $idNo) {
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1 
-                    || (string) $record->id_no !== (string) $idNo 
+                if ($record->is_deleted == 1
+                    || (string) $record->id_no !== (string) $idNo
                     || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
@@ -879,6 +914,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             'is_deleted' => 0,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             } else {
@@ -888,6 +925,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'id_no' => $idNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
                 ]);
             }
         }
@@ -944,6 +983,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->update([
                     'no_of_literate_adults' => $numLiterate,
                     'no_of_illiterate_adults' => $numIlliterate,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
                 ]);
         }
     }

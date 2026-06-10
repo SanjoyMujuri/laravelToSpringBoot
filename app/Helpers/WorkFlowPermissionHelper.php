@@ -472,6 +472,11 @@ class WorkFlowPermissionHelper
         return self::hasPermission('submitted-applications-list', $schemeId);
     }
 
+    public static function canDownloadApplication($schemeId = null): bool
+    {
+        return self::hasPermission('download-application', $schemeId);
+    }
+
     public static function canDraftApplications($schemeId = null): bool
     {
         return self::hasPermission('draft-applications-list', $schemeId);
@@ -481,4 +486,14 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId) || self::hasPermission('submitted-applications', $schemeId) || self::hasPermission('draft-applications', $schemeId);
     }
+
+    public static function canOfficeRoleLimitSet($schemeId = null): bool
+    {
+        return self::hasPermission('office-role-limits-set', $schemeId);
+    }
+
+    public static function canRevertedApplications($schemeId = null): bool
+    {
+        return self::hasPermission('reverted-applications-list', $schemeId);
+    }   
 }

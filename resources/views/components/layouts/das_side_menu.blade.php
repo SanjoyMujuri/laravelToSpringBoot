@@ -73,6 +73,7 @@ $menuItems = [
             ['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
             ['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canDraftApplications'],
             ['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canSubmittedApplications'],            
+            ['label' => 'Reverted Applications', 'route' => 'reverted-applications', 'permission' => 'canRevertedApplications'],
         ],
     ],
 
@@ -93,10 +94,11 @@ $menuItems = [
         'permission' => 'canViewMisReports',
         'children' => [
             [ 'label' => 'Application Mis Report', 'route' => 'ay-mis-district', 'permission' => 'canViewApplicationMisReports'],
-            [ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],
-            
+            [ 'label' => 'Application Block/Subdivision MIS Report', 'route' => 'ay-mis-block-subdivision', 'permission' => 'canViewApplicationMisReports'],
+            [ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],           
         ],
     ],
+    ['label' => 'Office Role Limits', 'icon' => $icons['default'] . $icons['dashboard_smile'], 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],
 ];
 
 // Helper to check if any child is active

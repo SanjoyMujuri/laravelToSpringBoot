@@ -22,6 +22,8 @@ class OfficeMaster extends BaseAuditableModel
         'panchayat_id',
         'is_active',
         'scheme_id',
+        'max_operator',
+        'max_verifier'
     ];
 
     public function officeType()

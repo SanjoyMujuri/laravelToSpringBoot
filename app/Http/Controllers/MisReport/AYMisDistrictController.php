@@ -11,4 +11,9 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-mis-district');
     }
+
+    public function blockSubdivisionIndex()
+    {
+        return view('mis-report.ay-mis-block-subdivision');
+    }
 }

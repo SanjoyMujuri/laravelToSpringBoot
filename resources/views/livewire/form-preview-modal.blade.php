@@ -2,7 +2,7 @@
     @if ($show)
     {{-- Backdrop --}}
     <div class="fixed inset-0 z-[9998]" style="background:rgba(0,0,0,0.65);backdrop-filter:blur(3px);"
-        wire:click="close"></div>
+        wire:click="close" x-on:click="$dispatch('hideloader')"></div>
 
     {{-- Modal panel --}}
     <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
@@ -24,7 +24,7 @@
                         <p class="text-xs" style="color:#fed7aa;">Family Data Collection</p>
                     </div>
                 </div>
-                <button type="button" wire:click="close"
+                <button type="button" wire:click="close" x-on:click="$dispatch('hideloader')"
                     class="text-white hover:text-amber-200 transition-colors focus:outline-none">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -176,15 +176,23 @@
             </div>
 
             {{-- Footer --}}
-            <div class="flex justify-end gap-3 px-6 py-4 rounded-b-2xl" style="background:#fff7ed;border-top:1px solid #fed7aa;">
-                <button type="button" wire:click="close"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow transition-all"
-                    style="background:linear-gradient(135deg,#b45309,#92400e);"
-                    onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+            <div class="flex flex-col sm:flex-row justify-end gap-3 px-6 py-4 rounded-b-2xl" style="background:#fff7ed;border-top:1px solid #fed7aa;">
+                <button type="button" wire:click="close" x-on:click="$dispatch('hideloader')"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-gray-700 bg-white border border-gray-300 shadow-sm hover:bg-gray-50 transition-all focus:outline-none">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                     Close Preview / বন্ধ করুন
+                </button>
+                <button type="submit" x-on:click="$dispatch('showloader'); @this.close()"
+                    class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold text-white shadow-md hover:shadow-lg transition-all uppercase tracking-wider"
+                    style="background-color: #b45309;"
+                    onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Submit Application / আবেদন জমা দিন</span>
                 </button>
             </div>
 

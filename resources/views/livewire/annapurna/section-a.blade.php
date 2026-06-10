@@ -284,14 +284,15 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">District *
                     <br><span class="text-xs text-gray-500 font-normal">জেলা</span></label>
-                <select wire:model.live="formData.district_id"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
-                    <option value="">-- Select District --</option>
-                    @foreach ($districts as $d)
-                    <option value="{{ $d->id }}">{{ strtoupper($d->name) }}
-                    </option>
-                    @endforeach
-                </select>
+                @php
+                    $lockedDistrict = collect($districts)->firstWhere('id', $formData['district_id'] ?? '');
+                @endphp
+                <input type="text"
+                    value="{{ $lockedDistrict ? strtoupper($lockedDistrict->name) : '' }}"
+                    readonly
+                    class="w-full bg-gray-100 border border-gray-300 rounded p-2 text-sm font-semibold cursor-not-allowed text-gray-700">
+                {{-- Hidden input to keep the wire:model binding active --}}
+                <input type="hidden" wire:model="formData.district_id">
                 @error('formData.district_id')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
@@ -352,6 +353,7 @@
                     City * <br><span class="text-xs text-gray-500 font-normal">গ্রাম /
                         শহর</span></label>
                 <input type="text" wire:model="formData.village_town"
+                    oninput="this.value = this.value.replace(/[^a-zA-Z0-9\s\/\-,.]/g, '')"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.village_town')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
@@ -365,6 +367,7 @@
                     No <br><span class="text-xs text-gray-500 font-normal">বাড়ির
                         নম্বর</span></label>
                 <input type="text" wire:model="formData.house_no"
+                    oninput="this.value = this.value.replace(/[^a-zA-Z0-9\s\/\-,.]/g, '')"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
             </div>
             <div>
@@ -611,6 +614,7 @@
                         নং</span>
                 </label>
                 <input type="text" wire:model.live="formData.hof_part_no"
+                    maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('formData.hof_part_no')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
@@ -1006,7 +1010,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4 pt-4 border-t border-gray-200">
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Member
-                    EPIC/Voter No. @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 18)
+                    EPIC/Voter No. @if ($this->getAgeFromDob($members[$index]['dob'] ?? '') >= 20)
                     *
                     @endif <br><span class="text-xs text-gray-500 font-normal">ভোটার কার্ড
                         নম্বর</span></label>
@@ -1064,6 +1068,7 @@
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Part No. of Electoral Roll
                     <br><span class="text-xs text-gray-500 font-normal">পার্ট নং</span></label>
                 <input type="text" wire:model.live="members.{{ $index }}.part_no"
+                    maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error("members.{$index}.part_no")
                 <span class="text-red-600 text-xs">{{ $message }}</span>
