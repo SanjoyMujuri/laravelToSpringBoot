@@ -251,6 +251,7 @@ class SubmittedApplicationsList extends Component
             $districtsList = collect($this->getMasterDataArray('districts.js', 'districts'));
             $blocksList = collect(array_merge($this->getMasterDataArray('blocks.js', 'blocks'), $this->getMasterDataArray('ulbs.js', 'ulbs')));
             $gpsList = collect(array_merge($this->getMasterDataArray('gps.js', 'gps'), $this->getMasterDataArray('ulb_wards.js', 'ulb_wards')));
+            $assembliesList = collect($this->getMasterDataArray('assemblies.js', 'assemblies'));
 
             $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
             $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
@@ -262,6 +263,7 @@ class SubmittedApplicationsList extends Component
                 'districts' => $districtsList->toArray(),
                 'blocks' => $blocksList->toArray(),
                 'gps' => $gpsList->toArray(),
+                'assemblies' => $assembliesList->toArray(),
                 'submittedAppId' => $appSerialDisplay,
                 'submittedHofName' => $hof->member_name ?? 'N/A',
                 'submittedDate' => \Carbon\Carbon::parse($family->created_at)->format('d-M-Y h:i A'),

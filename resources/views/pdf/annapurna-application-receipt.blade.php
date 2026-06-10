@@ -132,7 +132,7 @@
     <div style="text-align: center; margin-bottom: 15px; border-bottom: 2px solid #78350f; padding-bottom: 10px;">
         <h2 style="margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 1px; color: #78350f;">
             Government of West Bengal</h2>
-        <div style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #b45309;">FDLC Submitted Application
+        <div style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #b45309;">FLDC Submitted Application
             Form Receipt</div>
     </div>
 
@@ -162,10 +162,10 @@
             return 'XXXX - XXXX - ' . substr(trim($aadhaar), -4);
         }
 
-        $districtLabel = data_get(collect($districts)->firstWhere('id', $formData['district_id'] ?? null), 'name') ?? ($formData['district_id'] ?? '—');
-        $blockLabel = data_get(collect($blocks)->firstWhere('id', $formData['blockurban'] ?? null), 'name') ?? ($formData['blockurban'] ?? '—');
-        $gpLabel = data_get(collect($gps)->firstWhere('id', $formData['gpward'] ?? null), 'name') ?? ($formData['gpward'] ?? '—');
-        $assemblyLabel = data_get(collect($assemblies ?? [])->firstWhere('id', $formData['hof_assembly_constituency'] ?? null), 'text') ?? ($formData['hof_assembly_constituency'] ?? '—');
+        $districtLabel = data_get(collect($districts)->firstWhere('id', '==', $formData['district_id'] ?? null), 'name') ?? data_get(collect($districts)->firstWhere('id', '==', $formData['district_id'] ?? null), 'text') ?? ($formData['district_id'] ?? '—');
+        $blockLabel = data_get(collect($blocks)->firstWhere('id', '==', $formData['blockurban'] ?? null), 'name') ?? data_get(collect($blocks)->firstWhere('id', '==', $formData['blockurban'] ?? null), 'text') ?? ($formData['blockurban'] ?? '—');
+        $gpLabel = data_get(collect($gps)->firstWhere('id', '==', $formData['gpward'] ?? null), 'name') ?? data_get(collect($gps)->firstWhere('id', '==', $formData['gpward'] ?? null), 'text') ?? ($formData['gpward'] ?? '—');
+        $assemblyLabel = data_get(collect($assemblies ?? [])->firstWhere('id', '==', $formData['hof_assembly_constituency'] ?? null), 'text') ?? ($formData['hof_assembly_constituency'] ?? '—');
 
         $hofEmployment = is_array($formData['hof_employment_nature'] ?? null)
             ? implode(', ', $formData['hof_employment_nature'])
@@ -229,7 +229,7 @@
             ['label' => 'Part No. of HOF', 'value' => $formData['hof_part_no'] ?? '—'],
             ['label' => 'Does HOF have Digital Ration Card?', 'value' => $formData['has_digital_ration_card'] ?? '—'],
             ['label' => 'Ration Card Type of HOF', 'value' => $formData['ration_card_type'] ?? '—'],
-            ['label' => '', 'value' => $formData['has_pucca_rooms'] ?? '—'],
+            ['label' => 'Does have >= 3 Pucca Rooms?', 'value' => $formData['has_pucca_rooms'] ?? '—'],
             ['label' => 'Does HOF own agricultural land?', 'value' => $formData['owns_land'] ?? '—'],
             ['label' => 'Does HOF own a 4-wheeler?', 'value' => $formData['owns_4_wheeler'] ?? '—'],
             ['label' => 'Does HOF have Health Insurance?', 'value' => $formData['has_health_insurance'] ?? '—'],
