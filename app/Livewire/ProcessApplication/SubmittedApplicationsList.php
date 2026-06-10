@@ -214,14 +214,6 @@ class SubmittedApplicationsList extends Component
     public function downloadApplication($familyId)
     {
         try {
-            /* 
-            $writeConn = ZoneDB::getReadConnection();
-            DB::connection($writeConn)
-                ->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->increment('download_count');
-            */
-            
             $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
             if (!$family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
@@ -234,103 +226,21 @@ class SubmittedApplicationsList extends Component
 
             $formData = (array) $family;
 
-            // Address Parsing Logic
-            $addressStr = $family->address ?? '';
-            $houseNo = '';
-            $villageTown = '';
-            $postOffice = '';
-            $policeStation = '';
-            $pincode = '';
-
-            if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
-                $pincode = $matches[1];
-            }
-            if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
-                $policeStation = trim($matches[1]);
-            }
-            if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
-                $postOffice = trim($matches[1]);
-            }
-
-            $beforePo = $addressStr;
-            if (stripos($addressStr, 'P.O.') !== false) {
-                $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
-            }
-            $beforePo = trim(rtrim(trim($beforePo), ','));
-
-            if (! empty($beforePo)) {
-                $commaPos = strpos($beforePo, ',');
-                if ($commaPos !== false) {
-                    $houseNo = trim(substr($beforePo, 0, $commaPos));
-                    $villageTown = trim(substr($beforePo, $commaPos + 1));
-                } else {
-                    $houseNo = '';
-                    $villageTown = $beforePo;
-                }
-            }
-
-            $formData['police_station'] = $policeStation;
-            $formData['post_office'] = $postOffice;
-            $formData['village_town'] = $villageTown;
-            $formData['house_no'] = $houseNo;
-            $formData['pincode'] = $pincode;
+            $addressData = $this->parseAddress($family->address ?? '');
+            $formData = array_merge($formData, $addressData);
             
             $formData['district_id'] = $family->lgd_district_code ?? null;
             $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
             $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
 
             if ($hof) {
-                $formData['hof_name'] = $hof->member_name ?? '';
-                $formData['hof_dob'] = $hof->date_of_birth ?? '';
-                $formData['hof_gender'] = $hof->gender ?? '';
-                $formData['hof_aadhaar'] = $hof->aadhaar_no ?? '';
-                $formData['contact_no'] = $hof->mobile_no ?? '';
-                $formData['category'] = $hof->social_category ?? '';
-                $formData['religion'] = $hof->religion ?? '';
-                $formData['hof_applying_for_ay'] = ($hof->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No';
-                $formData['hof_epic_no'] = $hof->epic_no ?? '';
-                $formData['hof_assembly_constituency'] = $hof->assembly_constituency_no ?? '';
-                $formData['hof_part_no'] = $hof->part_no ?? '';
-                $formData['hof_literate_status'] = $hof->literate_status ?? '';
-                $formData['hof_employment_nature'] = $hof->employment_nature ?? '';
-                $formData['pays_tax'] = ($hof->pays_income_or_professional_tax ?? false) ? 'Yes' : 'No';
-                $formData['total_annual_income'] = $family->total_annual_family_income ?? '';
-                $formData['has_pan_card'] = !empty($hof->pan_no) ? 'Yes' : 'No';
-                $formData['hof_pan_no'] = $hof->pan_no ?? '';
-                $formData['has_pucca_rooms'] = ($hof->has_three_pucca_rooms ?? false) ? 'Yes' : 'No';
-                $formData['owns_land'] = ($hof->owns_land ?? false) ? 'Yes' : 'No';
-                $formData['owns_4_wheeler'] = ($hof->has_four_wheeler ?? false) ? 'Yes' : 'No';
-                $formData['has_health_insurance'] = ($hof->has_health_insurance ?? false) ? 'Yes' : 'No';
-                $formData['swasthya_sathi_urn'] = $hof->swasthya_sathi_urn ?? '';
-                $formData['has_digital_ration_card'] = ($family->has_digital_ration_card ?? false) ? 'Yes' : 'No';
-                $formData['ration_card_type'] = $family->ration_card_type ?? '';
+                $hofData = $this->mapHofData($hof, $family);
+                $formData = array_merge($formData, $hofData);
             }
 
-            $mappedMembers = [];
-            foreach ($otherMembers as $m) {
-                $mappedMembers[] = [
-                    'name' => $m->member_name ?? '',
-                    'relation' => $m->relation_with_head_of_family ?? '',
-                    'dob' => $m->date_of_birth ?? '',
-                    'gender' => $m->gender ?? '',
-                    'aadhaar' => $m->aadhaar_no ?? '',
-                    'contact_no' => $m->mobile_no ?? '',
-                    'applying_for_ay' => ($m->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',
-                    'category' => $m->social_category ?? '',
-                    'religion' => $m->religion ?? '',
-                    'epic_no' => $m->epic_no ?? '',
-                    'physical_disability' => ($m->physical_disability ?? false) ? 'Yes' : 'No',
-                    'physical_disability_percentage' => $m->physical_disability_percentage ?? '',
-                    'physical_disability_cert_no' => $m->physical_disability_cert_no ?? '',
-                    'has_digital_ration_card' => ($m->has_digital_ration_card ?? false) ? 'Yes' : 'No',
-                    'ration_card_type' => $m->ration_card_type ?? '',
-                    'has_health_insurance' => ($m->has_health_insurance ?? false) ? 'Yes' : 'No',
-                    'swasthya_sathi_urn' => $m->swasthya_sathi_urn ?? '',
-                    'member_type' => $m->member_type ?? 'adult',
-                ];
-            }
+            $mappedMembers = $this->mapMembersData($otherMembers);
 
-            // Format Application ID: created_by_dist_code followed by app_serial
+            // Format Application ID
             $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
             if (!empty($family->app_serial)) {
                 $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
@@ -362,11 +272,191 @@ class SubmittedApplicationsList extends Component
             }, 'Application_Receipt_'.($family->tmp_application_id ?? $familyId).'.pdf');
 
         } catch (\Exception $e) {
-            // Log::error('Error generating PDF or incrementing download_count: '.$e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to download PDF.',
             ]);
         }
+    }
+
+    private function parseAddress($addressStr)
+    {
+        $houseNo = '';
+        $villageTown = '';
+        $postOffice = '';
+        $policeStation = '';
+        $pincode = '';
+
+        if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
+            $pincode = $matches[1];
+        }
+        if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
+            $policeStation = trim($matches[1]);
+        }
+        if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
+            $postOffice = trim($matches[1]);
+        }
+
+        $beforePo = $addressStr;
+        if (stripos($addressStr, 'P.O.') !== false) {
+            $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
+        }
+        $beforePo = trim(rtrim(trim($beforePo), ','));
+
+        if (! empty($beforePo)) {
+            $commaPos = strpos($beforePo, ',');
+            if ($commaPos !== false) {
+                $houseNo = trim(substr($beforePo, 0, $commaPos));
+                $villageTown = trim(substr($beforePo, $commaPos + 1));
+            } else {
+                $villageTown = $beforePo;
+            }
+        }
+
+        return [
+            'police_station' => $policeStation,
+            'post_office' => $postOffice,
+            'village_town' => $villageTown,
+            'house_no' => $houseNo,
+            'pincode' => $pincode,
+        ];
+    }
+
+    private function mapHofData($hof, $family)
+    {
+        $blankToNull = function($val) {
+            return ($val === '' || $val === null) ? null : $val;
+        };
+
+        $data = [
+            'hof_name' => $blankToNull($hof->member_name ?? null),
+            'hof_dob' => $blankToNull($hof->date_of_birth ?? null),
+            'hof_gender' => $blankToNull($hof->gender ?? null),
+            'hof_aadhaar' => $blankToNull($hof->aadhaar_no ?? null),
+            'contact_no' => $blankToNull($hof->mobile_no ?? null),
+            'category' => $blankToNull($hof->social_category ?? null),
+            'religion' => $blankToNull($hof->religion ?? null),
+            'hof_applying_for_ay' => ($hof->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',
+            'hof_epic_no' => $blankToNull($hof->epic_no ?? null),
+            'hof_assembly_constituency' => $blankToNull($hof->assembly_constituency_no ?? null),
+            'hof_part_no' => $blankToNull($hof->part_no ?? null),
+            'hof_literate_status' => $blankToNull($hof->literacy_status === 'Literate' ? ($hof->highest_educational_qualifications ?? 'Literate') : $hof->literacy_status),
+            'pays_tax' => is_null($hof->pays_income_or_professional_tax) ? null : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No'),
+            'total_annual_income' => $blankToNull($family->total_annual_family_income ?? null),
+            'has_pan_card' => is_null($hof->has_pan_card) ? null : ($hof->has_pan_card ? 'Yes' : 'No'),
+            'hof_pan_no' => $blankToNull($hof->pan_no ?? null),
+            'has_pucca_rooms' => ($hof->has_three_pucca_rooms ?? false) ? 'Yes' : 'No',
+            'owns_land' => ($hof->owns_land ?? false) ? 'Yes' : 'No',
+            'owns_4_wheeler' => ($hof->has_four_wheeler ?? false) ? 'Yes' : 'No',
+            'has_health_insurance' => ($hof->has_health_insurance ?? false) ? 'Yes' : 'No',
+            'swasthya_sathi_urn' => $blankToNull($hof->insurance_no ?? null),
+            'has_digital_ration_card' => ($hof->has_digital_ration_card || !empty($hof->digital_ration_card_no)) ? 'Yes' : 'No',
+            'ration_card_type' => $blankToNull($hof->digital_ration_card_type ?? null),
+            'hof_employment_nature' => [],
+        ];
+
+        $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+            ->where('family_member_id', $hof->id)
+            ->where('is_deleted', false)
+            ->first();
+        if ($hofEmp) {
+            $natures = [];
+            if ($hofEmp->government_sector) $natures[] = 'Government Sector';
+            if ($hofEmp->private_sector) $natures[] = 'Salaried in Private';
+            if ($hofEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
+            if ($hofEmp->part_time) $natures[] = 'Part-time job';
+            if ($hofEmp->informal_self_employed) $natures[] = 'Informal Sector Self-Employed';
+            if ($hofEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
+            if ($hofEmp->unemployed) $natures[] = 'Unemployed';
+            if ($hofEmp->others) $natures[] = 'Others';
+            $data['hof_employment_nature'] = $natures;
+        }
+
+        return $data;
+    }
+
+    private function mapMembersData($otherMembers)
+    {
+        $memberIds = collect($otherMembers)->pluck('id')->toArray();
+        
+        $allMemberEmp = collect();
+        $allMemberSchemes = collect();
+        
+        if (!empty($memberIds)) {
+            $allMemberEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                ->whereIn('family_member_id', $memberIds)
+                ->where('is_deleted', false)
+                ->get()
+                ->keyBy('family_member_id');
+
+            $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                ->whereIn('family_member_id', $memberIds)
+                ->where('is_deleted', 0)
+                ->pluck('family_member_id');
+        }
+
+        $blankToNull = function($val) {
+            return ($val === '' || $val === null) ? null : $val;
+        };
+
+        $mappedMembers = [];
+        foreach ($otherMembers as $m) {
+            $mStructure = [
+                'name' => $blankToNull($m->member_name ?? null),
+                'relation' => $blankToNull($m->relation_with_head_of_family ?? null),
+                'dob' => $blankToNull($m->date_of_birth ?? null),
+                'gender' => $blankToNull($m->gender ?? null),
+                'aadhaar' => $blankToNull($m->aadhaar_no ?? null),
+                'contact_no' => $blankToNull($m->mobile_no ?? null),
+                'applying_for_ay' => ($m->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',
+                'category' => $blankToNull($m->social_category ?? null),
+                'religion' => $blankToNull($m->religion ?? null),
+                'epic_no' => $blankToNull($m->epic_no ?? null),
+                'physical_disability' => ($m->is_disabled ?? false) ? 'Yes' : 'No',
+                'physical_disability_percentage' => $blankToNull($m->disability_percentage ?? null),
+                'physical_disability_cert_no' => $blankToNull($m->disability_cert_no ?? null),
+                'has_digital_ration_card' => ($m->has_digital_ration_card || !empty($m->digital_ration_card_no)) ? 'Yes' : 'No',
+                'ration_card_type' => $blankToNull($m->digital_ration_card_type ?? null),
+                'has_health_insurance' => ($m->has_health_insurance ?? false) ? 'Yes' : 'No',
+                'swasthya_sathi_urn' => $blankToNull($m->insurance_no ?? null),
+                'member_type' => ($m->is_child ?? false) ? 'child' : 'adult',
+                'has_pan_card' => is_null($m->has_pan_card) ? null : ($m->has_pan_card ? 'Yes' : 'No'),
+                'pan_name' => $blankToNull($m->pan_name ?? null),
+                'pan_no' => $blankToNull($m->pan_no ?? null),
+                'literate_status' => $blankToNull($m->literacy_status === 'Literate' ? ($m->highest_educational_qualifications ?? 'Literate') : $m->literacy_status),
+                'highest_qualification' => $blankToNull($m->highest_educational_qualifications ?? null),
+                'caa_applied' => (! empty($m->caa_application_status) && $m->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+                'sir_tribunal_pending' => in_array($m->sir2026tribunal_status ?? '', ['Yes', 'No', 'Not Applicable']) ? $m->sir2026tribunal_status : null,
+                'school_grade' => $blankToNull($m->school_grade ?? null),
+                'school_name' => $blankToNull($m->school_name ?? null),
+                'school_type' => $blankToNull($m->school_type ?? null),
+                'vaccination_status' => $blankToNull($m->vaccination_status ?? null),
+                'has_dbt_benefits' => 'No',
+                'employment_nature' => [],
+            ];
+
+            // Member employment nature
+            $mEmp = $allMemberEmp->get($m->id);
+            if ($mEmp) {
+                $natures = [];
+                if ($mEmp->government_sector) $natures[] = 'Government Sector';
+                if ($mEmp->private_sector) $natures[] = 'Salaried in Private';
+                if ($mEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
+                if ($mEmp->part_time) $natures[] = 'Part-time job';
+                if ($mEmp->informal_self_employed) $natures[] = 'Informal Sector Self-Employed';
+                if ($mEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
+                if ($mEmp->unemployed) $natures[] = 'Unemployed';
+                if ($mEmp->others) $natures[] = 'Others';
+                $mStructure['employment_nature'] = $natures;
+            }
+
+            // Member Govt schemes / DBT
+            if ($allMemberSchemes->contains($m->id)) {
+                $mStructure['has_dbt_benefits'] = 'Yes';
+            }
+
+            $mappedMembers[] = $mStructure;
+        }
+        return $mappedMembers;
     }
 }

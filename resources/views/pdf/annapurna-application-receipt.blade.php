@@ -95,15 +95,14 @@
         /* Watermark */
         .watermark {
             position: fixed;
-            top: 40%;
-            left: 5%;
-            width: 90%;
+            top: 35%;
+            left: 0;
+            width: 100%;
             text-align: center;
-            opacity: 0.08;
-            transform: rotate(-35deg);
-            transform-origin: 50% 50%;
+            opacity: 0.15;
+            transform: rotate(-40deg);
             z-index: -1000;
-            font-size: 55px;
+            font-size: 50px;
             font-weight: bold;
             color: #000;
             pointer-events: none;
@@ -138,6 +137,11 @@
     </table>
 
     @php
+        function maskAadhaar($aadhaar) {
+            if (!$aadhaar || strlen(trim($aadhaar)) < 4) return trim($aadhaar) ?: '—';
+            return 'XXXX - XXXX - ' . substr(trim($aadhaar), -4);
+        }
+
         $districtLabel = data_get(collect($districts)->firstWhere('id', $formData['district_id'] ?? null), 'name') ?? ($formData['district_id'] ?? '—');
         $blockLabel = data_get(collect($blocks)->firstWhere('id', $formData['blockurban'] ?? null), 'name') ?? ($formData['blockurban'] ?? '—');
         $gpLabel = data_get(collect($gps)->firstWhere('id', $formData['gpward'] ?? null), 'name') ?? ($formData['gpward'] ?? '—');
@@ -178,7 +182,7 @@
         ['label' => 'Name', 'value' => $formData['hof_name'] ?? '—'],
         ['label' => 'Date of Birth', 'value' => $formData['hof_dob'] ?? '—'],
         ['label' => 'Gender', 'value' => $genderMap[$formData['hof_gender'] ?? ''] ?? ($formData['hof_gender'] ?? '—')],
-        ['label' => 'Aadhaar', 'value' => $formData['hof_aadhaar'] ?? '—'],
+        ['label' => 'Aadhaar', 'value' => maskAadhaar($formData['hof_aadhaar'] ?? null)],
         ['label' => 'Contact No.', 'value' => $formData['contact_no'] ?? '—'],
         ['label' => 'Category', 'value' => $formData['category'] ?? '—'],
         ['label' => 'Religion', 'value' => $formData['religion'] ?? '—'],
@@ -233,7 +237,7 @@
                 $memberFields = [
                     ['label' => 'Date of Birth', 'value' => $member['dob'] ?? '—'],
                     ['label' => 'Gender', 'value' => $genderMap[$member['gender'] ?? ''] ?? ($member['gender'] ?? '—')],
-                    ['label' => 'Aadhaar', 'value' => $member['aadhaar'] ?? '—'],
+                    ['label' => 'Aadhaar', 'value' => maskAadhaar($member['aadhaar'] ?? null)],
                     ['label' => 'Contact No.', 'value' => $member['contact_no'] ?? '—'],
                     ['label' => 'Applying for AY?', 'value' => $member['applying_for_ay'] ?? '—'],
                     ['label' => 'Member Type', 'value' => ucfirst($memberType)],
