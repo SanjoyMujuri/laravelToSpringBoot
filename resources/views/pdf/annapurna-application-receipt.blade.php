@@ -90,17 +90,19 @@
             padding: 3px 4px;
             vertical-align: top;
             border-bottom: 1px dotted #ccc;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
         .data-table td.field-label {
-            width: 20%;
+            width: 30%;
             font-weight: bold;
             color: #4b5563;
             font-size: 10px;
         }
 
         .data-table td.field-value {
-            width: 30%;
+            width: 20%;
             color: #1f2937;
             font-size: 11px;
         }

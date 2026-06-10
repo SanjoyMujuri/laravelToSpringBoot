@@ -4025,6 +4025,7 @@ class AnnapurnaYojanaForm extends Component
             'districts' => $pdfData['districts'] ?? [],
             'blocks' => $pdfData['blocks'] ?? [],
             'gps' => $pdfData['gps'] ?? [],
+            'assemblies' => $pdfData['assemblies'] ?? [],
             'submittedAppId' => $this->submittedAppId,
             'submittedHofName' => $this->submittedHofName,
             'submittedDate' => $this->submittedDate,
@@ -4766,6 +4767,7 @@ class AnnapurnaYojanaForm extends Component
                 'districts' => $this->districts,
                 'blocks' => $this->blocks,
                 'gps' => $this->gps,
+                'assemblies' => $this->assemblies,
             ]);
 
             // Reset form first
