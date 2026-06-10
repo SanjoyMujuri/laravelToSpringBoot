@@ -6,8 +6,6 @@
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
-
-
     @if ($showReport && !empty($reportData))
         {{-- Report Results Card --}}
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
@@ -33,7 +31,7 @@
                     </span>
                     <button
                         wire:click="exportExcel"
-                        class="inline-flex items-center gap-2 px-3 py-1.5 
+                        class="inline-flex items-center gap-2 px-3 py-1.5
                                bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg
                                border border-emerald-500 shadow-sm transition-all duration-200 transform hover:scale-[1.02]
                                focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
@@ -49,44 +47,39 @@
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm border-collapse" id="mis-report-table">
                     <thead>
-                        {{-- Row 1: Group Headers --}}
+                        {{-- Single Header Row --}}
                         <tr style="background-color: #9a3412 !important; color: #ffffff !important;">
-                            <th rowspan="2" class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold" style="background-color: #9a3412 !important; color: #ffffff !important; min-width: 50px;">
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #9a3412 !important; color: #ffffff !important; min-width: 50px;">
                                 Sl. No.
                             </th>
-                            <th rowspan="2" class="px-3 py-3 text-left whitespace-nowrap border border-orange-900/30 text-xs font-bold" style="background-color: #9a3412 !important; color: #ffffff !important; min-width: 150px;">
-                                Location
+                            <th class="px-3 py-3 text-left whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #9a3412 !important; color: #ffffff !important; min-width: 160px;">
+                                {{ $locationLabel }}
                             </th>
-                            <th colspan="2" class="px-3 py-2.5 text-center border border-orange-900/30 text-xs font-bold" style="background-color: #b45309 !important; color: #fef3c7 !important;">
-                                Draft Application
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #b45309 !important; color: #fef3c7 !important; min-width: 110px;">
+                                Applications<br><span class="font-normal opacity-80">(Citizen Portal)</span>
                             </th>
-                            <th colspan="2" class="px-3 py-2.5 text-center border border-orange-900/30 text-xs font-bold" style="background-color: #e06b00 !important; color: #ffffff !important;">
-                                Submitted Application
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #b45309 !important; color: #fef3c7 !important; min-width: 100px;">
+                                Members<br><span class="font-normal opacity-80">(Citizen Portal)</span>
                             </th>
-
-                            <th rowspan="2" class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold" style="background-color: #9a3412 !important; color: #93c5fd !important;">
-                                Verified
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #e06b00 !important; color: #ffffff !important; min-width: 110px;">
+                                Applications<br><span class="font-normal opacity-80">(Office Portal)</span>
                             </th>
-                            <th rowspan="2" class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold" style="background-color: #9a3412 !important; color: #86efac !important;">
-                                Approved
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #e06b00 !important; color: #ffffff !important; min-width: 100px;">
+                                Members<br><span class="font-normal opacity-80">(Office Portal)</span>
                             </th>
-                            <th rowspan="2" class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold" style="background-color: #9a3412 !important; color: #fca5a5 !important;">
-                                Reject
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #7c3aed !important; color: #ddd6fe !important; min-width: 100px;">
+                                Total<br><span class="font-normal opacity-80">Applications</span>
                             </th>
-                        </tr>
-                        {{-- Row 2: Sub Headers for Draft & Submitted --}}
-                        <tr style="background-color: #78350f !important; color: #ffffff !important;">
-                            <th class="px-3 py-2 text-center whitespace-nowrap border border-orange-900/30 text-[11px] font-semibold" style="background-color: #78350f !important; color: #ffedd5 !important;">
-                                Total Family
-                            </th>
-                            <th class="px-3 py-2 text-center whitespace-nowrap border border-orange-900/30 text-[11px] font-semibold" style="background-color: #78350f !important; color: #ffedd5 !important;">
-                                Total Family Members
-                            </th>
-                            <th class="px-3 py-2 text-center whitespace-nowrap border border-orange-900/30 text-[11px] font-semibold" style="background-color: #b45309 !important; color: #ffedd5 !important;">
-                                Total Family
-                            </th>
-                            <th class="px-3 py-2 text-center whitespace-nowrap border border-orange-900/30 text-[11px] font-semibold" style="background-color: #b45309 !important; color: #ffedd5 !important;">
-                                Total Family Members
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #7c3aed !important; color: #ddd6fe !important; min-width: 100px;">
+                                Total<br><span class="font-normal opacity-80">Members</span>
                             </th>
                         </tr>
                     </thead>
@@ -103,75 +96,64 @@
                                     {{ $row->location_name }}
                                 </td>
 
-                                {{-- Draft: Total Family --}}
-                                <td class="px-3 py-2 text-center text-xs font-medium text-gray-700 border border-gray-200">
-                                    {{ number_format($row->f_d_total) }}
+                                {{-- Applications (Citizen Portal) --}}
+                                <td class="px-3 py-2 text-center text-xs font-medium text-amber-800 border border-gray-200">
+                                    {{ number_format($row->citizen_apps) }}
                                 </td>
 
-                                {{-- Draft: Total Family Members --}}
-                                <td class="px-3 py-2 text-center text-xs font-medium text-gray-700 border border-gray-200">
-                                    {{ number_format($row->fm_d_total) }}
+                                {{-- Members (Citizen Portal) --}}
+                                <td class="px-3 py-2 text-center text-xs font-medium text-amber-700 border border-gray-200">
+                                    {{ number_format($row->citizen_members) }}
                                 </td>
 
-                                {{-- Submitted: Total Family --}}
-                                <td class="px-3 py-2 text-center text-xs font-medium text-gray-700 border border-gray-200">
-                                    {{ number_format($row->f_total) }}
+                                {{-- Applications (Office Portal) --}}
+                                <td class="px-3 py-2 text-center text-xs font-medium text-orange-800 border border-gray-200">
+                                    {{ number_format($row->office_apps) }}
                                 </td>
 
-                                {{-- Submitted: Total Family Members --}}
-                                <td class="px-3 py-2 text-center text-xs font-medium text-gray-700 border border-gray-200">
-                                    {{ number_format($row->fm_total) }}
+                                {{-- Members (Office Portal) --}}
+                                <td class="px-3 py-2 text-center text-xs font-medium text-orange-700 border border-gray-200">
+                                    {{ number_format($row->office_members) }}
                                 </td>
 
-
-
-                                {{-- Verified --}}
-                                <td class="px-3 py-2 text-center text-xs font-semibold text-blue-700 border border-gray-200">
-                                    {{ number_format($row->fm_v_total) }}
+                                {{-- Total Applications --}}
+                                <td class="px-3 py-2 text-center text-xs font-bold text-violet-700 border border-gray-200">
+                                    {{ number_format($row->total_apps) }}
                                 </td>
 
-                                {{-- Approved --}}
-                                <td class="px-3 py-2 text-center text-xs font-semibold text-green-700 border border-gray-200">
-                                    {{ number_format($row->fm_a_total) }}
-                                </td>
-
-                                {{-- Reject --}}
-                                <td class="px-3 py-2 text-center text-xs font-semibold text-red-700 border border-gray-200">
-                                    {{ number_format($row->fm_r_total) }}
+                                {{-- Total Members --}}
+                                <td class="px-3 py-2 text-center text-xs font-bold text-violet-700 border border-gray-200">
+                                    {{ number_format($row->total_members) }}
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
 
-                    {{-- Footer: Total => --}}
+                    {{-- Footer: Grand Total --}}
                     @if (!empty($totals))
                         <tfoot>
                             <tr style="background-color: #ffedd5 !important;" class="font-bold border-t-2 border-orange-300">
                                 <td class="px-3 py-2.5 text-center border border-orange-200"></td>
                                 <td class="px-3 py-2.5 text-left text-xs font-extrabold text-gray-800 border border-orange-200">
-                                    Total =>
+                                    Grand Total:
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-gray-800 border border-orange-200">
-                                    {{ number_format($totals['f_d_total']) }}
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-amber-900 border border-orange-200">
+                                    {{ number_format($totals['citizen_apps']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-gray-800 border border-orange-200">
-                                    {{ number_format($totals['fm_d_total']) }}
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-amber-800 border border-orange-200">
+                                    {{ number_format($totals['citizen_members']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-gray-800 border border-orange-200">
-                                    {{ number_format($totals['f_total']) }}
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-orange-900 border border-orange-200">
+                                    {{ number_format($totals['office_apps']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-gray-800 border border-orange-200">
-                                    {{ number_format($totals['fm_total']) }}
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-orange-800 border border-orange-200">
+                                    {{ number_format($totals['office_members']) }}
                                 </td>
-
-                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-blue-800 border border-orange-200">
-                                    {{ number_format($totals['fm_v_total']) }}
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-violet-800 border border-orange-200">
+                                    {{ number_format($totals['total_apps']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-green-800 border border-orange-200">
-                                    {{ number_format($totals['fm_a_total']) }}
-                                </td>
-                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-red-800 border border-orange-200">
-                                    {{ number_format($totals['fm_r_total']) }}
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-violet-800 border border-orange-200">
+                                    {{ number_format($totals['total_members']) }}
                                 </td>
                             </tr>
                         </tfoot>
