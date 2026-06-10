@@ -159,10 +159,18 @@ class SubmittedApplicationsList extends Component
             $searchValue = trim($this->search);
             $length = strlen($searchValue);
 
-            if ($length === 10 && is_numeric($searchValue)) {
-                $whereCon .= " and fm.mobile_no = '".addslashes($searchValue)."'";
-            } elseif ($length === 12 && is_numeric($searchValue)) {
-                $whereCon .= " and fm.aadhaar_no = '".addslashes($searchValue)."'";
+            if (is_numeric($searchValue)) {
+                $numWhere = [];
+                if ($length === 10) {
+                    $numWhere[] = "fm.mobile_no = '".addslashes($searchValue)."'";
+                }
+                if ($length === 12) {
+                    $numWhere[] = "fm.aadhaar_no = '".addslashes($searchValue)."'";
+                }
+                $numWhere[] = "CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) = '".addslashes($searchValue)."'";
+                $numWhere[] = "f.app_serial::text = '".addslashes($searchValue)."'";
+                
+                $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
             } else {
                 $searchTerm = strtolower($searchValue);
                 $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
@@ -172,10 +180,13 @@ class SubmittedApplicationsList extends Component
         // Always only show data for Office (O)
         $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
 
-        $baseSql = 'SELECT f.id as family_id, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, f.download_count, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 10 '.$whereCon.'';
+        $baseSql = "SELECT f.id as family_id, 
+            CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id, 
+            f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, f.download_count, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar 
+            from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 10 ".$whereCon;
 
         // Count for pagination
-        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 10 '.$whereCon.'';
+        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 10 '.$whereCon;
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
 
