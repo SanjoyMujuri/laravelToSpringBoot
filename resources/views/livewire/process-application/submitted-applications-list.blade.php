@@ -126,6 +126,8 @@
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Mobile No</th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Location</th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Submission Date</th>
+                        <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Downloads</th>
+                        <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
@@ -158,10 +160,23 @@
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
                                 {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
                             </td>
+                            <td class="px-6 py-4 text-center font-bold text-gray-700 dark:text-gray-300">
+                                <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 py-0.5 px-2.5 rounded-full text-xs">
+                                    {{ $sub->download_count ?? 0 }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <button wire:click.stop="downloadApplication('{{ $sub->family_id }}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                    </svg>
+                                    Download
+                                </button>
+                            </td>
                         </tr>
                         @if($expandedFamilyId === (string) $sub->family_id)
                         <tr class="bg-amber-50/10 dark:bg-gray-900/40">
-                            <td colspan="5" class="px-6 py-4 border-b border-orange-100/60 dark:border-gray-750">
+                            <td colspan="7" class="px-6 py-4 border-b border-orange-100/60 dark:border-gray-750">
                                 <div class="pl-6 border-l-2 border-amber-300 dark:border-amber-700 ml-2">
                                     <h4 class="text-xs font-bold text-gray-700 dark:text-gray-300 mb-3 uppercase tracking-wider flex items-center gap-2">
                                         <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -210,7 +225,7 @@
                         @endif
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                 <div class="flex flex-col items-center justify-center space-y-2">
                                     <svg class="h-12 w-12 text-gray-300 dark:text-gray-600" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor">
