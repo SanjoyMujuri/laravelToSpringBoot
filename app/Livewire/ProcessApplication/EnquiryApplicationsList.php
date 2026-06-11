@@ -3,17 +3,22 @@
 namespace App\Livewire\ProcessApplication;
 
 use App\Facades\ZoneDB;
+use App\Helpers\PdfReceiptHelper;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
-use Livewire\WithPagination;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 class EnquiryApplicationsList extends Component
 {
-    use WithPagination, WithFileUploads;
+    use WithFileUploads, WithPagination;
 
     public $search = '';
 
@@ -33,18 +38,28 @@ class EnquiryApplicationsList extends Component
     public $familyMembers = [];
 
     public $revertRemark = '';
+
     public $revertReasonId = '';
+
     public array $reasons = [];
+
     public $revertFamilyId = null;
+
     public $revertModalOpen = false;
 
     // File Upload properties
     public $singleDocument;
+
     public $showUploadModal = false;
+
     public $currentDocId = null;
+
     public $currentDocMinSize = '';
+
     public $currentDocMaxSize = '';
+
     public $currentDocExtensions = '';
+
     public $uploadedDocuments = [];
 
     protected $conn;
@@ -72,7 +87,9 @@ class EnquiryApplicationsList extends Component
     }
 
     public $revertDocName = '';
+
     public $revertDocMaxSizeStr = '';
+
     public $revertDocExtensionsStr = '';
 
     public function mount()
@@ -84,9 +101,9 @@ class EnquiryApplicationsList extends Component
             '2' => 'Invalid Aadhaar or Bank details',
             '3' => 'Age Criteria mismatch',
             '4' => 'Duplicate Application',
-            '5' => 'Others'
+            '5' => 'Others',
         ];
-        
+
         $this->loadRevertDocumentInfo();
     }
 
@@ -94,7 +111,7 @@ class EnquiryApplicationsList extends Component
     {
         try {
             $path = public_path('js/document-master.json');
-            if (!file_exists($path)) {
+            if (! file_exists($path)) {
                 $path = base_path('public/js/document-master.json');
             }
             if (file_exists($path)) {
@@ -104,9 +121,9 @@ class EnquiryApplicationsList extends Component
                         if (isset($doc['doc_type_id']) && $doc['doc_type_id'] == 124) {
                             $this->revertDocName = $doc['doc_name'] ?? 'Upload Support Document';
                             if (isset($doc['maxSize'])) {
-                                $this->revertDocMaxSizeStr = ($doc['maxSize'] >= 1024) 
-                                    ? ($doc['maxSize'] / 1024) . 'MB' 
-                                    : $doc['maxSize'] . 'KB';
+                                $this->revertDocMaxSizeStr = ($doc['maxSize'] >= 1024)
+                                    ? ($doc['maxSize'] / 1024).'MB'
+                                    : $doc['maxSize'].'KB';
                             }
                             $this->revertDocExtensionsStr = $doc['displayExtensions'] ?? 'JPG, PNG, PDF, JPEG';
                             break;
@@ -115,7 +132,7 @@ class EnquiryApplicationsList extends Component
                 }
             }
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Error loading document-master.json: '.$e->getMessage());
+            Log::error('Error loading document-master.json: '.$e->getMessage());
         }
     }
 
@@ -228,8 +245,8 @@ class EnquiryApplicationsList extends Component
                 }
                 $numWhere[] = "CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) = '".addslashes($searchValue)."'";
                 $numWhere[] = "f.app_serial::text = '".addslashes($searchValue)."'";
-                
-                $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
+
+                $whereCon .= ' and ('.implode(' OR ', $numWhere).')';
             } else {
                 $searchTerm = strtolower($searchValue);
                 $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
@@ -248,10 +265,10 @@ class EnquiryApplicationsList extends Component
         $baseSql = "SELECT f.id as family_id, f.create_mode, 
             CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id, 
             f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar 
-            from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = " . $roleId . $whereCon;
+            from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.next_level_role_id = ".$roleId." and fm.next_level_role_id = ".$roleId.$whereCon;
 
         // Count for pagination
-        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = ' . $roleId . $whereCon;
+        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.next_level_role_id = '.$roleId.' and fm.next_level_role_id = '.$roleId.$whereCon;
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
 
@@ -276,12 +293,14 @@ class EnquiryApplicationsList extends Component
             // 'conn' => $this->conn,
         ]);
     }
+
     public function downloadApplication($familyId)
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
-            if (!$family) {
+            if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
                 return;
             }
 
@@ -293,7 +312,7 @@ class EnquiryApplicationsList extends Component
 
             $addressData = $this->parseAddress($family->address ?? '');
             $formData = array_merge($formData, $addressData);
-            
+
             $formData['district_id'] = $family->lgd_district_code ?? null;
             $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
             $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
@@ -307,9 +326,9 @@ class EnquiryApplicationsList extends Component
 
             // Format Application ID
             $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
-            if (!empty($family->app_serial)) {
+            if (! empty($family->app_serial)) {
                 $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
-                $appSerialDisplay = $distCodePadded . $family->app_serial;
+                $appSerialDisplay = $distCodePadded.$family->app_serial;
             }
 
             // Map IDs to Names
@@ -323,16 +342,16 @@ class EnquiryApplicationsList extends Component
             $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
             $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
 
-            $payload = \App\Helpers\PdfReceiptHelper::generatePdfPayload($formData, $mappedMembers);
+            $payload = PdfReceiptHelper::generatePdfPayload($formData, $mappedMembers);
 
-            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.annapurna-application-receipt', [
+            $pdf = Pdf::loadView('pdf.annapurna-application-receipt', [
                 'hofHtml' => $payload['hofHtml'],
                 'addressHtml' => $payload['addressHtml'],
                 'otherDetailsHtml' => $payload['otherDetailsHtml'],
                 'members' => $payload['members'],
                 'submittedAppId' => $appSerialDisplay,
                 'submittedHofName' => $hof->member_name ?? 'N/A',
-                'submittedDate' => \Carbon\Carbon::parse($family->created_at)->format('d-M-Y h:i A'),
+                'submittedDate' => Carbon::parse($family->created_at)->format('d-M-Y h:i A'),
             ]);
 
             return response()->streamDownload(function () use ($pdf) {
@@ -392,7 +411,7 @@ class EnquiryApplicationsList extends Component
 
     private function mapHofData($hof, $family)
     {
-        $blankToNull = function($val) {
+        $blankToNull = function ($val) {
             return ($val === '' || $val === null) ? null : $val;
         };
 
@@ -424,7 +443,7 @@ class EnquiryApplicationsList extends Component
             'has_health_insurance' => ($hof->has_health_insurance ?? false) ? 'Yes' : 'No',
             'health_insurance_type' => $blankToNull($hof->health_insurance_type ?? null),
             'swasthya_sathi_urn' => $blankToNull($hof->insurance_no ?? null),
-            'has_digital_ration_card' => ($hof->has_digital_ration_card || !empty($hof->digital_ration_card_no)) ? 'Yes' : 'No',
+            'has_digital_ration_card' => ($hof->has_digital_ration_card || ! empty($hof->digital_ration_card_no)) ? 'Yes' : 'No',
             'ration_card_type' => $blankToNull($hof->digital_ration_card_type ?? null),
             'hof_ration_card_id' => $blankToNull($hof->digital_ration_card_no ?? null),
             'has_constitutional_post' => ($hof->holds_constitutional_post ?? false) ? 'Yes' : 'No',
@@ -464,10 +483,12 @@ class EnquiryApplicationsList extends Component
                 'others' => 'Others',
             ];
             foreach ($empNatureCols as $col => $label) {
-                if (!empty($hofEmp->$col)) $natures[] = $label;
+                if (! empty($hofEmp->$col)) {
+                    $natures[] = $label;
+                }
             }
         }
-        if (!empty($natures)) {
+        if (! empty($natures)) {
             $data['hof_employment_nature'] = implode(', ', $natures);
         }
 
@@ -476,13 +497,13 @@ class EnquiryApplicationsList extends Component
             ->where('is_deleted', 0)
             ->pluck('scheme_name')
             ->toArray();
-        if (!empty($hofSchemes)) {
-            $data['hof_dbt_benefits'] = 'Yes (' . implode(', ', $hofSchemes) . ')';
+        if (! empty($hofSchemes)) {
+            $data['hof_dbt_benefits'] = 'Yes ('.implode(', ', $hofSchemes).')';
             $data['hof_has_dbt_benefits'] = 'Yes';
         }
 
         $vehiclesArr = [];
-        if (!empty($hof->vehicle_registration_no)) {
+        if (! empty($hof->vehicle_registration_no)) {
             $regNos = json_decode($hof->vehicle_registration_no, true);
             if (is_array($regNos)) {
                 foreach ($regNos as $reg) {
@@ -498,11 +519,11 @@ class EnquiryApplicationsList extends Component
     private function mapMembersData($otherMembers)
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
-        
+
         $allMemberEmp = collect();
         $allMemberSchemes = collect();
-        
-        if (!empty($memberIds)) {
+
+        if (! empty($memberIds)) {
             $allMemberEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                 ->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', false)
@@ -528,7 +549,7 @@ class EnquiryApplicationsList extends Component
                 ->groupBy('family_member_id');
         }
 
-        $blankToNull = function($val) {
+        $blankToNull = function ($val) {
             return ($val === '' || $val === null) ? null : $val;
         };
 
@@ -548,7 +569,7 @@ class EnquiryApplicationsList extends Component
                 'physical_disability' => ($m->is_disabled ?? false) ? 'Yes' : 'No',
                 'physical_disability_percentage' => $blankToNull($m->disability_percentage ?? null),
                 'physical_disability_cert_no' => $blankToNull($m->disability_cert_no ?? null),
-                'has_digital_ration_card' => ($m->has_digital_ration_card || !empty($m->digital_ration_card_no)) ? 'Yes' : 'No',
+                'has_digital_ration_card' => ($m->has_digital_ration_card || ! empty($m->digital_ration_card_no)) ? 'Yes' : 'No',
                 'ration_card_no' => $blankToNull($m->digital_ration_card_no ?? null),
                 'ration_card_type' => $blankToNull($m->digital_ration_card_type ?? null),
                 'has_health_insurance' => ($m->has_health_insurance ?? false) ? 'Yes' : 'No',
@@ -585,28 +606,34 @@ class EnquiryApplicationsList extends Component
                     'others' => 'Others',
                 ];
                 foreach ($empNatureCols as $col => $label) {
-                    if (!empty($mEmp->$col)) $natures[] = $label;
+                    if (! empty($mEmp->$col)) {
+                        $natures[] = $label;
+                    }
                 }
             }
-            if (!empty($natures)) {
+            if (! empty($natures)) {
                 $mStructure['employment_nature'] = implode(', ', $natures);
             }
 
             // Member Govt schemes / DBT
             $mSchemes = $allMemberSchemes->get($m->id);
             if ($mSchemes && $mSchemes->isNotEmpty()) {
-                $mStructure['dbt_benefits'] = 'Yes (' . $mSchemes->pluck('scheme_name')->filter()->implode(', ') . ')';
+                $mStructure['dbt_benefits'] = 'Yes ('.$mSchemes->pluck('scheme_name')->filter()->implode(', ').')';
                 $mStructure['has_dbt_benefits'] = 'Yes';
             }
 
             $mappedMembers[] = $mStructure;
         }
+
         return $mappedMembers;
     }
 
     public $processModalOpen = false;
+
     public $processFamilyId = null;
+
     public $processAction = 'send_to_verifier';
+
     public $processRemarks = '';
 
     public function openProcessModal($familyId)
@@ -615,7 +642,7 @@ class EnquiryApplicationsList extends Component
         $this->revertFamilyId = $familyId; // Link to existing revert logic
         $this->processAction = 'send_to_verifier';
         $this->processRemarks = '';
-        
+
         $this->revertRemark = '';
         $this->revertReasonId = '';
         $this->uploadedDocuments = [];
@@ -636,7 +663,7 @@ class EnquiryApplicationsList extends Component
     public function sendToVerifier()
     {
         $this->validate([
-            'processRemarks' => 'required|string|max:500'
+            'processRemarks' => 'required|string|max:500',
         ]);
 
         try {
@@ -646,8 +673,9 @@ class EnquiryApplicationsList extends Component
                 ->where('id', $this->processFamilyId)
                 ->first();
 
-            if (!$family) {
+            if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
                 return;
             }
 
@@ -655,13 +683,13 @@ class EnquiryApplicationsList extends Component
                 'remark' => $this->processRemarks,
             ];
             $jsonRemark = json_encode($remarkData);
-            
+
             $familyUpdate = [
                 'next_level_role_id' => 20,
                 'application_status' => 'ENQUIRY_PASSED',
                 'updated_at' => now(),
-                'updated_by' => \Illuminate\Support\Facades\Auth::id(),
-                'verification_remarks' => $jsonRemark
+                'updated_by' => Auth::id(),
+                'verification_remarks' => $jsonRemark,
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
@@ -672,8 +700,8 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => 20,
                 'application_status' => 'ENQUIRY_PASSED',
                 'updated_at' => now(),
-                'updated_by' => \Illuminate\Support\Facades\Auth::id(),
-                'verification_remarks' => $jsonRemark
+                'updated_by' => Auth::id(),
+                'verification_remarks' => $jsonRemark,
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -686,35 +714,35 @@ class EnquiryApplicationsList extends Component
             ];
 
             DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
-                'tmp_application_id'         => $family->tmp_application_id ?? null,
-                'lgd_district_code'          => $family->lgd_district_code ?? null,
-                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                'tmp_application_id' => $family->tmp_application_id ?? null,
+                'lgd_district_code' => $family->lgd_district_code ?? null,
+                'created_by_dist_code' => $family->created_by_dist_code ?? null,
                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                'op_type'                    => 'ENQUIRY_PASSED',
-                'user_id'                    => \Illuminate\Support\Facades\Auth::id(),
-                'new_data'                   => json_encode($familyUpdate),
-                'old_data'                   => json_encode($old_data),
-                'remarks'                    => $jsonRemark,
-                'ip_address'                 => request()->ip(),
-                'app_serial'                 => $family->app_serial ?? null,
-                'family_serial'              => null,
-                'family_id'                  => $this->processFamilyId,
-                'member_id'                  => null,
-                'created_at'                 => now(),
-                'updated_at'                 => now(),
+                'op_type' => 'ENQUIRY_PASSED',
+                'user_id' => Auth::id(),
+                'new_data' => json_encode($familyUpdate),
+                'old_data' => json_encode($old_data),
+                'remarks' => $jsonRemark,
+                'ip_address' => request()->ip(),
+                'app_serial' => $family->app_serial ?? null,
+                'family_serial' => null,
+                'family_id' => $this->processFamilyId,
+                'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
             DB::commit();
 
             $this->processModalOpen = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Application forwarded to verifier successfully.']);
-            
+
             $this->processFamilyId = null;
             $this->processRemarks = '';
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to forward application.']);
-            \Illuminate\Support\Facades\Log::error('Send to verifier error: ' . $e->getMessage());
+            Log::error('Send to verifier error: '.$e->getMessage());
         }
     }
 
@@ -727,11 +755,12 @@ class EnquiryApplicationsList extends Component
 
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
                 return;
             }
 
             session(['annapurna_is_enquiry_editing' => true]);
-            
+
             $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
 
             return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
@@ -754,7 +783,7 @@ class EnquiryApplicationsList extends Component
     {
         $this->validate([
             'revertReasonId' => 'required',
-            'revertRemark' => 'required|string|max:500'
+            'revertRemark' => 'required|string|max:500',
         ]);
 
         try {
@@ -764,22 +793,24 @@ class EnquiryApplicationsList extends Component
                 ->where('id', $this->revertFamilyId)
                 ->first();
 
-            if (!$family) {
+            if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
                 return;
             }
 
             if (empty($this->uploadedDocuments['124'])) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Revert Document is required.']);
+
                 return;
             }
 
             // Save document to storage and get path
             $docPath = null;
-            if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof \Illuminate\Http\UploadedFile) {
+            if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
                 $file = $this->uploadedDocuments['124'];
                 $ext = $file->getClientOriginalExtension();
-                $filename = 'revert_' . $this->revertFamilyId . '_' . time() . '.' . $ext;
+                $filename = 'revert_'.$this->revertFamilyId.'_'.time().'.'.$ext;
                 $docPath = $file->storeAs('revert_documents', $filename, 'public');
             }
 
@@ -789,17 +820,17 @@ class EnquiryApplicationsList extends Component
                 'document_path' => $docPath,
             ];
             $jsonRemark = json_encode($remarkData);
-            
+
             // Revert condition given by user:
             // f.next_level_role_id = 5, fm.next_level_role_id = 5
             // application_status = 'ENQUIRY_REVERTED'
-            
+
             $familyUpdate = [
                 'next_level_role_id' => 5,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
-                'updated_by' => \Illuminate\Support\Facades\Auth::id(),
-                'verification_remarks' => $jsonRemark
+                'updated_by' => Auth::id(),
+                'verification_remarks' => $jsonRemark,
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
@@ -810,8 +841,8 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => 5,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
-                'updated_by' => \Illuminate\Support\Facades\Auth::id(),
-                'verification_remarks' => $jsonRemark
+                'updated_by' => Auth::id(),
+                'verification_remarks' => $jsonRemark,
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -824,22 +855,22 @@ class EnquiryApplicationsList extends Component
             ];
 
             DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
-                'tmp_application_id'         => $family->tmp_application_id ?? null,
-                'lgd_district_code'          => $family->lgd_district_code ?? null,
-                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                'tmp_application_id' => $family->tmp_application_id ?? null,
+                'lgd_district_code' => $family->lgd_district_code ?? null,
+                'created_by_dist_code' => $family->created_by_dist_code ?? null,
                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                'op_type'                    => 'ENQUIRY_REVERTED',
-                'user_id'                    => \Illuminate\Support\Facades\Auth::id(),
-                'new_data'                   => json_encode($familyUpdate),
-                'old_data'                   => json_encode($old_data),
-                'remarks'                    => $jsonRemark,
-                'ip_address'                 => request()->ip(),
-                'app_serial'                 => $family->app_serial ?? null,
-                'family_serial'              => null,
-                'family_id'                  => $this->revertFamilyId,
-                'member_id'                  => null,
-                'created_at'                 => now(),
-                'updated_at'                 => now(),
+                'op_type' => 'ENQUIRY_REVERTED',
+                'user_id' => Auth::id(),
+                'new_data' => json_encode($familyUpdate),
+                'old_data' => json_encode($old_data),
+                'remarks' => $jsonRemark,
+                'ip_address' => request()->ip(),
+                'app_serial' => $family->app_serial ?? null,
+                'family_serial' => null,
+                'family_id' => $this->revertFamilyId,
+                'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
             DB::commit();
@@ -847,14 +878,14 @@ class EnquiryApplicationsList extends Component
             $this->revertModalOpen = false;
             $this->processModalOpen = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Application reverted successfully.']);
-            
+
             $this->revertFamilyId = null;
             $this->revertRemark = '';
             $this->revertReasonId = '';
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to revert application.']);
-            Log::error('Revert enquiry error: ' . $e->getMessage());
+            Log::error('Revert enquiry error: '.$e->getMessage());
         }
     }
 
@@ -876,6 +907,7 @@ class EnquiryApplicationsList extends Component
     {
         if (! $this->singleDocument) {
             $this->addError('singleDocument', 'Document is required.');
+
             return;
         }
 
@@ -885,7 +917,7 @@ class EnquiryApplicationsList extends Component
 
         try {
             $this->uploadedDocuments[$this->currentDocId] = $this->singleDocument;
-            
+
             $docId = $this->currentDocId;
             $this->singleDocument = null;
             $this->currentDocId = null;
@@ -905,22 +937,24 @@ class EnquiryApplicationsList extends Component
 
     public function getSecureDocumentUrl($docId)
     {
-        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof \Illuminate\Http\UploadedFile) {
+        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof UploadedFile) {
             return [
                 'success' => true,
                 'data' => $this->uploadedDocuments[$docId]->temporaryUrl(),
-                'type' => $this->uploadedDocuments[$docId]->getMimeType()
+                'type' => $this->uploadedDocuments[$docId]->getMimeType(),
             ];
         }
+
         return ['success' => false, 'message' => 'Document not found'];
     }
 
     public function downloadDocument($docId)
     {
-        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof \Illuminate\Http\UploadedFile) {
+        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof UploadedFile) {
             $file = $this->uploadedDocuments[$docId];
+
             return response()->download($file->getRealPath(), $file->getClientOriginalName(), [
-                'Content-Type' => $file->getMimeType()
+                'Content-Type' => $file->getMimeType(),
             ]);
         }
         $this->dispatch('toastr', ['type' => 'error', 'message' => 'Document not found.']);
