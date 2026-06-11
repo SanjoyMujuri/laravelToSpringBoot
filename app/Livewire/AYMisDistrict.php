@@ -95,12 +95,14 @@ class AYMisDistrict extends Component
         try {
             $zone1Apy = DB::connection('zone1_read')->select($apySql);
             if (is_array($zone1Apy)) $apyZoneData = array_merge($apyZoneData, $zone1Apy);
-        } catch (\Exception $e) { }
+        } catch (\Exception $e) {
+        }
 
         try {
             $zone2Apy = DB::connection('zone2_read')->select($apySql);
             if (is_array($zone2Apy)) $apyZoneData = array_merge($apyZoneData, $zone2Apy);
-        } catch (\Exception $e) { }
+        } catch (\Exception $e) {
+        }
 
         // 3. Process zone query data into a lookup dictionary
         $stats = [];
@@ -135,8 +137,12 @@ class AYMisDistrict extends Component
 
             if (!isset($stats[$distCode])) {
                 $stats[$distCode] = [
-                    'citizen_apps' => 0, 'citizen_members' => 0, 'citizen_applied_apy' => 0,
-                    'office_apps' => 0, 'office_members' => 0, 'office_applied_apy' => 0,
+                    'citizen_apps' => 0,
+                    'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
+                    'office_apps' => 0,
+                    'office_members' => 0,
+                    'office_applied_apy' => 0,
                 ];
             }
 
@@ -199,8 +205,6 @@ class AYMisDistrict extends Component
 
     public function exportExcel()
     {
-        $this->loadData();
-
         if (empty($this->reportData)) {
             return;
         }
