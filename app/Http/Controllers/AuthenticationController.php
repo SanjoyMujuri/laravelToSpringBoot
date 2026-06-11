@@ -35,7 +35,7 @@ class AuthenticationController extends Controller
 
     public function login()
     {
-        if (auth()->check()) {
+        if (Auth::check()) {
             return redirect()->route('dashboard');
         }
 
@@ -236,7 +236,7 @@ class AuthenticationController extends Controller
      */
     // private function sendOtpAndRedirect(int $userId, string $mobileNo, int $sourceType): RedirectResponse
     // {
-        
+
     //     try {
     //         $otp = app()->isLocal() || app()->environment('staging')
     //             ? '123456'

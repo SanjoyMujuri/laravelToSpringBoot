@@ -146,6 +146,12 @@
             'route' => 'office-role-limits-set',
             'permission' => 'canOfficeRoleLimitSet',
         ],
+        [
+            'label' => 'Aadhaar Availability Checker',
+            'icon' => $icons['default'] . $icons['dashboard_smile'],
+            'route' => 'aadhaar-checker',
+            'permission' => 'canCheckAadhaarDuplicate',
+        ],
     ];
 
     // Helper to check if any child is active
