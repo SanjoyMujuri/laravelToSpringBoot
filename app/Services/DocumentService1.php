@@ -7,7 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Exception;
 
-class DocumentService
+class DocumentService1
 {
     /**
      * Upload a document to the document storage API.

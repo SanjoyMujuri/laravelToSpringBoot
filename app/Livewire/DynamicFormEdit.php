@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
-class DynamicForm extends Component
+class DynamicFormEdit extends Component
 {
     public $schemeId;
 

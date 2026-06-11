@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use App\Attributes\Loggable;
 use Spatie\Permission\PermissionRegistrar;
 use Illuminate\Support\Facades\Crypt;
-class Create extends Component
+class Create1 extends Component
 {
     /** @var mixed */
     public $name, $email, $password, $mobile;
