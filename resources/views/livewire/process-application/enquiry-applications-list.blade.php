@@ -55,6 +55,7 @@
                         <div class="relative inline-block">
                             <select wire:model.live="createMode"
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
+                                <option value="o">Operator (O)</option>
                                 <option value="c">Citizen (C)</option>
                             </select>
                             <div
@@ -120,6 +121,9 @@
                             Location</th>
                         <th
                             class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold whitespace-nowrap">
+                            Created Mode</th>
+                        <th
+                            class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold whitespace-nowrap">
                             Submission Date</th>
                         <th
                             class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold whitespace-nowrap">
@@ -158,6 +162,9 @@
                                     {{ $blocksMap[$sub->lgd_block_mc_code] ?? 'N/A' }} -
                                     {{ $gpsMap[$sub->lgd_gp_ward_code] ?? 'N/A' }}</div>
                             </td>
+                            <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap font-semibold">
+                                {{ strtoupper($sub->create_mode ?? '') === 'O' ? 'Operator (O)' : 'Citizen (C)' }}
+                            </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap">
                                 {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
                             </td>
@@ -186,7 +193,7 @@
                         </tr>
                         @if ($expandedFamilyId === (string) $sub->family_id)
                             <tr class="bg-amber-50/10 dark:bg-gray-900/40">
-                                <td colspan="7"
+                                <td colspan="8"
                                     class="px-6 py-4 border-b border-orange-100/60 dark:border-gray-750">
                                     <div class="pl-6 border-l-2 border-amber-300 dark:border-amber-700 ml-2">
                                         <h4
@@ -254,7 +261,7 @@
                         @endif
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <td colspan="8" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                 <div class="flex flex-col items-center justify-center space-y-2">
                                     <svg class="h-12 w-12 text-gray-300 dark:text-gray-600" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor">
