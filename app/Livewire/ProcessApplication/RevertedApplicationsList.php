@@ -797,7 +797,7 @@ class RevertedApplicationsList extends Component
             ['path' => request()->url(), 'query' => request()->query()]
         );
 
-        return view('livewire.process-application.draft-applications-list', [
+        return view('livewire.process-application.reverted-applications-list', [
             'drafts' => $drafts,
         ]);
     }

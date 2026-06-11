@@ -507,4 +507,13 @@ class WorkFlowPermissionHelper
         return self::hasPermission('aadhaar-checker-duplicate', $schemeId);
     }
 
+    public static function canEnquiryApplications($schemeId = null): bool
+    {
+        return self::hasPermission('enquiry-applications-list', $schemeId);
+    }
+
+    public static function canAyBenListing($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing', $schemeId);
+    }
 }
