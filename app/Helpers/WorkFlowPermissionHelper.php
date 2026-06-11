@@ -495,5 +495,11 @@ class WorkFlowPermissionHelper
     public static function canRevertedApplications($schemeId = null): bool
     {
         return self::hasPermission('reverted-applications-list', $schemeId);
-    }   
+    }
+
+    public static function canCheckAadhaarDuplicate($schemeId = null): bool
+    {
+        return self::hasPermission('aadhaar-checker-duplicate', $schemeId);
+    }
+
 }
