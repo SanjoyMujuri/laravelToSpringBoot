@@ -13,7 +13,7 @@ use Livewire\WithFileUploads;
 
 class EnquiryApplicationsList extends Component
 {
-    use WithPagination;
+    use WithPagination, WithFileUploads;
 
     public $search = '';
 
@@ -37,6 +37,15 @@ class EnquiryApplicationsList extends Component
     public array $reasons = [];
     public $revertFamilyId = null;
     public $revertModalOpen = false;
+
+    // File Upload properties
+    public $singleDocument;
+    public $showUploadModal = false;
+    public $currentDocId = null;
+    public $currentDocMinSize = '';
+    public $currentDocMaxSize = '';
+    public $currentDocExtensions = '';
+    public $uploadedDocuments = [];
 
     protected $conn;
 
@@ -580,6 +589,7 @@ class EnquiryApplicationsList extends Component
         $this->revertFamilyId = $familyId;
         $this->revertRemark = '';
         $this->revertReasonId = '';
+        $this->uploadedDocuments = [];
         $this->revertModalOpen = true;
     }
 
@@ -593,9 +603,33 @@ class EnquiryApplicationsList extends Component
         try {
             DB::beginTransaction();
 
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $this->revertFamilyId)
+                ->first();
+
+            if (!$family) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+
+            if (empty($this->uploadedDocuments['124'])) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Revert Document is required.']);
+                return;
+            }
+
+            // Save document to storage and get path
+            $docPath = null;
+            if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof \Illuminate\Http\UploadedFile) {
+                $file = $this->uploadedDocuments['124'];
+                $ext = $file->getClientOriginalExtension();
+                $filename = 'revert_' . $this->revertFamilyId . '_' . time() . '.' . $ext;
+                $docPath = $file->storeAs('revert_documents', $filename, 'public');
+            }
+
             $remarkData = [
                 'reason_id' => $this->revertReasonId,
                 'remark' => $this->revertRemark,
+                'document_path' => $docPath,
             ];
             $jsonRemark = json_encode($remarkData);
             
@@ -603,24 +637,53 @@ class EnquiryApplicationsList extends Component
             // f.next_level_role_id = 5, fm.next_level_role_id = 5
             // application_status = 'ENQUIRY_REVERTED'
             
+            $familyUpdate = [
+                'next_level_role_id' => 5,
+                'application_status' => 'ENQUIRY_REVERTED',
+                'updated_at' => now(),
+                'updated_by' => \Illuminate\Support\Facades\Auth::id(),
+                'verification_remarks' => $jsonRemark
+            ];
+
             DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('id', $this->revertFamilyId)
-                ->update([
-                    'next_level_role_id' => 5,
-                    'application_status' => 'ENQUIRY_REVERTED',
-                    'updated_at' => now(),
-                    'updated_by' => \Illuminate\Support\Facades\Auth::id(),
-                    'verification_remarks' => $jsonRemark
-                ]);
+                ->update($familyUpdate);
+
+            $memberUpdate = [
+                'next_level_role_id' => 5,
+                'application_status' => 'ENQUIRY_REVERTED',
+                'updated_at' => now(),
+                'updated_by' => \Illuminate\Support\Facades\Auth::id(),
+                'verification_remarks' => $jsonRemark
+            ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $this->revertFamilyId)
-                ->update([
-                    'next_level_role_id' => 5,
-                    'application_status' => 'ENQUIRY_REVERTED',
-                    'updated_at' => now(),
-                    'updated_by' => \Illuminate\Support\Facades\Auth::id()
-                ]);
+                ->update($memberUpdate);
+
+            $old_data = [
+                'next_level_role_id' => $family->next_level_role_id,
+                'application_status' => $family->application_status,
+            ];
+
+            DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
+                'tmp_application_id'         => $family->tmp_application_id ?? null,
+                'lgd_district_code'          => $family->lgd_district_code ?? null,
+                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'op_type'                    => 'ENQUIRY_REVERTED',
+                'user_id'                    => \Illuminate\Support\Facades\Auth::id(),
+                'new_data'                   => json_encode($familyUpdate),
+                'old_data'                   => json_encode($old_data),
+                'remarks'                    => $jsonRemark,
+                'ip_address'                 => request()->ip(),
+                'app_serial'                 => $family->app_serial ?? null,
+                'family_serial'              => null,
+                'family_id'                  => $this->revertFamilyId,
+                'member_id'                  => null,
+                'created_at'                 => now(),
+                'updated_at'                 => now(),
+            ]);
 
             DB::commit();
 
@@ -637,4 +700,71 @@ class EnquiryApplicationsList extends Component
         }
     }
 
+    public function setCurrentDoc($docTypeId)
+    {
+        $this->currentDocId = $docTypeId;
+        $this->resetErrorBag('singleDocument');
+        $this->currentDocMinSize = '10 KB';
+        $this->currentDocMaxSize = '2048 KB';
+        $this->currentDocExtensions = 'JPG, PNG, PDF, JPEG';
+    }
+
+    public function resetSingleDocumentErrors()
+    {
+        $this->resetErrorBag('singleDocument');
+    }
+
+    public function saveSingleDocument()
+    {
+        if (! $this->singleDocument) {
+            $this->addError('singleDocument', 'Document is required.');
+            return;
+        }
+
+        $this->validate([
+            'singleDocument' => 'required|file|min:10|max:2048|mimes:jpg,jpeg,png,pdf',
+        ]);
+
+        try {
+            $this->uploadedDocuments[$this->currentDocId] = $this->singleDocument;
+            
+            $docId = $this->currentDocId;
+            $this->singleDocument = null;
+            $this->currentDocId = null;
+            $this->showUploadModal = false;
+            $this->dispatch('enclosure-saved', message: 'Document saved successfully.', docId: $docId);
+        } catch (\Exception $e) {
+            $this->addError('singleDocument', $e->getMessage());
+        }
+    }
+
+    public function removeDocument($docId)
+    {
+        if (isset($this->uploadedDocuments[$docId])) {
+            unset($this->uploadedDocuments[$docId]);
+        }
+    }
+
+    public function getSecureDocumentUrl($docId)
+    {
+        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof \Illuminate\Http\UploadedFile) {
+            return [
+                'success' => true,
+                'data' => $this->uploadedDocuments[$docId]->temporaryUrl(),
+                'type' => $this->uploadedDocuments[$docId]->getMimeType()
+            ];
+        }
+        return ['success' => false, 'message' => 'Document not found'];
+    }
+
+    public function downloadDocument($docId)
+    {
+        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof \Illuminate\Http\UploadedFile) {
+            $file = $this->uploadedDocuments[$docId];
+            return response()->download($file->getRealPath(), $file->getClientOriginalName(), [
+                'Content-Type' => $file->getMimeType()
+            ]);
+        }
+        $this->dispatch('toastr', ['type' => 'error', 'message' => 'Document not found.']);
+    }
 }

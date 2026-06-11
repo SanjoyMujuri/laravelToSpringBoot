@@ -1,6 +1,6 @@
 <div class="w-full space-y-6 relative">
     <!-- Full Page Loader -->
-    <x-full-page-loader />
+    <x-full-page-loader wire:target.except="singleDocument, saveSingleDocument, getSecureDocumentUrl, setCurrentDoc" />
 
     <!-- Header Card -->
     <div
@@ -392,6 +392,20 @@
                         </div>
                     @enderror
                 </div>
+
+                <!-- Document Upload Field -->
+                <div
+                    class="bg-gray-50 dark:bg-gray-800/60 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div
+                            class="w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-400">
+                            <span class="text-xs font-bold">3</span>
+                        </div>
+                        <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">Upload Support Document
+                            <span class="text-xs font-normal text-gray-500">(Required: JPG, PNG, PDF max 2MB)</span></label>
+                    </div>
+                    <x-upload-button doc-id="124" />
+                </div>
             </div>
         </x-slot>
 
@@ -430,4 +444,5 @@
         </x-slot>
     </x-modal>
 
+    @include('livewire.annapurna.global-upload-modal')
 </div>
