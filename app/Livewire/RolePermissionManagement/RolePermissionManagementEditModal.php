@@ -66,44 +66,60 @@ class RolePermissionManagementEditModal extends Component
         // permission ids need to be removed from the role (optional)
         $toRemove = array_values(array_diff($currentIds, $selectedIds));
         // dd($toRemove);
-        // DB::beginTransaction();
+        DB::beginTransaction();
         try {
             // ⭐ Capture old permissions for the Audit Log
             $role->audit_old_permissions = $role->permissions->pluck('name')->toArray();
 
+            $tableNames = config('permission.table_names');
+            $hasTeams = app(PermissionRegistrar::class)->teams;
+            $teamKey = app(PermissionRegistrar::class)->teamsKey ?? 'team_id';
+
             // CASE A: role has no permissions before
             if (empty($currentIds) && !empty($selectedIds)) {
-                // dd('here');
-                // Add all selected permissions to role
                 $permissions = Permission::whereIn('id', $selectedIds)->get();
                 $role->givePermissionTo($permissions);
                 
                 $mappings = \App\Models\UserRoleSchemeOfficeMapping::where('role_id', $role->id)->where('is_active', 1)->get();
+                $insertData = [];
                 foreach ($mappings as $mapping) {
-                    if ($mapping->scheme_id) {
-                        app(PermissionRegistrar::class)->setPermissionsTeamId($mapping->scheme_id);
-                    }
-                    $user = \App\Models\User::find($mapping->user_id);
-                    if ($user) {
-                        $user->givePermissionTo($permissions);
+                    foreach ($permissions as $permission) {
+                        $data = [
+                            'permission_id' => $permission->id,
+                            'model_type' => 'App\Models\User',
+                            'model_id' => $mapping->user_id,
+                        ];
+                        if ($hasTeams) {
+                            $data[$teamKey] = $mapping->scheme_id;
+                        }
+                        $insertData[] = $data;
                     }
                 }
+                foreach (array_chunk($insertData, 500) as $chunk) {
+                    DB::table($tableNames['model_has_permissions'])->insertOrIgnore($chunk);
+                }
             } else {
-                // dd('there');
                 if (!empty($toAdd)) {
-                    // dd($toAdd);
                     $permissionsToAdd = Permission::whereIn('id', $toAdd)->get();
                     $role->givePermissionTo($permissionsToAdd);
                     
                     $mappings = \App\Models\UserRoleSchemeOfficeMapping::where('role_id', $role->id)->where('is_active', 1)->get();
+                    $insertData = [];
                     foreach ($mappings as $mapping) {
-                        if ($mapping->scheme_id) {
-                            app(PermissionRegistrar::class)->setPermissionsTeamId($mapping->scheme_id);
+                        foreach ($permissionsToAdd as $permission) {
+                            $data = [
+                                'permission_id' => $permission->id,
+                                'model_type' => 'App\Models\User',
+                                'model_id' => $mapping->user_id,
+                            ];
+                            if ($hasTeams) {
+                                $data[$teamKey] = $mapping->scheme_id;
+                            }
+                            $insertData[] = $data;
                         }
-                        $user = \App\Models\User::find($mapping->user_id);
-                        if ($user) {
-                            $user->givePermissionTo($permissionsToAdd);
-                        }
+                    }
+                    foreach (array_chunk($insertData, 500) as $chunk) {
+                        DB::table($tableNames['model_has_permissions'])->insertOrIgnore($chunk);
                     }
                 }
                 if (!empty($toRemove)) {
@@ -112,13 +128,15 @@ class RolePermissionManagementEditModal extends Component
                     
                     $mappings = \App\Models\UserRoleSchemeOfficeMapping::where('role_id', $role->id)->where('is_active', 1)->get();
                     foreach ($mappings as $mapping) {
-                        if ($mapping->scheme_id) {
-                            app(PermissionRegistrar::class)->setPermissionsTeamId($mapping->scheme_id);
+                        $query = DB::table($tableNames['model_has_permissions'])
+                            ->whereIn('permission_id', $toRemove)
+                            ->where('model_type', 'App\Models\User')
+                            ->where('model_id', $mapping->user_id);
+                        
+                        if ($hasTeams && $mapping->scheme_id) {
+                            $query->where($teamKey, $mapping->scheme_id);
                         }
-                        $user = \App\Models\User::find($mapping->user_id);
-                        if ($user) {
-                            $user->revokePermissionTo($permissionsToRemove);
-                        }
+                        $query->delete();
                     }
                 }
             }
@@ -127,8 +145,8 @@ class RolePermissionManagementEditModal extends Component
             $role->save();
 
             // clear permission cache so changes reflect immediately
-            // app(PermissionRegistrar::class)->forgetCachedPermissions();
-            // DB::commit();
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+            DB::commit();
             $this->close();
             $this->dispatch('refreshDatatable');
             $this->dispatch('toastr', [

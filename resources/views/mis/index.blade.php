@@ -19,7 +19,7 @@
         </div>
 
         {{-- LGD Location Filter --}}
-        <livewire:filter-lgd-master :button_show="1" :entry_by_filter="true" />
+        <livewire:filter-lgd-master :button_show="1" />
 
         {{-- MIS Report Livewire Component --}}
         <livewire:annapurna-yojana-m-i-s />

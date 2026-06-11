@@ -2391,32 +2391,34 @@ class AnnapurnaYojanaForm extends Component
                         }
                     } else {
                         // Child under 5: Aadhaar optional, otherwise required
-                        $rules["members.{$index}.aadhaar"] = [
-                            function ($attribute, $value, $fail) use ($member) {
-                                $age = $this->getAgeFromDob($member['dob'] ?? '');
-                                if ($age >= 5 && empty($value)) {
-                                    $fail('Aadhaar number is required for family members aged 5 years or above.');
+                        $age = $this->getAgeFromDob($member['dob'] ?? '');
+                        $rules["members.{$index}.aadhaar"] = [];
+                        if ($age > 5) {
+                            $rules["members.{$index}.aadhaar"][] = 'required';
+                        }
+                        $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) use ($member, $age) {
+                            if (empty($value)) {
+                                return;
+                            }
+                            if (! preg_match('/^[1-9]\d{11}$/', $value)) {
+                                $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
 
-                                    return;
-                                }
-                                if (! empty($value)) {
-                                    if (! preg_match('/^[1-9]\d{11}$/', $value)) {
-                                        $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
-
-                                        return;
-                                    }
-                                    if (! $this->validateVerhoeff($value)) {
-                                        $fail('The Member Aadhaar number is invalid (checksum validation failed).');
-                                    }
-                                    if ($this->checkAadhaarLocalCount($value) > 1) {
-                                        $fail('Duplicate Aadhaar number detected within this family.');
-                                    }
-                                    if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                        $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
-                                    }
-                                }
-                            },
-                        ];
+                                return;
+                            }
+                            if (! $this->validateVerhoeff($value)) {
+                                $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                            }
+                            if ($this->checkAadhaarLocalCount($value) > 1) {
+                                $fail('Duplicate Aadhaar number detected within this family.');
+                            }
+                            if (! $this->checkAadhaarUniqueGlobally($value)) {
+                                $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
+                            }
+                        };
+                        $ageForDoc = $this->getAgeFromDob($member['dob'] ?? '');
+                        if (($ageForDoc > 5 || ! empty($member['aadhaar'])) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
+                            $rules["uploadedDocuments.1050_member_{$index}"] = 'required';
+                        }
                     }
                 }
             } elseif ($section === 'ration_subsidy') {
@@ -3339,35 +3341,33 @@ class AnnapurnaYojanaForm extends Component
                     //     $rules["members.{$index}.vaccination_skip_reason_or_date"] = 'required|string|max:255';
                     // }
 
-                    // Child Aadhaar constraint (required if >= 5 years)
-                    $rules["members.{$index}.aadhaar"] = [
-                        function ($attribute, $value, $fail) use ($member) {
-                            $age = $this->getAgeFromDob($member['dob'] ?? '');
-                            if ($age >= 5 && empty($value)) {
-                                $fail('Aadhaar number is required for family members aged 5 years or above.');
+                    // Child Aadhaar constraint (required if > 5 years)
+                    $age = $this->getAgeFromDob($member['dob'] ?? '');
+                    $rules["members.{$index}.aadhaar"] = [];
+                    if ($age > 5) {
+                        $rules["members.{$index}.aadhaar"][] = 'required';
+                    }
+                    $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) use ($member, $age) {
+                        if (empty($value)) {
+                            return;
+                        }
+                        if (! preg_match('/^[1-9]\d{11}$/', $value)) {
+                            $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
 
-                                return;
-                            }
-                            if (! empty($value)) {
-                                if (! preg_match('/^[1-9]\d{11}$/', $value)) {
-                                    $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
-
-                                    return;
-                                }
-                                if (! $this->validateVerhoeff($value)) {
-                                    $fail('The Member Aadhaar number is invalid (checksum validation failed).');
-                                }
-                                if ($this->checkAadhaarLocalCount($value) > 1) {
-                                    $fail('Duplicate Aadhaar number detected within this family.');
-                                }
-                                if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                    $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
-                                }
-                            }
-                        },
-                    ];
-
-                    if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
+                            return;
+                        }
+                        if (! $this->validateVerhoeff($value)) {
+                            $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                        }
+                        if ($this->checkAadhaarLocalCount($value) > 1) {
+                            $fail('Duplicate Aadhaar number detected within this family.');
+                        }
+                        if (! $this->checkAadhaarUniqueGlobally($value)) {
+                            $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
+                        }
+                    };
+                    $ageForDoc = $this->getAgeFromDob($member['dob'] ?? '');
+                    if (($ageForDoc > 5 || ! empty($member['aadhaar'])) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
                         $rules["uploadedDocuments.1050_member_{$index}"] = 'required';
                     }
                 }
@@ -4018,13 +4018,54 @@ class AnnapurnaYojanaForm extends Component
     public function downloadPdf()
     {
         $pdfData = session('pdf_data_'.$this->submittedAppId, []);
+        $formData = $pdfData['formData'] ?? [];
+        $rawMembers = $pdfData['members'] ?? [];
+
+        $districtsList = collect($pdfData['districts'] ?? []);
+        $blocksList = collect($pdfData['blocks'] ?? []);
+        $gpsList = collect($pdfData['gps'] ?? []);
+        $assembliesList = collect($pdfData['assemblies'] ?? []);
+
+        // Retrieve master names
+        $distName = '';
+        if ($d = $districtsList->firstWhere('id', $formData['district_id'] ?? '')) {
+            $distName = is_object($d) ? ($d->name ?? '') : ($d['text'] ?? $d['name'] ?? '');
+        } else {
+            $distName = $formData['district_id'] ?? '—';
+        }
+        $formData['district_id'] = $distName;
+
+        $blockName = '';
+        if ($b = $blocksList->firstWhere('id', $formData['blockurban'] ?? '')) {
+            $blockName = is_object($b) ? ($b->name ?? '') : ($b['text'] ?? $b['name'] ?? '');
+        } else {
+            $blockName = $formData['blockurban'] ?? '—';
+        }
+        $formData['blockurban'] = $blockName;
+
+        $gpName = '';
+        if ($g = $gpsList->firstWhere('id', $formData['gpward'] ?? '')) {
+            $gpName = is_object($g) ? ($g->name ?? '') : ($g['text'] ?? $g['name'] ?? '');
+        } else {
+            $gpName = $formData['gpward'] ?? '—';
+        }
+        $formData['gpward'] = $gpName;
+
+        $hofAssembly = '';
+        if ($a = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'] ?? '')) {
+            $hofAssembly = is_object($a) ? ($a->name ?? '') : ($a['text'] ?? $a['name'] ?? '');
+        } else {
+            $hofAssembly = $formData['hof_assembly_constituency'] ?? '—';
+        }
+        $formData['hof_assembly_constituency'] = $hofAssembly;
+
+        $payload = \App\Helpers\PdfReceiptHelper::generatePdfPayload($formData, $rawMembers);
 
         $pdf = Pdf::loadView('pdf.annapurna-application-receipt', [
-            'formData' => $pdfData['formData'] ?? [],
-            'members' => $pdfData['members'] ?? [],
-            'districts' => $pdfData['districts'] ?? [],
-            'blocks' => $pdfData['blocks'] ?? [],
-            'gps' => $pdfData['gps'] ?? [],
+            'hofHtml' => $payload['hofHtml'],
+            'addressHtml' => $payload['addressHtml'],
+            'otherDetailsHtml' => $payload['otherDetailsHtml'],
+            'members' => $payload['members'],
             'submittedAppId' => $this->submittedAppId,
             'submittedHofName' => $this->submittedHofName,
             'submittedDate' => $this->submittedDate,
@@ -4766,6 +4807,7 @@ class AnnapurnaYojanaForm extends Component
                 'districts' => $this->districts,
                 'blocks' => $this->blocks,
                 'gps' => $this->gps,
+                'assemblies' => $this->assemblies,
             ]);
 
             // Reset form first

@@ -16,4 +16,9 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-mis-block-subdivision');
     }
+
+    public function gpWardIndex()
+    {
+        return view('mis-report.ay-mis-gp-ward');
+    }
 }
