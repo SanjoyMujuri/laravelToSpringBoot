@@ -51,11 +51,12 @@ deploy-production:
         git pull origin prod-deployment &&
         npm run build &&
         chown -R frankenphp:frankenphp /data/application/annapurna &&
-        chmod -R 777 /data/application/annapurna/storage &&
+        chmod -R 775 /data/application/annapurna/storage &&
+        chmod -R 775 /data/application/annapurna/bootstrap/cache &&
         sudo -u frankenphp bash -c '
         php artisan optimize:clear &&
         php artisan optimize &&
-        /usr/local/bin/composer dumpautoload
+        composer dumpautoload
         ' &&
         systemctl restart laravel-octane
         "
