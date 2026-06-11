@@ -20,12 +20,12 @@ class PdfReceiptHelper
         foreach ($chunks as $chunk) {
             $html .= '<tr>';
             $label1 = $chunk[0]['label'];
-            $val1 = htmlspecialchars($chunk[0]['value'] ?? '—');
+            $val1 = nl2br(htmlspecialchars($chunk[0]['value'] ?? '—'));
             $html .= "<td class='field-label'>{$label1}</td><td class='field-value'>{$val1}</td>";
 
             if (isset($chunk[1])) {
                 $label2 = $chunk[1]['label'];
-                $val2 = htmlspecialchars($chunk[1]['value'] ?? '—');
+                $val2 = nl2br(htmlspecialchars($chunk[1]['value'] ?? '—'));
                 $html .= "<td class='field-label'>{$label2}</td><td class='field-value'>{$val2}</td>";
             } else {
                 $html .= "<td class='field-label'></td><td class='field-value'></td>";
@@ -73,10 +73,16 @@ class PdfReceiptHelper
 
         $hofDbtBenefits = $formData['hof_has_dbt_benefits'] ?? null;
         if (is_array($formData['hof_dbt_benefits'] ?? null)) {
-            $schemes = array_filter(array_column($formData['hof_dbt_benefits'], 'scheme_name'));
+            $schemes = [];
+            foreach ($formData['hof_dbt_benefits'] as $idx => $benefit) {
+                if (!empty($benefit['scheme_name'])) {
+                    $optOutStr = (filter_var($benefit['opt_out'] ?? false, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($benefit['opt_out'] ?? '')) === 'yes') ? 'Yes' : 'No';
+                    $schemes[] = ($idx + 1) . ". " . $benefit['scheme_name'] . " (Opt-out: " . $optOutStr . ")";
+                }
+            }
             if (! empty($schemes)) {
-                $schemesStr = implode(', ', $schemes);
-                $hofDbtBenefits = ($hofDbtBenefits === 'Yes') ? "Yes ($schemesStr)" : $schemesStr;
+                $schemesStr = implode("\n", $schemes);
+                $hofDbtBenefits = ($hofDbtBenefits === 'Yes') ? "Yes\n" . $schemesStr : $schemesStr;
             }
         } elseif (is_string($formData['hof_dbt_benefits'] ?? null) && ! empty($formData['hof_dbt_benefits'])) {
             $hofDbtBenefits = $formData['hof_dbt_benefits'];
@@ -154,10 +160,16 @@ class PdfReceiptHelper
 
                 $memberDbt = $member['has_dbt_benefits'] ?? null;
                 if (is_array($member['dbt_benefits'] ?? null)) {
-                    $schemes = array_filter(array_column($member['dbt_benefits'], 'scheme_name'));
+                    $schemes = [];
+                    foreach ($member['dbt_benefits'] as $idx => $benefit) {
+                        if (!empty($benefit['scheme_name'])) {
+                            $optOutStr = (filter_var($benefit['opt_out'] ?? false, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($benefit['opt_out'] ?? '')) === 'yes') ? 'Yes' : 'No';
+                            $schemes[] = ($idx + 1) . ". " . $benefit['scheme_name'] . " (Opt-out: " . $optOutStr . ")";
+                        }
+                    }
                     if (! empty($schemes)) {
-                        $schemesStr = implode(', ', $schemes);
-                        $memberDbt = ($memberDbt === 'Yes') ? "Yes ($schemesStr)" : $schemesStr;
+                        $schemesStr = implode("\n", $schemes);
+                        $memberDbt = ($memberDbt === 'Yes') ? "Yes\n" . $schemesStr : $schemesStr;
                     }
                 } elseif (is_string($member['dbt_benefits'] ?? null) && ! empty($member['dbt_benefits'])) {
                     $memberDbt = $member['dbt_benefits'];

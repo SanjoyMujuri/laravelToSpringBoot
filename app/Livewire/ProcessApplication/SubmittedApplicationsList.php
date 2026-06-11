@@ -406,14 +406,27 @@ class SubmittedApplicationsList extends Component
             $data['hof_employment_nature'] = implode(', ', $natures);
         }
 
-        $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+        $hofSchemesRaw = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', 0)
-            ->pluck('scheme_name')
-            ->toArray();
-        if (!empty($hofSchemes)) {
-            $data['hof_dbt_benefits'] = 'Yes (' . implode(', ', $hofSchemes) . ')';
-            $data['hof_has_dbt_benefits'] = 'Yes';
+            ->get(['scheme_name', 'opt_out']);
+
+        if ($hofSchemesRaw->isNotEmpty()) {
+            $schemesArr = [];
+            foreach ($hofSchemesRaw as $hs) {
+                if (!empty($hs->scheme_name)) {
+                    $optOutStr = (filter_var($hs->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($hs->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
+                    $schemesArr[] = $hs->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                }
+            }
+            if (!empty($schemesArr)) {
+                $numbered = [];
+                foreach ($schemesArr as $idx => $s) {
+                    $numbered[] = ($idx + 1) . '. ' . $s;
+                }
+                $data['hof_dbt_benefits'] = "Yes\n" . implode("\n", $numbered);
+                $data['hof_has_dbt_benefits'] = 'Yes';
+            }
         }
 
         $vehiclesArr = [];
@@ -458,7 +471,7 @@ class SubmittedApplicationsList extends Component
             $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                 ->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', 0)
-                ->select('family_member_id', 'scheme_name')
+                ->select('family_member_id', 'scheme_name', 'opt_out')
                 ->get()
                 ->groupBy('family_member_id');
         }
@@ -530,8 +543,21 @@ class SubmittedApplicationsList extends Component
             // Member Govt schemes / DBT
             $mSchemes = $allMemberSchemes->get($m->id);
             if ($mSchemes && $mSchemes->isNotEmpty()) {
-                $mStructure['dbt_benefits'] = 'Yes (' . $mSchemes->pluck('scheme_name')->filter()->implode(', ') . ')';
-                $mStructure['has_dbt_benefits'] = 'Yes';
+                $schemesArr = [];
+                foreach ($mSchemes as $ms) {
+                    if (!empty($ms->scheme_name)) {
+                        $optOutStr = (filter_var($ms->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($ms->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
+                        $schemesArr[] = $ms->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                    }
+                }
+                if (!empty($schemesArr)) {
+                    $numbered = [];
+                    foreach ($schemesArr as $idx => $s) {
+                        $numbered[] = ($idx + 1) . '. ' . $s;
+                    }
+                    $mStructure['dbt_benefits'] = "Yes\n" . implode("\n", $numbered);
+                    $mStructure['has_dbt_benefits'] = 'Yes';
+                }
             }
 
             $mappedMembers[] = $mStructure;
