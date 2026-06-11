@@ -42,7 +42,7 @@ class WorkFlowPermissionHelper
             $registrar->setPermissionsTeamId((int) $schemeId);
             $user->unsetRelation('roles')->unsetRelation('permissions');
 
-            $hasPerm = $user->can($permissionKey);
+            $hasPerm = $user->hasDirectPermission($permissionKey);
 
             $registrar->setPermissionsTeamId($originalTeamId);
             $user->unsetRelation('roles')->unsetRelation('permissions');
@@ -60,7 +60,7 @@ class WorkFlowPermissionHelper
         foreach ($userSchemes as $scheme) {
             $registrar->setPermissionsTeamId((int) $scheme);
             $user->unsetRelation('roles')->unsetRelation('permissions');
-            if ($user->can($permissionKey)) {
+            if ($user->hasDirectPermission($permissionKey)) {
                 $hasPerm = true;
                 break;
             }
