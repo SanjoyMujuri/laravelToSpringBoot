@@ -82,6 +82,11 @@
                     'permission' => 'canSubmittedApplications',
                 ],
                 [
+                    'label' => 'Enquiry Applications',
+                    'route' => 'enquiry-applications',
+                    'permission' => 'canEnquiryApplications',
+                ],
+                [
                     'label' => 'Reverted Applications',
                     'route' => 'reverted-applications',
                     'permission' => 'canRevertedApplications',

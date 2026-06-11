@@ -24,6 +24,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'annapurna_app_id',
                 'annapurna_uploaded_documents',
                 'annapurna_is_draft_editing',
+                'annapurna_is_enquiry_editing',
             ]);
 
             parent::mount($schemeId, $schemeName, $grievanceId);
@@ -720,23 +721,48 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if ($familyId) {
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
 
-            // Force update status to SUBMITTED and role to 10 if it was reverted
-            DB::connection($this->conn)->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->whereIn('application_status', ['REVERTED', 'DRAFT'])
-                ->update([
-                    'application_status' => 'SUBMITTED',
-                    'next_level_role_id' => 10,
-                    'updated_at' => now()
-                ]);
+            if (session('annapurna_is_enquiry_editing')) {
+                DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update([
+                        'application_status' => 'ENQUIRY_PROCESSED',
+                        'next_level_role_id' => 15,
+                        'updated_at' => now(),
+                        'updated_by' => Auth::id()
+                    ]);
 
-            DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
-                ->whereIn('application_status', ['REVERTED', 'DRAFT'])
-                ->update([
-                    'application_status' => 'SUBMITTED',
-                    'next_level_role_id' => 10
-                ]);
+                DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('family_id', $familyId)
+                    ->update([
+                        'application_status' => 'ENQUIRY_PROCESSED',
+                        'next_level_role_id' => 15,
+                        'updated_at' => now(),
+                        'updated_by' => Auth::id()
+                    ]);
+                
+                // Keep the session for subsequent steps or clear it when leaving? 
+                // We'll leave it as is, the user can submit multiple steps. 
+                // But the form submission usually goes through steps. Is `save()` only called at final submit?
+                // Actually `save()` is final submit. `saveDraft()` is for steps.
+            } else {
+                // Force update status to SUBMITTED and role to 10 if it was reverted
+                DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                    ->update([
+                        'application_status' => 'SUBMITTED',
+                        'next_level_role_id' => 10,
+                        'updated_at' => now()
+                    ]);
+
+                DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('family_id', $familyId)
+                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                    ->update([
+                        'application_status' => 'SUBMITTED',
+                        'next_level_role_id' => 10
+                    ]);
+            }
         }
 
         $this->updateLiteracyCountsInDb();
