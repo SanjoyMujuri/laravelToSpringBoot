@@ -512,4 +512,8 @@ class WorkFlowPermissionHelper
         return self::hasPermission('enquiry-applications-list', $schemeId);
     }
 
+    public static function canAyBenListing($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing', $schemeId);
+    }
 }

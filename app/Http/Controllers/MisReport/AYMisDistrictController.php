@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\MisReport;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 
 class AYMisDistrictController extends Controller
 {
@@ -20,5 +19,10 @@ class AYMisDistrictController extends Controller
     public function gpWardIndex()
     {
         return view('mis-report.ay-mis-gp-ward');
+    }
+
+    public function benListingIndex()
+    {
+        return view('mis-report.ay-ben-listing');
     }
 }

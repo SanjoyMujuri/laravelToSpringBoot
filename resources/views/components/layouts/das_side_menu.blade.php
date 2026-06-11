@@ -157,6 +157,12 @@
             'route' => 'aadhaar-checker',
             'permission' => 'canCheckAadhaarDuplicate',
         ],
+        [
+            'label' => 'Applied Annapurna Yojana ',
+            'icon' => $icons['default'] . $icons['dashboard_smile'],
+            'route' => 'ay-ben-listing',
+            'permission' => 'canAyBenListing',
+        ],
     ];
 
     // Helper to check if any child is active
