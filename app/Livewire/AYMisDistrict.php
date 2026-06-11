@@ -33,7 +33,7 @@ class AYMisDistrict extends Component
 
         // ডাটা ১ ঘণ্টার (3600 সেকেন্ড) জন্য ক্যাশ করে রাখা হলো।
         $cachedData = Cache::remember('ay_mis_district_data_cache', 3600, function () {
-            
+
             $totals = [
                 'citizen_apps' => 0,
                 'citizen_members' => 0,
@@ -88,26 +88,27 @@ class AYMisDistrict extends Component
             // 2b. Fetch applied APY counts using zone1_read and zone2_read
             $apySql = "
                 SELECT 
-                    f.create_mode, 
-                    f.created_by_dist_code, 
+                    create_mode, 
+                    created_by_dist_code, 
                     COUNT(1) AS applied_apy_count
-                FROM dbt_apy.family_members fm
-                JOIN dbt_apy.families f ON fm.family_id = f.id
-                WHERE fm.applying_for_annapurna_bhandar = 'true' 
-                  AND f.next_level_role_id = 10 
-                GROUP BY f.create_mode, f.created_by_dist_code
+                FROM dbt_apy.family_members
+                WHERE applying_for_annapurna_bhandar = 'true' 
+                  AND next_level_role_id = 10 
+                GROUP BY create_mode, created_by_dist_code
             ";
 
             $apyZoneData = [];
             try {
                 $zone1Apy = DB::connection('zone1_read')->select($apySql);
                 if (is_array($zone1Apy)) $apyZoneData = array_merge($apyZoneData, $zone1Apy);
-            } catch (\Exception $e) { }
+            } catch (\Exception $e) {
+            }
 
             try {
                 $zone2Apy = DB::connection('zone2_read')->select($apySql);
                 if (is_array($zone2Apy)) $apyZoneData = array_merge($apyZoneData, $zone2Apy);
-            } catch (\Exception $e) { }
+            } catch (\Exception $e) {
+            }
 
             // 3. Process zone query data into a lookup dictionary
             $stats = [];
@@ -142,8 +143,12 @@ class AYMisDistrict extends Component
 
                 if (!isset($stats[$distCode])) {
                     $stats[$distCode] = [
-                        'citizen_apps' => 0, 'citizen_members' => 0, 'citizen_applied_apy' => 0,
-                        'office_apps' => 0, 'office_members' => 0, 'office_applied_apy' => 0,
+                        'citizen_apps' => 0,
+                        'citizen_members' => 0,
+                        'citizen_applied_apy' => 0,
+                        'office_apps' => 0,
+                        'office_members' => 0,
+                        'office_applied_apy' => 0,
                     ];
                 }
 
