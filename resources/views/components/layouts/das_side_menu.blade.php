@@ -58,47 +58,48 @@ $menuItems = [
 ],
 ],
 
-    // [
-    //     'label' => 'Application Mis Report',
-    //     'route' => 'annapurna-yojana-mis',
-    //     'icon' => $icons['default'] . $icons['dashboard_smile'],
-    //     'permission' => 'canMisReport',
-    // ],
-    [
-        'label' => 'Family Level Data Collection Form',
-        'key' => 'LBFrom',
-        'icon' => $icons['default'] . $icons['dashboard_smile'],
-        'permission' => 'canAnyLbMenu',
-        'children' => [
-            ['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
-            ['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canDraftApplications'],
-            ['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canSubmittedApplications'],            
-            ['label' => 'Reverted Applications', 'route' => 'reverted-applications', 'permission' => 'canRevertedApplications'],
-        ],
-    ],
+// [
+// 'label' => 'Application Mis Report',
+// 'route' => 'annapurna-yojana-mis',
+// 'icon' => $icons['default'] . $icons['dashboard_smile'],
+// 'permission' => 'canMisReport',
+// ],
+[
+'label' => 'Family Level Data Collection Form',
+'key' => 'LBFrom',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'permission' => 'canAnyLbMenu',
+'children' => [
+['label' => 'Application Form', 'route' => 'form', 'permission' => 'canEntry'],
+['label' => 'Draft Applications', 'route' => 'draft-applications', 'permission' => 'canDraftApplications'],
+['label' => 'Submitted Applications', 'route' => 'submitted-applications', 'permission' => 'canSubmittedApplications'],
+['label' => 'Reverted Applications', 'route' => 'reverted-applications', 'permission' => 'canRevertedApplications'],
+],
+],
 
-    [
-        'label' => 'Process Application',
-        'key' => 'ProcessApplication',
-        'icon' => $icons['default'] . $icons['dashboard_smile'],
-        'permission' => 'canProcessApplication',
-        'children' => [
-            ['label' => 'Verify Application', 'route' => 'annapurna-yojana-verification', 'permission' => 'canProcessVerifyApplication'],
-            ['label' => 'Approve Application', 'route' => 'annapurna-yojana-approval', 'permission' => 'canProcessApproveApplication'],
-        ],
-    ],
-    [
-        'label' => 'MIS Reports',
-        'key' => 'MISReports',
-        'icon' => $icons['default'] . $icons['dashboard_smile'],
-        'permission' => 'canViewMisReports',
-        'children' => [
-            [ 'label' => 'Application Mis Report', 'route' => 'ay-mis-district', 'permission' => 'canViewApplicationMisReports'],
-            [ 'label' => 'Application Block/Subdivision MIS Report', 'route' => 'ay-mis-block-subdivision', 'permission' => 'canViewApplicationMisReports'],
-            [ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],           
-        ],
-    ],
-    ['label' => 'Office Role Limits', 'icon' => $icons['default'] . $icons['dashboard_smile'], 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],
+[
+'label' => 'Process Application',
+'key' => 'ProcessApplication',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'permission' => 'canProcessApplication',
+'children' => [
+['label' => 'Verify Application', 'route' => 'annapurna-yojana-verification', 'permission' => 'canProcessVerifyApplication'],
+['label' => 'Approve Application', 'route' => 'annapurna-yojana-approval', 'permission' => 'canProcessApproveApplication'],
+],
+],
+[
+'label' => 'MIS Reports',
+'key' => 'MISReports',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'permission' => 'canViewMisReports',
+'children' => [
+[ 'label' => 'Application Mis Report', 'route' => 'annapurna-yojana-mis', 'permission' => 'canViewApplicationMisReports'],
+[ 'label' => 'Application Mis Report', 'route' => 'ay-mis-district', 'permission' => 'canViewApplicationMisReports'],
+[ 'label' => 'Application Block/Subdivision MIS Report', 'route' => 'ay-mis-block-subdivision', 'permission' => 'canViewApplicationMisReports'],
+[ 'label' => 'Created Users MIS', 'route' => 'created-users-mis', 'permission' => 'canViewCreatedUsersMis'],
+],
+],
+['label' => 'Office Role Limits', 'icon' => $icons['default'] . $icons['dashboard_smile'], 'route' => 'office-role-limits-set', 'permission' => 'canOfficeRoleLimitSet'],
 ];
 
 // Helper to check if any child is active
@@ -152,7 +153,7 @@ break;
             <div class="text-center font-bold text-sm text-orange-700">{{ config('jblbConf.headLine') }}</div>
         </template>
         @endif
-        
+
         <!-- Close Button for Mobile -->
         <button @click="$store.app.toggleSidebar()" class="lg:hidden absolute top-2 right-2 p-1 text-gray-500 hover:text-red-500 rounded-full hover:bg-gray-100 transition-colors">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
