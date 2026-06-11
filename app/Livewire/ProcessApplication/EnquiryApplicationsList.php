@@ -839,6 +839,7 @@ class EnquiryApplicationsList extends Component
             DB::commit();
 
             $this->revertModalOpen = false;
+            $this->processModalOpen = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Application reverted successfully.']);
             
             $this->revertFamilyId = null;

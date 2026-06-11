@@ -86,7 +86,6 @@
             this.isUploading = true;
             this.uploadProgress = 0;
             
-            
             this.$wire.upload('singleDocument', file, 
                 // Success callback
                 () => {

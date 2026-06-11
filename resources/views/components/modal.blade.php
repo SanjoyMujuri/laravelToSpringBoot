@@ -3,14 +3,15 @@
     x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200"
     x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" style="display: none"
     aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center sm:min-h-screen pt-4 px-4 pb-20 text-center">
-        <div class="fixed inset-0 flex items-center justify-center bg-black/50" aria-hidden="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Background Overlay -->
+        <div class="fixed inset-0 bg-black/50 transition-opacity" aria-hidden="true"></div>
 
-            <!-- This element is to trick the browser into centering the modal contents. -->
-            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <!-- This element is to trick the browser into centering the modal contents. -->
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
 
-            <div
-                class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 md:mx-40 sm:align-middle w-full lg:w-1/2">
+        <!-- Modal Dialog -->
+        <div class="relative inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 md:mx-40 sm:align-middle w-full lg:w-1/2">
 
                 <div class="bg-white px-4 pt-5 pb-4 sm:p-6" x-show="show"
                     x-transition:enter="transition ease-out duration-300"

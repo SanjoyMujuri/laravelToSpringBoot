@@ -65,7 +65,7 @@ $docName = $docName ?? 'Document';
 $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপলোড করুন';
 @endphp
 
-<div class="mt-3 flex flex-col gap-2" x-data="{
+<div class="mt-3 flex flex-col items-start gap-2" x-data="{
         viewing: false,
         loading: false,
         docUrl: '',
@@ -128,7 +128,7 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
         @if (!$readonly)
         <span class="text-xs text-green-600 font-bold">✓ Uploaded</span>
         <button type="button" wire:click="removeDocument('{{ $docId }}')"
-            class="text-red-600 underline text-xs font-medium ml-2">Remove</button>
+            class="text-red-600 underline text-xs font-medium">Remove</button>
         @endif
         <button type="button" @click="viewDoc"
             class="text-blue-600 underline text-xs font-medium">
