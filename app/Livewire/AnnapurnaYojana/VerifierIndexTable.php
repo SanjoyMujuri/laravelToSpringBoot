@@ -28,7 +28,6 @@ class VerifierIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
-    public string $entry_by = 'All';
     public int    $perPage = 15;
     public int    $verifier_filter = 0; // 0=>ALL, 1=>Pending, 2=>Enquiry, 3=>Accepted
 
@@ -36,7 +35,6 @@ class VerifierIndexTable extends Component
 
     protected $queryString = [
         'search'            => ['except' => ''],
-        'entry_by'          => ['except' => 'All'],
         'verifier_filter'   => ['except' => 0],
     ];
 
@@ -145,12 +143,6 @@ class VerifierIndexTable extends Component
                 $conditions[] = 'f.lgd_gp_ward_code = ?';
                 $bindings[]   = $this->gp_ward;
             }
-        }
-
-        if ($this->entry_by === 'Citizen') {
-            $conditions[] = "f.create_mode = 'C'";
-        } elseif ($this->entry_by === 'Office') {
-            $conditions[] = "(f.create_mode IN ('O','o'))";
         }
 
         if ($this->search !== '') {

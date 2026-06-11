@@ -85,16 +85,6 @@ $buildAddress = function ($row): string {
                                dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                 </div>
             </div>
-            
-            <div class="w-full md:w-48">
-                <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Entry By</label>
-                <select wire:model.live="entry_by"
-                    class="w-full py-2 pl-3 pr-8 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                    <option value="All">All</option>
-                    <option value="Office">Office</option>
-                    <option value="Citizen">Citizen</option>
-                </select>
-            </div>
         </div>
 
         {{-- Reset all --}}
@@ -131,7 +121,6 @@ $buildAddress = function ($row): string {
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Verified</th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Location</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Area</th>
-                        <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Entry By</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Action</th>
                     </tr>
                 </thead>
@@ -230,27 +219,6 @@ $buildAddress = function ($row): string {
                             @endif
                         </td>
 
-                        {{-- Entry By --}}
-                        <td class="px-4 py-3 text-center align-top whitespace-nowrap">
-                            @if(isset($firstMember->create_mode))
-                                @if(strtoupper($firstMember->create_mode) === 'C')
-                                    <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-150 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-900">
-                                        <i class="fas fa-user text-[9px] mr-1"></i>Citizen
-                                    </span>
-                                @elseif(strtoupper($firstMember->create_mode) === 'O')
-                                    <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                                        <i class="fas fa-building text-[9px] mr-1"></i>Office
-                                    </span>
-                                @else
-                                    <span class="px-2.5 py-1 text-[10px] font-bold rounded-full bg-gray-100 text-gray-700 border border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700">
-                                        {{ $firstMember->create_mode }}
-                                    </span>
-                                @endif
-                            @else
-                                <span class="text-gray-400">—</span>
-                            @endif
-                        </td>
-
                         {{-- Action — View Form only --}}
                         <td class="px-4 py-3 text-center whitespace-nowrap align-top">
                             <a href="{{ route('annapurna-yojana.details', ['family_id' => $firstMember->family_id, 'type' => 'approver']) }}"
@@ -271,7 +239,7 @@ $buildAddress = function ($row): string {
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="9" class="px-6 py-16 text-center">
+                        <td colspan="8" class="px-6 py-16 text-center">
                             <div class="flex flex-col items-center gap-3 text-gray-400">
                                 <svg class="w-12 h-12 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"

@@ -28,13 +28,11 @@ class ApproverIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
-    public string $entry_by = 'All';
     public int    $perPage = 15;
     public $conn = null;
 
     protected $queryString = [
-        'search'            => ['except' => ''],
-        'entry_by'          => ['except' => 'All'],
+        'search' => ['except' => ''],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -128,12 +126,6 @@ class ApproverIndexTable extends Component
                 $conditions[] = 'f.lgd_gp_ward_code = ?';
                 $bindings[]   = $this->gp_ward;
             }
-        }
-
-        if ($this->entry_by === 'Citizen') {
-            $conditions[] = "f.create_mode = 'C'";
-        } elseif ($this->entry_by === 'Office') {
-            $conditions[] = "f.create_mode IN ('O', 'o')";
         }
 
         if ($this->search !== '') {
