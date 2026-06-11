@@ -66,6 +66,10 @@
                                 Members<br><span class="font-normal opacity-80">(Citizen Portal)</span>
                             </th>
                             <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #92400e !important; color: #fde68a !important; min-width: 130px;">
+                                Members Applying for<br>Annapurna Yojana<br><span class="font-normal opacity-80">(Citizen Portal)</span>
+                            </th>
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
                                 style="background-color: #e06b00 !important; color: #ffffff !important; min-width: 110px;">
                                 Applications<br><span class="font-normal opacity-80">(Office Portal)</span>
                             </th>
@@ -74,12 +78,20 @@
                                 Members<br><span class="font-normal opacity-80">(Office Portal)</span>
                             </th>
                             <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #c25400 !important; color: #fed7aa !important; min-width: 130px;">
+                                Members Applying for<br>Annapurna Yojana<br><span class="font-normal opacity-80">(Office Portal)</span>
+                            </th>
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
                                 style="background-color: #7c3aed !important; color: #ddd6fe !important; min-width: 100px;">
                                 Total<br><span class="font-normal opacity-80">Applications</span>
                             </th>
                             <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
                                 style="background-color: #7c3aed !important; color: #ddd6fe !important; min-width: 100px;">
                                 Total<br><span class="font-normal opacity-80">Members</span>
+                            </th>
+                            <th class="px-3 py-3 text-center whitespace-nowrap border border-orange-900/30 text-xs font-bold"
+                                style="background-color: #5b21b6 !important; color: #ede9fe !important; min-width: 130px;">
+                                Total Members<br>Applying for<br><span class="font-normal opacity-80">Annapurna Yojana</span>
                             </th>
                         </tr>
                     </thead>
@@ -106,6 +118,11 @@
                                     {{ number_format($row->citizen_members) }}
                                 </td>
 
+                                {{-- Members Applying for Annapurna Yojana (Citizen Portal) --}}
+                                <td class="px-3 py-2 text-center text-xs font-medium text-yellow-800 border border-gray-200">
+                                    {{ number_format($row->citizen_applied_members ?? 0) }}
+                                </td>
+
                                 {{-- Applications (Office Portal) --}}
                                 <td class="px-3 py-2 text-center text-xs font-medium text-orange-800 border border-gray-200">
                                     {{ number_format($row->office_apps) }}
@@ -116,6 +133,11 @@
                                     {{ number_format($row->office_members) }}
                                 </td>
 
+                                {{-- Members Applying for Annapurna Yojana (Office Portal) --}}
+                                <td class="px-3 py-2 text-center text-xs font-medium text-red-700 border border-gray-200">
+                                    {{ number_format($row->office_applied_members ?? 0) }}
+                                </td>
+
                                 {{-- Total Applications --}}
                                 <td class="px-3 py-2 text-center text-xs font-bold text-violet-700 border border-gray-200">
                                     {{ number_format($row->total_apps) }}
@@ -124,6 +146,11 @@
                                 {{-- Total Members --}}
                                 <td class="px-3 py-2 text-center text-xs font-bold text-violet-700 border border-gray-200">
                                     {{ number_format($row->total_members) }}
+                                </td>
+
+                                {{-- Total Members Applying for Annapurna Yojana --}}
+                                <td class="px-3 py-2 text-center text-xs font-bold text-purple-800 border border-gray-200">
+                                    {{ number_format($row->total_applied_members ?? 0) }}
                                 </td>
                             </tr>
                         @endforeach
@@ -143,17 +170,26 @@
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-amber-800 border border-orange-200">
                                     {{ number_format($totals['citizen_members']) }}
                                 </td>
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-yellow-900 border border-orange-200">
+                                    {{ number_format($totals['citizen_applied_members'] ?? 0) }}
+                                </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-orange-900 border border-orange-200">
                                     {{ number_format($totals['office_apps']) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-orange-800 border border-orange-200">
                                     {{ number_format($totals['office_members']) }}
                                 </td>
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-red-800 border border-orange-200">
+                                    {{ number_format($totals['office_applied_members'] ?? 0) }}
+                                </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-violet-800 border border-orange-200">
                                     {{ number_format($totals['total_apps']) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-violet-800 border border-orange-200">
                                     {{ number_format($totals['total_members']) }}
+                                </td>
+                                <td class="px-3 py-2.5 text-center text-xs font-extrabold text-purple-900 border border-orange-200">
+                                    {{ number_format($totals['total_applied_members'] ?? 0) }}
                                 </td>
                             </tr>
                         </tfoot>
