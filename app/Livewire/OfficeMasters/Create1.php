@@ -11,7 +11,7 @@ use App\Models\Codemaster;
 use App\Models\OfficeMaster;
 use Illuminate\Support\Facades\DB;
 use App\Attributes\Loggable;
-class Create extends Component
+class Create1 extends Component
 {
     public $name, $address, $zip;
     public $selectedMappingLevel, $selectedState, $selectedDistrict, $selectedSubdivision, $selectedBlockurban;
