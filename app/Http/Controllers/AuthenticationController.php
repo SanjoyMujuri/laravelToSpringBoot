@@ -35,7 +35,7 @@ class AuthenticationController extends Controller
 
     public function login()
     {
-        if (Auth::check()) {
+        if (auth()->check()) {
             return redirect()->route('dashboard');
         }
 
