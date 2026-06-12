@@ -38,13 +38,33 @@ class ApplicationStatusSearch extends Component
         $query = DB::connection($this->conn)->table('dbt_apy.family_members as fm')
                     ->leftJoin('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
                     ->select(
-                        'fm.*',
+                        'fm.member_name',
+                        'fm.aadhaar_no',
+                        'fm.mobile_no',
+                        'fm.create_mode',
+                        'fm.application_status',
+                        'fm.created_at',
+                        'fm.created_by',
+                        'fm.date_of_birth',
+                        'fm.gender',
+                        'fm.epic_no',
+                        'fm.digital_ration_card_no',
+                        'fm.pan_no',
+                        'fm.bank_name',
+                        'fm.bank_account_no',
+                        'fm.is_reverted',
+                        'fm.verification_datetime',
+                        'fm.verification_remarks',
+                        'fm.approval_datetime',
+                        'fm.approval_remarks',
+                        'fm.updated_by as fm_updated_by',
+                        'fm.lgd_district_code',
+                        'fm.lgd_block_mc_code',
                         'f.verification_datetime as f_verification_datetime',
                         'f.verification_remarks as f_verification_remarks',
-                        'f.verified_by as f_verified_by',
                         'f.approval_datetime as f_approval_datetime',
                         'f.approval_remarks as f_approval_remarks',
-                        'f.approved_by as f_approved_by'
+                        'f.updated_by as f_updated_by'
                     )
                     ->whereIn(DB::raw('UPPER(fm.create_mode)'), ['O', 'C'])
                     ->where(function($q) {
@@ -89,9 +109,9 @@ class ApplicationStatusSearch extends Component
             }
 
             $source = 'Unknown';
-            if (strtoupper($res->create_mode) === 'O') {
+            if (strtoupper($res->create_mode) === 'C') {
                 $source = 'Online Portal (Citizen)';
-            } elseif (strtoupper($res->create_mode) === 'C') {
+            } elseif (strtoupper($res->create_mode) === 'O') {
                 $source = 'Camp / CSC (Office)';
             }
 
@@ -120,7 +140,7 @@ class ApplicationStatusSearch extends Component
                 'title' => 'Application Submitted',
                 'datetime' => $res->created_at ? date('d M Y, h:i A', strtotime($res->created_at)) : 'N/A',
                 'actor' => $source,
-                'user' => $res->created_by ? $getUserInfo($res->created_by) : 'System',
+                'user' => strtoupper($res->create_mode) === 'C' ? $res->mobile_no : ($res->created_by ? $getUserInfo($res->created_by) : 'System'),
                 'location' => "Block/Municipality: $blockName, District: $districtName",
                 'remarks' => null,
                 'icon' => 'submit'
@@ -132,7 +152,7 @@ class ApplicationStatusSearch extends Component
                     'title' => 'Application Verified (Member Level)',
                     'datetime' => date('d M Y, h:i A', strtotime($res->verification_datetime)),
                     'actor' => 'Office (Verifier)',
-                    'user' => $res->verified_by ? $getUserInfo($res->verified_by) : null,
+                    'user' => $res->fm_updated_by ? $getUserInfo($res->fm_updated_by) : null,
                     'location' => "Block/Municipality: $blockName",
                     'remarks' => $res->verification_remarks,
                     'icon' => 'verify'
@@ -142,7 +162,7 @@ class ApplicationStatusSearch extends Component
                     'title' => 'Application Verified (Family Level)',
                     'datetime' => date('d M Y, h:i A', strtotime($res->f_verification_datetime)),
                     'actor' => 'Office (Verifier)',
-                    'user' => $res->f_verified_by ? $getUserInfo($res->f_verified_by) : null,
+                    'user' => $res->f_updated_by ? $getUserInfo($res->f_updated_by) : null,
                     'location' => "Block/Municipality: $blockName",
                     'remarks' => $res->f_verification_remarks,
                     'icon' => 'verify'
@@ -155,7 +175,7 @@ class ApplicationStatusSearch extends Component
                     'title' => 'Application Approved (Member Level)',
                     'datetime' => date('d M Y, h:i A', strtotime($res->approval_datetime)),
                     'actor' => 'Office (Approver)',
-                    'user' => $res->approved_by ? $getUserInfo($res->approved_by) : null,
+                    'user' => $res->fm_updated_by ? $getUserInfo($res->fm_updated_by) : null,
                     'location' => "District: $districtName",
                     'remarks' => $res->approval_remarks,
                     'icon' => 'approve'
@@ -165,7 +185,7 @@ class ApplicationStatusSearch extends Component
                     'title' => 'Application Approved (Family Level)',
                     'datetime' => date('d M Y, h:i A', strtotime($res->f_approval_datetime)),
                     'actor' => 'Office (Approver)',
-                    'user' => $res->f_approved_by ? $getUserInfo($res->f_approved_by) : null,
+                    'user' => $res->f_updated_by ? $getUserInfo($res->f_updated_by) : null,
                     'location' => "District: $districtName",
                     'remarks' => $res->f_approval_remarks,
                     'icon' => 'approve'

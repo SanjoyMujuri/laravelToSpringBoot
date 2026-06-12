@@ -40,6 +40,7 @@ use App\Livewire\OfficeMasters\Create as OfficeMasterCreate;
 use App\Livewire\OfficeRoleLimits;
 use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\DraftApplicationView;
+use App\Livewire\ProcessApplication\EditApplicationsList;
 use App\Livewire\ProcessApplication\EnquiryApplicationsList;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
@@ -182,6 +183,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/draft-applications', DraftApplicationsList::class)->middleware('permission.redirect:canDraftApplications')->name('draft-applications');
     Route::get('/reverted-applications', RevertedApplicationsList::class)->middleware('permission.redirect:canRevertedApplications')->name('reverted-applications');
     Route::get('/submitted-applications', SubmittedApplicationsList::class)->middleware('permission.redirect:canSubmittedApplications')->name('submitted-applications');
+    Route::get('/edit-applications', EditApplicationsList::class)->middleware('permission.redirect:canEditApplication')->name('edit-applications');
     Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
 
     // / Global Dynamic Workflow Routes
