@@ -50,7 +50,7 @@ deploy-production:
         cd /data/application/annapurna &&
         git pull origin prod-deployment &&
         npm run build &&
-        chown -R frankenphp:frankenphp /data/application/annapurna &&
+        find /data/application/annapurna  -path /data/application/annapurna/storage/app/livewire-tmp -prune -o -exec chown frankenphp:frankenphp {} + &&
         sudo -u frankenphp bash -c '
         php artisan optimize:clear &&
         php artisan optimize &&
