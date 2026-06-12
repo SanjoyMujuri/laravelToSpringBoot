@@ -329,7 +329,7 @@ class AnnapurnaYojanaMIS extends Component
                 count(1) AS total_members,
                 count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
             FROM dbt_apy.family_members
-            WHERE next_level_role_id = 10 AND created_by_dist_code IS NOT NULL
+            WHERE next_level_role_id = 10 AND created_by_dist_code IS NOT NULL AND is_deleted = 0
             GROUP BY create_mode, created_by_dist_code
         ";
 
@@ -410,6 +410,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
+              AND is_deleted = 0
             GROUP BY create_mode, created_by_local_body_code
         ";
 
@@ -459,6 +460,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
+              AND is_deleted = 0
             GROUP BY create_mode, created_by_local_body_code
         ";
 
@@ -496,6 +498,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
+              AND is_deleted = 0
             GROUP BY create_mode, created_by_local_body_code
         ";
 
@@ -532,8 +535,9 @@ class AnnapurnaYojanaMIS extends Component
                 count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
             FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
-              AND created_by_dist_code = ?
+              AND lgd_district_code = ?
               AND lgd_block_mc_code IS NOT NULL
+              AND is_deleted = 0
             GROUP BY create_mode, lgd_block_mc_code
         ";
 
@@ -576,8 +580,9 @@ class AnnapurnaYojanaMIS extends Component
                 count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
             FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
-              AND created_by_dist_code = ?
+              AND lgd_district_code = ?
               AND lgd_gp_ward_code IS NOT NULL
+              AND is_deleted = 0
             GROUP BY create_mode, lgd_gp_ward_code
         ";
 
@@ -620,8 +625,9 @@ class AnnapurnaYojanaMIS extends Component
                 count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
             FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
-              AND created_by_dist_code = ?
+              AND lgd_district_code = ?
               AND lgd_gp_ward_code IS NOT NULL
+              AND is_deleted = 0
             GROUP BY create_mode, lgd_gp_ward_code
         ";
 
