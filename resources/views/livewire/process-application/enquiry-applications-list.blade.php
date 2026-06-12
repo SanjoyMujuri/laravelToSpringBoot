@@ -290,10 +290,9 @@
 
     <!-- Process Modal -->
     <x-modal wire:model="processModalOpen" maxWidth="2xl">
-        <x-slot name="body">
+        <x-slot name="title">
             <!-- Premium Header Region -->
-            <div
-                class="-mx-4 -mt-5 sm:-mx-6 sm:-mt-6 px-6 py-8 bg-gradient-to-br from-blue-700 to-indigo-900 relative overflow-hidden mb-8 rounded-t-lg">
+            <div class="px-6 py-8 bg-gradient-to-br from-blue-700 to-indigo-900 relative overflow-hidden">
                 <!-- Background Pattern overlay -->
                 <div class="absolute inset-0 opacity-10"
                     style="background-image: url('data:image/svg+xml,%3Csvg width=\'20\' height=\'20\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\' fill-rule=\'evenodd\'%3E%3Ccircle cx=\'3\' cy=\'3\' r=\'3\'/%3E%3Ccircle cx=\'13\' cy=\'13\' r=\'3\'/%3E%3C/g%3E%3C/svg%3E');">
@@ -316,7 +315,9 @@
                     </div>
                 </div>
             </div>
+        </x-slot>
 
+        <x-slot name="body">
             <div class="space-y-6 px-2 sm:px-4 pb-2">
                 <!-- Action Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
