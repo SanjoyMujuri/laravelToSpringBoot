@@ -396,7 +396,7 @@
                                 <div class="flex items-center gap-2 mb-3">
                                     <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">Primary Reason</label>
                                 </div>
-                                <select wire:model="revertReasonId" class="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow">
+                                <select wire:model.live="revertReasonId" class="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow">
                                     <option value="">-- Click to choose a reason --</option>
                                     @foreach ($reasons as $id => $name)
                                         <option value="{{ $id }}">{{ $name }}</option>
@@ -415,7 +415,14 @@
                             <!-- Remarks Field -->
                             <div class="bg-gray-50 dark:bg-gray-800/60 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md">
                                 <div class="flex items-center gap-2 mb-3">
-                                    <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">Additional Remarks <span class="text-xs font-normal text-gray-500">(Required)</span></label>
+                                    <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">
+                                        Additional Remarks 
+                                        @if((string)$revertReasonId === '3')
+                                            <span class="text-xs font-normal text-red-500">(Required)</span>
+                                        @else
+                                            <span class="text-xs font-normal text-gray-500">(Optional)</span>
+                                        @endif
+                                    </label>
                                 </div>
                                 <textarea wire:model="revertRemark" rows="3"
                                     class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow placeholder-gray-400"
