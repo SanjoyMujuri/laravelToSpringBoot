@@ -996,6 +996,11 @@ window.masterDataV2.police_stations = [
         text: "Mongalkote PS",
     },
     {
+        district_code: "306",
+        id: "Bud Bud PS",
+        text: "Bud Bud PS",
+    },
+    {
         district_code: "704",
         id: "Andal PS",
         text: "Andal PS",

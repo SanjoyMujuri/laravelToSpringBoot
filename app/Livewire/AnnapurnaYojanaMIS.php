@@ -255,19 +255,23 @@ class AnnapurnaYojanaMIS extends Component
 
             if (! isset($stats[$code])) {
                 $stats[$code] = [
-                    'citizen_apps'    => 0,
-                    'citizen_members' => 0,
-                    'office_apps'     => 0,
-                    'office_members'  => 0,
+                    'citizen_apps'             => 0,
+                    'citizen_members'          => 0,
+                    'citizen_applied_members'  => 0,
+                    'office_apps'              => 0,
+                    'office_members'           => 0,
+                    'office_applied_members'   => 0,
                 ];
             }
 
             if ($mode === 'C') {
-                $stats[$code]['citizen_apps']    += (int) $row->count;
-                $stats[$code]['citizen_members'] += (int) $row->total_members;
+                $stats[$code]['citizen_apps']            += (int) $row->count;
+                $stats[$code]['citizen_members']         += (int) $row->total_members;
+                $stats[$code]['citizen_applied_members'] += (int) $row->total_applied_members;
             } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
-                $stats[$code]['office_apps']     += (int) $row->count;
-                $stats[$code]['office_members']  += (int) $row->total_members;
+                $stats[$code]['office_apps']           += (int) $row->count;
+                $stats[$code]['office_members']        += (int) $row->total_members;
+                $stats[$code]['office_applied_members'] += (int) $row->total_applied_members;
             }
         }
         return $stats;
@@ -282,20 +286,25 @@ class AnnapurnaYojanaMIS extends Component
         foreach ($locations as $location) {
             $code  = (int) $location->location_id;
             $s     = $stats[$code] ?? [
-                'citizen_apps'    => 0,
-                'citizen_members' => 0,
-                'office_apps'     => 0,
-                'office_members'  => 0,
+                'citizen_apps'            => 0,
+                'citizen_members'         => 0,
+                'citizen_applied_members' => 0,
+                'office_apps'             => 0,
+                'office_members'          => 0,
+                'office_applied_members'  => 0,
             ];
             $report[] = (object) [
-                'location_id'      => $code,
-                'location_name'    => $location->location_name,
-                'citizen_apps'     => $s['citizen_apps'],
-                'citizen_members'  => $s['citizen_members'],
-                'office_apps'      => $s['office_apps'],
-                'office_members'   => $s['office_members'],
-                'total_apps'       => $s['citizen_apps'] + $s['office_apps'],
-                'total_members'    => $s['citizen_members'] + $s['office_members'],
+                'location_id'             => $code,
+                'location_name'           => $location->location_name,
+                'citizen_apps'            => $s['citizen_apps'],
+                'citizen_members'         => $s['citizen_members'],
+                'citizen_applied_members' => $s['citizen_applied_members'],
+                'office_apps'             => $s['office_apps'],
+                'office_members'          => $s['office_members'],
+                'office_applied_members'  => $s['office_applied_members'],
+                'total_apps'              => $s['citizen_apps'] + $s['office_apps'],
+                'total_members'           => $s['citizen_members'] + $s['office_members'],
+                'total_applied_members'   => $s['citizen_applied_members'] + $s['office_applied_members'],
             ];
         }
         return $report;
@@ -316,9 +325,10 @@ class AnnapurnaYojanaMIS extends Component
             SELECT 
                 create_mode,
                 created_by_dist_code AS group_code,
-                COUNT(1) AS count,
-                SUM(total_family_members) AS total_members
-            FROM dbt_apy.families
+                COUNT(DISTINCT(family_id)) AS count,
+                count(1) AS total_members,
+                count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
+            FROM dbt_apy.family_members
             WHERE next_level_role_id = 10 AND created_by_dist_code IS NOT NULL
             GROUP BY create_mode, created_by_dist_code
         ";
@@ -331,14 +341,23 @@ class AnnapurnaYojanaMIS extends Component
             $code = (int) $row->group_code;
             $mode = strtoupper(trim($row->create_mode ?? ''));
             if (! isset($stats[$code])) {
-                $stats[$code] = ['citizen_apps' => 0, 'citizen_members' => 0, 'office_apps' => 0, 'office_members' => 0];
+                $stats[$code] = [
+                    'citizen_apps'            => 0,
+                    'citizen_members'         => 0,
+                    'citizen_applied_members' => 0,
+                    'office_apps'             => 0,
+                    'office_members'          => 0,
+                    'office_applied_members'  => 0,
+                ];
             }
             if ($mode === 'C') {
-                $stats[$code]['citizen_apps']    += (int) $row->count;
-                $stats[$code]['citizen_members'] += (int) $row->total_members;
+                $stats[$code]['citizen_apps']            += (int) $row->count;
+                $stats[$code]['citizen_members']         += (int) $row->total_members;
+                $stats[$code]['citizen_applied_members'] += (int) $row->total_applied_members;
             } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
-                $stats[$code]['office_apps']     += (int) $row->count;
-                $stats[$code]['office_members']  += (int) $row->total_members;
+                $stats[$code]['office_apps']            += (int) $row->count;
+                $stats[$code]['office_members']         += (int) $row->total_members;
+                $stats[$code]['office_applied_members'] += (int) $row->total_applied_members;
             }
         }
 
@@ -348,16 +367,26 @@ class AnnapurnaYojanaMIS extends Component
         $report = [];
         foreach ($districts as $d) {
             $code = (int) $d->lgd_code;
-            $s    = $stats[$code] ?? ['citizen_apps' => 0, 'citizen_members' => 0, 'office_apps' => 0, 'office_members' => 0];
+            $s    = $stats[$code] ?? [
+                'citizen_apps'            => 0,
+                'citizen_members'         => 0,
+                'citizen_applied_members' => 0,
+                'office_apps'             => 0,
+                'office_members'          => 0,
+                'office_applied_members'  => 0,
+            ];
             $report[] = (object) [
-                'location_id'     => $code,
-                'location_name'   => strtoupper($d->name),
-                'citizen_apps'    => $s['citizen_apps'],
-                'citizen_members' => $s['citizen_members'],
-                'office_apps'     => $s['office_apps'],
-                'office_members'  => $s['office_members'],
-                'total_apps'      => $s['citizen_apps'] + $s['office_apps'],
-                'total_members'   => $s['citizen_members'] + $s['office_members'],
+                'location_id'             => $code,
+                'location_name'           => strtoupper($d->name),
+                'citizen_apps'            => $s['citizen_apps'],
+                'citizen_members'         => $s['citizen_members'],
+                'citizen_applied_members' => $s['citizen_applied_members'],
+                'office_apps'             => $s['office_apps'],
+                'office_members'          => $s['office_members'],
+                'office_applied_members'  => $s['office_applied_members'],
+                'total_apps'              => $s['citizen_apps'] + $s['office_apps'],
+                'total_members'           => $s['citizen_members'] + $s['office_members'],
+                'total_applied_members'   => $s['citizen_applied_members'] + $s['office_applied_members'],
             ];
         }
         return $report;
@@ -374,9 +403,10 @@ class AnnapurnaYojanaMIS extends Component
             SELECT 
                 create_mode,
                 created_by_local_body_code AS group_code,
-                COUNT(1) AS count,
-                SUM(total_family_members) AS total_members
-            FROM dbt_apy.families
+                COUNT(DISTINCT(family_id)) AS count,
+                count(1) AS total_members,
+                count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
+            FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
@@ -422,9 +452,10 @@ class AnnapurnaYojanaMIS extends Component
             SELECT 
                 create_mode,
                 created_by_local_body_code AS group_code,
-                COUNT(1) AS count,
-                SUM(total_family_members) AS total_members
-            FROM dbt_apy.families
+                COUNT(DISTINCT(family_id)) AS count,
+                count(1) AS total_members,
+                count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
+            FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
@@ -458,9 +489,10 @@ class AnnapurnaYojanaMIS extends Component
             SELECT 
                 create_mode,
                 created_by_local_body_code AS group_code,
-                COUNT(1) AS count,
-                SUM(total_family_members) AS total_members
-            FROM dbt_apy.families
+                COUNT(DISTINCT(family_id)) AS count,
+                count(1) AS total_members,
+                count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
+            FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
@@ -495,9 +527,10 @@ class AnnapurnaYojanaMIS extends Component
             SELECT 
                 create_mode,
                 lgd_block_mc_code AS group_code,
-                COUNT(1) AS count,
-                SUM(total_family_members) AS total_members
-            FROM dbt_apy.families
+                COUNT(DISTINCT(family_id)) AS count,
+                count(1) AS total_members,
+                count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
+            FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND lgd_block_mc_code IS NOT NULL
@@ -538,9 +571,10 @@ class AnnapurnaYojanaMIS extends Component
             SELECT 
                 create_mode,
                 lgd_gp_ward_code AS group_code,
-                COUNT(1) AS count,
-                SUM(total_family_members) AS total_members
-            FROM dbt_apy.families
+                COUNT(DISTINCT(family_id)) AS count,
+                count(1) AS total_members,
+                count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
+            FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND lgd_gp_ward_code IS NOT NULL
@@ -581,9 +615,10 @@ class AnnapurnaYojanaMIS extends Component
             SELECT 
                 create_mode,
                 lgd_gp_ward_code AS group_code,
-                COUNT(1) AS count,
-                SUM(total_family_members) AS total_members
-            FROM dbt_apy.families
+                COUNT(DISTINCT(family_id)) AS count,
+                count(1) AS total_members,
+                count(1) FILTER (WHERE applying_for_annapurna_bhandar = true) AS total_applied_members
+            FROM dbt_apy.family_members
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND lgd_gp_ward_code IS NOT NULL
@@ -619,21 +654,27 @@ class AnnapurnaYojanaMIS extends Component
     private function calculateTotals(array $data): array
     {
         $totals = [
-            'citizen_apps'    => 0,
-            'citizen_members' => 0,
-            'office_apps'     => 0,
-            'office_members'  => 0,
-            'total_apps'      => 0,
-            'total_members'   => 0,
+            'citizen_apps'            => 0,
+            'citizen_members'         => 0,
+            'citizen_applied_members' => 0,
+            'office_apps'             => 0,
+            'office_members'          => 0,
+            'office_applied_members'  => 0,
+            'total_apps'              => 0,
+            'total_members'           => 0,
+            'total_applied_members'   => 0,
         ];
 
         foreach ($data as $row) {
-            $totals['citizen_apps']    += (int) $row->citizen_apps;
-            $totals['citizen_members'] += (int) $row->citizen_members;
-            $totals['office_apps']     += (int) $row->office_apps;
-            $totals['office_members']  += (int) $row->office_members;
-            $totals['total_apps']      += (int) $row->total_apps;
-            $totals['total_members']   += (int) $row->total_members;
+            $totals['citizen_apps']            += (int) $row->citizen_apps;
+            $totals['citizen_members']         += (int) $row->citizen_members;
+            $totals['citizen_applied_members'] += (int) ($row->citizen_applied_members ?? 0);
+            $totals['office_apps']             += (int) $row->office_apps;
+            $totals['office_members']          += (int) $row->office_members;
+            $totals['office_applied_members']  += (int) ($row->office_applied_members ?? 0);
+            $totals['total_apps']              += (int) $row->total_apps;
+            $totals['total_members']           += (int) $row->total_members;
+            $totals['total_applied_members']   += (int) ($row->total_applied_members ?? 0);
         }
 
         return $totals;
@@ -646,7 +687,7 @@ class AnnapurnaYojanaMIS extends Component
     {
         return match ($this->reportLevel) {
             'state'            => 'District',
-            'block-subdivision'=> 'Block / Sub-Division',
+            'block-subdivision' => 'Block / Sub-Division',
             'block'            => 'Block',
             'subdivision'      => 'Sub-Division',
             'municipality'     => 'Municipality',
@@ -662,9 +703,6 @@ class AnnapurnaYojanaMIS extends Component
      */
     public function exportExcel()
     {
-        $this->determineLevel();
-        $this->loadReport();
-
         if (empty($this->reportData)) {
             return;
         }
@@ -676,36 +714,45 @@ class AnnapurnaYojanaMIS extends Component
             $locationLabel,
             'Applications (Citizen Portal)',
             'Members (Citizen Portal)',
+            'Members Applying for Annapurna Yojana (Citizen Portal)',
             'Applications (Office Portal)',
             'Members (Office Portal)',
+            'Members Applying for Annapurna Yojana (Office Portal)',
             'Total Applications',
             'Total Members',
+            'Total Members Applying for Annapurna Yojana',
         ];
 
         $exportData = collect($this->reportData)->map(function ($row, $index) use ($locationLabel) {
             return [
-                'Sl. No.'                       => $index + 1,
-                $locationLabel                  => $row->location_name,
-                'Applications (Citizen Portal)' => (int) $row->citizen_apps,
-                'Members (Citizen Portal)'      => (int) $row->citizen_members,
-                'Applications (Office Portal)'  => (int) $row->office_apps,
-                'Members (Office Portal)'       => (int) $row->office_members,
-                'Total Applications'            => (int) $row->total_apps,
-                'Total Members'                 => (int) $row->total_members,
+                'Sl. No.'                                                    => $index + 1,
+                $locationLabel                                               => $row->location_name,
+                'Applications (Citizen Portal)'                              => (int) $row->citizen_apps,
+                'Members (Citizen Portal)'                                   => (int) $row->citizen_members,
+                'Members Applying for Annapurna Yojana (Citizen Portal)'    => (int) ($row->citizen_applied_members ?? 0),
+                'Applications (Office Portal)'                               => (int) $row->office_apps,
+                'Members (Office Portal)'                                    => (int) $row->office_members,
+                'Members Applying for Annapurna Yojana (Office Portal)'     => (int) ($row->office_applied_members ?? 0),
+                'Total Applications'                                         => (int) $row->total_apps,
+                'Total Members'                                              => (int) $row->total_members,
+                'Total Members Applying for Annapurna Yojana'               => (int) ($row->total_applied_members ?? 0),
             ];
         });
 
         // Totals row
         if (! empty($this->totals)) {
             $exportData->push([
-                'Sl. No.'                       => '',
-                $locationLabel                  => 'Grand Total:',
-                'Applications (Citizen Portal)' => (int) $this->totals['citizen_apps'],
-                'Members (Citizen Portal)'      => (int) $this->totals['citizen_members'],
-                'Applications (Office Portal)'  => (int) $this->totals['office_apps'],
-                'Members (Office Portal)'       => (int) $this->totals['office_members'],
-                'Total Applications'            => (int) $this->totals['total_apps'],
-                'Total Members'                 => (int) $this->totals['total_members'],
+                'Sl. No.'                                                    => '',
+                $locationLabel                                               => 'Grand Total:',
+                'Applications (Citizen Portal)'                              => (int) $this->totals['citizen_apps'],
+                'Members (Citizen Portal)'                                   => (int) $this->totals['citizen_members'],
+                'Members Applying for Annapurna Yojana (Citizen Portal)'    => (int) $this->totals['citizen_applied_members'],
+                'Applications (Office Portal)'                               => (int) $this->totals['office_apps'],
+                'Members (Office Portal)'                                    => (int) $this->totals['office_members'],
+                'Members Applying for Annapurna Yojana (Office Portal)'     => (int) $this->totals['office_applied_members'],
+                'Total Applications'                                         => (int) $this->totals['total_apps'],
+                'Total Members'                                              => (int) $this->totals['total_members'],
+                'Total Members Applying for Annapurna Yojana'               => (int) $this->totals['total_applied_members'],
             ]);
         }
 
