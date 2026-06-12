@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Facades\ZoneDB;
 use App\Helpers\AadhaarHelper;
+use App\Helpers\PdfReceiptHelper;
 use App\Services\DocumentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -1913,6 +1914,10 @@ class AnnapurnaYojanaForm extends Component
                 $parts = explode('_', $docKey);
                 $docTypeId = $this->resolveDocTypeIdFromKey($docKey);
 
+                if ($docTypeId <= 0) {
+                    continue;
+                }
+
                 $targetMemberId = $hofMemberId; // Default
                 if (count($parts) >= 3 && $parts[1] === 'member') {
                     $mIndex = 'member_'.$parts[2];
@@ -1943,6 +1948,10 @@ class AnnapurnaYojanaForm extends Component
 
             $parts = explode('_', $docKey);
             $docTypeId = $this->resolveDocTypeIdFromKey($docKey);
+
+            if ($docTypeId <= 0) {
+                continue;
+            }
 
             $targetMemberId = $hofMemberId; // Default
 
@@ -2396,7 +2405,7 @@ class AnnapurnaYojanaForm extends Component
                         if ($age > 5) {
                             $rules["members.{$index}.aadhaar"][] = 'required';
                         }
-                        $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) use ($member, $age) {
+                        $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) {
                             if (empty($value)) {
                                 return;
                             }
@@ -3347,7 +3356,7 @@ class AnnapurnaYojanaForm extends Component
                     if ($age > 5) {
                         $rules["members.{$index}.aadhaar"][] = 'required';
                     }
-                    $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) use ($member, $age) {
+                    $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) {
                         if (empty($value)) {
                             return;
                         }
@@ -4059,7 +4068,7 @@ class AnnapurnaYojanaForm extends Component
         }
         $formData['hof_assembly_constituency'] = $hofAssembly;
 
-        $payload = \App\Helpers\PdfReceiptHelper::generatePdfPayload($formData, $rawMembers);
+        $payload = PdfReceiptHelper::generatePdfPayload($formData, $rawMembers);
 
         $pdf = Pdf::loadView('pdf.annapurna-application-receipt', [
             'hofHtml' => $payload['hofHtml'],
