@@ -130,12 +130,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/getelsticsearchIndex', [ElasticSearchController::class, 'index'])->name('getelsticsearchIndex');
 
     // Track Beneficiary Details
-    Route::get('track-beneficiary-details', [TrackBeneficiaryDetailsController::class, 'TrackBeneficiaryDetails'])
-        ->name('track-beneficiary-details');
+    Route::get('track-beneficiary-details', [TrackBeneficiaryDetailsController::class, 'TrackBeneficiaryDetails'])->middleware('permission.redirect:canTrackBeneficiaryDetails')->name('track-beneficiary-details');
 
     // Application Status Search (O & C)
-    Route::get('/application-status-search', ApplicationStatusSearch::class)
-        ->name('application-status-search');
+    Route::get('/application-status-search', ApplicationStatusSearch::class)->middleware('permission.redirect:canApplicationStatusSearch')->name('application-status-search');
 
     Route::controller(CreateAssignOtherFormFieldController::class)->group(function () {
         Route::get('/create-dynamicformfield', 'createdynamicformfield')->name('create-dynamicformfield');

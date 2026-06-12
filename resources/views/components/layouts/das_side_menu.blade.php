@@ -91,6 +91,11 @@
                     'route' => 'reverted-applications',
                     'permission' => 'canRevertedApplications',
                 ],
+                [
+                    'label' => 'Edit Applications',
+                    'route' => 'edit-applications',
+                    'permission' => 'canEditApplication',
+                ],
             ],
         ],
 
@@ -161,6 +166,7 @@
             'label' => 'Application Status Search',
             'icon' => $icons['default'] . $icons['dashboard_smile'],
             'route' => 'application-status-search',
+            'permission' => 'canApplicationStatusSearch',
         ],
         [
             'label' => 'Applied Annapurna Yojana ',
