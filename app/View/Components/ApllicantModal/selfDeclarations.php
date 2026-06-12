@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components\apllicantModal;
+namespace App\View\Components\ApllicantModal;
 
 use Closure;
 use Illuminate\Contracts\View\View;

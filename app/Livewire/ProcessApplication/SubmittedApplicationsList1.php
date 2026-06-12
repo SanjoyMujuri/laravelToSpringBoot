@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-class SubmittedApplicationsList extends Component
+class SubmittedApplicationsList1 extends Component
 {
     use WithPagination;
 

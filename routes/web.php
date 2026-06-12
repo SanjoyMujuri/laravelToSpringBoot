@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AadhaarCheckerController;
 use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AuthenticationController;
@@ -36,19 +37,19 @@ use App\Livewire\DynamicWorkflow\RequestUpdateBeneficiary;
 use App\Livewire\DynamicWorkflow\WorkflowWizard;
 use App\Livewire\MasterTabManager;
 use App\Livewire\OfficeMasters\Create as OfficeMasterCreate;
+use App\Livewire\OfficeRoleLimits;
 use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\DraftApplicationView;
-use App\Livewire\ProcessApplication\SubmittedApplicationsList;
+use App\Livewire\ProcessApplication\EnquiryApplicationsList;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
+use App\Livewire\ProcessApplication\SubmittedApplicationsList;
 use App\Livewire\RoleOfficeTypeMappings\Create;
 use App\Livewire\RolerankManagement;
 use App\Livewire\SchemeTabFieldManager;
 use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use App\Livewire\Users\Edit as UsersEdit;
-use App\Http\Controllers\AadhaarCheckerController;
 use Illuminate\Support\Facades\Route;
-use App\Livewire\OfficeRoleLimits;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -171,10 +172,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/form', [Formcontroller::class, 'index'])->middleware('permission.redirect:canEntry')->name('form');
     Route::get('application-lists', [Formcontroller::class, 'applicationLists'])->name('application-lists');
     Route::get('/define-workflow1', [workflowmanagementController::class, 'index'])->name('define-workflow1');
-    Route::get('/form-edit', [Formcontroller::class, 'edit'])->middleware('permission.redirect:canEntry')->name('form-edit');
+    Route::get('/form-edit', [Formcontroller::class, 'edit'])->name('form-edit');
     Route::get('/draft-applications', DraftApplicationsList::class)->middleware('permission.redirect:canDraftApplications')->name('draft-applications');
     Route::get('/reverted-applications', RevertedApplicationsList::class)->middleware('permission.redirect:canRevertedApplications')->name('reverted-applications');
     Route::get('/submitted-applications', SubmittedApplicationsList::class)->middleware('permission.redirect:canSubmittedApplications')->name('submitted-applications');
+    Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
 
     // / Global Dynamic Workflow Routes
     Route::get('dynamic-workflow-config', WorkflowWizard::class)->middleware('permission.redirect:canDynamicWorkflowManagement')->name('dynamic-workflow-config');
@@ -234,6 +236,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-mis-district', 'index')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-district');
         Route::get('ay-mis-block-subdivision', 'blockSubdivisionIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-block-subdivision');
         Route::get('ay-mis-gp-ward', 'gpWardIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-gp-ward');
+        Route::get('ay-ben-listing', 'benListingIndex')->middleware('permission.redirect:canAyBenListing')->name('ay-ben-listing');
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');

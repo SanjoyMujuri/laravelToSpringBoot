@@ -11,7 +11,7 @@ use App\Models\State;
 use Livewire\Component;
 use Illuminate\Support\Facades\Crypt;
 
-class FilterUserPermission extends Component
+class FilterUserPermission1 extends Component
 {
     public $role;
 

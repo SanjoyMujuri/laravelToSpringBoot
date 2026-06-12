@@ -82,6 +82,11 @@
                     'permission' => 'canSubmittedApplications',
                 ],
                 [
+                    'label' => 'Enquiry Applications',
+                    'route' => 'enquiry-applications',
+                    'permission' => 'canEnquiryApplications',
+                ],
+                [
                     'label' => 'Reverted Applications',
                     'route' => 'reverted-applications',
                     'permission' => 'canRevertedApplications',
@@ -151,6 +156,12 @@
             'icon' => $icons['default'] . $icons['dashboard_smile'],
             'route' => 'aadhaar-checker',
             'permission' => 'canCheckAadhaarDuplicate',
+        ],
+        [
+            'label' => 'Applied Annapurna Yojana ',
+            'icon' => $icons['default'] . $icons['dashboard_smile'],
+            'route' => 'ay-ben-listing',
+            'permission' => 'canAyBenListing',
         ],
     ];
 
