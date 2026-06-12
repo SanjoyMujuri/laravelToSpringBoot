@@ -776,6 +776,14 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
+            session()->forget([
+                'annapurna_form_data',
+                'annapurna_members',
+                'annapurna_family_id',
+                'annapurna_app_id',
+                'annapurna_uploaded_documents',
+            ]);
+
             session(['annapurna_is_enquiry_editing' => true]);
 
             $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;

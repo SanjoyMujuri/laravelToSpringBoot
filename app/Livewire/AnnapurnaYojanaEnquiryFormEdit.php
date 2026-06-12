@@ -32,10 +32,22 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
             return;
         }
 
-        // 1. Check if we have draft editing data stored in session
+        // 1. Check if we have draft editing data stored in session for THIS specific app
         $isDraftEditing = session('annapurna_is_enquiry_editing', false);
+        $hasSessionData = session()->has('annapurna_form_data');
+        
+        $decryptedAppId = null;
+        try {
+            $decryptedAppId = Crypt::decryptString($appIdParam);
+        } catch (\Exception $e) {
+            Log::error('Failed to decrypt app_id: '.$e->getMessage());
+        }
 
-        if ($isDraftEditing) {
+        // We only restore from session if the session has data AND it belongs to this app
+        $sessionAppId = session('annapurna_app_id');
+        $shouldRestoreFromSession = $isDraftEditing && $hasSessionData && ($sessionAppId == $decryptedAppId);
+
+        if ($shouldRestoreFromSession) {
             // Backup the draft data from session
             $backupFormData = session('annapurna_form_data');
             $backupMembers = session('annapurna_members');
@@ -86,17 +98,14 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 'appId' => $this->appId,
             ]);
         } else {
-            // Fallback: Session was forgotten but ?app_id exists in URL
-            try {
-                $decryptedAppId = Crypt::decryptString($appIdParam);
-
+            // Fallback: Session was forgotten, or doesn't match, or is empty but ?app_id exists in URL
+            if ($decryptedAppId) {
                 // Initialize base structures first
                 parent::mount($schemeId, $schemeName, $grievanceId);
 
                 // Fetch draft data directly from database tables
                 $this->loadDraftFromDatabase($decryptedAppId);
-            } catch (\Exception $e) {
-                Log::error('Failed to decrypt or load fallback draft app_id: '.$e->getMessage());
+            } else {
                 parent::mount($schemeId, $schemeName, $grievanceId);
             }
         }
