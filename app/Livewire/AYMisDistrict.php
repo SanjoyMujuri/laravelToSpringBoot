@@ -89,8 +89,8 @@ class AYMisDistrict extends Component
                     created_by_dist_code, 
                     COUNT(1) AS applied_apy_count
                 FROM dbt_apy.family_members
-                WHERE applying_for_annapurna_bhandar = 'true' 
-                  AND next_level_role_id = 10 
+                WHERE applying_for_annapurna_bhandar = true
+                AND next_level_role_id = 10 
                 GROUP BY create_mode, created_by_dist_code
             ";
 
