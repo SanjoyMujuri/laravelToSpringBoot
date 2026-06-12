@@ -3172,6 +3172,16 @@ window.masterDataV2.ulb_wards = [
         text: "Suri (M) - Ward No.19",
     },
     {
+        urban_body_code: 250026,
+        id: 2897606,
+        text: "Suri (M) - Ward No.20",
+    },
+    {
+        urban_body_code: 250026,
+        id: 2897607,
+        text: "Suri (M) - Ward No.21",
+    },
+    {
         urban_body_code: 250027,
         id: 14528,
         text: "Dubrajpur (M) - Ward No.1",
