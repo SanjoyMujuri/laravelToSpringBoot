@@ -120,7 +120,7 @@
 
                                 {{-- Members Applying for Annapurna Yojana (Citizen Portal) --}}
                                 <td class="px-3 py-2 text-center text-xs font-medium text-yellow-800 border border-gray-200">
-                                    {{ number_format($row->citizen_applied_members ?? 0) }}
+                                    {{ number_format($row->citizen_applied_apy ?? 0) }}
                                 </td>
 
                                 {{-- Applications (Office Portal) --}}
@@ -135,7 +135,7 @@
 
                                 {{-- Members Applying for Annapurna Yojana (Office Portal) --}}
                                 <td class="px-3 py-2 text-center text-xs font-medium text-red-700 border border-gray-200">
-                                    {{ number_format($row->office_applied_members ?? 0) }}
+                                    {{ number_format($row->office_applied_apy ?? 0) }}
                                 </td>
 
                                 {{-- Total Applications --}}
@@ -150,7 +150,7 @@
 
                                 {{-- Total Members Applying for Annapurna Yojana --}}
                                 <td class="px-3 py-2 text-center text-xs font-bold text-purple-800 border border-gray-200">
-                                    {{ number_format($row->total_applied_members ?? 0) }}
+                                    {{ number_format($row->total_applied_apy ?? 0) }}
                                 </td>
                             </tr>
                         @endforeach
@@ -171,7 +171,7 @@
                                     {{ number_format($totals['citizen_members']) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-yellow-900 border border-orange-200">
-                                    {{ number_format($totals['citizen_applied_members'] ?? 0) }}
+                                    {{ number_format($totals['citizen_applied_apy'] ?? 0) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-orange-900 border border-orange-200">
                                     {{ number_format($totals['office_apps']) }}
@@ -180,7 +180,7 @@
                                     {{ number_format($totals['office_members']) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-red-800 border border-orange-200">
-                                    {{ number_format($totals['office_applied_members'] ?? 0) }}
+                                    {{ number_format($totals['office_applied_apy'] ?? 0) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-violet-800 border border-orange-200">
                                     {{ number_format($totals['total_apps']) }}
@@ -189,7 +189,7 @@
                                     {{ number_format($totals['total_members']) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-xs font-extrabold text-purple-900 border border-orange-200">
-                                    {{ number_format($totals['total_applied_members'] ?? 0) }}
+                                    {{ number_format($totals['total_applied_apy'] ?? 0) }}
                                 </td>
                             </tr>
                         </tfoot>
