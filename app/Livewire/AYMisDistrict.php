@@ -28,10 +28,7 @@ class AYMisDistrict extends Component
 
     public function loadData()
     {
-        // PHP-র ম্যাক্স এক্সিকিউশন টাইম লিমিট তুলে দেওয়া হলো যাতে প্রথমবার লোড হতে সময় পেলেও 500 error না আসে।
         set_time_limit(0);
-
-        // ডাটা ১ ঘণ্টার (3600 সেকেন্ড) জন্য ক্যাশ করে রাখা হলো।
         $cachedData = Cache::remember('ay_mis_district_data_cache', 3600, function () {
 
             $totals = [
