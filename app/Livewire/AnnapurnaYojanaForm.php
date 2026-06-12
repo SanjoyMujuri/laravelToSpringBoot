@@ -1915,6 +1915,10 @@ class AnnapurnaYojanaForm extends Component
                 $docTypeId = $this->resolveDocTypeIdFromKey($docKey);
 
                 if ($docTypeId <= 0) {
+                    $this->dispatch('toastr', [
+                        'type' => 'error',
+                        'message' => 'Invalid document type detected.',
+                    ]);
                     continue;
                 }
 
@@ -1950,6 +1954,10 @@ class AnnapurnaYojanaForm extends Component
             $docTypeId = $this->resolveDocTypeIdFromKey($docKey);
 
             if ($docTypeId <= 0) {
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => 'Invalid document type detected.',
+                ]);
                 continue;
             }
 
