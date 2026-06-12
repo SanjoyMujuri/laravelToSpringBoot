@@ -1,0 +1,254 @@
+<div class="min-h-screen bg-gray-50">
+    <!-- Premium Header Area -->
+    <div class="bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-4 sm:px-6 lg:px-8 text-center relative overflow-hidden" style="padding-top: 4rem; padding-bottom: 8rem;">
+        <!-- Abstract Background Shapes -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
+            <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white opacity-10 mix-blend-overlay filter blur-3xl"></div>
+            <div class="absolute bottom-0 right-0 w-64 h-64 rounded-full bg-white opacity-10 mix-blend-overlay filter blur-2xl"></div>
+        </div>
+        
+        <div class="relative z-10 max-w-3xl mx-auto flex flex-col items-center justify-center">
+            <span class="inline-flex items-center gap-2 py-1.5 px-4 rounded-full bg-white/20 border border-white/30 backdrop-blur-md text-sm font-bold text-white mb-5 shadow-sm">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                Annapurna Yojana Portal
+            </span>
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight drop-shadow-lg leading-tight">
+                Application <span class="text-[#ffe0b2]">Status Tracker</span>
+            </h1>
+            <p class="mt-5 text-lg md:text-xl text-white/90 font-medium max-w-2xl mx-auto leading-relaxed drop-shadow">
+                Track the complete journey and current status of your application instantly.
+            </p>
+        </div>
+    </div>
+
+    <!-- Search Form Card (Overlapping) -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20" style="margin-top: -5rem;">
+        <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 border border-gray-100 backdrop-blur-xl bg-white/95">
+            <form wire:submit.prevent="search" class="flex flex-col md:flex-row items-end gap-5">
+                
+                <div class="w-full md:w-1/3">
+                    <label for="searchType" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Search By</label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                        <select id="searchType" wire:model.defer="searchType" onchange="document.getElementById('searchValue').maxLength = this.value === 'aadhaar' ? 12 : 10; document.getElementById('searchValue').value = ''; document.getElementById('searchValue').placeholder = 'Enter ' + (this.value === 'aadhaar' ? 'Aadhaar' : 'Phone') + ' Number'; document.getElementById('valueLabel').innerText = this.value === 'aadhaar' ? 'Aadhaar Number' : 'Phone Number';" class="block w-full pl-11 pr-10 py-3.5 text-base text-gray-900 border-2 border-gray-200 focus:outline-none focus:ring-0 focus:border-[#e06b00] rounded-2xl transition duration-200 bg-gray-50 shadow-inner hover:border-[#e06b00]/50 font-semibold cursor-pointer">
+                            <option value="aadhaar">Aadhaar Number</option>
+                            <option value="phone">Phone Number</option>
+                        </select>
+                    </div>
+                    @error('searchType') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="w-full md:w-1/2">
+                    <label id="valueLabel" for="searchValue" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Aadhaar Number</label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                        </div>
+                        <input type="text" id="searchValue" wire:model.defer="searchValue" maxlength="12" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="Enter Aadhaar Number" class="block w-full pl-11 pr-4 py-3.5 text-base text-gray-900 font-bold tracking-wider border-2 border-gray-200 rounded-2xl bg-gray-50 shadow-inner placeholder-gray-400 focus:outline-none focus:ring-0 focus:border-[#e06b00] transition duration-200 hover:border-[#e06b00]/50">
+                    </div>
+                    @error('searchValue') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="w-full md:w-auto flex-shrink-0">
+                    <button type="submit" class="w-full md:w-auto inline-flex items-center justify-center px-10 py-3.5 border border-transparent text-lg font-bold rounded-xl text-white bg-gradient-to-r from-[#e06b00] to-[#b34700] hover:from-[#f5a623] hover:to-[#e06b00] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#e06b00] shadow-xl hover:shadow-2xl transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+                        <svg wire:loading.remove wire:target="search" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <svg wire:loading wire:target="search" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        Search
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Section -->
+        @if($searched)
+            <div wire:loading.remove wire:target="search" class="mt-8">
+                @if(empty($results))
+                    <div class="bg-white rounded-2xl shadow-sm p-12 text-center border border-gray-100">
+                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <h3 class="mt-2 text-sm font-medium text-gray-900">No applications found</h3>
+                        <p class="mt-1 text-sm text-gray-500">We couldn't find any 'O' or 'C' applications matching that number.</p>
+                    </div>
+                @else
+                    <div class="space-y-8">
+                        @foreach($results as $res)
+                            <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-shadow duration-300">
+                                
+                                <!-- Premium Application Header Card -->
+                                <div class="bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-8 py-8 relative overflow-hidden text-white shadow-inner">
+                                    <!-- Decorative abstract circles -->
+                                    <div class="absolute -right-16 -top-16 w-64 h-64 border-4 border-white opacity-10 rounded-full"></div>
+                                    <div class="absolute right-10 -bottom-20 w-48 h-48 bg-white opacity-10 rounded-full blur-2xl"></div>
+                                    <div class="absolute -left-10 top-1/2 w-32 h-32 bg-yellow-400 opacity-20 rounded-full mix-blend-overlay filter blur-xl"></div>
+                                    
+                                    <div class="relative z-10 flex flex-col md:flex-row md:justify-between items-start md:items-center space-y-6 md:space-y-0">
+                                        <div class="flex items-center space-x-5">
+                                            <div class="h-20 w-20 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 shadow-lg flex-shrink-0 transform rotate-3 hover:rotate-0 transition-transform duration-300">
+                                                <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                            </div>
+                                            <div>
+                                                <h3 class="text-3xl font-black tracking-tight drop-shadow-md">{{ $res['name'] }}</h3>
+                                                <div class="mt-2 flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-4 text-white/90 text-sm font-medium">
+                                                    <span class="flex items-center bg-black/10 px-3 py-1 rounded-full"><svg class="w-4 h-4 mr-1.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path></svg> {{ $res['aadhaar'] ?: 'N/A' }}</span>
+                                                    <span class="flex items-center bg-black/10 px-3 py-1 rounded-full"><svg class="w-4 h-4 mr-1.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg> {{ $res['mobile'] ?: 'N/A' }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-right w-full md:w-auto">
+                                            <span class="inline-flex items-center px-6 py-2.5 rounded-full text-sm font-extrabold shadow-xl tracking-wider uppercase
+                                                {{ strtolower($res['status']) == 'approved' ? 'bg-green-400 text-green-900 border-2 border-green-300' : 
+                                                   (strtolower($res['status']) == 'rejected' ? 'bg-red-400 text-red-900 border-2 border-red-300' : 
+                                                   (strtolower($res['status']) == 'verified' ? 'bg-blue-400 text-blue-900 border-2 border-blue-300' : 'bg-yellow-300 text-yellow-900 border-2 border-yellow-200')) }} transform hover:scale-105 transition-transform">
+                                                <span class="animate-pulse w-2 h-2 rounded-full mr-2 {{ strtolower($res['status']) == 'approved' ? 'bg-green-900' : 'bg-yellow-900' }}"></span>
+                                                {{ $res['status'] }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Sleek Info Grid -->
+                                <div class="px-6 py-8 bg-gray-50 border-b border-gray-100">
+                                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                                            <p class="text-[10px] font-bold tracking-widest text-[#e06b00] uppercase mb-1">Source / Origin</p>
+                                            <p class="text-sm text-gray-800 font-bold">{{ $res['source'] }}</p>
+                                        </div>
+                                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                                            <p class="text-[10px] font-bold tracking-widest text-[#e06b00] uppercase mb-1">Block / Municipality</p>
+                                            <p class="text-sm text-gray-800 font-bold truncate" title="{{ $res['block'] }}">{{ $res['block'] }}</p>
+                                        </div>
+                                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                                            <p class="text-[10px] font-bold tracking-widest text-[#e06b00] uppercase mb-1">District</p>
+                                            <p class="text-sm text-gray-800 font-bold">{{ $res['district'] }}</p>
+                                        </div>
+                                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                                            <p class="text-[10px] font-bold tracking-widest text-[#e06b00] uppercase mb-1">Submission Date</p>
+                                            <p class="text-sm text-gray-800 font-bold">{{ $res['created_at'] }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Modern Application Data Widget -->
+                                <div class="px-8 py-8 bg-white border-b border-gray-100 relative">
+                                    <div class="absolute right-0 top-0 w-24 h-24 bg-orange-50 rounded-bl-full opacity-50"></div>
+                                    
+                                    <h4 class="text-lg font-black text-gray-900 mb-6 flex items-center relative z-10">
+                                        <span class="w-8 h-8 rounded-full bg-[#f5a623]/20 flex items-center justify-center mr-3">
+                                            <svg class="w-4 h-4 text-[#b34700]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                        </span>
+                                        Application Profile Data
+                                    </h4>
+                                    
+                                    <div class="bg-gradient-to-r from-gray-50 to-white rounded-2xl p-6 border border-gray-100 shadow-sm relative z-10">
+                                        <div class="grid grid-cols-2 md:grid-cols-5 gap-y-6 gap-x-4">
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Date of Birth</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['dob'] }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Gender</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['gender'] }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Voter ID (EPIC)</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['epic_no'] }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Ration Card</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['ration_card'] }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">PAN No</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['pan_no'] }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Workflow Timeline -->
+                                <div class="px-8 py-10 bg-white">
+                                    <h4 class="text-lg font-black text-gray-900 mb-8 flex items-center">
+                                        <span class="w-8 h-8 rounded-full bg-[#f5a623]/20 flex items-center justify-center mr-3">
+                                            <svg class="w-4 h-4 text-[#b34700]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        </span>
+                                        Journey Timeline
+                                    </h4>
+                                    
+                                    <div class="relative max-w-3xl">
+                                        <!-- Vertical line -->
+                                        <div class="absolute inset-0 left-5 w-0.5 bg-gray-200 h-full" aria-hidden="true"></div>
+                                        
+                                        <ul role="list" class="space-y-8">
+                                            @foreach($res['timeline'] as $index => $step)
+                                            <li class="relative pl-12">
+                                                <!-- Icon Node -->
+                                                <div class="absolute left-1 top-1 w-8 h-8 rounded-full flex items-center justify-center ring-4 ring-white
+                                                    {{ $step['icon'] == 'submit' ? 'bg-blue-500 text-white' : 
+                                                       ($step['icon'] == 'verify' ? 'bg-indigo-500 text-white' : 
+                                                       ($step['icon'] == 'approve' ? 'bg-green-500 text-white' : 'bg-red-500 text-white')) }}">
+                                                    @if($step['icon'] == 'submit')
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                                    @elseif($step['icon'] == 'verify')
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                    @elseif($step['icon'] == 'approve')
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>
+                                                    @else
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                    @endif
+                                                </div>
+
+                                                <!-- Step Content -->
+                                                <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 hover:shadow-md transition-shadow">
+                                                    <div class="flex justify-between items-start">
+                                                        <div>
+                                                            <h5 class="text-sm font-bold text-gray-900">{{ $step['title'] }}</h5>
+                                                            <p class="text-xs text-gray-500 mt-1 flex items-center">
+                                                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                                                {{ $step['datetime'] }}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                                        <div>
+                                                            <span class="text-gray-500 font-medium">Actor:</span> 
+                                                            <span class="text-gray-900">{{ $step['actor'] }}</span>
+                                                        </div>
+                                                        @if($step['user'])
+                                                        <div>
+                                                            <span class="text-gray-500 font-medium">Performed By:</span> 
+                                                            <span class="text-gray-900 font-bold ml-1">{{ $step['user'] }}</span>
+                                                        </div>
+                                                        @endif
+                                                        <div class="sm:col-span-2">
+                                                            <span class="text-gray-500 font-medium">Location:</span> 
+                                                            <span class="text-gray-900">{{ $step['location'] }}</span>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    @if(!empty($step['remarks']))
+                                                        <div class="mt-3 bg-white p-3 rounded-lg border border-gray-100 text-sm">
+                                                            <span class="font-semibold text-gray-700 block mb-1">Remarks:</span>
+                                                            <span class="text-gray-600 italic">"{{ $step['remarks'] }}"</span>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @endif
+    </div>
+    
+    <!-- Spacing at bottom -->
+    <div class="pb-24"></div>
+</div>

@@ -158,6 +158,11 @@
             'permission' => 'canCheckAadhaarDuplicate',
         ],
         [
+            'label' => 'Application Status Search',
+            'icon' => $icons['default'] . $icons['dashboard_smile'],
+            'route' => 'application-status-search',
+        ],
+        [
             'label' => 'Applied Annapurna Yojana ',
             'icon' => $icons['default'] . $icons['dashboard_smile'],
             'route' => 'ay-ben-listing',

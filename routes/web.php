@@ -49,6 +49,7 @@ use App\Livewire\SchemeTabFieldManager;
 use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use App\Livewire\Users\Edit as UsersEdit;
+use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 
 // Guest Routes
@@ -130,6 +131,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Track Beneficiary Details
     Route::get('track-beneficiary-details', [TrackBeneficiaryDetailsController::class, 'TrackBeneficiaryDetails'])
         ->name('track-beneficiary-details');
+
+    // Application Status Search (O & C)
+    Route::get('/application-status-search', ApplicationStatusSearch::class)
+        ->name('application-status-search');
 
     Route::controller(CreateAssignOtherFormFieldController::class)->group(function () {
         Route::get('/create-dynamicformfield', 'createdynamicformfield')->name('create-dynamicformfield');
