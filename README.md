@@ -60,6 +60,5 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 # Permissions and Ownership
 
-The application directory and all its contents Annapurna yojana
 
 
