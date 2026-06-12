@@ -28,7 +28,7 @@ use App\Models\DsPhase;
 
 #[Loggable(level: 'Normal', nickname: 'Dynamic Form Entry')]
 
-class DynamicForm extends Component
+class DFSAGE extends Component
 {
     public $schemeId;
 

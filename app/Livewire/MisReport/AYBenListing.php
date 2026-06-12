@@ -7,6 +7,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -33,6 +34,7 @@ class AYBenListing extends Component
     public $districtsMap = [];
     public $blocksMap    = [];
     public $gpsMap       = [];
+    public $select_lgd   = [];
 
     public $expandedFamilyId = null;
     public $familyMembers    = [];
@@ -92,7 +94,7 @@ class AYBenListing extends Component
     public function mount()
     {
         $this->loadLocationMaps();
-
+        $select_lgd = session('lgd_session');
         if (!empty($select_lgd['district_id'])) {
             $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
         }
@@ -188,11 +190,16 @@ class AYBenListing extends Component
             $whereCon = '1=0';
         }
 
-        // Block / Municipality is always required
-        if (!empty($this->filterBlockurban)) {
-            $whereCon .= ' and t.lgd_block_mc_code = ' . (int)$this->filterBlockurban;
-        } else {
-            $whereCon .= ' and 1=0';
+        // Block / Municipality
+        $effectiveBlockurban = $this->filterBlockurban ?? $this->blockurban;
+        if (!empty($effectiveBlockurban)) {
+            $whereCon .= ' and t.lgd_block_mc_code = ' . (int)$effectiveBlockurban;
+        }
+
+        // Subdivision
+        $effectiveSubdivision = $this->filterSubdivisionId ?? $this->subdivision_id;
+        if (empty($effectiveBlockurban) && !empty($effectiveSubdivision)) {
+            $whereCon .= ' and t.lgd_block_mc_code = ' . (int)$effectiveSubdivision;
         }
 
         // Optional GP / Ward filter

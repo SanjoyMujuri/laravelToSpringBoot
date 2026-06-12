@@ -23,7 +23,7 @@ use App\Attributes\Loggable;
 use Spatie\Permission\PermissionRegistrar;
 use Illuminate\Support\Facades\Crypt;
 
-class Edit extends Component
+class Edit1 extends Component
 {
     /** @var mixed */
     public $userId;

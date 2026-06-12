@@ -41,10 +41,13 @@
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-left">Districts</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-right">Applications (Citizen Portal)</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-right">Members (Citizen Portal)</th>
+                    <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-right">Applied APY (Citizen)</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-right">Applications (Office Portal)</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-right">Members (Office Portal)</th>
+                    <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-right">Applied APY (Office)</th>
                     <th class="px-5 py-4 text-sm font-extrabold text-orange-700 border-b border-gray-200 uppercase tracking-wider text-right bg-orange-100/50">Total Applications</th>
                     <th class="px-5 py-4 text-sm font-extrabold text-orange-700 border-b border-gray-200 uppercase tracking-wider text-right bg-orange-100/50">Total Members</th>
+                    <th class="px-5 py-4 text-sm font-extrabold text-orange-700 border-b border-gray-200 uppercase tracking-wider text-right bg-orange-100/50">Total Applied APY</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 bg-white">
@@ -53,14 +56,17 @@
                     <td class="px-5 py-3.5 text-sm font-semibold text-gray-800 whitespace-nowrap">{{ $row['district_name'] }}</td>
                     <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-right">{{ number_format($row['citizen_apps']) }}</td>
                     <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-right">{{ number_format($row['citizen_members']) }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-blue-600 text-right">{{ number_format($row['citizen_applied_apy']) }}</td>
                     <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-right">{{ number_format($row['office_apps']) }}</td>
                     <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-right">{{ number_format($row['office_members']) }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-blue-600 text-right">{{ number_format($row['office_applied_apy']) }}</td>
                     <td class="px-5 py-3.5 text-sm font-bold text-orange-600 text-right bg-orange-50/30">{{ number_format($row['total_apps']) }}</td>
                     <td class="px-5 py-3.5 text-sm font-bold text-orange-600 text-right bg-orange-50/30">{{ number_format($row['total_members']) }}</td>
+                    <td class="px-5 py-3.5 text-sm font-bold text-blue-700 text-right bg-orange-50/30">{{ number_format($row['total_applied_apy']) }}</td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" class="px-5 py-12 text-center text-gray-500 bg-gray-50/50">
+                    <td colspan="10" class="px-5 py-12 text-center text-gray-500 bg-gray-50/50">
                         <div class="flex flex-col items-center justify-center space-y-3">
                             <div class="p-3 rounded-full bg-white shadow-sm border border-gray-100">
                                 <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -79,10 +85,13 @@
                     <td class="px-5 py-4 text-sm font-bold tracking-wide rounded-bl-lg text-left">Grand Total:</td>
                     <td class="px-5 py-4 text-sm font-bold text-right">{{ number_format($totals['citizen_apps']) }}</td>
                     <td class="px-5 py-4 text-sm font-bold text-right">{{ number_format($totals['citizen_members']) }}</td>
+                    <td class="px-5 py-4 text-sm font-bold text-right text-blue-100">{{ number_format($totals['citizen_applied_apy']) }}</td>
                     <td class="px-5 py-4 text-sm font-bold text-right">{{ number_format($totals['office_apps']) }}</td>
                     <td class="px-5 py-4 text-sm font-bold text-right">{{ number_format($totals['office_members']) }}</td>
+                    <td class="px-5 py-4 text-sm font-bold text-right text-blue-100">{{ number_format($totals['office_applied_apy']) }}</td>
                     <td class="px-5 py-4 text-sm font-black text-right bg-black/10">{{ number_format($totals['total_apps']) }}</td>
-                    <td class="px-5 py-4 text-sm font-black text-right bg-black/10 rounded-br-lg">{{ number_format($totals['total_members']) }}</td>
+                    <td class="px-5 py-4 text-sm font-black text-right bg-black/10">{{ number_format($totals['total_members']) }}</td>
+                    <td class="px-5 py-4 text-sm font-black text-right bg-black/10 rounded-br-lg text-blue-50">{{ number_format($totals['total_applied_apy']) }}</td>
                 </tr>
             </tfoot>
             @endif
