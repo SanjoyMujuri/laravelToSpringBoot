@@ -241,3 +241,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
 });
+
+// Temporary route to test the 500 error page locally
+Route::get('/test-500', function () {
+    return view('errors.500');
+});
