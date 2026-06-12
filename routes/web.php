@@ -173,6 +173,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('application-lists', [Formcontroller::class, 'applicationLists'])->name('application-lists');
     Route::get('/define-workflow1', [workflowmanagementController::class, 'index'])->name('define-workflow1');
     Route::get('/form-edit', [Formcontroller::class, 'edit'])->name('form-edit');
+    Route::get('/enquiry-form-edit', [Formcontroller::class, 'enquiryEdit'])->name('enquiry-form-edit');
     Route::get('/draft-applications', DraftApplicationsList::class)->middleware('permission.redirect:canDraftApplications')->name('draft-applications');
     Route::get('/reverted-applications', RevertedApplicationsList::class)->middleware('permission.redirect:canRevertedApplications')->name('reverted-applications');
     Route::get('/submitted-applications', SubmittedApplicationsList::class)->middleware('permission.redirect:canSubmittedApplications')->name('submitted-applications');

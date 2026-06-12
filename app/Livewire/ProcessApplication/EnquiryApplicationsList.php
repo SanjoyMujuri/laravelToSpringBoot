@@ -768,7 +768,7 @@ class EnquiryApplicationsList extends Component
 
             $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
 
-            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('enquiry-form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
         }
