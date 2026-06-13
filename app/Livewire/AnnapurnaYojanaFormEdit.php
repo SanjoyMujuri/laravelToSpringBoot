@@ -106,7 +106,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where('tmp_application_id', $appId)
+                ->where(function($query) use ($appId) {
+                    $query->where('tmp_application_id', $appId)
+                          ->orWhere('id', $appId);
+                })
                 ->first();
 
             if (! $family) {

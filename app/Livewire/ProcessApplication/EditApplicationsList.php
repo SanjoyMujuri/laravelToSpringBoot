@@ -15,17 +15,83 @@ class EditApplicationsList extends Component
     use WithPagination;
 
     public $search = '';
-    public $createModeFilter = ''; // 'O' or 'C'
+    public $createModeFilter = '';
     public $perPage = 10;
 
-    public $editingMemberId = null;
-    public $editData = [];
+    public $districtsMap = [];
+    public $blocksMap = [];
+    public $gpsMap = [];
 
     protected $conn;
 
     public function boot()
     {
         $this->conn = ZoneDB::getReadConnection();
+    }
+
+    public function mount()
+    {
+        $this->loadLocationMaps();
+    }
+
+    private function getMasterDataArray($filename, $varName)
+    {
+        $filePath = public_path('js/master-data/'.$filename);
+        if (! file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/'.$filename);
+            if (! file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    protected function loadLocationMaps()
+    {
+        try {
+            // Districts
+            $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
+            foreach ($rawDistricts as $d) {
+                $this->districtsMap[$d['id']] = strtoupper($d['text']);
+            }
+
+            // Blocks and ULBs
+            $rawBlocks = $this->getMasterDataArray('blocks.js', 'blocks');
+            foreach ($rawBlocks as $b) {
+                $this->blocksMap[$b['id']] = strtoupper($b['text']);
+            }
+            $rawUlbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
+            foreach ($rawUlbs as $u) {
+                $this->blocksMap[$u['id']] = strtoupper($u['text']);
+            }
+
+            // GPs and Wards
+            $rawGps = $this->getMasterDataArray('gps.js', 'gps');
+            foreach ($rawGps as $g) {
+                $this->gpsMap[$g['id']] = strtoupper($g['text']);
+            }
+            $rawWards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
+            foreach ($rawWards as $w) {
+                $this->gpsMap[$w['id']] = strtoupper($w['text']);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error loading locations map: '.$e->getMessage());
+        }
     }
 
     public function updatingSearch()
@@ -38,88 +104,57 @@ class EditApplicationsList extends Component
         $this->resetPage();
     }
 
-    public function edit($memberId)
+    public function edit($familyId)
     {
-        $this->editingMemberId = $memberId;
-        $member = DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $memberId)->first();
-        
-        if ($member) {
-            $this->editData = [
-                'member_name' => $member->member_name,
-                'mobile_no' => $member->mobile_no,
-                'aadhaar_no' => $member->aadhaar_no,
-            ];
-        }
-    }
-
-    public function cancelEdit()
-    {
-        $this->editingMemberId = null;
-        $this->editData = [];
-    }
-
-    public function update()
-    {
-        $this->validate([
-            'editData.member_name' => 'required|string|max:255',
-            'editData.mobile_no' => 'required|digits:10',
-            'editData.aadhaar_no' => 'required|digits:12',
-        ]);
-
         try {
-            $original = DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $this->editingMemberId)->first();
-            
-            $updates = [];
-            foreach ($this->editData as $key => $val) {
-                if ($original->$key !== $val) {
-                    $updates[$key] = $val;
-                }
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->first();
+
+            if (! $family) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
             }
-            
-            if (!empty($updates)) {
-                // Determine write connection if needed, falling back to read connection which is usually same
-                $writeConn = method_exists(ZoneDB::class, 'getWriteConnection') ? ZoneDB::getWriteConnection() : $this->conn;
-                
-                DB::connection($writeConn)->table('dbt_apy.family_members')
-                    ->where('id', $this->editingMemberId)
-                    ->update($updates);
-                    
-                $this->dispatch('toastr', ['type' => 'success', 'message' => 'Application updated successfully.']);
-            } else {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No changes were made.']);
-            }
-            
-            $this->editingMemberId = null;
-            $this->editData = [];
-            
+
+            // Explicitly clear editing flags to force AnnapurnaYojanaFormEdit to load fresh from the DB
+            session()->forget('annapurna_is_draft_editing');
+            session()->forget('annapurna_is_enquiry_editing');
+
+            $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
+
+            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
-            Log::error('Error updating application: ' . $e->getMessage());
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error updating application.']);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
         }
     }
 
     public function render()
     {
-        $whereCon = '1=1 ';
-        
+        $query = DB::connection($this->conn)->table('dbt_apy.families as f')
+            ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
+            ->where('fm.is_hof', true)
+            ->where('fm.is_deleted', false)
+            ->where('f.next_level_role_id', 10)
+            ->where('f.application_status', 'SUBMITTED');
+
         // Apply LGD Location session filter
         $selectLgd = session('lgd_session');
         if (! empty($selectLgd['district_id'])) {
             $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $whereCon .= ' and f.created_by_dist_code = '.$districtId;
+            $query->where('f.created_by_dist_code', $districtId);
         }
 
         if (! empty($selectLgd['block_id'])) {
             $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $whereCon .= ' and f.created_by_local_body_code = '.$blockId;
+            $query->where('f.created_by_local_body_code', $blockId);
         }
 
         if (! empty($selectLgd['subdivision_id'])) {
             $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $whereCon .= ' and f.created_by_local_body_code = '.$subdivId;
+            $query->where('f.created_by_local_body_code', $subdivId);
         }
 
-        // Apply search term
+        // Apply search term   
         if (! empty(trim($this->search))) {
             $searchValue = trim($this->search);
             $length = strlen($searchValue);
@@ -135,51 +170,46 @@ class EditApplicationsList extends Component
                 $numWhere[] = "CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) = '".addslashes($searchValue)."'";
                 $numWhere[] = "f.app_serial::text = '".addslashes($searchValue)."'";
                 
-                $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
+                $query->whereRaw("(" . implode(' OR ', $numWhere) . ")");
             } else {
                 $searchTerm = strtolower($searchValue);
-                $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
+                $query->whereRaw("LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'");
             }
         }
 
         // Apply creation mode filter (O/o or C/c)
         if (!empty($this->createModeFilter)) {
             if (strtoupper($this->createModeFilter) === 'O') {
-                $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
+                $query->whereIn('f.create_mode', ['O', 'o']);
             } elseif (strtoupper($this->createModeFilter) === 'C') {
-                $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
+                $query->whereIn('f.create_mode', ['C', 'c']);
             }
         }
 
-        $baseSql = "SELECT f.id as family_id, 
-            CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id, 
-            f.created_at, f.create_mode, fm.id as member_id, fm.member_name, fm.mobile_no, fm.aadhaar_no, f.application_status 
-            from dbt_apy.families as f 
-            inner join dbt_apy.family_members as fm on fm.family_id = f.id 
-            where fm.is_hof = true and fm.is_deleted = false 
-            and f.next_level_role_id = 10 
-            and (f.application_status = 'submit' or f.application_status = 'Submitted') 
-            and ".$whereCon;
+        $total = $query->count();
 
-        // Count for pagination
-        $countSql = "SELECT COUNT(1) as total 
-            from dbt_apy.families as f 
-            inner join dbt_apy.family_members as fm on fm.family_id = f.id 
-            where fm.is_hof = true and fm.is_deleted = false 
-            and f.next_level_role_id = 10 
-            and (f.application_status = 'submit' or f.application_status = 'Submitted') 
-            and ".$whereCon;
-            
-        $totalResult = DB::connection($this->conn)->select($countSql);
-        $total = $totalResult[0]->total ?? 0;
-
-        // Paginated results
         $page = method_exists($this, 'getPage') ? $this->getPage() : ($this->page ?? 1);
         $perPage = $this->perPage;
         $offset = ($page - 1) * $perPage;
 
-        $sql = $baseSql." ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
-        $items = DB::connection($this->conn)->select($sql);
+        $items = $query->select([
+            'f.id as family_id',
+            'f.created_at',
+            'f.create_mode',
+            'fm.id as member_id',
+            'fm.member_name as hof_name',
+            'fm.mobile_no as contact_no',
+            'fm.aadhaar_no as hof_aadhaar',
+            'f.application_status',
+            'f.lgd_district_code',
+            'f.lgd_block_mc_code',
+            'f.lgd_gp_ward_code'
+        ])
+        ->selectRaw("CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id")
+        ->orderBy('f.created_at', 'asc')
+        ->offset($offset)
+        ->limit($perPage)
+        ->get();
 
         $applications = new LengthAwarePaginator(
             $items,
@@ -194,3 +224,4 @@ class EditApplicationsList extends Component
         ]);
     }
 }
+
