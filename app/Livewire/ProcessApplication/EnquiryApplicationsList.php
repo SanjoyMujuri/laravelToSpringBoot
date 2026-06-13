@@ -95,14 +95,26 @@ class EnquiryApplicationsList extends Component
     public function mount()
     {
         $this->loadLocationMaps();
-        // Hardcoded reasons as requested
-        $this->reasons = [
-            '1' => 'Incomplete documents',
-            '2' => 'Invalid Aadhaar or Bank details',
-            '3' => 'Age Criteria mismatch',
-            '4' => 'Duplicate Application',
-            '5' => 'Others',
-        ];
+
+        try {
+            $path = public_path('js/enquiry-revert-reasons.json');
+            if (! file_exists($path)) {
+                $path = base_path('public/js/enquiry-revert-reasons.json');
+            }
+            if (file_exists($path)) {
+                $this->reasons = json_decode(file_get_contents($path), true);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error loading enquiry-revert-reasons.json: '.$e->getMessage());
+        }
+
+        if (empty($this->reasons)) {
+            $this->reasons = [
+                '1' => 'Non editable fields(for enquiry officer) have been filled as wrong',
+                '2' => 'Member has not been included in the form',
+                '3' => 'Others (Compulsory remarks)'
+            ];
+        }
 
         $this->loadRevertDocumentInfo();
     }
@@ -764,11 +776,19 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
+            session()->forget([
+                'annapurna_form_data',
+                'annapurna_members',
+                'annapurna_family_id',
+                'annapurna_app_id',
+                'annapurna_uploaded_documents',
+            ]);
+
             session(['annapurna_is_enquiry_editing' => true]);
 
             $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
 
-            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('enquiry-form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
         }
@@ -788,7 +808,7 @@ class EnquiryApplicationsList extends Component
     {
         $this->validate([
             'revertReasonId' => 'required',
-            'revertRemark' => 'required|string|max:500',
+            'revertRemark' => $this->revertReasonId == '3' ? 'required|string|max:500' : 'nullable|string|max:500',
         ]);
 
         try {

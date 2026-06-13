@@ -84,11 +84,11 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
                     this.viewing = true;
                 } else {
                     this.errorMessage = result.message;
-                    alert(this.errorMessage);
+                    window.dispatchEvent(new CustomEvent('toastr', { detail: [{ type: 'error', message: this.errorMessage }] }));
                 }
             } catch (error) {
                 console.error(error);
-                alert('An error occurred while loading the document.');
+                window.dispatchEvent(new CustomEvent('toastr', { detail: [{ type: 'error', message: 'An error occurred while loading the document.' }] }));
             } finally {
                 this.loading = false;
             }

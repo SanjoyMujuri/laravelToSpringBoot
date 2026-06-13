@@ -40,6 +40,7 @@ use App\Livewire\OfficeMasters\Create as OfficeMasterCreate;
 use App\Livewire\OfficeRoleLimits;
 use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\DraftApplicationView;
+use App\Livewire\ProcessApplication\EditApplicationsList;
 use App\Livewire\ProcessApplication\EnquiryApplicationsList;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
@@ -49,6 +50,7 @@ use App\Livewire\SchemeTabFieldManager;
 use App\Livewire\UserPermission\AssignPermissionsPage;
 use App\Livewire\Users\Create as UsersCreate;
 use App\Livewire\Users\Edit as UsersEdit;
+use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 
 // Guest Routes
@@ -128,8 +130,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/getelsticsearchIndex', [ElasticSearchController::class, 'index'])->name('getelsticsearchIndex');
 
     // Track Beneficiary Details
-    Route::get('track-beneficiary-details', [TrackBeneficiaryDetailsController::class, 'TrackBeneficiaryDetails'])
-        ->name('track-beneficiary-details');
+    Route::get('track-beneficiary-details', [TrackBeneficiaryDetailsController::class, 'TrackBeneficiaryDetails'])->middleware('permission.redirect:canTrackBeneficiaryDetails')->name('track-beneficiary-details');
+
+    // Application Status Search (O & C)
+    Route::get('/application-status-search', ApplicationStatusSearch::class)->middleware('permission.redirect:canApplicationStatusSearch')->name('application-status-search');
 
     Route::controller(CreateAssignOtherFormFieldController::class)->group(function () {
         Route::get('/create-dynamicformfield', 'createdynamicformfield')->name('create-dynamicformfield');
@@ -173,9 +177,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('application-lists', [Formcontroller::class, 'applicationLists'])->name('application-lists');
     Route::get('/define-workflow1', [workflowmanagementController::class, 'index'])->name('define-workflow1');
     Route::get('/form-edit', [Formcontroller::class, 'edit'])->name('form-edit');
+    Route::get('/enquiry-form-edit', [Formcontroller::class, 'enquiryEdit'])->name('enquiry-form-edit');
     Route::get('/draft-applications', DraftApplicationsList::class)->middleware('permission.redirect:canDraftApplications')->name('draft-applications');
     Route::get('/reverted-applications', RevertedApplicationsList::class)->middleware('permission.redirect:canRevertedApplications')->name('reverted-applications');
     Route::get('/submitted-applications', SubmittedApplicationsList::class)->middleware('permission.redirect:canSubmittedApplications')->name('submitted-applications');
+    Route::get('/edit-applications', EditApplicationsList::class)->middleware('permission.redirect:canEditApplication')->name('edit-applications');
     Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
 
     // / Global Dynamic Workflow Routes

@@ -70,10 +70,9 @@
                         <span class="font-medium text-gray-500 dark:text-gray-400 text-xs">Application Type:</span>
                         <div class="relative inline-block">
                             <select wire:model.live="createMode"
-                                class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
-                                {{-- <option value="">All</option> --}}
+                                class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">                              
                                 <option value="o">Office (O)</option>
-                                {{-- <option value="c">Citizen (C)</option> --}}
+                                <option value="c">Citizen (C)</option>
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-amber-600 dark:text-amber-500">
                                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -125,6 +124,7 @@
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Aadhaar No</th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Mobile No</th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Location</th>
+                        <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Application Type</th>
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Submission Date</th>
                         {{-- <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Downloads</th> --}}
                         @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
@@ -158,6 +158,11 @@
                                 <div class="text-[11px] text-gray-500 dark:text-gray-400">
                                     {{ $blocksMap[$sub->lgd_block_mc_code] ?? 'N/A' }} -
                                     {{ $gpsMap[$sub->lgd_gp_ward_code] ?? 'N/A' }}</div>
+                            </td>
+                            <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-bold text-xs">
+                                <span class="px-2.5 py-1 text-[10px] font-bold rounded-full {{ strtolower($sub->create_mode ?? 'o') === 'c' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400 border border-blue-200 dark:border-blue-800' : 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400 border border-purple-200 dark:border-purple-800' }}">
+                                    {{ strtolower($sub->create_mode ?? 'o') === 'c' ? 'Citizen' : 'Office' }}
+                                </span>
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
                                 {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
