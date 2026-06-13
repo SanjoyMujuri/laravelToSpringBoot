@@ -528,4 +528,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('edit-applications', $schemeId);
     }
+
+    public static function canFilterCitizenEntry($schemeId = null): bool
+    {
+        return self::hasPermission('filter-citizen-entry', $schemeId);
+    }
 }
