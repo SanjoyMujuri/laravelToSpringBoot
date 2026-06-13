@@ -772,14 +772,8 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                         'next_level_role_id' => 15,
                         'updated_at' => now(),
                         'updated_by' => Auth::id()
-                    ]);
-                
-                // Keep the session for subsequent steps or clear it when leaving? 
-                // We'll leave it as is, the user can submit multiple steps. 
-                // But the form submission usually goes through steps. Is `save()` only called at final submit?
-                // Actually `save()` is final submit. `saveDraft()` is for steps.
-            } else {
-                // Force update status to SUBMITTED and role to 10 if it was reverted
+                    ]);               
+            } else {               
                 DB::connection($this->conn)->table('dbt_apy.families')
                     ->where('id', $familyId)
                     ->whereIn('application_status', ['REVERTED', 'DRAFT'])
@@ -992,8 +986,72 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         }
     }
 
+    protected function isFieldEditable($key)
+    {
+        $editableKeys = [
+            'formData.hof_name', 'formData.contact_no', 'formData.house_no', 'formData.village_town', 
+            'formData.post_office', 'formData.police_station', 'formData.pincode'
+        ];
+
+        $conditionalKeys = [
+            'formData.caste_certificate_no', 'formData.ews_certificate_no', 'formData.pvtg_certificate_no',
+            'formData.hof_physical_disability_percentage', 'formData.hof_physical_disability_cert_no', 'formData.hof_ration_card_id'
+        ];
+
+        if (in_array($key, $editableKeys)) {
+            return true;
+        }
+
+        if (in_array($key, $conditionalKeys) && in_array($key, $this->originalBlankFields)) {
+            return true;
+        }
+
+        if (preg_match('/^members\.\d+\.name$/', $key) || 
+            preg_match('/^members\.\d+\.contact_no$/', $key) ||
+            preg_match('/^members\.\d+\.school_name$/', $key)) {
+            return true;
+        }
+
+        if (preg_match('/^members\.\d+\.physical_disability_percentage$/', $key) || 
+            preg_match('/^members\.\d+\.physical_disability_cert_no$/', $key) ||
+            preg_match('/^members\.\d+\.ration_card_no$/', $key)) {
+            if (in_array($key, $this->originalBlankFields)) {
+                return true;
+            }
+        }
+
+        if (strpos($key, 'dbt_benefits') !== false) {
+            return true;
+        }
+
+        return false;
+    }
+
     protected function preprocessBeforeSave()
     {
+        $backupFormData = session('annapurna_form_data', []);
+        $backupMembers = session('annapurna_members', []);
+
+        if (!empty($backupFormData)) {
+            foreach ($backupFormData as $k => $v) {
+                if (!$this->isFieldEditable("formData.$k")) {
+                    $this->formData[$k] = $v;
+                }
+            }
+        }
+
+        if (!empty($backupMembers) && is_array($this->members)) {
+            foreach ($backupMembers as $index => $member) {
+                if (isset($this->members[$index])) {
+                    foreach ($member as $k => $v) {
+                        if (!$this->isFieldEditable("members.$index.$k")) {
+                            $this->members[$index][$k] = $v;
+                        }
+                    }
+                }
+            }
+        }
+
         // Clear PAN names as they are no longer used
         $this->formData['hof_pan_name'] = '';
 
@@ -1053,40 +1111,9 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
     {
         $allRules = parent::getValidationRules($section);
 
-        $editableKeys = [
-            'formData.hof_name', 'formData.contact_no', 'formData.house_no', 'formData.village_town', 
-            'formData.post_office', 'formData.police_station', 'formData.pincode'
-        ];
-
-        $conditionalKeys = [
-            'formData.caste_certificate_no', 'formData.ews_certificate_no', 'formData.pvtg_certificate_no',
-            'formData.hof_physical_disability_percentage', 'formData.hof_physical_disability_cert_no', 'formData.hof_ration_card_id'
-        ];
-
         $filteredRules = [];
         foreach ($allRules as $key => $ruleSet) {
-            $isEditable = false;
-
-            if (in_array($key, $editableKeys)) {
-                $isEditable = true;
-            } elseif (in_array($key, $conditionalKeys) && in_array($key, $this->originalBlankFields)) {
-                $isEditable = true;
-            } elseif (preg_match('/^members\.\d+\.name$/', $key) || 
-                      preg_match('/^members\.\d+\.contact_no$/', $key) ||
-                      preg_match('/^members\.\d+\.school_name$/', $key)) {
-                $isEditable = true;
-            } elseif (preg_match('/^members\.\d+\.physical_disability_percentage$/', $key) || 
-                      preg_match('/^members\.\d+\.physical_disability_cert_no$/', $key) ||
-                      preg_match('/^members\.\d+\.ration_card_no$/', $key)) {
-                if (in_array($key, $this->originalBlankFields)) {
-                    $isEditable = true;
-                }
-            } elseif (strpos($key, 'dbt_benefits') !== false) {
-                // Section G benefits are editable
-                $isEditable = true;
-            }
-
-            if ($isEditable) {
+            if ($this->isFieldEditable($key)) {
                 // Intercept and replace checkAadhaarNameMatch with edit-mode aware validation
                 if ($key === 'formData.hof_name' || preg_match('/^members\.\d+\.name$/', $key)) {
                     if (is_array($ruleSet)) {
@@ -1152,13 +1179,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
     }
 
     public function render()
-    {
-        // Log::info('EnquiryFormEdit rendering', [
-        //     'district_id' => $this->formData['district_id'] ?? null,
-        //     'activeSection' => $this->activeSection,
-        //     'isDraft' => $this->familyId ? true : false,
-        // ]);
-
+    {      
         return view('livewire.enquiry.enquiry-form-edit');
     }
 
