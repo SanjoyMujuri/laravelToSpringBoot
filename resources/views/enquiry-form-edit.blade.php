@@ -1,5 +1,5 @@
 <x-layouts.app>
-    <livewire:annapurna-yojana-enquiry-form-edit scheme-id="21" schemeName="Annapurna Yojana" grievanceId="''" wire:key="annapurna-yojana-enquiry-form-edit-21" />
+    <livewire:enquiry.enquiry-form-edit scheme-id="21" schemeName="Annapurna Yojana" grievanceId="''" wire:key="annapurna-yojana-enquiry-form-edit-21" />
 
     @push('scripts')
     <script>
