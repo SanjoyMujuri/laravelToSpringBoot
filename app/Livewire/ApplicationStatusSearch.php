@@ -45,6 +45,7 @@ class ApplicationStatusSearch extends Component
                         'fm.application_status',
                         'fm.created_at',
                         'fm.created_by',
+                        'f.created_by as f_created_by',
                         'fm.date_of_birth',
                         'fm.gender',
                         'fm.epic_no',
@@ -110,9 +111,9 @@ class ApplicationStatusSearch extends Component
 
             $source = 'Unknown';
             if (strtoupper($res->create_mode) === 'C') {
-                $source = 'Online Portal (Citizen)';
+                $source = 'Citizen';
             } elseif (strtoupper($res->create_mode) === 'O') {
-                $source = 'Camp / CSC (Office)';
+                $source = 'Office';
             }
 
             // Helper to get User Name & Office
@@ -135,12 +136,14 @@ class ApplicationStatusSearch extends Component
             // Construct Timeline
             $timeline = [];
             
+            $createdByUserId = $res->created_by ?? $res->f_created_by;
+
             // 1. Submission
             $timeline[] = [
                 'title' => 'Application Submitted',
                 'datetime' => $res->created_at ? date('d M Y, h:i A', strtotime($res->created_at)) : 'N/A',
                 'actor' => $source,
-                'user' => strtoupper($res->create_mode) === 'C' ? $res->mobile_no : ($res->created_by ? $getUserInfo($res->created_by) : 'System'),
+                'user' => strtoupper($res->create_mode) === 'C' ? $res->mobile_no : ($createdByUserId ? $getUserInfo($createdByUserId) : 'System'),
                 'location' => "Block/Municipality: $blockName, District: $districtName",
                 'remarks' => null,
                 'icon' => 'submit'

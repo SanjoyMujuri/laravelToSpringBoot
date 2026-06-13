@@ -24,7 +24,7 @@
     <!-- Search Form Card (Overlapping) -->
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20" style="margin-top: -5rem;">
         <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 border border-gray-100 backdrop-blur-xl bg-white/95">
-            <form wire:submit.prevent="search" class="flex flex-col md:flex-row items-end gap-5">
+            <form wire:submit.prevent="search" class="flex flex-col md:flex-row items-end gap-5" x-data>
                 
                 <div class="w-full md:w-1/3">
                     <label for="searchType" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Search By</label>
@@ -32,7 +32,7 @@
                         <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                             <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         </div>
-                        <select id="searchType" wire:model.defer="searchType" onchange="document.getElementById('searchValue').maxLength = this.value === 'aadhaar' ? 12 : 10; document.getElementById('searchValue').value = ''; document.getElementById('searchValue').placeholder = 'Enter ' + (this.value === 'aadhaar' ? 'Aadhaar' : 'Phone') + ' Number'; document.getElementById('valueLabel').innerText = this.value === 'aadhaar' ? 'Aadhaar Number' : 'Phone Number';" class="block w-full pl-11 pr-10 py-3.5 text-base text-gray-900 border-2 border-gray-200 focus:outline-none focus:ring-0 focus:border-[#e06b00] rounded-2xl transition duration-200 bg-gray-50 shadow-inner hover:border-[#e06b00]/50 font-semibold cursor-pointer">
+                        <select id="searchType" wire:model="searchType" x-model="$wire.searchType" class="block w-full pl-11 pr-10 py-3.5 text-base text-gray-900 border-2 border-gray-200 focus:outline-none focus:ring-0 focus:border-[#e06b00] rounded-2xl transition duration-200 bg-gray-50 shadow-inner hover:border-[#e06b00]/50 font-semibold cursor-pointer">
                             <option value="aadhaar">Aadhaar Number</option>
                             <option value="phone">Phone Number</option>
                         </select>
@@ -41,12 +41,12 @@
                 </div>
 
                 <div class="w-full md:w-1/2">
-                    <label id="valueLabel" for="searchValue" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Aadhaar Number</label>
+                    <label for="searchValue" x-text="$wire.searchType === 'aadhaar' ? 'Aadhaar Number' : 'Phone Number'" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Aadhaar Number</label>
                     <div class="relative group">
                         <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                             <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
                         </div>
-                        <input type="text" id="searchValue" wire:model.defer="searchValue" maxlength="12" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="Enter Aadhaar Number" class="block w-full pl-11 pr-4 py-3.5 text-base text-gray-900 font-bold tracking-wider border-2 border-gray-200 rounded-2xl bg-gray-50 shadow-inner placeholder-gray-400 focus:outline-none focus:ring-0 focus:border-[#e06b00] transition duration-200 hover:border-[#e06b00]/50">
+                        <input type="text" id="searchValue" wire:model="searchValue" :maxlength="$wire.searchType === 'aadhaar' ? 12 : 10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" :placeholder="$wire.searchType === 'aadhaar' ? 'Enter Aadhaar Number' : 'Enter Phone Number'" class="block w-full pl-11 pr-4 py-3.5 text-base text-gray-900 font-bold tracking-wider border-2 border-gray-200 rounded-2xl bg-gray-50 shadow-inner placeholder-gray-400 focus:outline-none focus:ring-0 focus:border-[#e06b00] transition duration-200 hover:border-[#e06b00]/50">
                     </div>
                     @error('searchValue') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
                 </div>
