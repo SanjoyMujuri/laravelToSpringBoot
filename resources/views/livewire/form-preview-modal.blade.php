@@ -126,7 +126,7 @@
                             @include('livewire.partials.preview-row', ['label'=>'House size: ≥ 3 Pucca rooms?', 'value'=>$formData['has_pucca_rooms'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Owns land?', 'value'=>$formData['owns_land'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Size of Land (in Decimals)', 'value'=>$formData['land_size_decimals'] ?? '—'])
-                            @include('livewire.partials.preview-row', ['label'=>'Owns 4-Wheeler?', 'value'=>$formData['owns_4_wheeler'] ?? '—'])
+                            @include('livewire.partials.preview-row', ['label'=>' Do any member own a motorized non-commercial 4wheeler?', 'value'=>$formData['owns_4_wheeler'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'No. of Vehicles', 'value'=>$formData['num_vehicles'] ?? '—'])
                             @include('livewire.partials.preview-row', ['label'=>'Vehicle Registration No.', 'value'=>$vehiclesText])
                             @include('livewire.partials.preview-row', ['label'=>'Health Insurance covered?', 'value'=>$formData['has_health_insurance'] ?? '—'])

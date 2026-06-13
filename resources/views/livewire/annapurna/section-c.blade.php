@@ -67,8 +67,8 @@
         {{-- 4-Wheeler + Vehicle Count --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Owns 4-Wheeler? *
-                    <br><span class="text-xs text-gray-500 font-normal">৪-চাকার গাড়ি আছে
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height"> Do any member own a motorized non-commercial 4wheeler? *
+                    <br><span class="text-xs text-gray-500 font-normal">কোনো সদস্যের একটি মোটরচালিত বাণিজ্যিক নয় এমন ৪-চাকার গাড়ি আছে
                         কি?</span></label>
                 <select wire:model.live="formData.owns_4_wheeler"
                     class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
