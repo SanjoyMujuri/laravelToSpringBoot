@@ -83,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
 
         // User::observe(UserObserver::class);
 
+        URL::forceScheme('https');
         if (app()->environment('local', 'staging')) {
             Validator::extend('captcha', function ($attribute, $value, $parameters, $validator) {
                 return true;
