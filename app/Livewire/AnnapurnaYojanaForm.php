@@ -1666,7 +1666,7 @@ class AnnapurnaYojanaForm extends Component
                 $data = $documentService->uploadDocument($file);
                 $this->uploadedDocuments[$docId] = $data['result']['documentId'] ?? true;
             } catch (\Exception $e) {
-                dd($e->getMessage());
+                // dd($e->getMessage());
                 unset($this->uploadedDocuments[$docId]);
                 $this->addError('singleDocument', $e->getMessage());
             }

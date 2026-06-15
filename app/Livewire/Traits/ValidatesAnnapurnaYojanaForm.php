@@ -254,9 +254,9 @@ trait ValidatesAnnapurnaYojanaForm
                     ];
 
                     // $rules["members.{$index}.physical_disability"] = 'required|in:Yes,No';
-                    // if (($member['physical_disability'] ?? '') === 'Yes') {
-                    //     $rules["members.{$index}.physical_disability_percentage"] = 'required|numeric|min:1|max:100';
-                    // }
+                    if (($member['physical_disability'] ?? '') === 'Yes') {
+                        $rules["members.{$index}.physical_disability_percentage"] = 'nullable|numeric|min:1|max:100';
+                    }
 
                     if (($member['member_type'] ?? 'adult') === 'adult') {
                         $rules["members.{$index}.aadhaar"] = [
@@ -995,7 +995,7 @@ trait ValidatesAnnapurnaYojanaForm
             }
             $rules['formData.hof_physical_disability'] = 'required|in:Yes,No';
             if (($this->formData['hof_physical_disability'] ?? '') === 'Yes') {
-                // $rules['formData.hof_physical_disability_percentage'] = 'nullable|numeric|min:1|max:100';
+                $rules['formData.hof_physical_disability_percentage'] = 'nullable|numeric|min:1|max:100';
                 if (empty($this->uploadedDocuments['123_hof'])) {
                     $rules['uploadedDocuments.123_hof'] = 'required';
                 }
@@ -1019,7 +1019,7 @@ trait ValidatesAnnapurnaYojanaForm
 
                 $rules["members.{$index}.physical_disability"] = 'required|in:Yes,No';
                 if (($member['physical_disability'] ?? '') === 'Yes') {
-                    // $rules["members.{$index}.physical_disability_percentage"] = 'nullable|numeric|min:1|max:100';
+                    $rules["members.{$index}.physical_disability_percentage"] = 'nullable|numeric|min:1|max:100';
                     if (empty($this->uploadedDocuments["123_member_{$index}"])) {
                         $rules["uploadedDocuments.123_member_{$index}"] = 'required';
                     }
@@ -1307,7 +1307,7 @@ trait ValidatesAnnapurnaYojanaForm
             $rules['formData.agree_consent'] = [
                 'accepted',
                 function ($attribute, $value, $fail) {
-                    $hofApplying = ($this->isHofFemale25to60() || ($this->formData['hof_applying_for_ay'] ?? '') === 'Yes');
+                    $hofApplying = ($this->isHofFemale25to60() || ($this->formData['hof_applying_for_ay'] ?? '') === 'Yes'); 
                     $memberApplying = false;
                     foreach ($this->members as $m) {
                         if (($m['member_type'] ?? '') === 'adult' && ($m['applying_for_ay'] ?? '') === 'Yes') {
@@ -1348,8 +1348,8 @@ trait ValidatesAnnapurnaYojanaForm
                     $messages['formData.hof_gender.in'] = 'HOF Gender must be Male, Female, or Other.';
                     $messages['formData.hof_physical_disability.required'] = 'HOF Physical Disability selection is required.';
                     $messages['formData.hof_physical_disability.in'] = 'HOF Physical Disability must be Yes or No.';
-                    // $messages['formData.hof_physical_disability_percentage.required'] = 'HOF Physical Disability Percentage is required when Disability is Yes.';
-                    // $messages['formData.hof_physical_disability_percentage.numeric'] = 'Percentage must be a number.';
+                    $messages['formData.hof_physical_disability_percentage.max'] = 'Percentage cannot exceed 100.';
+                    $messages['formData.hof_physical_disability_percentage.numeric'] = 'Percentage must be a number.';
                     $messages['formData.contact_no.required'] = 'Contact number is required.';
                     $messages['formData.contact_no.regex'] = 'Contact number must be exactly 10 digits and start with 6, 7, 8, or 9.';
                     // $messages['formData.hof_ration_card_id.regex'] = 'Ration card Household ID must be between 8 and 10 digits.';
@@ -1396,8 +1396,8 @@ trait ValidatesAnnapurnaYojanaForm
                     $messages["members.{$index}.name.regex"] = 'Member name should contain letters, spaces, dots, and hyphens only.';
                     $messages["members.{$index}.physical_disability.required"] = 'Member Physical Disability Yes/No is required.';
                     $messages["members.{$index}.physical_disability.in"] = 'Member Physical Disability must be Yes or No.';
-                    // $messages["members.{$index}.physical_disability_percentage.required"] = 'Disability percentage is required when Yes is selected.';
-                    // $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Disability percentage must be a number.';
+                    $messages["members.{$index}.physical_disability_percentage.max"] = 'Disability percentage cannot exceed 100.';
+                    $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Disability percentage must be a number.';
                     $messages["members.{$index}.dob.required"] = 'Member DOB is required.';
                     $messages["members.{$index}.dob.before_or_equal"] = 'Member Date of Birth must be in the past or today.';
                     $messages["members.{$index}.gender.required"] = 'Member Gender is required.';
@@ -1685,8 +1685,8 @@ trait ValidatesAnnapurnaYojanaForm
                 $messages["members.{$index}.name.regex"] = 'Member #' . ($index + 1) . ' name should contain letters, spaces, dots, and hyphens only.';
                 $messages["members.{$index}.physical_disability.required"] = 'Member #' . ($index + 1) . ' Physical Disability Yes/No is required.';
                 $messages["members.{$index}.physical_disability.in"] = 'Member #' . ($index + 1) . ' Physical Disability must be Yes or No.';
-                // $messages["members.{$index}.physical_disability_percentage.required"] = 'Member #' . ($index + 1) . ' Physical Disability Percentage is required when Yes is selected.';
-                // $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Member #' . ($index + 1) . ' Percentage must be a number.';
+                $messages["members.{$index}.physical_disability_percentage.max"] = 'Member #' . ($index + 1) . ' Physical Disability Percentage cannot exceed 100.';
+                $messages["members.{$index}.physical_disability_percentage.numeric"] = 'Member #' . ($index + 1) . ' Percentage must be a number.';
                 $messages["members.{$index}.dob.required"] = 'Member #' . ($index + 1) . ' DOB is required.';
                 $messages["members.{$index}.dob.before_or_equal"] = 'Member #' . ($index + 1) . ' Date of Birth must be in the past or today.';
                 $messages["members.{$index}.gender.required"] = 'Member #' . ($index + 1) . ' Gender is required.';
