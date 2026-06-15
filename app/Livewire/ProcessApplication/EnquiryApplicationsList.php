@@ -320,14 +320,34 @@ class EnquiryApplicationsList extends Component
     public function downloadApplication($familyId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->select([
+                    'id', 'tmp_application_id', 'total_annual_family_income', 'address', 'lgd_district_code',
+                    'lgd_block_mc_code', 'lgd_gp_ward_code', 'area_type', 'ulb', 'app_serial', 'created_by_dist_code', 'created_at'
+                ])
+                ->first();
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
                 return;
             }
 
-            $members = DB::connection($this->conn)->table('dbt_apy.family_members')->where('family_id', $familyId)->where('is_deleted', false)->get();
+            $members = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false)
+                ->select([
+                    'id', 'is_hof', 'member_name', 'date_of_birth', 'gender', 'relation_with_head_of_family', 'aadhaar_no',
+                    'mobile_no', 'applying_for_annapurna_bhandar', 'social_category', 'religion', 'has_physical_disability',
+                    'physical_disability_certificate_no', 'epic_no', 'assembly_constituency_no', 'part_no', 'literacy_status',
+                    'highest_educational_qualifications', 'pays_income_or_professional_tax', 'has_pan_card', 'pan_name',
+                    'pan_no', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals', 'has_four_wheeler',
+                    'vehicle_count', 'has_health_insurance', 'health_insurance_type', 'insurance_no', 'has_digital_ration_card',
+                    'digital_ration_card_no', 'digital_ration_card_type', 'holds_constitutional_post', 'is_registered_gst',
+                    'gstin', 'caa_application_status', 'sir2026tribunal_status', 'vehicle_registration_no', 'is_child',
+                    'school_grade', 'school_name', 'school_type', 'vaccination_status'
+                ])
+                ->get();
             $hof = collect($members)->firstWhere('is_hof', true);
             $otherMembers = collect($members)->where('is_hof', false)->values()->all();
 
@@ -694,6 +714,10 @@ class EnquiryApplicationsList extends Component
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('id', $this->processFamilyId)
+                ->select([
+                    'tmp_application_id', 'lgd_district_code', 'created_by_dist_code',
+                    'created_by_local_body_code', 'app_serial', 'next_level_role_id', 'application_status'
+                ])
                 ->first();
 
             if (! $family) {
@@ -774,6 +798,7 @@ class EnquiryApplicationsList extends Component
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('id', $familyId)
+                ->select(['tmp_application_id'])
                 ->first();
 
             if (! $family) {
@@ -822,6 +847,10 @@ class EnquiryApplicationsList extends Component
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('id', $this->revertFamilyId)
+                ->select([
+                    'create_mode', 'next_level_role_id', 'application_status', 'tmp_application_id',
+                    'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'app_serial'
+                ])
                 ->first();
 
             if (! $family) {
