@@ -803,6 +803,10 @@ class AnnapurnaYojanaForm extends Component
             $this->formData['num_family_members'] = 1;
         }
 
+        if ($value > 20) {
+            return redirect(request()->header('Referer'));
+        }
+
         $neededMembers = $value - 1;
         $currentCount = count($this->members);
 
@@ -824,6 +828,10 @@ class AnnapurnaYojanaForm extends Component
 
     public function addMember()
     {
+        if (count($this->members) >= 19) {
+            return redirect(request()->header('Referer'));
+        }
+
         try {
             $this->validateMember($this->activeMemberIndex);
         } catch (ValidationException $e) {
@@ -1677,6 +1685,10 @@ class AnnapurnaYojanaForm extends Component
 
     public function canShowAddMemberButton($memberIndex)
     {
+        if (count($this->members) >= 19) {
+            return false;
+        }
+
         if ($this->activeSection !== 'declaration') {
             return false;
         }

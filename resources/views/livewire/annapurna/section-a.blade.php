@@ -261,7 +261,9 @@
 
             <div class="md:col-span-1 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">No. of Family Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য সংখ্যা</span></label>
-                <input type="number" min="1" wire:model.live="formData.num_family_members" readonly
+                <input type="number" min="1" max="20" wire:model.live="formData.num_family_members" readonly
+                    x-data="{ num: @entangle('formData.num_family_members') }"
+                    x-init="$watch('num', val => { if(val > 20) window.location.reload(); })"
                     class="w-full border border-gray-300 rounded p-2 text-sm font-semibold text-gray-700 bg-gray-100 cursor-not-allowed">
             </div>
         </div>
