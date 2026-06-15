@@ -103,7 +103,7 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto min-w-full">
+        <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
@@ -215,7 +215,7 @@
                                         </h4>
                                         @if (count($familyMembers) > 0)
                                             <div
-                                                class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                                                class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 w-full">
                                                 <table
                                                     class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400">
                                                     <thead

@@ -20,7 +20,7 @@
         </div>
     </div>
 
-    <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+    <div class="bg-white shadow overflow-x-auto w-full sm:rounded-lg">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
@@ -98,7 +98,7 @@
                                 Family Members
                             </h4>
                             @if(count($familyMembers) > 0)
-                            <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
+                            <div class="overflow-x-auto w-full rounded-lg border border-gray-200 bg-white">
                                 <table class="min-w-full text-xs text-left text-gray-600">
                                     <thead class="bg-gray-100 text-gray-700 border-b border-gray-200">
                                         <tr>
