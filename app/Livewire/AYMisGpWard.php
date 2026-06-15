@@ -134,15 +134,16 @@ class AYMisGpWard extends Component
             if (isset($connName)) {
                 $apySql = "
                     SELECT 
-                        create_mode, 
-                        lgd_gp_ward_code, 
+                        f.create_mode, 
+                        f.lgd_gp_ward_code, 
                         COUNT(1) AS applied_apy_count
-                    FROM dbt_apy.family_members
-                    WHERE applying_for_annapurna_bhandar = true
-                      AND next_level_role_id = 10 
-                      AND created_by_dist_code = ? 
-                      AND lgd_gp_ward_code IS NOT NULL
-                    GROUP BY create_mode, lgd_gp_ward_code
+                    FROM dbt_apy.family_members fm
+                    JOIN dbt_apy.families f ON fm.family_id = f.id
+                    WHERE fm.applying_for_annapurna_bhandar = true
+                      AND f.next_level_role_id = 10 
+                      AND f.created_by_dist_code = ? 
+                      AND f.lgd_gp_ward_code IS NOT NULL
+                    GROUP BY f.create_mode, f.lgd_gp_ward_code
                 ";
                 $apyZoneData = DB::connection($connName)->select($apySql, [(int) $this->selectedDistrictCode]);
             }
