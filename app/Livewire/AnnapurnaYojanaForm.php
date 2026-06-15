@@ -413,7 +413,6 @@ class AnnapurnaYojanaForm extends Component
         } elseif ($field === 'hof_caa_status' && $value === 'Not Applicable') {
             $this->formData['hof_caa_app_no'] = '';
             $this->formData['hof_caa_cert_no'] = '';
-
         } elseif ($field === 'hof_sir_status' && $value !== 'Yes') {
             $this->formData['hof_sir_case_details'] = '';
         } elseif ($field === 'hof_physical_disability' && $value === 'No') {
@@ -1200,10 +1199,8 @@ class AnnapurnaYojanaForm extends Component
                 if ($hasCard === 'Yes' && empty($this->formData['ration_card_type'])) {
                     return false;
                 }
-
                 return true;
             }
-
             if ($section === 'assets') {
                 if (
                     empty($this->formData['has_pucca_rooms']) ||
@@ -1234,9 +1231,9 @@ class AnnapurnaYojanaForm extends Component
                     //     return false;
                     // }
                 }
-                // if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
-                //     return false;
-                // }
+                if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
+                    return false;
+                }
 
                 return true;
             }
@@ -1924,12 +1921,12 @@ class AnnapurnaYojanaForm extends Component
     /**
      * Get validation rules for a section, or the full form if null.
      */
-    
+
 
     /**
      * Get validation messages for a section, or the full form if null.
      */
-    
+
 
     private function checkAadhaarUniqueGlobally($aadhaar)
     {
@@ -2204,6 +2201,7 @@ class AnnapurnaYojanaForm extends Component
                             'health_insurance_premium',
                             'health_insurance_sum_assured',
                             'has_health_insurance',
+                            'total_annual_income',
                         ];
 
                         $incomeProfessionFields = [
@@ -2212,7 +2210,6 @@ class AnnapurnaYojanaForm extends Component
                             'hof_pan_name',
                             'hof_pan_no',
                             'hof_employment_nature',
-                            'total_annual_income',
                             'has_constitutional_post',
                             'constitutional_post_details',
                             'has_gst_reg',
@@ -2296,6 +2293,7 @@ class AnnapurnaYojanaForm extends Component
                         'health_insurance_type',
                         'health_insurance_premium',
                         'health_insurance_sum_assured',
+                        'total_annual_income',
                     ];
 
                     $incomeProfessionFields = [
@@ -2304,7 +2302,6 @@ class AnnapurnaYojanaForm extends Component
                         'hof_pan_name',
                         'hof_pan_no',
                         'hof_employment_nature',
-                        'total_annual_income',
                         'has_constitutional_post',
                         'constitutional_post_details',
                         'has_gst_reg',
@@ -2815,7 +2812,6 @@ class AnnapurnaYojanaForm extends Component
                 // Member govt schemes
                 $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
                 $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
-
             }
             $this->uploadPendingDocuments();
             if ($this->getErrorBag()->has('singleDocument')) {
@@ -3325,7 +3321,6 @@ class AnnapurnaYojanaForm extends Component
                 // Member govt schemes
                 $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
                 $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
-
             }
             $this->uploadPendingDocuments();
             if ($this->getErrorBag()->has('singleDocument')) {
@@ -3391,7 +3386,7 @@ class AnnapurnaYojanaForm extends Component
         return is_array($decoded) ? $decoded : [];
     }
 
-    
+
 
     private function validateVerhoeff($aadhaar)
     {

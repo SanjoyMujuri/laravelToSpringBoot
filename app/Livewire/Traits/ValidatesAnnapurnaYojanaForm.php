@@ -405,7 +405,7 @@ trait ValidatesAnnapurnaYojanaForm
                     $rules['formData.owns_land'] = 'required|in:Yes,No';
                     $rules['formData.owns_4_wheeler'] = 'required|in:Yes,No';
                     $rules['formData.has_health_insurance'] = 'required|in:Yes,No';
-                    // $rules['formData.total_annual_income'] = 'required|numeric|min:0|max:100000000';
+                    $rules['formData.total_annual_income'] = 'required|numeric|min:0|max:100000000';
 
                     if (($this->formData['owns_land'] ?? '') === 'Yes') {
                         $rules['formData.land_size_decimals'] = ['required', 'numeric', 'min:0.01', 'regex:/^\d+(\.\d{1,5})?$/'];
@@ -732,7 +732,7 @@ trait ValidatesAnnapurnaYojanaForm
                 'formData.owns_4_wheeler' => 'required|in:Yes,No',
                 'formData.has_health_insurance' => 'required|in:Yes,No',
                 'formData.pays_tax' => 'required|in:Yes,No',
-                // 'formData.total_annual_income' => 'required|numeric|min:0|max:100000000',
+                'formData.total_annual_income' => 'required|numeric|min:0|max:100000000',
                 'formData.has_constitutional_post' => 'required|in:Yes,No',
                 'formData.has_gst_reg' => 'required|in:Yes,No',
                 'formData.has_pensioner' => 'required|in:Yes,No',
@@ -1782,5 +1782,4 @@ trait ValidatesAnnapurnaYojanaForm
 
         return [];
     }
-
 }
