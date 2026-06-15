@@ -29,7 +29,7 @@ class VerifierIndexTable extends Component
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
     public int    $perPage = 15;
-    public int    $verifier_filter = 0; // 0=>ALL, 1=>Pending, 2=>Enquiry, 3=>Accepted
+    public int    $verifier_filter = 1; // 1=>Office Pending · 2=>After Enquiry · 3=>After Accepting
 
     public $conn = null;
 
@@ -85,7 +85,7 @@ class VerifierIndexTable extends Component
         $this->subdivision_id     = null;
         $this->blockurban         = null;
         $this->gp_ward            = null;
-        $this->verifier_filter    = 0;
+        $this->verifier_filter    = 1;
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
@@ -105,13 +105,26 @@ class VerifierIndexTable extends Component
 
         // Verifier filter condition:
         if ($this->verifier_filter == 1) {
+            // Tab 1: Office Pending for Verification (create_mode O/o, next_level_role_id = 10)
             $conditions[] = "f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o')";
         } elseif ($this->verifier_filter == 2) {
-            $conditions[] = "f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode = 'C' AND fm.create_mode = 'C'";
+            // Tab 2: Pending after Enquiry — Citizen (C) OR Office (O/o) that was recommended for enquiry and returned
+            $conditions[] = "(
+                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode = 'C' AND fm.create_mode = 'C')
+                OR
+                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o'))
+            )";
         } elseif ($this->verifier_filter == 3) {
+            // Tab 3: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
         } else { // 0 => ALL
-            $conditions[] = "((f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o')) OR (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode = 'C' AND fm.create_mode = 'C') OR (f.next_level_role_id = 18 AND fm.next_level_role_id = 18))";
+            $conditions[] = "(
+                (f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o'))
+                OR
+                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND (f.create_mode = 'C' OR f.create_mode IN ('O', 'o')) AND (fm.create_mode = 'C' OR fm.create_mode IN ('O', 'o')))
+                OR
+                (f.next_level_role_id = 18 AND fm.next_level_role_id = 18)
+            )";
         }
 
         if ($this->district_id) {
@@ -222,7 +235,6 @@ class VerifierIndexTable extends Component
                 f.id                               AS family_id,
                 f.app_serial,
                 f.created_by_dist_code,
-                f.application_status               AS family_status,
                 f.next_level_role_id               AS family_role_id,
                 f.total_family_members,
                 f.area_type,
@@ -241,7 +253,6 @@ class VerifierIndexTable extends Component
                 fm.mobile_no,
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
-                fm.application_status              AS member_status,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f

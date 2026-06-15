@@ -95,6 +95,7 @@ class ApproverIndexTable extends Component
         $conditions = [];
         $bindings   = [];
 
+        $conditions[] = 'f.next_level_role_id = 18';
         $conditions[] = 'fm.next_level_role_id = 20';
         $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         if ($this->district_id) {
@@ -205,7 +206,6 @@ class ApproverIndexTable extends Component
                 f.id                               AS family_id,
                 f.app_serial,
                 f.created_by_dist_code,
-                f.application_status               AS family_status,
                 f.next_level_role_id               AS family_role_id,
                 f.total_family_members,
                 f.area_type,
@@ -225,7 +225,6 @@ class ApproverIndexTable extends Component
                 fm.mobile_no,
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
-                fm.application_status              AS member_status,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f

@@ -54,6 +54,11 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     protected function showDetailsPage(Request $request, $family_id, ?bool $isApprover = null)
     {
+        if (!\Illuminate\Support\Str::isUuid($family_id)) {
+            return redirect()->route('annapurna-yojana-verification')
+                ->with('error', 'Invalid Family ID format.');
+        }
+
         [$distCode] = $this->resolveLgdCodes();
 
         $familyQuery = "SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode FROM dbt_apy.families WHERE id = ?::uuid";
@@ -107,6 +112,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $roleId === 20                                                                    => 'Verified',
             $roleId === 18 || strtoupper($family->application_status ?? '') === 'ACCEPTED'   => 'Accepted',
             $roleId === 15                                                                    => 'Enquiry Processed',
+            $roleId === 11                                                                    => 'Sent for Enquiry',
             $roleId === 10                                                                    => 'Pending',
             $roleId < 0  || strtolower((string) ($family->status ?? '')) === 'rejected'      => 'Rejected',
             default                                                                           => $family->status ?? 'Pending',
@@ -156,14 +162,16 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         /** Status colour map */
         $statusColor = fn(?string $s): string => match (strtolower((string) $s)) {
-            'submitted' => 'bg-amber-50 text-amber-700 border-amber-200',
-            'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
-            'accepted' => 'bg-blue-50 text-blue-700 border-blue-200',
-            'verified' => 'bg-blue-50 text-blue-700 border-blue-200',
-            'approved' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            'rejected' => 'bg-red-50 text-red-700 border-red-200',
-            'reverted' => 'bg-orange-50 text-orange-700 border-orange-200',
-            default => 'bg-gray-50 text-gray-600 border-gray-200',
+            'submitted'       => 'bg-amber-50 text-amber-700 border-amber-200',
+            'pending'         => 'bg-amber-50 text-amber-700 border-amber-200',
+            'accepted'        => 'bg-blue-50 text-blue-700 border-blue-200',
+            'verified'        => 'bg-blue-50 text-blue-700 border-blue-200',
+            'approved'        => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            'rejected'        => 'bg-red-50 text-red-700 border-red-200',
+            'reverted'        => 'bg-orange-50 text-orange-700 border-orange-200',
+            'sent for enquiry' => 'bg-violet-50 text-violet-700 border-violet-200',
+            'enquiry processed' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            default           => 'bg-gray-50 text-gray-600 border-gray-200',
         };
 
         $familyRoleId = isset($family->next_level_role_id) ? (int) $family->next_level_role_id : 18;
@@ -173,11 +181,14 @@ class AnnapurnaYojanaVerificationController extends Controller
         // Reverted state is tracked by next_level_role_id = 7
         $familyIsReverted = $familyRoleId === 7;
 
-        // For verifier: can Accept/Revert/Reject family (only if role=10 or 15, not yet accepted/rejected/reverted)
+        // For verifier: can Accept/Recommend/Reject family (only if role=10 or 15, not yet accepted/rejected/reverted)
         // Role 10 = Operator submitted (Office create_mode O/o) or Citizen after enquiry
         // Role 15 = Enquiry processed (Citizen create_mode C)
         $canAcceptRejectFamily =
             !$isApprover && in_array($familyRoleId, [10, 15]) && !$familyRejected && !$familyIsReverted && !$familyAccepted;
+        // Revert to Operator at family level — only allowed for Office-created applications (create_mode O/o)
+        $familyCreateMode = strtoupper($family->create_mode ?? '');
+        $canRevertFamily = $canAcceptRejectFamily && ($familyCreateMode === 'O');
         // For verifier: show Process Action for eligible members only if the family has been accepted (role=18)
         $canProcessMembersVerifier = !$isApprover && $familyAccepted;
         // For approver: can process members that have next_level_role_id=20
@@ -242,18 +253,39 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         $memberIds = collect($members)->pluck('id')->toArray();
         $memberDocuments = [];
+        $memberEmploymentNatures = [];
+        $memberGovtSchemes = [];
         if (!empty($memberIds)) {
             $dbDocs = DB::connection(ZoneDB::getReadConnection())
                 ->table('dbt_apy.family_member_documents')
+                ->select('family_member_id', 'doc_type_id', 'response_id')
                 ->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', 0)
                 ->get();
             foreach ($dbDocs as $doc) {
                 $memberDocuments[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
             }
+
+            $dbEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                ->select('family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
+                ->whereIn('family_member_id', $memberIds)
+                ->where('is_deleted', false)
+                ->get();
+            foreach ($dbEmp as $emp) {
+                $memberEmploymentNatures[$emp->family_member_id] = $emp;
+            }
+
+            $dbSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                ->select('family_member_id', 'scheme_name', 'opt_out')
+                ->whereIn('family_member_id', $memberIds)
+                ->where('is_deleted', 0)
+                ->get();
+            foreach ($dbSchemes as $scheme) {
+                $memberGovtSchemes[$scheme->family_member_id][] = $scheme;
+            }
         }
 
-        $members->each(function ($m) use ($canProcessMembersVerifier, $canProcessMembersApprover, $calcAge, $getAssemblyName, $documentMaster, $memberDocuments) {
+        $members->each(function ($m) use ($canProcessMembersVerifier, $canProcessMembersApprover, $calcAge, $getAssemblyName, $documentMaster, $memberDocuments, $memberEmploymentNatures, $memberGovtSchemes) {
             $m->memberIdKey = 'm_' . $m->id;
             $m->mRoleId = isset($m->next_level_role_id) ? (int) $m->next_level_role_id : 10;
             // Reverted state is determined by next_level_role_id = 7 (no is_reverted column)
@@ -273,12 +305,12 @@ class AnnapurnaYojanaVerificationController extends Controller
             } elseif ($m->mRoleId < 0) {
                 $m->mBadgeLabel = 'Rejected';
                 $m->mBadgeColor = 'bg-red-100 text-red-800 border-red-200';
-            } elseif ($m->mReverted === 1 || $m->mRoleId === 7) {
+            } elseif ($m->mRoleId === 7) {
                 $m->mBadgeLabel = 'Reverted to Operator';
                 $m->mBadgeColor = 'bg-orange-100 text-orange-800 border-orange-200';
-            } elseif ($m->mRoleId === 10 || $m->mRoleId === 15) {
-                $m->mBadgeLabel = 'Pending';
-                $m->mBadgeColor = 'bg-amber-100 text-amber-800 border-amber-200';
+            } elseif ($m->mRoleId === 15) {
+                $m->mBadgeLabel = 'Submitted After Enquiry';
+                $m->mBadgeColor = 'bg-orange-100 text-orange-800 border-orange-200';
             } elseif ($m->mRoleId === 18) {
                 $m->mBadgeLabel = 'Accepted (Pending Verification)';
                 $m->mBadgeColor = 'bg-blue-100 text-blue-800 border-blue-200';
@@ -341,11 +373,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 default => 'bg-gray-50 text-gray-600',
             };
 
-            // Fetch employment natures from DB
-            $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->where('family_member_id', $m->id)
-                ->where('is_deleted', false)
-                ->first();
+            // Fetch employment natures from memory
+            $mEmp = $memberEmploymentNatures[$m->id] ?? null;
             $natures = [];
             if ($mEmp) {
                 if ($mEmp->government_sector) {
@@ -375,12 +404,9 @@ class AnnapurnaYojanaVerificationController extends Controller
             }
             $m->govt_employment_type = !empty($natures) ? implode(', ', $natures) : 'None / Unemployed';
 
-            // Fetch DBT Benefits / Schemes from DB
-            $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->where('family_member_id', $m->id)
-                ->where('is_deleted', 0)
-                ->get();
-            $m->has_dbt_benefits = $mSchemes->count() > 0;
+            // Fetch DBT Benefits / Schemes from memory
+            $mSchemes = $memberGovtSchemes[$m->id] ?? [];
+            $m->has_dbt_benefits = count($mSchemes) > 0;
             $m->dbt_benefits = [];
             foreach ($mSchemes as $scheme) {
                 $m->dbt_benefits[] = [
@@ -409,6 +435,8 @@ class AnnapurnaYojanaVerificationController extends Controller
         // die();
 
         $appliedCount = collect($members)->where('applying_for_annapurna_bhandar', true)->count();
+        $family->has_three_pucca_rooms = collect($members)->some(fn($m) => !empty($m->has_three_pucca_rooms));
+        $family->has_four_wheeler = collect($members)->some(fn($m) => !empty($m->has_four_wheeler));
 
         return view('livewire.annapurna-yojana.details-page', [
             'family_id'                 => $family_id,
@@ -421,6 +449,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             'statusColor'               => $statusColor,
             'appliedCount'              => $appliedCount,
             'canAcceptRejectFamily'     => $canAcceptRejectFamily,
+            'canRevertFamily'           => $canRevertFamily,
             'familyAccepted'            => $familyAccepted,
             'familyRejected'            => $familyRejected,
             'familyIsReverted'          => $familyIsReverted,
@@ -442,6 +471,10 @@ class AnnapurnaYojanaVerificationController extends Controller
             ? (int) Crypt::decryptString($lgd['district_id'])
             : null;
 
+        if (empty($distCode)) {
+            abort(403, 'Unauthorized access: Invalid session or missing district context.');
+        }
+
         $localBodyCode = null;
         if (!empty($lgd['block_id'])) {
             $localBodyCode = (int) Crypt::decryptString($lgd['block_id']);
@@ -455,6 +488,13 @@ class AnnapurnaYojanaVerificationController extends Controller
 
     private function snapshotFamilyData(string $familyId, ?string $memberId = null): array
     {
+        if (!\Illuminate\Support\Str::isUuid($familyId)) {
+            abort(400, 'Invalid Family ID');
+        }
+        if ($memberId && !\Illuminate\Support\Str::isUuid($memberId)) {
+            abort(400, 'Invalid Member ID');
+        }
+
         [$distCode] = $this->resolveLgdCodes();
 
         $familyQuery  = "SELECT id, tmp_application_id, app_serial, created_by_dist_code, created_by_local_body_code, next_level_role_id, application_status, lgd_district_code FROM dbt_apy.families WHERE id = ?::uuid";
@@ -636,6 +676,9 @@ class AnnapurnaYojanaVerificationController extends Controller
         foreach ($eligibleIds as $eid) {
             if (!isset($decisions[$eid])) {
                 return back()->with('error', 'Decisions must be taken for all eligible members before confirming.');
+            }
+            if (!in_array($decisions[$eid]['op_type'] ?? '', ['Verify', 'Reject', 'Revert'])) {
+                return back()->with('error', 'Invalid operation type provided for one or more members.');
             }
         }
 
@@ -880,7 +923,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             // Reject family record
             $familyUpdate = [
-                'next_level_role_id'    => -18,
+                'next_level_role_id'    => -100,
                 'application_status'    => 'REJECTED',
                 'verification_datetime' => now(),
             ];
@@ -895,7 +938,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             // Reject all family members too
             $memberUpdate = [
-                'next_level_role_id'    => -18,
+                'next_level_role_id'    => -100,
                 'application_status'    => 'REJECTED',
                 'verification_datetime' => now(),
             ];
@@ -1095,11 +1138,6 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ->where('family_id', $familyId)
                 ->update($memberUpdate);
 
-            // Also update family next_level_role_id to 20 (promote family to approver view)
-            DB::connection($this->conn)
-                ->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->update(['next_level_role_id' => 20]);
 
             $isLogSaved = AcceptRejectInfoAY::create([
                 'tmp_application_id'         => $family_data['family']['tmp_application_id'] ?? null,
@@ -1412,23 +1450,11 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
                 $successRoute = 'annapurna-yojana-approval';
 
-                // Reject family
-                DB::connection($this->conn)
-                    ->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->update([
-                        'next_level_role_id' => -102,
-                        'application_status' => 'REJECTED',
-                        'approval_datetime'  => now(),
-                    ]);
-
-                // Reject all members
-                DB::connection($this->conn)
+                $is_saved = DB::connection($this->conn)
                     ->table('dbt_apy.family_members')
+                    ->where('id', $memberId)
                     ->where('family_id', $familyId)
                     ->update($update);
-
-                $is_saved = true;
             } else {
                 // Verifier rejects member
                 $update = [
@@ -1485,6 +1511,19 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function viewDocument($documentId)
     {
+        [$distCode] = $this->resolveLgdCodes();
+
+        $hasAccess = DB::connection(ZoneDB::getReadConnection())
+            ->table('dbt_apy.family_member_documents as doc')
+            ->join('dbt_apy.family_members as fm', 'fm.id', '=', 'doc.family_member_id')
+            ->where('doc.response_id', $documentId)
+            ->where('fm.created_by_dist_code', $distCode)
+            ->exists();
+
+        if (!$hasAccess) {
+            abort(403, 'Unauthorized access to document.');
+        }
+
         $documentService = app(\App\Services\DocumentService::class);
         $response = $documentService->downloadDocument($documentId);
 
@@ -1497,5 +1536,109 @@ class AnnapurnaYojanaVerificationController extends Controller
         }
 
         return abort(404, 'Document not found or inaccessible.');
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // VERIFIER — Recommend for Enquiry
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Recommend Application for Enquiry (Verifier End)
+     *
+     * Works for both Citizen (create_mode = C) and Office (create_mode = O/o) entries.
+     *
+     * f.next_level_role_id  => 11
+     * fm.next_level_role_id => 11
+     * f.application_status  => 'SENT_FOR_ENQUIRY'
+     * fm.application_status => 'SENT_FOR_ENQUIRY'
+     */
+    public function recommendForEnquiry(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'family_id'         => 'required|string',
+            'lgd_district_code' => 'nullable|string',
+            'remarks'           => 'required|string|min:5|max:1000',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->with('error', $validator->errors()->first())->withInput();
+        }
+
+        $familyId        = $request->input('family_id');
+        $lgdDistrictCode = $request->input('lgd_district_code');
+        $remarks         = $request->input('remarks');
+
+        [$distCode, $localBodyCode] = $this->resolveLgdCodes();
+        $family_data = $this->snapshotFamilyData($familyId);
+
+        if (empty($family_data['family'])) {
+            return back()->with('error', 'Application not found.');
+        }
+
+        DB::connection($this->conn)->beginTransaction();
+        try {
+            $old_data = [
+                'next_level_role_id' => $family_data['family']['next_level_role_id'],
+                'application_status' => $family_data['family']['application_status'],
+            ];
+
+            $familyUpdate = [
+                'next_level_role_id'    => 11,
+                'application_status'    => 'SENT_FOR_ENQUIRY',
+                'verification_datetime' => now(),
+            ];
+
+            $familyQuery = DB::connection($this->conn)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId);
+            if ($distCode) {
+                $familyQuery->where('created_by_dist_code', $distCode);
+            }
+            $is_saved = $familyQuery->update($familyUpdate);
+
+            $memberUpdate = [
+                'next_level_role_id'    => 11,
+                'application_status'    => 'SENT_FOR_ENQUIRY',
+                'verification_datetime' => now(),
+            ];
+            $memberQuery = DB::connection($this->conn)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId);
+            if ($distCode) {
+                $memberQuery->where('created_by_dist_code', $distCode);
+            }
+            $memberQuery->update($memberUpdate);
+
+            $isLogSaved = AcceptRejectInfoAY::create([
+                'tmp_application_id'         => $family_data['family']['tmp_application_id'] ?? null,
+                'lgd_district_code'          => $family_data['family']['lgd_district_code'] ?? null,
+                'created_by_dist_code'       => $distCode,
+                'created_by_local_body_code' => $localBodyCode,
+                'op_type'                    => 'RECOMMEND_ENQUIRY',
+                'user_id'                    => Auth::id(),
+                'new_data'                   => json_encode($familyUpdate),
+                'old_data'                   => json_encode($old_data),
+                'remarks'                    => $remarks,
+                'ip_address'                 => $request->ip(),
+                'app_serial'                 => $family_data['family']['app_serial'] ?? null,
+                'family_serial'              => null,
+                'family_id'                  => $familyId,
+                'member_id'                  => null,
+            ]);
+
+            if ($is_saved && $isLogSaved) {
+                DB::connection($this->conn)->commit();
+                return redirect()
+                    ->route('annapurna-yojana-verification')
+                    ->with('success', 'Application Recommended for Enquiry. Family ID: ' . ($family_data['family']['app_serial'] ?? $familyId));
+            } else {
+                DB::connection($this->conn)->rollBack();
+                return back()->with('error', 'Failed to recommend application for enquiry.')->withInput();
+            }
+        } catch (\Exception $e) {
+            DB::connection($this->conn)->rollBack();
+            return back()->with('error', 'Failed to recommend application for enquiry: ' . $e->getMessage())->withInput();
+        }
     }
 }

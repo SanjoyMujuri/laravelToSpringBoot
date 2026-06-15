@@ -1,41 +1,30 @@
 @php
 /**
- * Helpers (available inside this blade only)
- */
+* Helpers (available inside this blade only)
+*/
 
 /** Mask Aadhaar — show only last 4 digits */
 $maskAadhaar = fn(?string $no): string =>
-    $no ? str_repeat('×', max(0, strlen(trim($no)) - 4)) . substr(trim($no), -4) : '—';
+$no ? str_repeat('×', max(0, strlen(trim($no)) - 4)) . substr(trim($no), -4) : '—';
 
 /** Build readable address from family row */
 $buildAddress = function ($row): string {
-    $parts = [];
-    if (strtoupper($row->area_type ?? '') === 'RURAL') {
-        if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-        if ($row->block ?? null)    $parts[] = 'Block: ' . $row->block;
-        if ($row->gp ?? null)       $parts[] = 'GP: ' . $row->gp;
-    } else {
-        if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-        if ($row->ulb ?? null)      $parts[] = 'ULB: ' . $row->ulb;
-        if ($row->ward ?? null)     $parts[] = 'Ward: ' . $row->ward;
-    }
-    return $parts ? implode(' / ', $parts) : '—';
+$parts = [];
+if (strtoupper($row->area_type ?? '') === 'RURAL') {
+if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
+if ($row->block ?? null) $parts[] = 'Block: ' . $row->block;
+if ($row->gp ?? null) $parts[] = 'GP: ' . $row->gp;
+} else {
+if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
+if ($row->ulb ?? null) $parts[] = 'ULB: ' . $row->ulb;
+if ($row->ward ?? null) $parts[] = 'Ward: ' . $row->ward;
+}
+return $parts ? implode(' / ', $parts) : '—';
 };
 
-$statusBadge = function (?int $roleId, ?string $status): array {
-    if ($roleId == 7)  return ['bg-orange-100 text-orange-800 border-orange-200', 'Reverted to Operator'];
-    if ($roleId == 15) return ['bg-violet-100 text-violet-800 border-violet-200', 'Enquiry Processed'];
-    if ($roleId == 18) return ['bg-blue-100 text-blue-800 border-blue-200', 'Accepted — Pending Verification'];
-    if (strtoupper($status ?? '') === 'ACCEPTED') return ['bg-blue-100 text-blue-800 border-blue-200', 'Accepted'];
-    if ($roleId == 10)  return ['bg-amber-100 text-amber-800 border-amber-200', 'Pending Verification'];
-    if ($roleId == 20)  return ['bg-indigo-100 text-indigo-800 border-indigo-200', 'Verified'];
-    if ($roleId == 30)  return ['bg-emerald-100 text-emerald-800 border-emerald-200', 'Approved'];
-    if ($roleId < 0)    return ['bg-red-100 text-red-800 border-red-200', 'Rejected'];
-    return ['bg-gray-100 text-gray-700 border-gray-200', $status ?? 'Unknown'];
-};
 @endphp
 
-<div class="w-full space-y-4" wire:loading.class="opacity-60">
+    <div class="w-full space-y-4" wire:loading.class="opacity-60">
 
     {{-- Toast/Session messages --}}
     @if (session()->has('success'))
@@ -62,7 +51,7 @@ $statusBadge = function (?int $roleId, ?string $status): array {
         {{-- LGD Location Filter --}}
         <livewire:filter-lgd-master :button_show="1" />
 
-        {{-- Search & Entry By --}}
+        {{-- Search --}}
         <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4">
             <div class="flex-1">
                 <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
@@ -81,17 +70,6 @@ $statusBadge = function (?int $roleId, ?string $status): array {
                                dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                 </div>
             </div>
-
-            <div class="w-full md:w-64">
-                <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Verification Queue</label>
-                <select wire:model.live="verifier_filter"
-                    class="w-full py-2 pl-3 pr-8 text-sm border border-gray-200 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-violet-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                    <option value="0">All (Pending, Enquiry, Accepted)</option>
-                    <option value="1">Pending for Verification</option>
-                    <option value="2">Pending for Verification after Enquiry</option>
-                    <option value="3">Pending for Verification after Accepting the Application</option>
-                </select>
-            </div>
         </div>
 
         {{-- Reset --}}
@@ -109,13 +87,72 @@ $statusBadge = function (?int $roleId, ?string $status): array {
         @endif
     </div>
 
-    {{-- ── Table ─────────────────────────────────────────────────────────── --}}
+    {{-- ── Verification Queue Tabs ──────────────────────────────────────────── --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        <div class="flex border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
+            {{-- Tab 1: Office Pending for Verification --}}
+            <button wire:click="$set('verifier_filter', 1)"
+                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 1
+                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
+                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
+                <i class="fas fa-inbox mr-1.5 text-[10px]"></i>
+                Office Pending
+            </button>
+            {{-- Tab 2: Office Pending after Enquiry --}}
+            <button wire:click="$set('verifier_filter', 2)"
+                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 2
+                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
+                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
+                <i class="fas fa-search mr-1.5 text-[10px]"></i>
+                After Enquiry
+            </button>
+            {{-- Tab 3: Pending after Accepting the Application --}}
+            <button wire:click="$set('verifier_filter', 3)"
+                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 3
+                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
+                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
+                <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
+                After Accepting
+            </button>
+        </div>
+
+        {{-- Tab description --}}
+        <div class="px-4 py-2 bg-gray-50/50 dark:bg-gray-900/20 border-b border-gray-100 dark:border-gray-700 text-[11px] text-gray-500 dark:text-gray-400">
+            @if ($verifier_filter == 1)
+            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
+            <span>Showing applications submitted via <strong>Office Entry</strong> pending initial verification (role&nbsp;10).</span>
+            @elseif ($verifier_filter == 2)
+            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
+            <span>Showing applications returned after <strong>Enquiry Officer</strong> processing (role&nbsp;15) — both Citizen and Office entry.</span>
+            @elseif ($verifier_filter == 3)
+            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
+            <span>Showing applications that have been <strong>Accepted</strong> and are pending member-level verification (role&nbsp;18).</span>
+            @else
+            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
+            <span>Select a tab above to load applications.</span>
+            @endif
+        </div>
+
+
+        {{-- Guard: show prompt when no tab selected --}}
+        @if ($verifier_filter == 0)
+        <div class="flex flex-col items-center justify-center py-16 text-gray-400 gap-3">
+            <svg class="w-12 h-12 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
+                       M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <p class="text-sm font-semibold text-gray-500">Select a tab above to load applications</p>
+        </div>
+        @else
 
         {{-- Loading bar --}}
         <div wire:loading.delay
             class="h-1 w-full bg-gradient-to-r from-violet-500 via-indigo-500 to-violet-500
-                   animate-pulse rounded-t-2xl">
+                   animate-pulse">
         </div>
 
         <div class="overflow-x-auto">
@@ -123,12 +160,11 @@ $statusBadge = function (?int $roleId, ?string $status): array {
                 <thead style="background-color: #5b21b6 !important; color: #ffffff !important;" class="text-xs uppercase tracking-wider">
                     <tr style="background-color: #5b21b6 !important;">
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">#</th>
-                        <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">App Serial / ID</th>
+                        <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Application No. </th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Head of Family</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Members</th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Location</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Area</th>
-                        <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Status</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Action</th>
                     </tr>
                 </thead>
@@ -137,10 +173,6 @@ $statusBadge = function (?int $roleId, ?string $status): array {
                     @php
                     $firstMember = $members->first();
                     $hof = $members->firstWhere('is_hof', true) ?? $firstMember;
-                    [$badgeClass, $badgeLabel] = $statusBadge(
-                        (int)($firstMember->family_role_id ?? 10),
-                        $firstMember->family_status ?? null
-                    );
                     $rowBg = $loop->even ? 'bg-white dark:bg-gray-800' : 'bg-violet-50/30 dark:bg-gray-750';
                     @endphp
                     <tr class="{{ $rowBg }} hover:bg-violet-50/60 dark:hover:bg-gray-700 transition-colors">
@@ -217,12 +249,6 @@ $statusBadge = function (?int $roleId, ?string $status): array {
                             @endif
                         </td>
 
-                        {{-- Status --}}
-                        <td class="px-4 py-3 text-center whitespace-nowrap align-top">
-                            <span class="px-2 py-0.5 text-[10px] font-extrabold border rounded {{ $badgeClass }}">
-                                {{ $badgeLabel }}
-                            </span>
-                        </td>
 
                         {{-- Action — View Form only --}}
                         <td class="px-4 py-3 text-center whitespace-nowrap align-top">
@@ -284,9 +310,11 @@ $statusBadge = function (?int $roleId, ?string $status): array {
             </div>
 
             <div class="text-xs">
-                {{ $paginator->links() }}
+                {{ $paginator->links('vendor.livewire.simple') }}
             </div>
         </div>
+
+        @endif {{-- end verifier_filter != 0 guard --}}
     </div>
 
-</div>
+    </div>

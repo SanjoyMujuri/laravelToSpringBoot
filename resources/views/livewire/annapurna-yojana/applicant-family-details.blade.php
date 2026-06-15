@@ -1,10 +1,10 @@
-
 <div class="w-full space-y-6 pb-12" x-data="{
     activeMemberTab: {},
     aadhaarVisible: {},
     showAcceptModal: false,
     showRejectFamilyModal: false,
     showRevertFamilyModal: false,
+    showRecommendEnquiryModal: false,
     showMemberActionModal: false,
     actionMemberId: '',
     actionMemberName: '',
@@ -280,8 +280,7 @@
 
         <div class="flex items-center gap-2">
             <span
-                class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[10px] font-semibold uppercase tracking-wider">Own
-                4-Wheeler:</span>
+                class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[10px] font-semibold uppercase tracking-wider">Does any Family Member own 4-Wheeler?:</span>
             <span class="font-extrabold text-base">
                 {{ $family->has_four_wheeler ?? false ? 'Yes' : 'No' }}
             </span>
@@ -630,10 +629,10 @@
                             <span class="inline-flex items-center gap-1.5 font-bold">
                                 @if ($m->has_three_pucca_rooms)
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                                <span class="text-amber-700">YES (Exclusion Trigger)</span>
+                                <span class="text-amber-700">YES</span>
                                 @else
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                                <span class="text-emerald-700">NO (Eligible)</span>
+                                <span class="text-emerald-700">NO</span>
                                 @endif
                             </span>
                         </div>
@@ -664,12 +663,12 @@
                         <h5 class="text-xs font-bold text-gray-400 uppercase tracking-wide border-b pb-2">
                             Automobile Ownership</h5>
                         <div>
-                            <span class="text-gray-400 block mb-0.5">Owns a motorized non-commercial
+                            <span class="text-gray-400 block mb-0.5">Owns a non-commercial
                                 4-Wheeler?</span>
                             <span class="inline-flex items-center gap-1.5 font-bold">
                                 @if ($m->has_four_wheeler ?? false)
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                                <span class="text-amber-700">YES (Exclusion)</span>
+                                <span class="text-amber-700">YES </span>
                                 @else
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                                 <span class="text-emerald-700">NO</span>
@@ -678,20 +677,15 @@
                         </div>
                         @if ($m->has_four_wheeler ?? false)
                         <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <span class="text-gray-400 block mb-0.5">Vehicle Count</span>
-                                <span
-                                    class="font-bold text-gray-800 dark:text-gray-200">{{ $m->vehicle_count ?? 1 }}</span>
-                            </div>
-                            <div>
-                                <span class="text-gray-400 block mb-0.5">Vehicle Model</span>
-                                <span
-                                    class="font-semibold text-gray-800 dark:text-gray-200">{{ $m->vehicle_model ?? '—' }}</span>
-                            </div>
                             <div class="col-span-2">
                                 <span class="text-gray-400 block mb-0.5">Registration Number</span>
                                 <span
                                     class="font-mono font-bold text-gray-800 dark:text-gray-200 uppercase bg-gray-50 px-2 py-0.5 rounded">{{ $m->vehicle_registration_no ?? '—' }}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-400 block mb-0.5">Vehicle Count</span>
+                                <span
+                                    class="font-bold text-gray-800 dark:text-gray-200">{{ $m->vehicle_count ?? 1 }}</span>
                             </div>
                         </div>
                         @endif
@@ -798,7 +792,7 @@
                             <span class="inline-flex items-center gap-1.5 font-bold">
                                 @if ($m->holds_constitutional_post ?? false)
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
-                                <span class="text-amber-700 font-extrabold">YES (Exclusion)</span>
+                                <span class="text-amber-700 font-extrabold">YES </span>
                                 @else
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                                 <span class="text-emerald-700">NO</span>
@@ -810,7 +804,7 @@
                             <span class="inline-flex items-center gap-1.5 font-bold">
                                 @if ($m->is_govt_pensioner ?? false)
                                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                                <span class="text-amber-700 font-extrabold">YES (Exclusion)</span>
+                                <span class="text-amber-700 font-extrabold">YES </span>
                                 @else
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                                 <span class="text-emerald-700">NO</span>
@@ -1011,7 +1005,17 @@
                     Accept the Application
                 </button>
 
-                {{-- Revert --}}
+                {{-- Recommend for Enquiry --}}
+                <button @click="showRecommendEnquiryModal = true"
+                    class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                               bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl
+                               hover:from-violet-600 hover:to-purple-700 shadow-lg shadow-violet-500/20 transition">
+                    <i class="fas fa-search-plus text-base"></i>
+                    Recommend for Enquiry
+                </button>
+
+                @if ($canRevertFamily)
+                {{-- Revert (only for Office create_mode O/o) --}}
                 <button @click="showRevertFamilyModal = true"
                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
                                bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl
@@ -1019,7 +1023,7 @@
                     <i class="fas fa-undo text-base"></i>
                     Revert the Application
                 </button>
-
+                @endif
 
                 {{-- Reject --}}
                 <button @click="showRejectFamilyModal = true"
@@ -1073,6 +1077,66 @@
         </div>
     </div>
     @endif
+
+    {{-- ── RECOMMEND FOR ENQUIRY MODAL ── --}}
+    <div x-show="showRecommendEnquiryModal" x-cloak
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+        <div class="relative w-full max-w-md mx-4">
+            <form action="{{ route('annapurna-yojana.recommend-enquiry') }}" method="POST"
+                class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
+                @csrf
+                <input type="hidden" name="family_id" value="{{ $family_id }}">
+                <input type="hidden" name="lgd_district_code" value="{{ $family->lgd_district_code ?? '' }}">
+                {{-- Header --}}
+                <div
+                    class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 bg-violet-50 dark:bg-violet-900/20">
+                    <h3 class="text-base font-black text-violet-800 dark:text-violet-300 flex items-center gap-2">
+                        <i class="fas fa-search-plus text-violet-500"></i>
+                        Recommend for Enquiry
+                    </h3>
+                    <button type="button" @click="showRecommendEnquiryModal = false"
+                        class="p-1.5 text-gray-400 hover:text-gray-600 rounded-full transition">
+                        <i class="fas fa-times text-base"></i>
+                    </button>
+                </div>
+                {{-- Body --}}
+                <div class="p-6 space-y-4">
+                    <div class="bg-violet-50/50 rounded-xl p-4 text-sm text-violet-800 border border-violet-100">
+                        <p class="font-semibold flex items-center gap-1">
+                            <i class="fas fa-info-circle text-violet-500"></i>
+                            Recommend for Enquiry
+                        </p>
+                        <p class="text-xs mt-1 text-violet-700">
+                            This will send the application to the Enquiry Officer for further verification.
+                            Applicable for both Citizen and Office entries.
+                        </p>
+                        <p class="font-mono text-base font-bold mt-2">Family #{{ $cons_Family_id }}</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-violet-600 uppercase tracking-wide mb-1">
+                            Reason for Enquiry <span class="text-rose-500">*</span>
+                        </label>
+                        <textarea name="remarks" rows="3" required
+                            placeholder="Provide a reason for recommending this application for enquiry (required)..."
+                            class="w-full text-xs p-3.5 border border-violet-200 rounded-2xl focus:ring-violet-500 focus:border-violet-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                    </div>
+                </div>
+                {{-- Footer --}}
+                <div
+                    class="flex items-center justify-end p-5 border-t border-gray-100 dark:border-gray-700 bg-slate-50/50 gap-2">
+                    <button type="button" @click="showRecommendEnquiryModal = false"
+                        class="px-5 py-2 text-xs font-semibold text-gray-500 bg-white border rounded-xl hover:bg-gray-100 transition">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700"
+                        onclick="return confirm('Are you sure you want to recommend this application for Enquiry?')">
+                        Confirm & Send to Enquiry
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     {{-- ── ACCEPT FAMILY MODAL ── --}}
 
