@@ -24,7 +24,7 @@ return $parts ? implode(' / ', $parts) : '—';
 
 @endphp
 
-    <div class="w-full space-y-4" wire:loading.class="opacity-60">
+<div class="w-full space-y-4" wire:loading.class="opacity-60">
 
     {{-- Toast/Session messages --}}
     @if (session()->has('success'))
@@ -118,24 +118,6 @@ return $parts ? implode(' / ', $parts) : '—';
                 After Accepting
             </button>
         </div>
-
-        {{-- Tab description --}}
-        <div class="px-4 py-2 bg-gray-50/50 dark:bg-gray-900/20 border-b border-gray-100 dark:border-gray-700 text-[11px] text-gray-500 dark:text-gray-400">
-            @if ($verifier_filter == 1)
-            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
-            <span>Showing applications submitted via <strong>Office Entry</strong> pending initial verification (role&nbsp;10).</span>
-            @elseif ($verifier_filter == 2)
-            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
-            <span>Showing applications returned after <strong>Enquiry Officer</strong> processing (role&nbsp;15) — both Citizen and Office entry.</span>
-            @elseif ($verifier_filter == 3)
-            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
-            <span>Showing applications that have been <strong>Accepted</strong> and are pending member-level verification (role&nbsp;18).</span>
-            @else
-            <i class="fas fa-info-circle text-violet-500 mr-1"></i>
-            <span>Select a tab above to load applications.</span>
-            @endif
-        </div>
-
 
         {{-- Guard: show prompt when no tab selected --}}
         @if ($verifier_filter == 0)
@@ -317,4 +299,4 @@ return $parts ? implode(' / ', $parts) : '—';
         @endif {{-- end verifier_filter != 0 guard --}}
     </div>
 
-    </div>
+</div>
