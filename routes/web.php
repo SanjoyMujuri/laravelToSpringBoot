@@ -52,6 +52,7 @@ use App\Livewire\Users\Create as UsersCreate;
 use App\Livewire\Users\Edit as UsersEdit;
 use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\SmsTest;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -247,3 +248,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
 });
+Route::get('/sms-test', SmsTest::class)->name('sms-test');
