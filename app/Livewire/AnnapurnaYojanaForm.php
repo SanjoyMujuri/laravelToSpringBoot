@@ -2472,7 +2472,7 @@ class AnnapurnaYojanaForm extends Component
             $caaStatus = $hofCaaApplied ? 'Applied' : 'Not Applicable';
             $caaAppNo = null;
             $caaCertNo = null;
-            
+
             $sirStatus = $this->formData['hof_sir_tribunal_pending'] ?? null;
             $sirCaseDetails = null;
             $hofSirTribunalPending = ($sirStatus === 'Yes');
