@@ -8,6 +8,7 @@ use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\CreateAssignOtherFormFieldController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DevLoginController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\DynamicFormController;
 use App\Http\Controllers\DynamicWorkflow\UpdateMarkBeneficiaryDetailsController;
@@ -60,6 +61,11 @@ Route::get('/session-expired', function () {
 
 // Route::get('/', fn() => view('welcome'));
 Route::get('refresh-captcha', [CaptchaController::class, 'refreshCaptcha'])->name('refresh-captcha');
+
+Route::controller(DevLoginController::class)->group(function () {
+    Route::get('/dev-login', 'index')->name('dev-login');
+    Route::post('/dev-login', 'store')->name('dev-login.post');
+});
 
 Route::controller(AuthenticationController::class)->group(function () {
     Route::get('/', 'login')->name('/');
