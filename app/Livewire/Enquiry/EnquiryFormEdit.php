@@ -753,6 +753,11 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
         try {
             parent::save();
+            $this->showSuccessModal = false;
+            $this->dispatch('toastr', [
+                'type' => 'success',
+                'message' => 'Enquiry data updated',
+            ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             $this->dispatch('hideLoader');
             throw $e;
