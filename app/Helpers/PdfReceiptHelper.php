@@ -108,7 +108,7 @@ class PdfReceiptHelper
             ['label' => 'House size: ≥ 3 Pucca rooms?', 'value' => $formData['has_pucca_rooms'] ?? '—'],
             ['label' => 'Owns land?', 'value' => $formData['owns_land'] ?? '—'],
             ['label' => 'Size of Land (in Decimals)', 'value' => $formData['land_size_decimals'] ?? '—'],
-            ['label' => 'Owns 4-Wheeler?', 'value' => $formData['owns_4_wheeler'] ?? '—'],
+            ['label' => ' Do any member own a motorized non-commercial 4wheeler?', 'value' => $formData['owns_4_wheeler'] ?? '—'],
             ['label' => 'No. of Vehicles', 'value' => $formData['num_vehicles'] ?? '—'],
             ['label' => 'Vehicle Registration No.', 'value' => $vehiclesText],
             ['label' => 'Health Insurance covered?', 'value' => $formData['has_health_insurance'] ?? '—'],

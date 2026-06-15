@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Session;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\PermissionRegistrar;
 
 class WorkFlowPermissionHelper
@@ -71,8 +72,9 @@ class WorkFlowPermissionHelper
             $user->unsetRelation('roles')->unsetRelation('permissions');
 
             return $hasPerm;
-        } catch (\Spatie\Permission\Exceptions\PermissionDoesNotExist $e) {
+        } catch (PermissionDoesNotExist $e) {
             $registrar->setPermissionsTeamId($originalTeamId);
+
             return false;
         }
     }
@@ -515,5 +517,20 @@ class WorkFlowPermissionHelper
     public static function canAyBenListing($schemeId = null): bool
     {
         return self::hasPermission('ay-ben-listing', $schemeId);
+    }
+
+    public static function canApplicationStatusSearch($schemeId = null): bool
+    {
+        return self::hasPermission('application-status-search', $schemeId);
+    }
+
+    public static function canEditApplication($schemeId = null): bool
+    {
+        return self::hasPermission('edit-applications', $schemeId);
+    }
+
+    public static function canFilterCitizenEntry($schemeId = null): bool
+    {
+        return self::hasPermission('filter-citizen-entry', $schemeId);
     }
 }

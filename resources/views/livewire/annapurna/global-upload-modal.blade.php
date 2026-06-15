@@ -33,8 +33,47 @@
         },
 
         handleFileChange(event) {
+            this.errorMessage = '';
             const file = event.target.files[0];
             if (!file) return;
+
+            // Client side validation on file selection
+            const extensionsStr = this.$wire.currentDocExtensions;
+            if (extensionsStr) {
+                const allowed = extensionsStr.toLowerCase().split(',').map(s => s.trim());
+                const fileExt = file.name.split('.').pop().toLowerCase();
+                if (!allowed.includes(fileExt)) {
+                    this.errorMessage = `Invalid file type. Allowed types: ${extensionsStr.toUpperCase()}`;
+                    if(this.$refs.fileInput) this.$refs.fileInput.value = null;
+                    this.currentFileName = '';
+                    this.currentFilePreview = null;
+                    return;
+                }
+            }
+
+            const minSizeStr = this.$wire.currentDocMinSize;
+            if (minSizeStr) {
+                const minKb = parseInt(minSizeStr);
+                if (file.size < minKb * 1024) {
+                    this.errorMessage = `File size is below minimum limit of ${minSizeStr} KB`;
+                    if(this.$refs.fileInput) this.$refs.fileInput.value = null;
+                    this.currentFileName = '';
+                    this.currentFilePreview = null;
+                    return;
+                }
+            }
+
+            const maxSizeStr = this.$wire.currentDocMaxSize;
+            if (maxSizeStr) {
+                const maxKb = parseInt(maxSizeStr);
+                if (file.size > maxKb * 1024) {
+                    this.errorMessage = `File size exceeds maximum limit of ${maxSizeStr} KB`;
+                    if(this.$refs.fileInput) this.$refs.fileInput.value = null;
+                    this.currentFileName = '';
+                    this.currentFilePreview = null;
+                    return;
+                }
+            }
 
             this.currentFileName = file.name;
             const mime = file.type;
@@ -50,42 +89,15 @@
 
         uploadFile() {
             if (!this.$refs.fileInput.files.length) {
-                this.errorMessage = 'Please select a file to upload.';
+                this.errorMessage = 'Please select a valid file to upload.';
                 return;
             }
             
             const file = this.$refs.fileInput.files[0];
 
-            // Client side validation to prevent infinite Uploading state on Livewire validation failure
-            const extensionsStr = this.$wire.currentDocExtensions;
-            if (extensionsStr) {
-                const allowed = extensionsStr.toLowerCase().split(',').map(s => s.trim());
-                const fileExt = file.name.split('.').pop().toLowerCase();
-                if (!allowed.includes(fileExt)) {
-                    this.errorMessage = `Invalid file type. Allowed types: ${extensionsStr.toUpperCase()}`;
-                    if(this.$refs.fileInput) this.$refs.fileInput.value = null;
-                    this.currentFileName = '';
-                    this.currentFilePreview = null;
-                    return;
-                }
-            }
-
-            const maxSizeStr = this.$wire.currentDocMaxSize;
-            if (maxSizeStr) {
-                const maxKb = parseInt(maxSizeStr);
-                if (file.size > maxKb * 1024) {
-                    this.errorMessage = `File size exceeds maximum limit of ${maxSizeStr}`;
-                    if(this.$refs.fileInput) this.$refs.fileInput.value = null;
-                    this.currentFileName = '';
-                    this.currentFilePreview = null;
-                    return;
-                }
-            }
-
             this.errorMessage = '';
             this.isUploading = true;
             this.uploadProgress = 0;
-            
             
             this.$wire.upload('singleDocument', file, 
                 // Success callback
