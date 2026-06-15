@@ -2713,8 +2713,8 @@ class AnnapurnaYojanaForm extends Component
                 $mSirStatus = $member['sir_tribunal_pending'] ?? null;
                 $mSirCaseDetails = null;
 
-                $mHealthInsuranceType = $isChild ? 'No' : ($member['health_insurance_type'] ?? 'No');
-                $mHasHealthInsurance = ! $isChild && ($mHealthInsuranceType !== 'No');
+                $mHasHealthInsurance = ! $isChild && (($member['has_health_insurance'] ?? '') === 'Yes');
+                $mHealthInsuranceType = $mHasHealthInsurance ? ($member['health_insurance_type'] ?? null) : null;
                 $mHealthInsurancePremium = ($mHasHealthInsurance && ! empty($member['health_insurance_premium'])) ? (float) $member['health_insurance_premium'] : null;
                 $mHealthInsuranceSumAssured = ($mHasHealthInsurance && ! empty($member['health_insurance_sum_assured'])) ? (float) $member['health_insurance_sum_assured'] : null;
 
