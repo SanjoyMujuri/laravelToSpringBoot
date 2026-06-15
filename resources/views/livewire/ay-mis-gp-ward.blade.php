@@ -94,7 +94,7 @@
                 </span>
             </div>
             <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
-                <table class="w-full text-xs text-left text-gray-500 dark:text-gray-400 relative">
+                <table class="w-full text-xs text-left text-gray-500 dark:text-gray-400 relative whitespace-nowrap">
                     <thead class="text-2xs text-gray-700 dark:text-gray-300 uppercase bg-slate-50 dark:bg-gray-700/50 tracking-wider sticky top-0 z-10 shadow-sm">
                         <tr>
                             <th class="px-6 py-4 font-bold">Sl. No.</th>
@@ -160,7 +160,7 @@
                 </span>
             </div>
             <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
-                <table class="w-full text-xs text-left text-gray-500 dark:text-gray-400 relative">
+                <table class="w-full text-xs text-left text-gray-500 dark:text-gray-400 relative whitespace-nowrap">
                     <thead class="text-2xs text-gray-700 dark:text-gray-300 uppercase bg-slate-50 dark:bg-gray-700/50 tracking-wider sticky top-0 z-10 shadow-sm">
                         <tr>
                             <th class="px-6 py-4 font-bold">Sl. No.</th>
