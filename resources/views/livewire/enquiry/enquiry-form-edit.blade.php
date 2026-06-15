@@ -680,6 +680,21 @@
             const toast = document.getElementById('tamper-toast');
             const progress = document.getElementById('tamper-toast-progress');
             let toastTimeout;
+            let isLivewireUpdating = false;
+
+            const setupLivewireHooks = () => {
+                Livewire.hook('commit', ({ succeed, fail }) => {
+                    isLivewireUpdating = true;
+                    succeed(() => { setTimeout(() => isLivewireUpdating = false, 500); });
+                    fail(() => { setTimeout(() => isLivewireUpdating = false, 500); });
+                });
+            };
+
+            if (typeof Livewire !== 'undefined') {
+                setupLivewireHooks();
+            } else {
+                document.addEventListener('livewire:init', setupLivewireHooks);
+            }
 
             function showTamperToast() {
                 if (toast) {
@@ -727,7 +742,7 @@
                     }
                 });
 
-                if (tampered && !window.isSubmitting) {
+                if (tampered && !window.isSubmitting && !isLivewireUpdating) {
                     showTamperToast();
                 }
             });
