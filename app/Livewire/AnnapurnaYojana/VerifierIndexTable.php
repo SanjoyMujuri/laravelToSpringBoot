@@ -28,16 +28,14 @@ class VerifierIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
-    public string $entry_by = 'All';
     public int    $perPage = 15;
-    public string $application_queue = 'pending'; // 'pending' or 'reverted'
+    public int    $verifier_filter = 1; // 1=>Office Pending · 2=>After Enquiry · 3=>After Accepting
 
     public $conn = null;
 
     protected $queryString = [
         'search'            => ['except' => ''],
-        'entry_by'          => ['except' => 'All'],
-        'application_queue' => ['except' => 'pending'],
+        'verifier_filter'   => ['except' => 0],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -60,7 +58,7 @@ class VerifierIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = 'psql_conRead';
+        $this->conn = ZoneDB::getReadConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -79,14 +77,6 @@ class VerifierIndexTable extends Component
         }
     }
 
-    public function setQueue($queue): void
-    {
-        if (in_array($queue, ['pending', 'reverted'])) {
-            $this->application_queue = $queue;
-            $this->resetPage();
-        }
-    }
-
     public function resetFilters(): void
     {
         $this->search             = '';
@@ -95,7 +85,7 @@ class VerifierIndexTable extends Component
         $this->subdivision_id     = null;
         $this->blockurban         = null;
         $this->gp_ward            = null;
-        $this->application_queue  = 'pending';
+        $this->verifier_filter    = 1;
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
@@ -103,24 +93,38 @@ class VerifierIndexTable extends Component
     /**
      * Build shared WHERE clause and bindings for Verifier Queue.
      * Filters on FAMILY level (f.next_level_role_id).
-     * Verifier sees: f.next_level_role_id IN (10, 20)
-     *   - pending queue  → f.next_level_role_id = 10 (submitted, not yet accepted)
-     *   - reverted queue → f.next_level_role_id = 10 AND f.is_reverted = 1
+     * Verifier sees: f.next_level_role_id IN (10, 15, 18)
+     *   - filter 1 = pending queue  (Office entry, role=10)
+     *   - filter 2 = after enquiry  (Citizen entry, role=15)
+     *   - filter 3 = accepted       (role=18)
      */
     private function buildWhere(): array
     {
         $conditions = [];
         $bindings   = [];
 
-        // Family-level queue filtration
-        if ($this->application_queue === 'reverted') {
-            $conditions[] = 'COALESCE(f.is_reverted, 0) = 1';
-            $conditions[] = 'f.next_level_role_id = 10'; // Reverted by verifier back to operator
-        } else {
-            // Pending: submitted (role=10) or accepted but not yet verified by verifier
-            $conditions[] = 'f.next_level_role_id = 10';
-            $conditions[] = 'COALESCE(f.is_reverted, 0) = 0';
-            $conditions[] = 'f.application_status NOT IN (\'REJECTED\', \'DRAFT\')';
+        // Verifier filter condition:
+        if ($this->verifier_filter == 1) {
+            // Tab 1: Office Pending for Verification (create_mode O/o, next_level_role_id = 10)
+            $conditions[] = "f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o')";
+        } elseif ($this->verifier_filter == 2) {
+            // Tab 2: Pending after Enquiry — Citizen (C) OR Office (O/o) that was recommended for enquiry and returned
+            $conditions[] = "(
+                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode = 'C' AND fm.create_mode = 'C')
+                OR
+                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o'))
+            )";
+        } elseif ($this->verifier_filter == 3) {
+            // Tab 3: After Accepting the Application (role=18)
+            $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
+        } else { // 0 => ALL
+            $conditions[] = "(
+                (f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o'))
+                OR
+                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND (f.create_mode = 'C' OR f.create_mode IN ('O', 'o')) AND (fm.create_mode = 'C' OR fm.create_mode IN ('O', 'o')))
+                OR
+                (f.next_level_role_id = 18 AND fm.next_level_role_id = 18)
+            )";
         }
 
         if ($this->district_id) {
@@ -154,12 +158,6 @@ class VerifierIndexTable extends Component
             }
         }
 
-        if ($this->entry_by === 'Citizen') {
-            $conditions[] = "f.create_mode = 'C'";
-        } elseif ($this->entry_by === 'Office') {
-            $conditions[] = "(f.create_mode IN ('O','o'))";
-        }
-
         if ($this->search !== '') {
             $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
@@ -182,8 +180,10 @@ class VerifierIndexTable extends Component
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
         ";
@@ -198,8 +198,10 @@ class VerifierIndexTable extends Component
 
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.created_at
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
             ORDER  BY f.created_at DESC, f.id ASC
@@ -233,9 +235,7 @@ class VerifierIndexTable extends Component
                 f.id                               AS family_id,
                 f.app_serial,
                 f.created_by_dist_code,
-                f.application_status               AS family_status,
                 f.next_level_role_id               AS family_role_id,
-                f.is_reverted                      AS family_is_reverted,
                 f.total_family_members,
                 f.area_type,
                 f.lgd_district_code                AS family_lgd_district_code,
@@ -253,12 +253,10 @@ class VerifierIndexTable extends Component
                 fm.mobile_no,
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
-                fm.application_status              AS member_status,
-                fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
-            FROM   consolidation.families f
-            JOIN   consolidation.family_members fm ON fm.family_id = f.id
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
             WHERE  f.id IN ({$placeholders})
             ORDER  BY f.created_at DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";

@@ -102,10 +102,13 @@
                             <th class="px-6 py-4 font-bold">GP Name</th>
                             <th class="px-6 py-4 font-bold text-right">Citizen Apps</th>
                             <th class="px-6 py-4 font-bold text-right">Citizen Members</th>
+                            <th class="px-6 py-4 font-bold text-right text-green-600 dark:text-green-400 bg-green-50/20 dark:bg-green-950/5">Applied APY (Citizen)</th>
                             <th class="px-6 py-4 font-bold text-right">Office Apps</th>
                             <th class="px-6 py-4 font-bold text-right">Office Members</th>
+                            <th class="px-6 py-4 font-bold text-right text-green-600 dark:text-green-400 bg-green-50/20 dark:bg-green-950/5">Applied APY (Office)</th>
                             <th class="px-6 py-4 font-bold text-right text-green-600 dark:text-green-400 bg-green-50/30 dark:bg-green-950/10">Total Apps</th>
                             <th class="px-6 py-4 font-bold text-right text-green-600 dark:text-green-400 bg-green-50/30 dark:bg-green-950/10">Total Members</th>
+                            <th class="px-6 py-4 font-bold text-right text-green-600 dark:text-green-400 bg-green-50/30 dark:bg-green-950/10">Total Applied APY</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
@@ -116,14 +119,17 @@
                                 <td class="px-6 py-3.5 font-bold text-gray-900 dark:text-white">{{ $row['local_body_name'] }}</td>
                                 <td class="px-6 py-3.5 text-right font-semibold text-gray-700 dark:text-gray-300">{{ number_format($row['citizen_apps']) }}</td>
                                 <td class="px-6 py-3.5 text-right text-gray-600 dark:text-gray-400">{{ number_format($row['citizen_members']) }}</td>
+                                <td class="px-6 py-3.5 text-right font-semibold text-green-600 dark:text-green-400 bg-green-50/5 dark:bg-green-950/5">{{ number_format($row['citizen_applied_apy']) }}</td>
                                 <td class="px-6 py-3.5 text-right font-semibold text-gray-700 dark:text-gray-300">{{ number_format($row['office_apps']) }}</td>
                                 <td class="px-6 py-3.5 text-right text-gray-600 dark:text-gray-400">{{ number_format($row['office_members']) }}</td>
+                                <td class="px-6 py-3.5 text-right font-semibold text-green-600 dark:text-green-400 bg-green-50/5 dark:bg-green-950/5">{{ number_format($row['office_applied_apy']) }}</td>
                                 <td class="px-6 py-3.5 text-right font-bold text-green-600 dark:text-green-400 bg-green-50/10 dark:bg-green-950/5">{{ number_format($row['total_apps']) }}</td>
                                 <td class="px-6 py-3.5 text-right font-bold text-green-600 dark:text-green-400 bg-green-50/10 dark:bg-green-950/5">{{ number_format($row['total_members']) }}</td>
+                                <td class="px-6 py-3.5 text-right font-bold text-green-600 dark:text-green-400 bg-green-50/10 dark:bg-green-950/5">{{ number_format($row['total_applied_apy']) }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="px-6 py-10 text-center text-gray-400 dark:text-gray-500 font-semibold bg-gray-50/30">
+                                <td colspan="12" class="px-6 py-10 text-center text-gray-400 dark:text-gray-500 font-semibold bg-gray-50/30">
                                     No GP data found for the selected district.
                                 </td>
                             </tr>
@@ -135,10 +141,13 @@
                                 <td colspan="3" class="px-6 py-4 text-left uppercase tracking-wider font-bold">GPs Total:</td>
                                 <td class="px-6 py-4 text-right text-sm font-bold">{{ number_format($gpsTotals['citizen_apps']) }}</td>
                                 <td class="px-6 py-4 text-right font-semibold">{{ number_format($gpsTotals['citizen_members']) }}</td>
+                                <td class="px-6 py-4 text-right text-sm font-bold text-white/90">{{ number_format($gpsTotals['citizen_applied_apy']) }}</td>
                                 <td class="px-6 py-4 text-right text-sm font-bold">{{ number_format($gpsTotals['office_apps']) }}</td>
                                 <td class="px-6 py-4 text-right font-semibold">{{ number_format($gpsTotals['office_members']) }}</td>
+                                <td class="px-6 py-4 text-right text-sm font-bold text-white/90">{{ number_format($gpsTotals['office_applied_apy']) }}</td>
                                 <td class="px-6 py-4 text-right text-sm font-extrabold bg-black/10">{{ number_format($gpsTotals['total_apps']) }}</td>
                                 <td class="px-6 py-4 text-right text-sm font-extrabold bg-black/10">{{ number_format($gpsTotals['total_members']) }}</td>
+                                <td class="px-6 py-4 text-right text-sm font-extrabold bg-black/10">{{ number_format($gpsTotals['total_applied_apy']) }}</td>
                             </tr>
                         </tfoot>
                     @endif
@@ -168,10 +177,13 @@
                             <th class="px-6 py-4 font-bold">Ward Name</th>
                             <th class="px-6 py-4 font-bold text-right">Citizen Apps</th>
                             <th class="px-6 py-4 font-bold text-right">Citizen Members</th>
+                            <th class="px-6 py-4 font-bold text-right text-indigo-600 dark:text-indigo-400 bg-indigo-50/20 dark:bg-indigo-950/5">Applied APY (Citizen)</th>
                             <th class="px-6 py-4 font-bold text-right">Office Apps</th>
                             <th class="px-6 py-4 font-bold text-right">Office Members</th>
+                            <th class="px-6 py-4 font-bold text-right text-indigo-600 dark:text-indigo-400 bg-indigo-50/20 dark:bg-indigo-950/5">Applied APY (Office)</th>
                             <th class="px-6 py-4 font-bold text-right text-indigo-600 dark:text-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/10">Total Apps</th>
                             <th class="px-6 py-4 font-bold text-right text-indigo-600 dark:text-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/10">Total Members</th>
+                            <th class="px-6 py-4 font-bold text-right text-indigo-600 dark:text-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/10">Total Applied APY</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
@@ -182,14 +194,17 @@
                                 <td class="px-6 py-3.5 font-bold text-gray-900 dark:text-white">{{ $row['local_body_name'] }}</td>
                                 <td class="px-6 py-3.5 text-right font-semibold text-gray-700 dark:text-gray-300">{{ number_format($row['citizen_apps']) }}</td>
                                 <td class="px-6 py-3.5 text-right text-gray-600 dark:text-gray-400">{{ number_format($row['citizen_members']) }}</td>
+                                <td class="px-6 py-3.5 text-right font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50/5 dark:bg-indigo-950/5">{{ number_format($row['citizen_applied_apy']) }}</td>
                                 <td class="px-6 py-3.5 text-right font-semibold text-gray-700 dark:text-gray-300">{{ number_format($row['office_apps']) }}</td>
                                 <td class="px-6 py-3.5 text-right text-gray-600 dark:text-gray-400">{{ number_format($row['office_members']) }}</td>
+                                <td class="px-6 py-3.5 text-right font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50/5 dark:bg-indigo-950/5">{{ number_format($row['office_applied_apy']) }}</td>
                                 <td class="px-6 py-3.5 text-right font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/10 dark:bg-indigo-950/5">{{ number_format($row['total_apps']) }}</td>
                                 <td class="px-6 py-3.5 text-right font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/10 dark:bg-indigo-950/5">{{ number_format($row['total_members']) }}</td>
+                                <td class="px-6 py-3.5 text-right font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/10 dark:bg-indigo-950/5">{{ number_format($row['total_applied_apy']) }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="px-6 py-10 text-center text-gray-400 dark:text-gray-500 font-semibold bg-gray-50/30">
+                                <td colspan="12" class="px-6 py-10 text-center text-gray-400 dark:text-gray-500 font-semibold bg-gray-50/30">
                                     No Ward data found for the selected district.
                                 </td>
                             </tr>
@@ -201,10 +216,13 @@
                                 <td colspan="3" class="px-6 py-4 text-left uppercase tracking-wider font-bold">Wards Total:</td>
                                 <td class="px-6 py-4 text-right text-sm font-bold">{{ number_format($wardsTotals['citizen_apps']) }}</td>
                                 <td class="px-6 py-4 text-right font-semibold">{{ number_format($wardsTotals['citizen_members']) }}</td>
+                                <td class="px-6 py-4 text-right text-sm font-bold text-white/90">{{ number_format($wardsTotals['citizen_applied_apy']) }}</td>
                                 <td class="px-6 py-4 text-right text-sm font-bold">{{ number_format($wardsTotals['office_apps']) }}</td>
                                 <td class="px-6 py-4 text-right font-semibold">{{ number_format($wardsTotals['office_members']) }}</td>
+                                <td class="px-6 py-4 text-right text-sm font-bold text-white/90">{{ number_format($wardsTotals['office_applied_apy']) }}</td>
                                 <td class="px-6 py-4 text-right text-sm font-extrabold bg-black/10">{{ number_format($wardsTotals['total_apps']) }}</td>
                                 <td class="px-6 py-4 text-right text-sm font-extrabold bg-black/10">{{ number_format($wardsTotals['total_members']) }}</td>
+                                <td class="px-6 py-4 text-right text-sm font-extrabold bg-black/10">{{ number_format($wardsTotals['total_applied_apy']) }}</td>
                             </tr>
                         </tfoot>
                     @endif

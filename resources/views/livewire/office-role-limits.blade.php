@@ -157,7 +157,7 @@
 
             <div class="mt-6 flex justify-between items-center pt-2">
                 <div class="w-full md:w-auto overflow-x-auto">
-                    {{ $offices->links() }}
+                    {{ $offices->links('vendor.livewire.simple') }}
                 </div>
                 <button wire:click="save" class="text-white px-6 py-2.5 shadow-md flex items-center bg-[#a03c17] hover:bg-[#853010] transition-colors rounded-full font-medium text-sm ml-4 shrink-0">
                     <i class="fa fa-save mr-2"></i> Save Changes

@@ -85,13 +85,14 @@ class AYMisDistrict extends Component
             // 2b. Fetch applied APY counts using zone1_read and zone2_read
             $apySql = "
                 SELECT 
-                    create_mode, 
-                    created_by_dist_code, 
+                    f.create_mode, 
+                    f.created_by_dist_code, 
                     COUNT(1) AS applied_apy_count
-                FROM dbt_apy.family_members
-                WHERE applying_for_annapurna_bhandar = true
-                AND next_level_role_id = 10 
-                GROUP BY create_mode, created_by_dist_code
+                FROM dbt_apy.family_members fm
+                JOIN dbt_apy.families f ON fm.family_id = f.id
+                WHERE fm.applying_for_annapurna_bhandar = true
+                AND f.next_level_role_id = 10 
+                GROUP BY f.create_mode, f.created_by_dist_code
             ";
 
             $apyZoneData = [];

@@ -28,16 +28,11 @@ class ApproverIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
-    public string $entry_by = 'All';
     public int    $perPage = 15;
-    public string $application_queue = 'pending'; // 'pending' or 'done'
-
     public $conn = null;
 
     protected $queryString = [
-        'search'            => ['except' => ''],
-        'entry_by'          => ['except' => 'All'],
-        'application_queue' => ['except' => 'pending'],
+        'search' => ['except' => ''],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -60,7 +55,7 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = 'psql_conRead';
+        $this->conn = ZoneDB::getReadConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -79,14 +74,6 @@ class ApproverIndexTable extends Component
         }
     }
 
-    public function setQueue($queue): void
-    {
-        if (in_array($queue, ['pending', 'done'])) {
-            $this->application_queue = $queue;
-            $this->resetPage();
-        }
-    }
-
     public function resetFilters(): void
     {
         $this->search            = '';
@@ -95,7 +82,6 @@ class ApproverIndexTable extends Component
         $this->subdivision_id    = null;
         $this->blockurban        = null;
         $this->gp_ward           = null;
-        $this->application_queue = 'pending';
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
@@ -109,10 +95,9 @@ class ApproverIndexTable extends Component
         $conditions = [];
         $bindings   = [];
 
-        // Family-level: approver sees families where next_level_role_id = 20
-        $conditions[] = 'f.next_level_role_id = 20';
-        $conditions[] = "f.application_status = 'ACCEPTED'";
-
+        $conditions[] = 'f.next_level_role_id = 18';
+        $conditions[] = 'fm.next_level_role_id = 20';
+        $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         if ($this->district_id) {
             $conditions[] = 'f.created_by_dist_code = ?';
             $bindings[]   = $this->district_id;
@@ -144,12 +129,6 @@ class ApproverIndexTable extends Component
             }
         }
 
-        if ($this->entry_by === 'Citizen') {
-            $conditions[] = "f.create_mode = 'C'";
-        } elseif ($this->entry_by === 'Office') {
-            $conditions[] = "f.create_mode IN ('O', 'o')";
-        }
-
         if ($this->search !== '') {
             $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
@@ -172,8 +151,10 @@ class ApproverIndexTable extends Component
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
         ";
@@ -188,8 +169,10 @@ class ApproverIndexTable extends Component
 
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.verification_datetime
-            FROM   consolidation.families f
-            LEFT JOIN consolidation.family_members hof
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm
+                   ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where}
             ORDER  BY f.verification_datetime DESC, f.id ASC
@@ -223,9 +206,7 @@ class ApproverIndexTable extends Component
                 f.id                               AS family_id,
                 f.app_serial,
                 f.created_by_dist_code,
-                f.application_status               AS family_status,
                 f.next_level_role_id               AS family_role_id,
-                f.is_reverted                      AS family_is_reverted,
                 f.total_family_members,
                 f.area_type,
                 f.lgd_district_code                AS family_lgd_district_code,
@@ -244,12 +225,10 @@ class ApproverIndexTable extends Component
                 fm.mobile_no,
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
-                fm.application_status              AS member_status,
-                fm.is_reverted                     AS member_is_reverted,
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
-            FROM   consolidation.families f
-            JOIN   consolidation.family_members fm ON fm.family_id = f.id
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id AND fm.applying_for_annapurna_bhandar = true AND fm.next_level_role_id = 20
             WHERE  f.id IN ({$placeholders})
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";

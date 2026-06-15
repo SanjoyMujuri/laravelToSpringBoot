@@ -357,10 +357,11 @@ class AnnapurnaYojanaMIS extends Component
         ";
 
         // Query 2: APY applicant counts from dbt_apy.family_members
-        $apySql = " SELECT create_mode, created_by_dist_code AS group_code, 
-                COUNT(1) AS applied_apy_count FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true AND next_level_role_id = 10 
-            GROUP BY create_mode, created_by_dist_code
+        $apySql = " SELECT f.create_mode, f.created_by_dist_code AS group_code, 
+                COUNT(1) AS applied_apy_count FROM dbt_apy.family_members fm
+                JOIN dbt_apy.families f ON fm.family_id = f.id
+            WHERE fm.applying_for_annapurna_bhandar = true AND f.next_level_role_id = 10 
+            GROUP BY f.create_mode, f.created_by_dist_code
         ";
 
         $rawRows  = $this->runAcrossConnections($sql,    [], $connections);
@@ -419,11 +420,12 @@ class AnnapurnaYojanaMIS extends Component
         ";
 
         // Query 2: APY applicant counts from dbt_apy.family_members
-        $apySql = " SELECT create_mode, created_by_local_body_code AS group_code, 
-                COUNT(1) AS applied_apy_count FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true AND next_level_role_id = 10
-              AND created_by_dist_code = ?
-            GROUP BY create_mode, created_by_local_body_code
+        $apySql = " SELECT f.create_mode, f.created_by_local_body_code AS group_code, 
+                COUNT(1) AS applied_apy_count FROM dbt_apy.family_members fm
+                JOIN dbt_apy.families f ON fm.family_id = f.id
+            WHERE fm.applying_for_annapurna_bhandar = true AND f.next_level_role_id = 10
+              AND f.created_by_dist_code = ?
+            GROUP BY f.create_mode, f.created_by_local_body_code
         ";
 
         $rawRows = [];
@@ -481,14 +483,15 @@ class AnnapurnaYojanaMIS extends Component
         // Query 2: APY applicant counts from dbt_apy.family_members
         $apySql = "
             SELECT 
-                create_mode,
-                created_by_local_body_code AS group_code,
+                f.create_mode,
+                f.created_by_local_body_code AS group_code,
                 COUNT(1) AS applied_apy_count
-            FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true
-              AND next_level_role_id = 10
-              AND created_by_dist_code = ?
-            GROUP BY create_mode, created_by_local_body_code
+            FROM dbt_apy.family_members fm
+            JOIN dbt_apy.families f ON fm.family_id = f.id
+            WHERE fm.applying_for_annapurna_bhandar = true
+              AND f.next_level_role_id = 10
+              AND f.created_by_dist_code = ?
+            GROUP BY f.create_mode, f.created_by_local_body_code
         ";
 
         $rawRows = [];
@@ -534,14 +537,15 @@ class AnnapurnaYojanaMIS extends Component
         // Query 2: APY applicant counts from dbt_apy.family_members
         $apySql = "
             SELECT 
-                create_mode,
-                created_by_local_body_code AS group_code,
+                f.create_mode,
+                f.created_by_local_body_code AS group_code,
                 COUNT(1) AS applied_apy_count
-            FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true
-              AND next_level_role_id = 10
-              AND created_by_dist_code = ?
-            GROUP BY create_mode, created_by_local_body_code
+            FROM dbt_apy.family_members fm
+            JOIN dbt_apy.families f ON fm.family_id = f.id
+            WHERE fm.applying_for_annapurna_bhandar = true
+              AND f.next_level_role_id = 10
+              AND f.created_by_dist_code = ?
+            GROUP BY f.create_mode, f.created_by_local_body_code
         ";
 
         $rawRows = [];
@@ -588,14 +592,15 @@ class AnnapurnaYojanaMIS extends Component
         // Query 2: APY applicant counts from dbt_apy.family_members
         $apySql = "
             SELECT 
-                create_mode,
-                lgd_block_mc_code AS group_code,
+                f.create_mode,
+                f.lgd_block_mc_code AS group_code,
                 COUNT(1) AS applied_apy_count
-            FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true
-              AND next_level_role_id = 10
-              AND lgd_district_code = ?
-            GROUP BY create_mode, lgd_block_mc_code
+            FROM dbt_apy.family_members fm
+            JOIN dbt_apy.families f ON fm.family_id = f.id
+            WHERE fm.applying_for_annapurna_bhandar = true
+              AND f.next_level_role_id = 10
+              AND f.lgd_district_code = ?
+            GROUP BY f.create_mode, f.lgd_block_mc_code
         ";
 
         $rawRows = [];
@@ -648,14 +653,15 @@ class AnnapurnaYojanaMIS extends Component
         // Query 2: APY applicant counts from dbt_apy.family_members
         $apySql = "
             SELECT 
-                create_mode,
-                lgd_gp_ward_code AS group_code,
+                f.create_mode,
+                f.lgd_gp_ward_code AS group_code,
                 COUNT(1) AS applied_apy_count
-            FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true
-              AND next_level_role_id = 10
-              AND lgd_district_code = ?
-            GROUP BY create_mode, lgd_gp_ward_code
+            FROM dbt_apy.family_members fm
+            JOIN dbt_apy.families f ON fm.family_id = f.id
+            WHERE fm.applying_for_annapurna_bhandar = true
+              AND f.next_level_role_id = 10
+              AND f.lgd_district_code = ?
+            GROUP BY f.create_mode, f.lgd_gp_ward_code
         ";
 
         $rawRows = [];
@@ -708,14 +714,15 @@ class AnnapurnaYojanaMIS extends Component
         // Query 2: APY applicant counts from dbt_apy.family_members
         $apySql = "
             SELECT 
-                create_mode,
-                lgd_gp_ward_code AS group_code,
+                f.create_mode,
+                f.lgd_gp_ward_code AS group_code,
                 COUNT(1) AS applied_apy_count
-            FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true
-              AND next_level_role_id = 10
-              AND lgd_district_code = ?
-            GROUP BY create_mode, lgd_gp_ward_code
+            FROM dbt_apy.family_members fm
+            JOIN dbt_apy.families f ON fm.family_id = f.id
+            WHERE fm.applying_for_annapurna_bhandar = true
+              AND f.next_level_role_id = 10
+              AND f.lgd_district_code = ?
+            GROUP BY f.create_mode, f.lgd_gp_ward_code
         ";
 
         $rawRows = [];

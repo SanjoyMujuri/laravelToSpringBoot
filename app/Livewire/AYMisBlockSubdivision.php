@@ -67,20 +67,26 @@ class AYMisBlockSubdivision extends Component
         $this->blocksTotals = [
             'citizen_apps' => 0,
             'citizen_members' => 0,
+            'citizen_applied_apy' => 0,
             'office_apps' => 0,
             'office_members' => 0,
+            'office_applied_apy' => 0,
             'total_apps' => 0,
             'total_members' => 0,
+            'total_applied_apy' => 0,
         ];
 
         $this->subdivisionsReport = [];
         $this->subdivisionsTotals = [
             'citizen_apps' => 0,
             'citizen_members' => 0,
+            'citizen_applied_apy' => 0,
             'office_apps' => 0,
             'office_members' => 0,
+            'office_applied_apy' => 0,
             'total_apps' => 0,
             'total_members' => 0,
+            'total_applied_apy' => 0,
         ];
 
         if (empty($this->selectedDistrictCode)) {
@@ -110,6 +116,28 @@ class AYMisBlockSubdivision extends Component
             Log::error("AYMisBlockSubdivision: Failed to fetch families from zone connection: " . $e->getMessage());
         }
 
+        $apyZoneData = [];
+        try {
+            if (isset($connName)) {
+                $apySql = "
+                    SELECT 
+                        f.create_mode, 
+                        f.created_by_local_body_code, 
+                        COUNT(1) AS applied_apy_count
+                    FROM dbt_apy.family_members fm
+                    JOIN dbt_apy.families f ON fm.family_id = f.id
+                    WHERE fm.applying_for_annapurna_bhandar = true
+                      AND f.next_level_role_id = 10 
+                      AND f.created_by_dist_code = ? 
+                      AND f.created_by_local_body_code IS NOT NULL
+                    GROUP BY f.create_mode, f.created_by_local_body_code
+                ";
+                $apyZoneData = DB::connection($connName)->select($apySql, [(int) $this->selectedDistrictCode]);
+            }
+        } catch (\Exception $e) {
+            Log::error("AYMisBlockSubdivision: Failed to fetch applied apy from zone connection: " . $e->getMessage());
+        }
+
         // 2. Process zone query data into a lookup dictionary
         $stats = [];
         foreach ($zoneData as $row) {
@@ -120,8 +148,10 @@ class AYMisBlockSubdivision extends Component
                 $stats[$localBodyCode] = [
                     'citizen_apps' => 0,
                     'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
                     'office_apps' => 0,
                     'office_members' => 0,
+                    'office_applied_apy' => 0,
                 ];
             }
 
@@ -131,6 +161,34 @@ class AYMisBlockSubdivision extends Component
             } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
                 $stats[$localBodyCode]['office_apps'] += (int) $row->count;
                 $stats[$localBodyCode]['office_members'] += (int) $row->total_members;
+            }
+        }
+
+        // Process apy query data into the same dictionary
+        foreach ($apyZoneData as $row) {
+            $localBodyCode = (int) $row->created_by_local_body_code;
+            $mode = strtoupper(trim($row->create_mode ?? ''));
+
+            if (!isset($stats[$localBodyCode])) {
+                $stats[$localBodyCode] = [
+                    'citizen_apps' => 0,
+                    'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
+                    'office_apps' => 0,
+                    'office_members' => 0,
+                    'office_applied_apy' => 0,
+                ];
+            }
+
+            if (!isset($stats[$localBodyCode]['citizen_applied_apy'])) {
+                $stats[$localBodyCode]['citizen_applied_apy'] = 0;
+                $stats[$localBodyCode]['office_applied_apy'] = 0;
+            }
+
+            if ($mode === 'C') {
+                $stats[$localBodyCode]['citizen_applied_apy'] += (int) $row->applied_apy_count;
+            } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
+                $stats[$localBodyCode]['office_applied_apy'] += (int) $row->applied_apy_count;
             }
         }
 
@@ -145,31 +203,40 @@ class AYMisBlockSubdivision extends Component
                 $blockStats = $stats[$lgdCode] ?? [
                     'citizen_apps' => 0,
                     'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
                     'office_apps' => 0,
                     'office_members' => 0,
+                    'office_applied_apy' => 0,
                 ];
 
                 $totalApps = $blockStats['citizen_apps'] + $blockStats['office_apps'];
                 $totalMembers = $blockStats['citizen_members'] + $blockStats['office_members'];
+                $totalAppliedApy = ($blockStats['citizen_applied_apy'] ?? 0) + ($blockStats['office_applied_apy'] ?? 0);
 
                 $this->blocksReport[] = [
                     'local_body_code' => $lgdCode,
                     'local_body_name' => strtoupper($block->name),
                     'citizen_apps' => $blockStats['citizen_apps'],
                     'citizen_members' => $blockStats['citizen_members'],
+                    'citizen_applied_apy' => $blockStats['citizen_applied_apy'] ?? 0,
                     'office_apps' => $blockStats['office_apps'],
                     'office_members' => $blockStats['office_members'],
+                    'office_applied_apy' => $blockStats['office_applied_apy'] ?? 0,
                     'total_apps' => $totalApps,
                     'total_members' => $totalMembers,
+                    'total_applied_apy' => $totalAppliedApy,
                 ];
 
                 // Accumulate grand totals
                 $this->blocksTotals['citizen_apps'] += $blockStats['citizen_apps'];
                 $this->blocksTotals['citizen_members'] += $blockStats['citizen_members'];
+                $this->blocksTotals['citizen_applied_apy'] += $blockStats['citizen_applied_apy'] ?? 0;
                 $this->blocksTotals['office_apps'] += $blockStats['office_apps'];
                 $this->blocksTotals['office_members'] += $blockStats['office_members'];
+                $this->blocksTotals['office_applied_apy'] += $blockStats['office_applied_apy'] ?? 0;
                 $this->blocksTotals['total_apps'] += $totalApps;
                 $this->blocksTotals['total_members'] += $totalMembers;
+                $this->blocksTotals['total_applied_apy'] += $totalAppliedApy;
             }
         }
 
@@ -184,31 +251,40 @@ class AYMisBlockSubdivision extends Component
                 $subStats = $stats[$refCode] ?? [
                     'citizen_apps' => 0,
                     'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
                     'office_apps' => 0,
                     'office_members' => 0,
+                    'office_applied_apy' => 0,
                 ];
 
                 $totalApps = $subStats['citizen_apps'] + $subStats['office_apps'];
                 $totalMembers = $subStats['citizen_members'] + $subStats['office_members'];
+                $totalAppliedApy = ($subStats['citizen_applied_apy'] ?? 0) + ($subStats['office_applied_apy'] ?? 0);
 
                 $this->subdivisionsReport[] = [
                     'local_body_code' => $refCode,
                     'local_body_name' => strtoupper($sub->name),
                     'citizen_apps' => $subStats['citizen_apps'],
                     'citizen_members' => $subStats['citizen_members'],
+                    'citizen_applied_apy' => $subStats['citizen_applied_apy'] ?? 0,
                     'office_apps' => $subStats['office_apps'],
                     'office_members' => $subStats['office_members'],
+                    'office_applied_apy' => $subStats['office_applied_apy'] ?? 0,
                     'total_apps' => $totalApps,
                     'total_members' => $totalMembers,
+                    'total_applied_apy' => $totalAppliedApy,
                 ];
 
                 // Accumulate grand totals
                 $this->subdivisionsTotals['citizen_apps'] += $subStats['citizen_apps'];
                 $this->subdivisionsTotals['citizen_members'] += $subStats['citizen_members'];
+                $this->subdivisionsTotals['citizen_applied_apy'] += $subStats['citizen_applied_apy'] ?? 0;
                 $this->subdivisionsTotals['office_apps'] += $subStats['office_apps'];
                 $this->subdivisionsTotals['office_members'] += $subStats['office_members'];
+                $this->subdivisionsTotals['office_applied_apy'] += $subStats['office_applied_apy'] ?? 0;
                 $this->subdivisionsTotals['total_apps'] += $totalApps;
                 $this->subdivisionsTotals['total_members'] += $totalMembers;
+                $this->subdivisionsTotals['total_applied_apy'] += $totalAppliedApy;
             }
         }
     }
@@ -228,10 +304,13 @@ class AYMisBlockSubdivision extends Component
             'Sector Type',
             'Applications (Citizen Portal)',
             'Members (Citizen Portal)',
+            'Applied APY (Citizen Portal)',
             'Applications (Office Portal)',
             'Members (Office Portal)',
+            'Applied APY (Office Portal)',
             'Total Applications',
             'Total Members',
+            'Total Applied APY',
         ];
 
         $slNo = 1;
@@ -244,10 +323,13 @@ class AYMisBlockSubdivision extends Component
                     'Sector Type' => 'RURAL (BLOCK)',
                     'Applications (Citizen Portal)' => $row['citizen_apps'],
                     'Members (Citizen Portal)' => $row['citizen_members'],
+                    'Applied APY (Citizen Portal)' => $row['citizen_applied_apy'],
                     'Applications (Office Portal)' => $row['office_apps'],
                     'Members (Office Portal)' => $row['office_members'],
+                    'Applied APY (Office Portal)' => $row['office_applied_apy'],
                     'Total Applications' => $row['total_apps'],
                     'Total Members' => $row['total_members'],
+                    'Total Applied APY' => $row['total_applied_apy'],
                 ]);
             }
 
@@ -258,10 +340,13 @@ class AYMisBlockSubdivision extends Component
                 'Sector Type' => '',
                 'Applications (Citizen Portal)' => $this->blocksTotals['citizen_apps'],
                 'Members (Citizen Portal)' => $this->blocksTotals['citizen_members'],
+                'Applied APY (Citizen Portal)' => $this->blocksTotals['citizen_applied_apy'],
                 'Applications (Office Portal)' => $this->blocksTotals['office_apps'],
                 'Members (Office Portal)' => $this->blocksTotals['office_members'],
+                'Applied APY (Office Portal)' => $this->blocksTotals['office_applied_apy'],
                 'Total Applications' => $this->blocksTotals['total_apps'],
                 'Total Members' => $this->blocksTotals['total_members'],
+                'Total Applied APY' => $this->blocksTotals['total_applied_apy'],
             ]);
         }
 
@@ -278,10 +363,13 @@ class AYMisBlockSubdivision extends Component
                     'Sector Type' => 'URBAN (SUBDIVISION)',
                     'Applications (Citizen Portal)' => $row['citizen_apps'],
                     'Members (Citizen Portal)' => $row['citizen_members'],
+                    'Applied APY (Citizen Portal)' => $row['citizen_applied_apy'],
                     'Applications (Office Portal)' => $row['office_apps'],
                     'Members (Office Portal)' => $row['office_members'],
+                    'Applied APY (Office Portal)' => $row['office_applied_apy'],
                     'Total Applications' => $row['total_apps'],
                     'Total Members' => $row['total_members'],
+                    'Total Applied APY' => $row['total_applied_apy'],
                 ]);
             }
 
@@ -292,10 +380,13 @@ class AYMisBlockSubdivision extends Component
                 'Sector Type' => '',
                 'Applications (Citizen Portal)' => $this->subdivisionsTotals['citizen_apps'],
                 'Members (Citizen Portal)' => $this->subdivisionsTotals['citizen_members'],
+                'Applied APY (Citizen Portal)' => $this->subdivisionsTotals['citizen_applied_apy'],
                 'Applications (Office Portal)' => $this->subdivisionsTotals['office_apps'],
                 'Members (Office Portal)' => $this->subdivisionsTotals['office_members'],
+                'Applied APY (Office Portal)' => $this->subdivisionsTotals['office_applied_apy'],
                 'Total Applications' => $this->subdivisionsTotals['total_apps'],
                 'Total Members' => $this->subdivisionsTotals['total_members'],
+                'Total Applied APY' => $this->subdivisionsTotals['total_applied_apy'],
             ]);
         }
 
@@ -308,10 +399,13 @@ class AYMisBlockSubdivision extends Component
                 'Sector Type' => '',
                 'Applications (Citizen Portal)' => $this->blocksTotals['citizen_apps'] + $this->subdivisionsTotals['citizen_apps'],
                 'Members (Citizen Portal)' => $this->blocksTotals['citizen_members'] + $this->subdivisionsTotals['citizen_members'],
+                'Applied APY (Citizen Portal)' => $this->blocksTotals['citizen_applied_apy'] + $this->subdivisionsTotals['citizen_applied_apy'],
                 'Applications (Office Portal)' => $this->blocksTotals['office_apps'] + $this->subdivisionsTotals['office_apps'],
                 'Members (Office Portal)' => $this->blocksTotals['office_members'] + $this->subdivisionsTotals['office_members'],
+                'Applied APY (Office Portal)' => $this->blocksTotals['office_applied_apy'] + $this->subdivisionsTotals['office_applied_apy'],
                 'Total Applications' => $this->blocksTotals['total_apps'] + $this->subdivisionsTotals['total_apps'],
                 'Total Members' => $this->blocksTotals['total_members'] + $this->subdivisionsTotals['total_members'],
+                'Total Applied APY' => $this->blocksTotals['total_applied_apy'] + $this->subdivisionsTotals['total_applied_apy'],
             ]);
         }
 
