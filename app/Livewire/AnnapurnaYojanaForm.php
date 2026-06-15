@@ -804,6 +804,10 @@ class AnnapurnaYojanaForm extends Component
         }
 
         if ($value > 20) {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Maximum 20 members are allowed.',
+            ]);
             return redirect(request()->header('Referer'));
         }
 
@@ -829,6 +833,10 @@ class AnnapurnaYojanaForm extends Component
     public function addMember()
     {
         if (count($this->members) >= 19) {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Maximum 20 members are allowed.',
+            ]);
             return redirect(request()->header('Referer'));
         }
 
