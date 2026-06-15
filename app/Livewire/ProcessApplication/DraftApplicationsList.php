@@ -607,7 +607,7 @@ class DraftApplicationsList extends Component
                             $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id.'_hof';
+                        $docKey = $doc->doc_type_id . '_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -633,7 +633,7 @@ class DraftApplicationsList extends Component
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
                         }
                     }
                 }
@@ -653,10 +653,10 @@ class DraftApplicationsList extends Component
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)));
         } catch (\Exception $e) {
             $this->dispatch('hideloader');
-            Log::error('Error loading draft details inside DraftApplicationsList: '.$e->getMessage());
+            Log::error('Error loading draft details inside DraftApplicationsList: ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
@@ -723,7 +723,7 @@ class DraftApplicationsList extends Component
             $this->cancelDelete();
         } catch (\Exception $e) {
             DB::connection($writeConn)->rollBack();
-            Log::error('Error deleting draft family ID '.$familyId.': '.$e->getMessage());
+            Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to delete draft application.',
@@ -734,9 +734,9 @@ class DraftApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }
@@ -788,7 +788,7 @@ class DraftApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: '.$e->getMessage());
+            Log::error('Error loading locations map: ' . $e->getMessage());
         }
     }
 
@@ -799,19 +799,19 @@ class DraftApplicationsList extends Component
         $selectLgd = session('lgd_session');
         if (! empty($selectLgd['district_id'])) {
             $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $whereCon = 'and f.created_by_dist_code = '.$districtId;
+            $whereCon = 'and f.created_by_dist_code = ' . $districtId;
             // $query->where('f.created_by_dist_code', $districtId);
         }
 
         if (! empty($selectLgd['block_id'])) {
             $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $whereCon = 'and f.created_by_local_body_code = '.$blockId;
+            $whereCon = 'and f.created_by_local_body_code = ' . $blockId;
             // $query->where('f.created_by_local_body_code', $blockId);
         }
 
         if (! empty($selectLgd['subdivision_id'])) {
             $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $whereCon = 'and f.created_by_local_body_code = '.$subdivId;
+            $whereCon = 'and f.created_by_local_body_code = ' . $subdivId;
             // $query->where('f.created_by_local_body_code', $subdivId);
         }
 
@@ -821,12 +821,12 @@ class DraftApplicationsList extends Component
             $length = strlen($searchValue);
 
             if ($length === 10 && is_numeric($searchValue)) {
-                $whereCon .= " and fm.mobile_no = '".addslashes($searchValue)."'";
+                $whereCon .= " and fm.mobile_no = '" . addslashes($searchValue) . "'";
             } elseif ($length === 12 && is_numeric($searchValue)) {
-                $whereCon .= " and fm.aadhaar_no = '".addslashes($searchValue)."'";
+                $whereCon .= " and fm.aadhaar_no = '" . addslashes($searchValue) . "'";
             } else {
                 $searchTerm = strtolower($searchValue);
-                $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
+                $whereCon .= " and LOWER(fm.member_name) LIKE '%" . addslashes($searchTerm) . "%'";
             }
         }
 
@@ -834,16 +834,16 @@ class DraftApplicationsList extends Component
             $mode = strtolower(trim($this->createMode));
             if ($mode === 'o') {
                 $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
-            } 
+            }
             // elseif ($mode === 'c') {
             //     $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
             // }
         }
 
-        $baseSql = 'SELECT f.id as family_id, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 '.$whereCon.'';
+        $baseSql = 'SELECT f.id as family_id, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
 
         // Count for pagination
-        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 '.$whereCon.'';
+        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
 
@@ -852,7 +852,7 @@ class DraftApplicationsList extends Component
         $perPage = $this->perPage;
         $offset = ($page - 1) * $perPage;
 
-        $sql = $baseSql." ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
+        $sql = $baseSql . " ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
         $items = DB::connection($this->conn)->select($sql);
 
         $drafts = new LengthAwarePaginator(

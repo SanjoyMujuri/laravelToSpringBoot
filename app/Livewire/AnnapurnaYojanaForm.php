@@ -2477,8 +2477,8 @@ class AnnapurnaYojanaForm extends Component
             $sirCaseDetails = null;
             $hofSirTribunalPending = ($sirStatus === 'Yes');
 
-            $healthInsuranceType = $this->formData['health_insurance_type'] ?? 'None';
-            $hasHealthInsurance = ($healthInsuranceType !== 'None');
+            $hasHealthInsurance = (($this->formData['has_health_insurance'] ?? '') === 'Yes');
+            $healthInsuranceType = $hasHealthInsurance ? ($this->formData['health_insurance_type'] ?? null) : null;
             $healthInsurancePremium = ($hasHealthInsurance && ! empty($this->formData['health_insurance_premium'])) ? (float) $this->formData['health_insurance_premium'] : null;
             $healthInsuranceSumAssured = ($hasHealthInsurance && ! empty($this->formData['health_insurance_sum_assured'])) ? (float) $this->formData['health_insurance_sum_assured'] : null;
 
@@ -2980,8 +2980,8 @@ class AnnapurnaYojanaForm extends Component
             $sirStatus = $this->formData['hof_sir_tribunal_pending'] ?? null;
             $sirCaseDetails = null;
 
-            $healthInsuranceType = $this->formData['health_insurance_type'] ?? 'None';
-            $hasHealthInsurance = ($healthInsuranceType !== 'None');
+            $hasHealthInsurance = (($this->formData['has_health_insurance'] ?? '') === 'Yes');
+            $healthInsuranceType = $hasHealthInsurance ? ($this->formData['health_insurance_type'] ?? null) : null;
             $healthInsurancePremium = ($hasHealthInsurance && ! empty($this->formData['health_insurance_premium'])) ? (float) $this->formData['health_insurance_premium'] : null;
             $healthInsuranceSumAssured = ($hasHealthInsurance && ! empty($this->formData['health_insurance_sum_assured'])) ? (float) $this->formData['health_insurance_sum_assured'] : null;
 
@@ -3225,8 +3225,8 @@ class AnnapurnaYojanaForm extends Component
                 $mSirStatus = ! $isChild ? ($member['sir_tribunal_pending'] ?? null) : null;
                 $mSirCaseDetails = null;
 
-                $mHealthInsuranceType = $isChild ? 'No' : ($member['health_insurance_type'] ?? 'No');
-                $mHasHealthInsurance = ! $isChild && ($mHealthInsuranceType !== 'No');
+                $mHasHealthInsurance = ! $isChild && (($member['has_health_insurance'] ?? '') === 'Yes');
+                $mHealthInsuranceType = $mHasHealthInsurance ? ($member['health_insurance_type'] ?? null) : null;
                 $mHealthInsurancePremium = ($mHasHealthInsurance && ! empty($member['health_insurance_premium'])) ? (float) $member['health_insurance_premium'] : null;
                 $mHealthInsuranceSumAssured = ($mHasHealthInsurance && ! empty($member['health_insurance_sum_assured'])) ? (float) $member['health_insurance_sum_assured'] : null;
 

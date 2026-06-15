@@ -96,7 +96,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Fetch draft data directly from database tables
                 $this->loadDraftFromDatabase($decryptedAppId);
             } catch (\Exception $e) {
-                Log::error('Failed to decrypt or load fallback draft app_id: '.$e->getMessage());
+                Log::error('Failed to decrypt or load fallback draft app_id: ' . $e->getMessage());
                 parent::mount($schemeId, $schemeName, $grievanceId);
             }
         }
@@ -106,9 +106,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where(function($query) use ($appId) {
+                ->where(function ($query) use ($appId) {
                     $query->where('tmp_application_id', $appId)
-                          ->orWhere('id', $appId);
+                        ->orWhere('id', $appId);
                 })
                 ->first();
 
@@ -628,7 +628,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id.'_hof';
+                        $docKey = $doc->doc_type_id . '_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -654,7 +654,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
                         }
                     }
                 }
@@ -688,7 +688,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'annapurna_is_draft_editing' => true,
             ]);
         } catch (\Exception $e) {
-            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: '.$e->getMessage());
+            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: ' . $e->getMessage());
         }
     }
 
@@ -742,7 +742,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         'updated_at' => now(),
                         'updated_by' => Auth::id()
                     ]);
-                
+
                 // Keep the session for subsequent steps or clear it when leaving? 
                 // We'll leave it as is, the user can submit multiple steps. 
                 // But the form submission usually goes through steps. Is `save()` only called at final submit?
@@ -855,11 +855,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1
+                if (
+                    $record->is_deleted == 1
                     || (string) $record->issue_date !== (string) $issueDate
                     || (string) $record->id_no !== (string) $idNo
                     || (string) $record->issuing_authority !== (string) $issuingAuthority
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
+                ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
                         ->update([
@@ -933,9 +935,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         foreach ($activeCerts as $idType => $idNo) {
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1
+                if (
+                    $record->is_deleted == 1
                     || (string) $record->id_no !== (string) $idNo
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
+                ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
                         ->update([
