@@ -702,8 +702,8 @@ class EnquiryApplicationsList extends Component
             $jsonRemark = json_encode($remarkData);
 
             $familyUpdate = [
-                'next_level_role_id' => 20,
-                'application_status' => 'ENQUIRY_PASSED',
+                'next_level_role_id' => 15,
+                'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
                 'verification_remarks' => $jsonRemark,
@@ -714,8 +714,8 @@ class EnquiryApplicationsList extends Component
                 ->update($familyUpdate);
 
             $memberUpdate = [
-                'next_level_role_id' => 20,
-                'application_status' => 'ENQUIRY_PASSED',
+                'next_level_role_id' => 15,
+                'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
                 'verification_remarks' => $jsonRemark,
@@ -735,7 +735,7 @@ class EnquiryApplicationsList extends Component
                 'lgd_district_code' => $family->lgd_district_code ?? null,
                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                'op_type' => 'ENQUIRY_PASSED',
+                'op_type' => 'ENQUIRY_PROCESSED',
                 'user_id' => Auth::id(),
                 'new_data' => json_encode($familyUpdate),
                 'old_data' => json_encode($old_data),
@@ -847,11 +847,13 @@ class EnquiryApplicationsList extends Component
             $jsonRemark = json_encode($remarkData);
 
             // Revert condition given by user:
-            // f.next_level_role_id = 5, fm.next_level_role_id = 5
+            // next level role id 7 for office created mode, 5 for citizen created mode
             // application_status = 'ENQUIRY_REVERTED'
 
+            $nextLevelRoleId = (strtolower($family->create_mode) === 'o') ? 7 : 5;
+
             $familyUpdate = [
-                'next_level_role_id' => 5,
+                'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
@@ -863,7 +865,7 @@ class EnquiryApplicationsList extends Component
                 ->update($familyUpdate);
 
             $memberUpdate = [
-                'next_level_role_id' => 5,
+                'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
