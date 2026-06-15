@@ -2467,14 +2467,14 @@ class AnnapurnaYojanaForm extends Component
             $hasPensioner = (($this->formData['has_pensioner'] ?? '') === 'Yes');
             $pensionerDetails = null;
 
-            // Legacy CAA/SIR fields — no longer collected via UI, default to Not Applicable
-            $caaStatus = 'Not Applicable';
+            // Simplified CAA/SIR checkbox values
+            $hofCaaApplied = ($this->formData['hof_caa_applied'] ?? 'No') === 'Yes';
+            $caaStatus = $hofCaaApplied ? 'Applied' : 'Not Applicable';
             $caaAppNo = null;
             $caaCertNo = null;
+            
             $sirStatus = $this->formData['hof_sir_tribunal_pending'] ?? null;
             $sirCaseDetails = null;
-            // New simplified CAA/SIR checkbox values
-            $hofCaaApplied = ($this->formData['hof_caa_applied'] ?? 'No') === 'Yes';
             $hofSirTribunalPending = ($sirStatus === 'Yes');
 
             $healthInsuranceType = $this->formData['health_insurance_type'] ?? 'None';
@@ -3578,8 +3578,7 @@ class AnnapurnaYojanaForm extends Component
         $employmentQuery = DB::connection($this->conn)
             ->table('dbt_apy.member_employment_natures')
             ->where('lgd_district_code', $lgdDistrictCode)
-            ->where('family_member_id', $memberId)
-            ->where('is_deleted', 0);
+            ->where('family_member_id', $memberId);
         $employmentId = $employmentQuery->value('id');
         if ($employmentId) {
             $data['updated_by'] = Auth::id();
