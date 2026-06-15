@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Session;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 use Spatie\Permission\PermissionRegistrar;
 
 class WorkFlowPermissionHelper
@@ -38,38 +39,44 @@ class WorkFlowPermissionHelper
         $registrar = app(PermissionRegistrar::class);
         $originalTeamId = $registrar->getPermissionsTeamId();
 
-        if ($schemeId) {
-            $registrar->setPermissionsTeamId((int) $schemeId);
-            $user->unsetRelation('roles')->unsetRelation('permissions');
+        try {
+            if ($schemeId) {
+                $registrar->setPermissionsTeamId((int) $schemeId);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
 
-            $hasPerm = $user->can($permissionKey);
+                $hasPerm = $user->hasDirectPermission($permissionKey);
+
+                $registrar->setPermissionsTeamId($originalTeamId);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+
+                return $hasPerm;
+            }
+
+            $userSchemes = self::getUserSchemes();
+
+            if (empty($userSchemes)) {
+                return false;
+            }
+
+            $hasPerm = false;
+            foreach ($userSchemes as $scheme) {
+                $registrar->setPermissionsTeamId((int) $scheme);
+                $user->unsetRelation('roles')->unsetRelation('permissions');
+                if ($user->hasDirectPermission($permissionKey)) {
+                    $hasPerm = true;
+                    break;
+                }
+            }
 
             $registrar->setPermissionsTeamId($originalTeamId);
             $user->unsetRelation('roles')->unsetRelation('permissions');
 
             return $hasPerm;
-        }
+        } catch (PermissionDoesNotExist $e) {
+            $registrar->setPermissionsTeamId($originalTeamId);
 
-        $userSchemes = self::getUserSchemes();
-
-        if (empty($userSchemes)) {
             return false;
         }
-
-        $hasPerm = false;
-        foreach ($userSchemes as $scheme) {
-            $registrar->setPermissionsTeamId((int) $scheme);
-            $user->unsetRelation('roles')->unsetRelation('permissions');
-            if ($user->can($permissionKey)) {
-                $hasPerm = true;
-                break;
-            }
-        }
-
-        $registrar->setPermissionsTeamId($originalTeamId);
-        $user->unsetRelation('roles')->unsetRelation('permissions');
-
-        return $hasPerm;
     }
 
     public static function getUserId(): ?int
@@ -288,11 +295,6 @@ class WorkFlowPermissionHelper
         return self::hasPermission('Revert Allow', $schemeId);
     }
 
-    public static function canAnyLbMenu($schemeId = null): bool
-    {
-        return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId);
-    }
-
     public static function canDutyManagement($schemeId = null): bool
     {
         return self::hasPermission('view users', $schemeId)
@@ -470,5 +472,65 @@ class WorkFlowPermissionHelper
     public static function canViewMisReports($schemeId = null): bool
     {
         return self::hasPermission('view-mis-report', $schemeId);
+    }
+
+    public static function canSubmittedApplications($schemeId = null): bool
+    {
+        return self::hasPermission('submitted-applications-list', $schemeId);
+    }
+
+    public static function canDownloadApplication($schemeId = null): bool
+    {
+        return self::hasPermission('download-application', $schemeId);
+    }
+
+    public static function canDraftApplications($schemeId = null): bool
+    {
+        return self::hasPermission('draft-applications-list', $schemeId);
+    }
+
+    public static function canAnyLbMenu($schemeId = null): bool
+    {
+        return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId) || self::hasPermission('submitted-applications', $schemeId) || self::hasPermission('draft-applications', $schemeId);
+    }
+
+    public static function canOfficeRoleLimitSet($schemeId = null): bool
+    {
+        return self::hasPermission('office-role-limits-set', $schemeId);
+    }
+
+    public static function canRevertedApplications($schemeId = null): bool
+    {
+        return self::hasPermission('reverted-applications-list', $schemeId);
+    }
+
+    public static function canCheckAadhaarDuplicate($schemeId = null): bool
+    {
+        return self::hasPermission('aadhaar-checker-duplicate', $schemeId);
+    }
+
+    public static function canEnquiryApplications($schemeId = null): bool
+    {
+        return self::hasPermission('enquiry-applications-list', $schemeId);
+    }
+
+    public static function canAyBenListing($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing', $schemeId);
+    }
+
+    public static function canApplicationStatusSearch($schemeId = null): bool
+    {
+        return self::hasPermission('application-status-search', $schemeId);
+    }
+
+    public static function canEditApplication($schemeId = null): bool
+    {
+        return self::hasPermission('edit-applications', $schemeId);
+    }
+
+    public static function canFilterCitizenEntry($schemeId = null): bool
+    {
+        return self::hasPermission('filter-citizen-entry', $schemeId);
     }
 }

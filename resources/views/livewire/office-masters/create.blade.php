@@ -42,7 +42,7 @@
                 </x-form.select>
 
                 <!-- District Dropdown -->
-                @if (in_array($selectedMappingLevel, ['152', '153', '154']))
+                @if (in_array($selectedMappingLevel, ['152', '153', '154', '156', '159']))
                     <x-form.select name="district_id" label="District" wire:model.live="selectedDistrict" required>
                         <option value="">-- Select District --</option>
                         @foreach ($districts as $district)
@@ -52,7 +52,7 @@
                 @endif
 
                 <!-- Subdivision Dropdown -->
-                @if ($selectedMappingLevel == '154')
+                @if (in_array($selectedMappingLevel, ['154', '159']))
                     <x-form.select name="subdivision_id" label="Subdivision" wire:model.live="selectedSubdivision" required>
                         <option value="">-- Select Subdivision --</option>
                         @foreach ($subdivisions as $subdivision)
@@ -62,11 +62,39 @@
                 @endif
 
                 <!-- Block Dropdown -->
-                @if ($selectedMappingLevel == '153')
+                @if (in_array($selectedMappingLevel, ['153', '156']))
                     <x-form.select name="blockurban" label="Block" wire:model.live="selectedBlockurban" required>
                         <option value="">-- Select Block --</option>
                         @foreach ($blocks as $block)
                             <option value="{{ $block->id }}">{{ $block->name }}</option>
+                        @endforeach
+                    </x-form.select>
+                @endif
+
+                <!-- Municipality Dropdown -->
+                @if ($selectedMappingLevel == '159')
+                    <x-form.select name="municipality_id" label="Municipality" wire:model.live="selectedMunicipality" required>
+                        <option value="">-- Select Municipality --</option>
+                        @foreach ($municipalities as $municipality)
+                            <option value="{{ $municipality->id }}">{{ $municipality->name }}</option>
+                        @endforeach
+                    </x-form.select>
+
+                    <!-- Ward Dropdown -->
+                    <x-form.select name="ward_id" label="Ward" wire:model.live="selectedWard" required>
+                        <option value="">-- Select Ward --</option>
+                        @foreach ($wards as $ward)
+                            <option value="{{ $ward->id }}">{{ $ward->name }}</option>
+                        @endforeach
+                    </x-form.select>
+                @endif
+
+                <!-- Panchayat Dropdown -->
+                @if ($selectedMappingLevel == '156')
+                    <x-form.select name="panchayat_id" label="Gram Panchayat" wire:model.live="selectedPanchayat" required>
+                        <option value="">-- Select Gram Panchayat --</option>
+                        @foreach ($panchayats as $panchayat)
+                            <option value="{{ $panchayat->id }}">{{ $panchayat->name }}</option>
                         @endforeach
                     </x-form.select>
                 @endif

@@ -4,7 +4,11 @@ namespace App\Livewire;
 
 use App\Facades\ZoneDB;
 use App\Helpers\AadhaarHelper;
+use App\Helpers\PdfReceiptHelper;
 use App\Services\DocumentService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -88,11 +92,13 @@ class AnnapurnaYojanaForm extends Component
     public $documentTypes = [];
 
     public $schoolTypes = [];
+
     public $schoolGrades = [];
 
     public $benefitSchemes = [];
 
     public $relations = [];
+
     public $religions = [];
 
     public $qualifications = [];
@@ -308,12 +314,19 @@ class AnnapurnaYojanaForm extends Component
         $selectLgd = session('lgd_session');
         if (! empty($selectLgd['district_id'])) {
             $this->createdByDistCode = (int) Crypt::decryptString($selectLgd['district_id']);
+            // Lock the district field to the logged-in user's district
+            $this->formData['district_id'] = $this->createdByDistCode;
         }
         if (! empty($selectLgd['block_id'])) {
             $this->createdByLocalBodyCode = (int) Crypt::decryptString($selectLgd['block_id']);
         }
         if (! empty($selectLgd['subdivision_id'])) {
             $this->createdByLocalBodyCode = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+        }
+
+        // Pre-load blocks and police stations for the locked district
+        if (! empty($this->formData['district_id'])) {
+            $this->loadPoliceStations();
         }
     }
 
@@ -758,7 +771,7 @@ class AnnapurnaYojanaForm extends Component
             'pan_no' => '',
             'employment_nature' => '',
             'literate_status' => '',
-            /* 'highest_qualification'  => '',*/
+            /* 'highest_qualification'  => '', */
 
             // Section E (CAA / SIR — simplified checkboxes)
             'caa_applied' => '',         // Yes / No
@@ -1080,9 +1093,9 @@ class AnnapurnaYojanaForm extends Component
             }
             $this->uploadPendingDocuments();
             // Only save if something actually changed
-            if ($this->isDirty) {
-                $this->saveDraft();
-            }
+            // if ($this->isDirty) {
+            //     $this->saveDraft();
+            // }
             $this->activeMemberIndex = $index;
 
             // Ensure the active section is valid for the newly selected member
@@ -1139,6 +1152,10 @@ class AnnapurnaYojanaForm extends Component
 
                     return;
                 }
+
+                if ($this->isDirty) {
+                    $this->saveDraft();
+                }
             }
 
             if (! empty($this->pendingDocuments)) {
@@ -1147,12 +1164,49 @@ class AnnapurnaYojanaForm extends Component
             $this->uploadPendingDocuments();
 
             // Only hit DB if something actually changed
-            if ($this->isDirty) {
-                $this->saveDraft();
-            }
+            // if ($this->isDirty) {
+            //     $this->saveDraft();
+            // }
             $this->activeSection = $section;
         } finally {
             $this->dispatch('hideLoader');
+        }
+    }
+
+    public function saveAndSelectSection($section)
+    {
+        try {
+            $this->validateSection($this->activeSection);
+            if (! empty($this->pendingDocuments)) {
+                $this->isDirty = true;
+            }
+            $this->uploadPendingDocuments();
+            if ($this->isDirty) {
+                $this->saveDraft();
+            }
+            $this->selectSection($section);
+        } catch (ValidationException $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        }
+    }
+
+    public function saveAndSelectMember($index)
+    {
+        try {
+            $this->validateSection($this->activeSection);
+            if (! empty($this->pendingDocuments)) {
+                $this->isDirty = true;
+            }
+            $this->uploadPendingDocuments();
+            if ($this->isDirty) {
+                $this->saveDraft();
+            }
+            $this->selectMember($index);
+            $this->selectSection('family_identity');
+        } catch (ValidationException $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
         }
     }
 
@@ -1247,6 +1301,32 @@ class AnnapurnaYojanaForm extends Component
         }
     }
 
+    // public function previousSection()
+    // {
+    //     try {
+    //         $sections = array_keys($this->getSections());
+    //         $currentIndex = array_search($this->activeSection, $sections);
+
+    //         if ($currentIndex !== false && $currentIndex > 0) {
+    //             $this->activeSection = $sections[$currentIndex - 1];
+    //         }
+    //     } finally {
+    //         $this->dispatch('hideLoader');
+    //     }
+    // }
+
+    // public function openPreview()
+    // {
+    //     $this->dispatch('openFormPreview', [
+    //         'formData'   => $this->formData,
+    //         'members'    => $this->members,
+    //         'districts'  => json_decode(json_encode($this->districts), true),
+    //         'blocks'     => json_decode(json_encode($this->blocks), true),
+    //         'gps'        => json_decode(json_encode($this->gps), true),
+    //         'assemblies' => json_decode(json_encode($this->assemblies), true),
+    //     ]);
+    // }
+
     public function isSectionFilled($memberIndex, $section)
     {
         if ($memberIndex === 0) {
@@ -1319,9 +1399,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($this->formData['health_insurance_type'])) {
                         return false;
                     }
-                    if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
-                        return false;
-                    }
+                    // if ($this->formData['health_insurance_type'] === 'Government' && empty($this->formData['swasthya_sathi_urn'])) {
+                    //     return false;
+                    // }
                 }
                 // if (! isset($this->formData['total_annual_income']) || ! is_numeric($this->formData['total_annual_income'])) {
                 //     return false;
@@ -1363,6 +1443,7 @@ class AnnapurnaYojanaForm extends Component
                 if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
                     return false;
                 }
+
                 return true;
             }
 
@@ -1421,7 +1502,7 @@ class AnnapurnaYojanaForm extends Component
                     return true;
                 }
 
-                if ($this->getAgeFromDob($member['dob'] ?? '') >= 18) {
+                if ($this->getAgeFromDob($member['dob'] ?? '') >= 20) {
                     if (empty($member['epic_no']) || empty($member['assembly_constituency']) || empty($member['part_no'])) {
                         return false;
                     }
@@ -1477,9 +1558,9 @@ class AnnapurnaYojanaForm extends Component
                     if (empty($member['health_insurance_type'])) {
                         return false;
                     }
-                    if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
-                        return false;
-                    }
+                    // if ($member['health_insurance_type'] === 'Government' && empty($member['swasthya_sathi_urn'])) {
+                    //     return false;
+                    // }
                 }
 
                 return true;
@@ -1508,6 +1589,7 @@ class AnnapurnaYojanaForm extends Component
                 if (empty($this->formData['hof_caa_applied']) || empty($this->formData['hof_sir_tribunal_pending'])) {
                     return false;
                 }
+
                 return true;
             }
 
@@ -1832,6 +1914,14 @@ class AnnapurnaYojanaForm extends Component
                 $parts = explode('_', $docKey);
                 $docTypeId = $this->resolveDocTypeIdFromKey($docKey);
 
+                if ($docTypeId <= 0) {
+                    $this->dispatch('toastr', [
+                        'type' => 'error',
+                        'message' => 'Invalid document type detected.',
+                    ]);
+                    continue;
+                }
+
                 $targetMemberId = $hofMemberId; // Default
                 if (count($parts) >= 3 && $parts[1] === 'member') {
                     $mIndex = 'member_' . $parts[2];
@@ -1848,7 +1938,7 @@ class AnnapurnaYojanaForm extends Component
                         ->where('family_member_id', $targetMemberId)
                         ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('doc_type_id', (int) $docTypeId)
-                        ->update(['is_deleted' => 1]);
+                        ->update(['is_deleted' => 1, 'updated_by' => Auth::id()]);
                 }
             }
             // Clear the tracking array after processing
@@ -1862,6 +1952,14 @@ class AnnapurnaYojanaForm extends Component
 
             $parts = explode('_', $docKey);
             $docTypeId = $this->resolveDocTypeIdFromKey($docKey);
+
+            if ($docTypeId <= 0) {
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => 'Invalid document type detected.',
+                ]);
+                continue;
+            }
 
             $targetMemberId = $hofMemberId; // Default
 
@@ -1904,14 +2002,15 @@ class AnnapurnaYojanaForm extends Component
                     // Just update the updated_at timestamp to reflect the save
                     DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                         ->where('id', $activeDoc->id)
-                        ->update(['updated_at' => $now]);
+                        ->where('lgd_district_code', $lgdDistrictCode)
+                        ->update(['updated_at' => $now, 'updated_by' => Auth::id()]);
                 } else {
                     // 3. Mark ALL previous documents of this type as deleted
                     DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                         ->where('family_member_id', $doc['family_member_id'])
                         ->where('doc_type_id', $doc['doc_type_id'])
                         ->where('lgd_district_code', $doc['lgd_district_code'])
-                        ->update(['is_deleted' => 1]);
+                        ->update(['is_deleted' => 1, 'updated_by' => Auth::id()]);
 
                     // 4. Insert the new document as a completely new row
                     DB::connection($this->conn)->table('dbt_apy.family_member_documents')
@@ -1923,6 +2022,8 @@ class AnnapurnaYojanaForm extends Component
                             'is_deleted' => 0,
                             'created_at' => $now,
                             'updated_at' => $now,
+                            'created_by' => Auth::id(),
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             }
@@ -2133,7 +2234,8 @@ class AnnapurnaYojanaForm extends Component
                     // $rules['formData.hof_ifsc'] = ['required', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'];
 
                     $isHof18Plus = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
-                    if ($isHof18Plus || ! empty($this->formData['hof_epic_no'])) {
+                    $isHofEpicMandatory = $this->getAgeFromDob($this->formData['hof_dob'] ?? '') >= 18;
+                    if ($isHofEpicMandatory || ! empty($this->formData['hof_epic_no'])) {
                         $rules['formData.hof_epic_no'] = ['required', $epicRegex];
                         $rules['formData.hof_assembly_constituency'] = 'required';
                         $rules['formData.hof_part_no'] = 'required|regex:/^\d+$/|max:10';
@@ -2261,7 +2363,8 @@ class AnnapurnaYojanaForm extends Component
                         ];
 
                         $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                        if ($isMember18Plus || ! empty($member['epic_no'])) {
+                        $isMemberEpicMandatory = $this->getAgeFromDob($member['dob'] ?? '') >= 20;
+                        if ($isMemberEpicMandatory || ! empty($member['epic_no'])) {
                             $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                             $rules["members.{$index}.assembly_constituency"] = 'required';
                             $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -2300,37 +2403,39 @@ class AnnapurnaYojanaForm extends Component
                         // if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                         //     $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                         // }
-                        if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                        if (($isMemberEpicMandatory || ! empty($member['epic_no'])) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                             $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                         }
                     } else {
                         // Child under 5: Aadhaar optional, otherwise required
-                        $rules["members.{$index}.aadhaar"] = [
-                            function ($attribute, $value, $fail) use ($member) {
-                                $age = $this->getAgeFromDob($member['dob'] ?? '');
-                                if ($age >= 5 && empty($value)) {
-                                    $fail('Aadhaar number is required for family members aged 5 years or above.');
+                        $age = $this->getAgeFromDob($member['dob'] ?? '');
+                        $rules["members.{$index}.aadhaar"] = [];
+                        if ($age > 5) {
+                            $rules["members.{$index}.aadhaar"][] = 'required';
+                        }
+                        $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) {
+                            if (empty($value)) {
+                                return;
+                            }
+                            if (! preg_match('/^[1-9]\d{11}$/', $value)) {
+                                $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
 
-                                    return;
-                                }
-                                if (! empty($value)) {
-                                    if (! preg_match('/^[1-9]\d{11}$/', $value)) {
-                                        $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
-
-                                        return;
-                                    }
-                                    if (! $this->validateVerhoeff($value)) {
-                                        $fail('The Member Aadhaar number is invalid (checksum validation failed).');
-                                    }
-                                    if ($this->checkAadhaarLocalCount($value) > 1) {
-                                        $fail('Duplicate Aadhaar number detected within this family.');
-                                    }
-                                    if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                        $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
-                                    }
-                                }
-                            },
-                        ];
+                                return;
+                            }
+                            if (! $this->validateVerhoeff($value)) {
+                                $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                            }
+                            if ($this->checkAadhaarLocalCount($value) > 1) {
+                                $fail('Duplicate Aadhaar number detected within this family.');
+                            }
+                            if (! $this->checkAadhaarUniqueGlobally($value)) {
+                                $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
+                            }
+                        };
+                        $ageForDoc = $this->getAgeFromDob($member['dob'] ?? '');
+                        if (($ageForDoc > 5 || ! empty($member['aadhaar'])) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
+                            $rules["uploadedDocuments.1050_member_{$index}"] = 'required';
+                        }
                     }
                 }
             } elseif ($section === 'ration_subsidy') {
@@ -2407,9 +2512,9 @@ class AnnapurnaYojanaForm extends Component
 
                     if (($this->formData['has_health_insurance'] ?? '') === 'Yes') {
                         $rules['formData.health_insurance_type'] = 'required|in:Government,Private';
-                        if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                            $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
-                        }
+                        // if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+                        //     $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+                        // }
                         // $rules['formData.health_insurance_premium'] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                         // $rules['formData.health_insurance_sum_assured'] = [
                         //     'required',
@@ -2428,9 +2533,9 @@ class AnnapurnaYojanaForm extends Component
                         $rules["members.{$index}.has_health_insurance"] = 'required|in:Yes,No';
                         if (($member['has_health_insurance'] ?? '') === 'Yes') {
                             $rules["members.{$index}.health_insurance_type"] = 'required|in:Government,Private';
-                            if (($member['health_insurance_type'] ?? '') === 'Government') {
-                                $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
-                            }
+                            // if (($member['health_insurance_type'] ?? '') === 'Government') {
+                            //     $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                            // }
                             // $rules["members.{$index}.health_insurance_premium"] = ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,2})?$/'];
                             // $rules["members.{$index}.health_insurance_sum_assured"] = [
                             //     'required',
@@ -2584,7 +2689,7 @@ class AnnapurnaYojanaForm extends Component
                         $isSchoolRequired = false;
                         if (! empty($member['dob'])) {
                             try {
-                                if (\Carbon\Carbon::parse($member['dob'])->age > 6) {
+                                if (Carbon::parse($member['dob'])->age > 6) {
                                     $isSchoolRequired = true;
                                 }
                             } catch (\Exception $e) {
@@ -2835,9 +2940,9 @@ class AnnapurnaYojanaForm extends Component
             //     }
             // }
 
-            if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
-                $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
-            }
+            // if (($this->formData['health_insurance_type'] ?? '') === 'Government') {
+            //     $rules['formData.swasthya_sathi_urn'] = 'required|string|max:17';
+            // }
 
             // HOF PAN Check
             if (($this->formData['has_pan_card'] ?? '') === 'Yes') {
@@ -3075,7 +3180,8 @@ class AnnapurnaYojanaForm extends Component
                     ];
 
                     $isMember18Plus = $this->getAgeFromDob($member['dob'] ?? '') >= 18;
-                    if ($isMember18Plus || ! empty($member['epic_no'])) {
+                    $isMemberEpicMandatory = $this->getAgeFromDob($member['dob'] ?? '') >= 20;
+                    if ($isMemberEpicMandatory || ! empty($member['epic_no'])) {
                         $rules["members.{$index}.epic_no"] = ['required', $epicRegex];
                         $rules["members.{$index}.assembly_constituency"] = 'required';
                         $rules["members.{$index}.part_no"] = 'required|regex:/^\d+$/|max:10';
@@ -3092,7 +3198,7 @@ class AnnapurnaYojanaForm extends Component
                             'string',
                             'max:100',
                             function ($attribute, $value, $fail) {
-                                if (!empty($value) && $this->checkRationCardLocalCount($value) > 1) {
+                                if (! empty($value) && $this->checkRationCardLocalCount($value) > 1) {
                                     $fail('Duplicate Ration Card number detected within this family.');
                                 }
                                 // if (! $this->checkRationCardNoUniqueGlobally($value)) {
@@ -3141,9 +3247,9 @@ class AnnapurnaYojanaForm extends Component
                     //     }
                     // }
 
-                    if (($member['health_insurance_type'] ?? '') === 'Government') {
-                        $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
-                    }
+                    // if (($member['health_insurance_type'] ?? '') === 'Government') {
+                    //     $rules["members.{$index}.swasthya_sathi_urn"] = 'required|string|max:17';
+                    // }
 
                     // $rules["members.{$index}.caa_status"] = 'required|in:Not Applicable,Applied,Issued';
                     // if (($member['caa_status'] ?? '') === 'Applied') {
@@ -3220,14 +3326,14 @@ class AnnapurnaYojanaForm extends Component
                     // if ($isMember18Plus && empty($this->uploadedDocuments["104_member_{$index}"])) {
                     //     $rules["uploadedDocuments.104_member_{$index}"] = 'required';
                     // }
-                    if (! empty($member['epic_no']) && empty($this->uploadedDocuments["102_member_{$index}"])) {
+                    if (($isMemberEpicMandatory || ! empty($member['epic_no'])) && empty($this->uploadedDocuments["102_member_{$index}"])) {
                         $rules["uploadedDocuments.102_member_{$index}"] = 'required';
                     }
                 } elseif (($member['member_type'] ?? 'adult') === 'child') {
                     $isSchoolRequired = false;
                     if (! empty($member['dob'])) {
                         try {
-                            if (\Carbon\Carbon::parse($member['dob'])->age > 6) {
+                            if (Carbon::parse($member['dob'])->age > 6) {
                                 $isSchoolRequired = true;
                             }
                         } catch (\Exception $e) {
@@ -3252,35 +3358,33 @@ class AnnapurnaYojanaForm extends Component
                     //     $rules["members.{$index}.vaccination_skip_reason_or_date"] = 'required|string|max:255';
                     // }
 
-                    // Child Aadhaar constraint (required if >= 5 years)
-                    $rules["members.{$index}.aadhaar"] = [
-                        function ($attribute, $value, $fail) use ($member) {
-                            $age = $this->getAgeFromDob($member['dob'] ?? '');
-                            if ($age >= 5 && empty($value)) {
-                                $fail('Aadhaar number is required for family members aged 5 years or above.');
+                    // Child Aadhaar constraint (required if > 5 years)
+                    $age = $this->getAgeFromDob($member['dob'] ?? '');
+                    $rules["members.{$index}.aadhaar"] = [];
+                    if ($age > 5) {
+                        $rules["members.{$index}.aadhaar"][] = 'required';
+                    }
+                    $rules["members.{$index}.aadhaar"][] = function ($attribute, $value, $fail) {
+                        if (empty($value)) {
+                            return;
+                        }
+                        if (! preg_match('/^[1-9]\d{11}$/', $value)) {
+                            $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
 
-                                return;
-                            }
-                            if (! empty($value)) {
-                                if (! preg_match('/^[1-9]\d{11}$/', $value)) {
-                                    $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
-
-                                    return;
-                                }
-                                if (! $this->validateVerhoeff($value)) {
-                                    $fail('The Member Aadhaar number is invalid (checksum validation failed).');
-                                }
-                                if ($this->checkAadhaarLocalCount($value) > 1) {
-                                    $fail('Duplicate Aadhaar number detected within this family.');
-                                }
-                                if (! $this->checkAadhaarUniqueGlobally($value)) {
-                                    $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
-                                }
-                            }
-                        },
-                    ];
-
-                    if (! empty($member['aadhaar']) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
+                            return;
+                        }
+                        if (! $this->validateVerhoeff($value)) {
+                            $fail('The Member Aadhaar number is invalid (checksum validation failed).');
+                        }
+                        if ($this->checkAadhaarLocalCount($value) > 1) {
+                            $fail('Duplicate Aadhaar number detected within this family.');
+                        }
+                        if (! $this->checkAadhaarUniqueGlobally($value)) {
+                            $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
+                        }
+                    };
+                    $ageForDoc = $this->getAgeFromDob($member['dob'] ?? '');
+                    if (($ageForDoc > 5 || ! empty($member['aadhaar'])) && empty($this->uploadedDocuments["1050_member_{$index}"])) {
                         $rules["uploadedDocuments.1050_member_{$index}"] = 'required';
                     }
                 }
@@ -3304,8 +3408,6 @@ class AnnapurnaYojanaForm extends Component
                 },
             ];
         }
-
-
 
         return $rules;
     }
@@ -3763,14 +3865,17 @@ class AnnapurnaYojanaForm extends Component
     {
         if (app()->environment('local')) {
             $this->aadhaarDuplicateMessage = '';
+
             return true;
         } else {
             $result = AadhaarHelper::checkDuplicateGlobally($aadhaar);
-            if (!$result['status']) {
+            if (! $result['status']) {
                 $this->aadhaarDuplicateMessage = $result['message'];
+
                 return false;
             }
             $this->aadhaarDuplicateMessage = '';
+
             return true;
         }
     }
@@ -3917,11 +4022,75 @@ class AnnapurnaYojanaForm extends Component
 
     public function closeSuccessModal()
     {
+        if ($this->submittedAppId) {
+            session()->forget('pdf_data_' . $this->submittedAppId);
+        }
         $this->showSuccessModal = false;
         $this->submittedAppId = null;
         $this->submittedHofName = null;
         $this->submittedDate = null;
         // return redirect()->route('dashboard');
+    }
+
+    public function downloadPdf()
+    {
+        $pdfData = session('pdf_data_' . $this->submittedAppId, []);
+        $formData = $pdfData['formData'] ?? [];
+        $rawMembers = $pdfData['members'] ?? [];
+
+        $districtsList = collect($pdfData['districts'] ?? []);
+        $blocksList = collect($pdfData['blocks'] ?? []);
+        $gpsList = collect($pdfData['gps'] ?? []);
+        $assembliesList = collect($pdfData['assemblies'] ?? []);
+
+        // Retrieve master names
+        $distName = '';
+        if ($d = $districtsList->firstWhere('id', $formData['district_id'] ?? '')) {
+            $distName = is_object($d) ? ($d->name ?? '') : ($d['text'] ?? $d['name'] ?? '');
+        } else {
+            $distName = $formData['district_id'] ?? '—';
+        }
+        $formData['district_id'] = $distName;
+
+        $blockName = '';
+        if ($b = $blocksList->firstWhere('id', $formData['blockurban'] ?? '')) {
+            $blockName = is_object($b) ? ($b->name ?? '') : ($b['text'] ?? $b['name'] ?? '');
+        } else {
+            $blockName = $formData['blockurban'] ?? '—';
+        }
+        $formData['blockurban'] = $blockName;
+
+        $gpName = '';
+        if ($g = $gpsList->firstWhere('id', $formData['gpward'] ?? '')) {
+            $gpName = is_object($g) ? ($g->name ?? '') : ($g['text'] ?? $g['name'] ?? '');
+        } else {
+            $gpName = $formData['gpward'] ?? '—';
+        }
+        $formData['gpward'] = $gpName;
+
+        $hofAssembly = '';
+        if ($a = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'] ?? '')) {
+            $hofAssembly = is_object($a) ? ($a->name ?? '') : ($a['text'] ?? $a['name'] ?? '');
+        } else {
+            $hofAssembly = $formData['hof_assembly_constituency'] ?? '—';
+        }
+        $formData['hof_assembly_constituency'] = $hofAssembly;
+
+        $payload = PdfReceiptHelper::generatePdfPayload($formData, $rawMembers);
+
+        $pdf = Pdf::loadView('pdf.annapurna-application-receipt', [
+            'hofHtml' => $payload['hofHtml'],
+            'addressHtml' => $payload['addressHtml'],
+            'otherDetailsHtml' => $payload['otherDetailsHtml'],
+            'members' => $payload['members'],
+            'submittedAppId' => $this->submittedAppId,
+            'submittedHofName' => $this->submittedHofName,
+            'submittedDate' => $this->submittedDate,
+        ]);
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf->output();
+        }, 'Application_Receipt_' . $this->submittedAppId . '.pdf');
     }
 
     public function showConfirmation()
@@ -4349,10 +4518,12 @@ class AnnapurnaYojanaForm extends Component
             ];
 
             if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->exists()) {
+                $familyData['updated_by'] = Auth::id();
                 DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
+                $familyData['created_by'] = Auth::id();
                 if ($this->familyId) {
                     $familyData['id'] = $this->familyId;
                     DB::connection($this->conn)->table('dbt_apy.families')->insert($familyData);
@@ -4441,22 +4612,44 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+            $hofQuery = DB::connection($this->conn)
+                ->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
-                ->where('is_deleted', 0)
-                ->first();
-
-            if ($hofMember) {
-                $hofMemberId = $hofMember->id;
-                DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('is_deleted', 0);
+            $hofMemberId = $hofQuery->value('id');
+            if ($hofMemberId) {
+                $hofMemberData['updated_by'] = Auth::id();
+                DB::connection($this->conn)
+                    ->table('dbt_apy.family_members')
                     ->where('id', $hofMemberId)
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($hofMemberData);
             } else {
-                $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
+                $hofMemberData['created_by'] = Auth::id();
+                $hofMemberId = DB::connection($this->conn)
+                    ->table('dbt_apy.family_members')
                     ->insertGetId($hofMemberData, 'id');
             }
+            // $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+            //     ->where('family_id', $familyId)
+            //     ->where('is_hof', true)
+            //     ->where('is_deleted', 0)
+            //     ->first();
+
+            // if ($hofMember) {
+            //     $hofMemberId = $hofMember->id;
+            //     $hofMemberData['updated_by'] = Auth::id();
+            //     DB::connection($this->conn)->table('dbt_apy.family_members')
+            //         ->where('id', $hofMemberId)
+            //         ->where('lgd_district_code', $lgdDistrictCode)
+            //         ->update($hofMemberData);
+            // } else {
+            //     $hofMemberData['created_by'] = Auth::id();
+            //     $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
+            //         ->insertGetId($hofMemberData, 'id');
+            // }
+
             // HOF employment nature
             $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
             // HOF govt schemes
@@ -4477,10 +4670,10 @@ class AnnapurnaYojanaForm extends Component
 
             $membersToDelete = array_diff($existingDBCallMemberIds, $currentThreadMemberIds);
             if (! empty($membersToDelete)) {
-                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                DB::connection($this->conn)->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
             }
 
             // 7. Insert or update other family members
@@ -4513,6 +4706,8 @@ class AnnapurnaYojanaForm extends Component
                     'family_id' => $familyId,
                     'head_of_family_id' => $hofMemberId,
                     'is_hof' => false,
+                    'application_status' => 'SUBMITTED',
+                    'next_level_role_id' => 10,
                     'member_name' => $member['name'] ?? '',
                     'aadhaar_no' => $member['aadhaar'] ?? '',
                     'mobile_no' => $member['contact_no'] ?? null,
@@ -4560,13 +4755,13 @@ class AnnapurnaYojanaForm extends Component
                     'lgd_district_code' => $lgdDistrictCode,
                     'lgd_block_mc_code' => $lgdBlockMcCode,
                     'lgd_gp_ward_code' => $lgdGpWardCode,
-                    'school_grade' => $isChild ? (! empty($member['school_grade']) ? $member['school_grade'] : null) : null,
-                    'school_name' => $isChild ? (! empty($member['school_name']) ? $member['school_name'] : null) : null,
-                    'school_type' => $isChild ? (! empty($member['school_type']) ? $member['school_type'] : null) : null,
-                    'school_type_other' => $isChild ? (! empty($member['school_type_other']) ? $member['school_type_other'] : null) : null,
-                    'vaccination_card_id' => ($isChild && (($member['vaccination_status'] ?? '') === 'Yes' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ($member['vaccination_card_id'] ?? null) : null,
-                    'vaccination_status' => $isChild ? (! empty($member['vaccination_status']) ? $member['vaccination_status'] : null) : null,
-                    'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ($member['vaccination_skip_reason_or_date'] ?? null) : null,
+                    'school_grade' => $isChild ? ((isset($member['school_grade']) && $member['school_grade'] !== '') ? $member['school_grade'] : null) : null,
+                    'school_name' => $isChild ? ((isset($member['school_name']) && $member['school_name'] !== '') ? $member['school_name'] : null) : null,
+                    'school_type' => $isChild ? ((isset($member['school_type']) && $member['school_type'] !== '') ? $member['school_type'] : null) : null,
+                    'school_type_other' => $isChild ? ((isset($member['school_type_other']) && $member['school_type_other'] !== '') ? $member['school_type_other'] : null) : null,
+                    'vaccination_card_id' => ($isChild && (($member['vaccination_status'] ?? '') === 'Yes' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_card_id']) && $member['vaccination_card_id'] !== '') ? $member['vaccination_card_id'] : null) : null,
+                    'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
+                    'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
                     'is_deleted' => 0,
                     'deleted_at' => null,
                     'created_by_dist_code' => $this->createdByDistCode,
@@ -4575,11 +4770,13 @@ class AnnapurnaYojanaForm extends Component
 
                 if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->where('lgd_district_code', $lgdDistrictCode)->exists()) {
                     $memberId = $member['id'];
+                    $memberData['updated_by'] = Auth::id();
                     DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
                         ->where('lgd_district_code', $lgdDistrictCode)
                         ->update($memberData);
                 } else {
+                    $memberData['created_by'] = Auth::id();
                     if (! empty($member['id'])) {
                         $memberData['id'] = $member['id'];
                         DB::connection($this->conn)->table('dbt_apy.family_members')->insert($memberData);
@@ -4622,6 +4819,16 @@ class AnnapurnaYojanaForm extends Component
             $savedHofName = $this->formData['hof_name'] ?? '';
             $savedDate = now()->format('d M Y, h:i A');
 
+            // Capture pdf data in session against the Application ID
+            session()->put('pdf_data_' . $savedAppId, [
+                'formData' => $this->formData,
+                'members' => $this->members,
+                'districts' => $this->districts,
+                'blocks' => $this->blocks,
+                'gps' => $this->gps,
+                'assemblies' => $this->assemblies,
+            ]);
+
             // Reset form first
             $this->showSubmitModal = false;
             $this->successMessage = null;
@@ -4651,8 +4858,10 @@ class AnnapurnaYojanaForm extends Component
 
     public function saveDraft()
     {
-        // Don't save draft if HOF name and contact are both completely blank
-        if (empty($this->formData['hof_name']) && empty($this->formData['contact_no'])) {
+        $this->validateSection($this->activeSection);
+
+        // Don't save draft if HOF name, contact no, and aadhaar are all completely blank
+        if (empty($this->formData['hof_name']) && empty($this->formData['contact_no']) && empty($this->formData['hof_aadhaar'])) {
             return;
         }
 
@@ -4795,10 +5004,12 @@ class AnnapurnaYojanaForm extends Component
             ];
 
             if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->exists()) {
+                $familyData['updated_by'] = Auth::id();
                 DB::connection($this->conn)->table('dbt_apy.families')->where('id', $this->familyId)->where('lgd_district_code', $lgdDistrictCode)->update($familyData);
                 $familyId = $this->familyId;
             } else {
                 $familyData['created_at'] = now();
+                $familyData['created_by'] = Auth::id();
                 if ($this->familyId) {
                     $familyData['id'] = $this->familyId;
                     DB::connection($this->conn)->table('dbt_apy.families')->insert($familyData);
@@ -4831,6 +5042,7 @@ class AnnapurnaYojanaForm extends Component
                 'digital_ration_card_no' => $rationCardHouseholdId,
                 'digital_ration_card_type' => $rationCardType,
                 'has_digital_ration_card' => $hasDigitalRationCard,
+                // 'application_status' => 'DRAFT',
                 // 'lifting_monthly_ration' => $liftingMonthlyRation,
                 'social_category' => $this->formData['category'] ?? null,
                 'religion' => $this->formData['religion'] ?? null,
@@ -4885,22 +5097,57 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
             ];
 
-            $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+            // $hofQuery = DB::connection($this->conn)
+            //     ->table('dbt_apy.family_members')
+            //     ->where('family_id', $familyId)
+            //     ->where('is_hof', true)
+            //     ->where('lgd_district_code', $lgdDistrictCode)
+            //     ->where('is_deleted', 0);
+            // $hofMemberId = $hofQuery->value('id');
+            // if ($hofMemberId) {
+            //     $hofMemberData['updated_by'] = Auth::id();
+            //     $hofQuery->where('lgd_district_code', $lgdDistrictCode)->update($hofMemberData);
+            // } else {
+            //     $hofMemberData['created_by'] = Auth::id();
+            //     $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')->insertGetId($hofMemberData, 'id');
+            // }
+            $hofQuery = DB::connection($this->conn)
+                ->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
-                ->where('is_deleted', 0)
-                ->first();
-
-            if ($hofMember) {
-                $hofMemberId = $hofMember->id;
-                DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('is_deleted', 0);
+            $hofMemberId = $hofQuery->value('id');
+            if ($hofMemberId) {
+                $hofMemberData['updated_by'] = Auth::id();
+                DB::connection($this->conn)
+                    ->table('dbt_apy.family_members')
                     ->where('id', $hofMemberId)
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($hofMemberData);
             } else {
-                $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
+                $hofMemberData['created_by'] = Auth::id();
+                $hofMemberId = DB::connection($this->conn)
+                    ->table('dbt_apy.family_members')
                     ->insertGetId($hofMemberData, 'id');
             }
+            // $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+            //     ->where('family_id', $familyId)
+            //     ->where('is_hof', true)
+            //     ->where('is_deleted', 0)
+            //     ->first();
+
+            // if ($hofMember) {
+            //     $hofMemberId = $hofMember->id;
+            //     $hofMemberData['updated_by'] = Auth::id();
+            //     DB::connection($this->conn)->table('dbt_apy.family_members')
+            //         ->where('id', $hofMemberId)
+            //         ->where('lgd_district_code', $lgdDistrictCode)
+            //         ->update($hofMemberData);
+            // } else {
+            //     $hofMemberData['created_by'] = Auth::id();
+            //     $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
+            //         ->insertGetId($hofMemberData, 'id');
+            // }
 
             // HOF employment nature
             $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
@@ -4925,10 +5172,10 @@ class AnnapurnaYojanaForm extends Component
 
             $membersToDelete = array_diff($existingDBCallMemberIds, $currentThreadMemberIds);
             if (! empty($membersToDelete)) {
-                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->whereIn('family_member_id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->whereIn('family_member_id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->whereIn('family_member_id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                DB::connection($this->conn)->table('dbt_apy.family_members')->whereIn('id', $membersToDelete)->where('lgd_district_code', $lgdDistrictCode)->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
             }
 
             // 7. Insert or update other family members
@@ -4963,6 +5210,7 @@ class AnnapurnaYojanaForm extends Component
                     'family_id' => $familyId,
                     'head_of_family_id' => $hofMemberId,
                     'is_hof' => false,
+                    // 'application_status' => 'DRAFT',
                     'member_name' => $member['name'] ?? '',
                     'aadhaar_no' => $member['aadhaar'] ?? '',
                     'mobile_no' => $member['contact_no'] ?? null,
@@ -5010,13 +5258,13 @@ class AnnapurnaYojanaForm extends Component
                     'lgd_district_code' => $lgdDistrictCode,
                     'lgd_block_mc_code' => $lgdBlockMcCode,
                     'lgd_gp_ward_code' => $lgdGpWardCode,
-                    'school_grade' => $isChild ? (! empty($member['school_grade']) ? $member['school_grade'] : null) : null,
-                    'school_name' => $isChild ? (! empty($member['school_name']) ? $member['school_name'] : null) : null,
-                    'school_type' => $isChild ? (! empty($member['school_type']) ? $member['school_type'] : null) : null,
-                    'school_type_other' => $isChild ? (! empty($member['school_type_other']) ? $member['school_type_other'] : null) : null,
-                    'vaccination_card_id' => ($isChild && (($member['vaccination_status'] ?? '') === 'Yes' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ($member['vaccination_card_id'] ?? null) : null,
-                    'vaccination_status' => $isChild ? (! empty($member['vaccination_status']) ? $member['vaccination_status'] : null) : null,
-                    'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ($member['vaccination_skip_reason_or_date'] ?? null) : null,
+                    'school_grade' => $isChild ? ((isset($member['school_grade']) && $member['school_grade'] !== '') ? $member['school_grade'] : null) : null,
+                    'school_name' => $isChild ? ((isset($member['school_name']) && $member['school_name'] !== '') ? $member['school_name'] : null) : null,
+                    'school_type' => $isChild ? ((isset($member['school_type']) && $member['school_type'] !== '') ? $member['school_type'] : null) : null,
+                    'school_type_other' => $isChild ? ((isset($member['school_type_other']) && $member['school_type_other'] !== '') ? $member['school_type_other'] : null) : null,
+                    'vaccination_card_id' => ($isChild && (($member['vaccination_status'] ?? '') === 'Yes' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_card_id']) && $member['vaccination_card_id'] !== '') ? $member['vaccination_card_id'] : null) : null,
+                    'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
+                    'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
                     'is_deleted' => 0,
                     'deleted_at' => null,
                     'created_by_dist_code' => $this->createdByDistCode,
@@ -5025,11 +5273,13 @@ class AnnapurnaYojanaForm extends Component
 
                 if (! empty($member['id']) && DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $member['id'])->where('lgd_district_code', $lgdDistrictCode)->exists()) {
                     $memberId = $member['id'];
+                    $memberData['updated_by'] = Auth::id();
                     DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('id', $memberId)
                         ->where('lgd_district_code', $lgdDistrictCode)
                         ->update($memberData);
                 } else {
+                    $memberData['created_by'] = Auth::id();
                     if (! empty($member['id'])) {
                         $memberData['id'] = $member['id'];
                         DB::connection($this->conn)->table('dbt_apy.family_members')->insert($memberData);
@@ -5063,7 +5313,6 @@ class AnnapurnaYojanaForm extends Component
                 'annapurna_family_id' => $this->familyId,
                 'annapurna_app_id' => $this->appId,
             ]);
-
             // Mark as clean — no unsaved changes anymore
             $this->isDirty = false;
         } catch (\Exception $e) {
@@ -5072,7 +5321,7 @@ class AnnapurnaYojanaForm extends Component
             $this->familyId = $originalFamilyId;
             $this->appId = $originalAppId;
             $this->members = $originalMembers;
-            Log::error('Error saving draft of Annapurna Yojana: ');
+            Log::error('Error saving draft of Annapurna Yojana' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Something went wrong. Please try again.',
@@ -5296,19 +5545,45 @@ class AnnapurnaYojanaForm extends Component
             $data['deleted_at'] = now();
         }
 
-        $existing = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-            ->where('family_member_id', $memberId)
-            ->first();
+        // $existing = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+        //     ->where('family_member_id', $memberId)
+        //     ->first();
 
-        if ($existing) {
-            DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->where('id', $existing->id)
+        // if ($existing) {
+        //     $data['updated_by'] = Auth::id();
+        //     DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+        //         ->where('id', $existing->id)
+        //         ->update($data);
+        // } else {
+        //     $data['id'] = (string) Str::uuid();
+        //     $data['family_member_id'] = $memberId;
+        //     $data['created_at'] = now();
+        //     $data['created_by'] = Auth::id();
+        //     DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->insert($data);
+        // }
+
+        $employmentQuery = DB::connection($this->conn)
+            ->table('dbt_apy.member_employment_natures')
+            ->where('family_member_id', $memberId)
+            ->where('lgd_district_code', $lgdDistrictCode)
+            ->where('is_deleted', 0);
+        $employmentId = $employmentQuery->value('id');
+        if ($employmentId) {
+            $data['updated_by'] = Auth::id();
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_employment_natures')
+                ->where('id', $employmentId)
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->update($data);
         } else {
             $data['id'] = (string) Str::uuid();
             $data['family_member_id'] = $memberId;
             $data['created_at'] = now();
-            DB::connection($this->conn)->table('dbt_apy.member_employment_natures')->insert($data);
+            $data['created_by'] = Auth::id();
+
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_employment_natures')
+                ->insert($data);
         }
     }
 
@@ -5332,7 +5607,8 @@ class AnnapurnaYojanaForm extends Component
             DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                 ->where('family_member_id', $memberId)
                 ->whereIn('scheme_name', $toDelete)
-                ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
         }
 
         // Restore, Update or Insert active ones
@@ -5342,11 +5618,13 @@ class AnnapurnaYojanaForm extends Component
                 if ($record->is_deleted == 1 || (bool) $record->opt_out !== (bool) $optOut || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
                     DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                         ->where('id', $record->id)
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->update([
                             'opt_out' => $optOut,
                             'is_deleted' => 0,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             } else {
@@ -5356,6 +5634,7 @@ class AnnapurnaYojanaForm extends Component
                     'opt_out' => $optOut,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
+                    'created_by' => Auth::id(),
                 ]);
             }
         }
@@ -5389,7 +5668,7 @@ class AnnapurnaYojanaForm extends Component
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
                 ->whereIn('id_type', $toDelete)
-                ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                ->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
         }
 
         // Restore, Update or Insert active ones
@@ -5409,6 +5688,7 @@ class AnnapurnaYojanaForm extends Component
                 ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->update([
                             'issue_date' => $issueDate,
                             'id_no' => $idNo,
@@ -5416,6 +5696,7 @@ class AnnapurnaYojanaForm extends Component
                             'is_deleted' => 0,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             } else {
@@ -5427,6 +5708,7 @@ class AnnapurnaYojanaForm extends Component
                     'issuing_authority' => $issuingAuthority,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
+                    'created_by' => Auth::id(),
                 ]);
             }
         }
@@ -5464,7 +5746,8 @@ class AnnapurnaYojanaForm extends Component
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('family_member_id', $hofMemberId)
                     ->where('id_type', $type)
-                    ->update(['is_deleted' => 1, 'deleted_at' => now()]);
+                    ->where('lgd_district_code', $lgdDistrictCode)
+                    ->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id()]);
             }
         }
 
@@ -5479,11 +5762,13 @@ class AnnapurnaYojanaForm extends Component
                 ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->update([
                             'id_no' => $idNo,
                             'is_deleted' => 0,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
+                            'updated_by' => Auth::id(),
                         ]);
                 }
             } else {
@@ -5493,6 +5778,7 @@ class AnnapurnaYojanaForm extends Component
                     'id_no' => $idNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
+                    'created_by' => Auth::id(),
                 ]);
             }
         }
@@ -5542,16 +5828,18 @@ class AnnapurnaYojanaForm extends Component
                 return 'Others';
         }
     }
+
     public function getSecureDocumentUrl($documentId)
     {
         if (isset($this->pendingDocuments[$documentId])) {
             $file = $this->pendingDocuments[$documentId];
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
             $contentType = $file->getMimeType();
+
             return [
                 'success' => true,
                 'data' => "data:{$contentType};base64,{$base64}",
-                'type' => $contentType
+                'type' => $contentType,
             ];
         }
 
@@ -5574,12 +5862,13 @@ class AnnapurnaYojanaForm extends Component
             return [
                 'success' => true,
                 'data' => "data:{$typeString};base64,{$base64}",
-                'type' => $typeString
+                'type' => $typeString,
             ];
         }
 
         return ['success' => false, 'message' => 'Failed to retrieve document.'];
     }
+
     public function resolveDocTypeIdFromKey($docKey)
     {
         $parts = explode('_', $docKey);
@@ -5628,10 +5917,10 @@ class AnnapurnaYojanaForm extends Component
 
     public function render()
     {
-        Log::info('AnnapurnaYojanaForm rendering', [
-            'district_id' => $this->formData['district_id'] ?? null,
-            'activeSection' => $this->activeSection,
-        ]);
+        // Log::info('AnnapurnaYojanaForm rendering', [
+        //     'district_id' => $this->formData['district_id'] ?? null,
+        //     'activeSection' => $this->activeSection,
+        // ]);
 
         return view('livewire.annapurna-yojana-form');
     }

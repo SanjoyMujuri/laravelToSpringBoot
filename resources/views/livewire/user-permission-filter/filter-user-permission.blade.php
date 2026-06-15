@@ -47,7 +47,7 @@
         </div>
 
         {{-- District (only for specific mapping levels) --}}
-        @if (in_array($selectedMappingLevel, [153, 154]))
+        @if (in_array($selectedMappingLevel, [153, 154, 156, 159]))
             <div class="relative">
                 <x-form.select name="district" label="District" wire:model.live="selectedDistrict" required :disabled="count($districts) == 1">
                     @if(count($districts) != 1)

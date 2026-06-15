@@ -65,7 +65,7 @@ $docName = $docName ?? 'Document';
 $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপলোড করুন';
 @endphp
 
-<div class="mt-3 flex flex-col gap-2" x-data="{
+<div class="mt-3 flex flex-col items-start gap-2" x-data="{
         viewing: false,
         loading: false,
         docUrl: '',
@@ -84,11 +84,11 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
                     this.viewing = true;
                 } else {
                     this.errorMessage = result.message;
-                    alert(this.errorMessage);
+                    window.dispatchEvent(new CustomEvent('toastr', { detail: [{ type: 'error', message: this.errorMessage }] }));
                 }
             } catch (error) {
                 console.error(error);
-                alert('An error occurred while loading the document.');
+                window.dispatchEvent(new CustomEvent('toastr', { detail: [{ type: 'error', message: 'An error occurred while loading the document.' }] }));
             } finally {
                 this.loading = false;
             }
@@ -128,7 +128,7 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
         @if (!$readonly)
         <span class="text-xs text-green-600 font-bold">✓ Uploaded</span>
         <button type="button" wire:click="removeDocument('{{ $docId }}')"
-            class="text-red-600 underline text-xs font-medium ml-2">Remove</button>
+            class="text-red-600 underline text-xs font-medium">Remove</button>
         @endif
         <button type="button" @click="viewDoc"
             class="text-blue-600 underline text-xs font-medium">
@@ -147,9 +147,9 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
                     <h3 class="font-bold text-gray-800">Document Viewer</h3>
                     <button @click="closeView" class="text-gray-500 hover:text-red-500 font-bold text-xl">&times;</button>
                 </div>
-                <div class="flex-grow p-4 bg-gray-200 flex justify-center items-center overflow-auto" style="min-height: 60vh;">
+                <div class="flex-grow p-4 bg-gray-200 overflow-auto" style="min-height: 60vh;">
                     <template x-if="docType.includes('image')">
-                        <img :src="docUrl" class="max-w-full max-h-full object-contain shadow" />
+                        <img :src="docUrl" class="w-full h-auto object-contain shadow mx-auto" />
                     </template>
                     <template x-if="docType.includes('pdf')">
                         <iframe :src="docUrl" class="w-full h-full border-0 rounded shadow" style="min-height: 70vh;"></iframe>

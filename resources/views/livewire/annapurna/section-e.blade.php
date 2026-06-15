@@ -13,13 +13,13 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             {{-- Q1: CAA Applied --}}
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">
+            <div class="flex flex-col h-full">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 flex-grow">
                     1. Have you applied under CAA ? *
                     <br><span class="text-xs text-gray-500 font-normal">আপনি কি সিএএ-র অধীনে আবেদন করেছেন?</span>
                 </label>
                 <select wire:model.live="formData.hof_caa_applied"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error('formData.hof_caa_applied') border-red-500 @enderror">
+                    class="mt-auto w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error('formData.hof_caa_applied') border-red-500 @enderror">
                     <option value="">-- Select / নির্বাচন করুন --</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
                     <option value="No">No / না</option>
@@ -30,13 +30,13 @@
             </div>
 
             {{-- Q2: SIR 2026 Tribunal Pending --}}
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">
+            <div class="flex flex-col h-full">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 flex-grow">
                     2. If Deleted in SIR 2026, whether case pending in Tribunal ? *
                     <br><span class="text-xs text-gray-500 font-normal">এসআইআর ২০২৬-এ বাতিল হলে ট্রাইব্যুনালে মামলা বিচারাধীন আছে কি?</span>
                 </label>
                 <select wire:model.live="formData.hof_sir_tribunal_pending"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error('formData.hof_sir_tribunal_pending') border-red-500 @enderror">
+                    class="mt-auto w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error('formData.hof_sir_tribunal_pending') border-red-500 @enderror">
                     <option value="">-- Select / নির্বাচন করুন --</option>
                     <option value="Not Applicable">Not applicable / প্রযোজ্য নয়</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
@@ -67,13 +67,13 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             {{-- Q1: CAA Applied --}}
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">
+            <div class="flex flex-col h-full">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 flex-grow">
                     1. Have you applied under CAA ? *
                     <br><span class="text-xs text-gray-500 font-normal">আপনি কি সিএএ-র অধীনে আবেদন করেছেন?</span>
                 </label>
                 <select wire:model.live="members.{{ $index }}.caa_applied"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error("members.{$index}.caa_applied") border-red-500 @enderror">
+                    class="mt-auto w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error("members.{$index}.caa_applied") border-red-500 @enderror">
                     <option value="">-- Select / নির্বাচন করুন --</option>
                     <option value="Yes">Yes / হ্যাঁ</option>
                     <option value="No">No / না</option>
@@ -84,13 +84,13 @@
             </div>
 
             {{-- Q2: SIR 2026 Tribunal Pending --}}
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">
+            <div class="flex flex-col h-full">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 flex-grow">
                     2. If Deleted in SIR 2026, whether case pending in Tribunal ? *
                     <br><span class="text-xs text-gray-500 font-normal">এসআইআর ২০২৬-এ বাতিল হলে ট্রাইব্যুনালে মামলা বিচারাধীন আছে কি?</span>
                 </label>
                 <select wire:model.live="members.{{ $index }}.sir_tribunal_pending"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error("members.{$index}.sir_tribunal_pending") border-red-500 @enderror">
+                    class="mt-auto w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 @error("members.{$index}.sir_tribunal_pending") border-red-500 @enderror">
                     <option value="">-- Select / নির্বাচন করুন --</option>
                     <option value="Not Applicable">Not applicable / প্রযোজ্য নয়</option>
                     <option value="Yes">Yes / হ্যাঁ</option>

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire\UserPermissionFilter;
+namespace App\Livewire;
 
 use App\Models\District;
 use App\Models\OfficeMaster;

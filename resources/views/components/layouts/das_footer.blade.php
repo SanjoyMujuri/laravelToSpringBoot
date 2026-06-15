@@ -5,6 +5,6 @@
     </p> --}}
 
     <p class="w-full text-gray-600/30 dark:text-white/30 text-center">
-        {{ env('APP_SERVER') }}
+        {{ env('APP_SERVER') }} . {{ trim(exec('git rev-parse --short HEAD')) }}
     </p>
 </footer>

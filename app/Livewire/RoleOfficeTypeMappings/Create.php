@@ -29,7 +29,7 @@ class Create extends Component
     {
         $this->roles = Role::all();
         $officetype = Codemaster::getIdByCode(15);
-        $this->mapping_levels = Codemaster::where('parent_id', $officetype)->whereIn('code', [151, 152, 153, 154])->get();
+        $this->mapping_levels = Codemaster::where('parent_id', $officetype)->whereIn('code', [151, 152, 153, 154, 156, 159])->get();
     }
     #[Loggable(level: 'C', nickname: 'Create Role Office Type Mapping')]
     public function submit()

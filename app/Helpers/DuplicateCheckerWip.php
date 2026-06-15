@@ -4,7 +4,7 @@ namespace App\Helpers;
 
 use Illuminate\Support\Facades\DB;
 
-class DuplicateChecker
+class DuplicateCheckerWip
 {
     /**
      * @param int $schemeId

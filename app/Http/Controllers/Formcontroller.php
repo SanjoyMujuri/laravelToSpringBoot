@@ -14,6 +14,10 @@ class Formcontroller extends Controller
     {
         return view('form-edit');
     }
+    public function enquiryEdit()
+    {
+        return view('enquiry-form-edit');
+    }
     public function applicationLists()
     {
         return view('applicationlists');

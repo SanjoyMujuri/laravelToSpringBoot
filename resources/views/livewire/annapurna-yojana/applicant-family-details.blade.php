@@ -1530,9 +1530,9 @@
                 </div>
 
                 <template x-if="docUrlToView">
-                    <div class="w-full h-full flex items-center justify-center p-4">
+                    <div class="w-full h-full p-4">
                         <template x-if="docTypeToView.includes('image')">
-                            <img :src="docUrlToView" class="max-w-full max-h-full object-contain shadow-md rounded">
+                            <img :src="docUrlToView" class="w-full h-auto object-contain shadow-md rounded mx-auto">
                         </template>
                         <template x-if="docTypeToView.includes('pdf')">
                             <iframe :src="docUrlToView" class="w-full h-full border-0 rounded shadow-md"></iframe>
