@@ -162,8 +162,16 @@
                                     {{ $blocksMap[$sub->lgd_block_mc_code] ?? 'N/A' }} -
                                     {{ $gpsMap[$sub->lgd_gp_ward_code] ?? 'N/A' }}</div>
                             </td>
-                            <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap font-semibold">
-                                {{ strtoupper($sub->create_mode ?? '') === 'O' ? 'Operator (O)' : 'Citizen (C)' }}
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @if(strtoupper($sub->create_mode ?? '') === 'O')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 shadow-sm">
+                                        Office
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 shadow-sm">
+                                        Citizen
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap">
                                 {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
