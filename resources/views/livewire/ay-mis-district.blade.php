@@ -35,7 +35,7 @@
 
     <!-- Table structured/styled like the provided screenshot -->
     <div class="overflow-x-auto rounded-xl border border-gray-200 relative z-10 shadow-sm mt-4">
-        <table class="w-full text-left border-collapse whitespace-nowrap">
+        <table class="w-full text-left border-collapse">
             <thead>
                 <tr class="bg-gradient-to-r from-orange-50 to-orange-100/50">
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-left">Districts</th>
