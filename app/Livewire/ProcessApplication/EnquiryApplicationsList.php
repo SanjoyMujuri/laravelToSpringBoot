@@ -338,8 +338,8 @@ class EnquiryApplicationsList extends Component
                 ->where('is_deleted', false)
                 ->select([
                     'id', 'is_hof', 'member_name', 'date_of_birth', 'gender', 'relation_with_head_of_family', 'aadhaar_no',
-                    'mobile_no', 'applying_for_annapurna_bhandar', 'social_category', 'religion', 'has_physical_disability',
-                    'physical_disability_certificate_no', 'epic_no', 'assembly_constituency_no', 'part_no', 'literacy_status',
+                    'mobile_no', 'applying_for_annapurna_bhandar', 'social_category', 'religion', 'is_disabled',
+                    'disability_cert_no', 'epic_no', 'assembly_constituency_no', 'part_no', 'literacy_status',
                     'highest_educational_qualifications', 'pays_income_or_professional_tax', 'has_pan_card', 'pan_name',
                     'pan_no', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals', 'has_four_wheeler',
                     'vehicle_count', 'has_health_insurance', 'health_insurance_type', 'insurance_no', 'has_digital_ration_card',
@@ -402,6 +402,7 @@ class EnquiryApplicationsList extends Component
             }, 'Application_Receipt_'.($family->tmp_application_id ?? $familyId).'.pdf');
 
         } catch (\Exception $e) {
+            dd($e);
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to download PDF.',
