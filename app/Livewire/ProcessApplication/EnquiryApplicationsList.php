@@ -221,9 +221,11 @@ class EnquiryApplicationsList extends Component
     public function render()
     {
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
-            ->where('fm.is_hof', true)
-            ->where('fm.is_deleted', false);
+            ->join('dbt_apy.family_members as fm', function ($join) {
+                $join->on('fm.family_id', '=', 'f.id')
+                     ->where('fm.is_hof', true)
+                     ->where('fm.is_deleted', false);
+            });
 
         // Apply LGD Location session filter
         $selectLgd = session('lgd_session');
@@ -244,10 +246,14 @@ class EnquiryApplicationsList extends Component
 
         // Apply Create Mode Filter
         if (strtolower($this->createMode) === 'o') {
-            $query->whereIn('f.create_mode', ['O', 'o']);
+            $query->where(function ($q) {
+                $q->where('f.create_mode', 'O')->orWhere('f.create_mode', 'o');
+            });
             $roleId = 11;
         } else {
-            $query->whereIn('f.create_mode', ['C', 'c']);
+            $query->where(function ($q) {
+                $q->where('f.create_mode', 'C')->orWhere('f.create_mode', 'c');
+            });
             $roleId = 10;
         }
 
