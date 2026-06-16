@@ -3691,15 +3691,18 @@ class AnnapurnaYojanaForm extends Component
         $now = now();
         $ip = request()->ip();
 
-        $certificates = [
-            'Caste Certificate' => $this->formData['caste_certificate_no'] ?? '',
-            'EWS Certificate'   => $this->formData['ews_certificate_no'] ?? '',
-            'PVTG Certificate'  => $this->formData['pvtg_certificate_no'] ?? '',
-        ];
+        $category = $this->formData['category'] ?? '';
+        $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($this->formData['caste_certificate_no'] ?? '') : '';
+        $ewsNo = ($category === 'EWS' || $category === 'UR-EWS') ? ($this->formData['ews_certificate_no'] ?? '') : '';
+        $pvtgNo = $this->formData['pvtg_certificate_no'] ?? '';
 
+        $certificates = [
+            'Caste Certificate' => $casteNo,
+            'EWS Certificate'   => $ewsNo,
+            'PVTG Certificate'  => $pvtgNo,
+        ];
         $activeCerts = array_filter($certificates);
         $certTypes = array_keys($certificates);
-
         $existing = DB::connection($this->conn)
             ->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
@@ -3707,23 +3710,17 @@ class AnnapurnaYojanaForm extends Component
             ->where('is_deleted', 0)
             ->get()
             ->keyBy('id_type');
-
         $idsToDelete = [];
         $rowsToInsert = [];
-
         foreach ($certTypes as $type) {
-
             $record = $existing->get($type);
             $newIdNo = $activeCerts[$type] ?? null;
-
-            // certificate removed
             if (!$newIdNo) {
                 if ($record) {
                     $idsToDelete[] = $record->id;
                 }
                 continue;
             }
-
             // new certificate
             if (!$record) {
                 $rowsToInsert[] = [
@@ -3743,7 +3740,6 @@ class AnnapurnaYojanaForm extends Component
                 (int)$record->lgd_district_code !== (int)$lgdDistrictCode
             ) {
                 $idsToDelete[] = $record->id;
-
                 $rowsToInsert[] = [
                     'family_member_id' => $hofMemberId,
                     'id_type' => $type,
