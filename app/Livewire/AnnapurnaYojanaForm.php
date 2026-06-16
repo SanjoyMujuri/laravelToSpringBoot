@@ -5785,9 +5785,9 @@ class AnnapurnaYojanaForm extends Component
         foreach ($toDelete as $type) {
             if ($existing->has($type)) {
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('family_member_id', $hofMemberId)
                     ->where('id_type', $type)
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update(['is_deleted' => 1, 'deleted_at' => now(), 'updated_by' => Auth::id(), 'deleted_by' => Auth::id()]);
             }
         }
@@ -5801,27 +5801,17 @@ class AnnapurnaYojanaForm extends Component
                     || (string) $record->id_no !== (string) $idNo
                     || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
                 ) {
-                    if ($record->is_deleted == 0) {
-                        DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                            ->where('id', $record->id)
-                            ->update([
-                                'is_deleted' => 1,
-                                'deleted_at' => now(),
-                                'updated_by' => Auth::id(),
-                                'deleted_by' => Auth::id()
-                            ]);
-                    }
-
-                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
-                        'family_member_id' => $hofMemberId,
-                        'id_type' => $idType,
-                        'id_no' => $idNo,
-                        'lgd_district_code' => $lgdDistrictCode,
-                        'is_deleted' => 0,
-                        'deleted_by' => null,
-                        'created_by' => Auth::id(),
-                        'ip_address' => request()->ip(),
-                    ]);
+                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                        ->where('id', $record->id)
+                        ->where('lgd_district_code', $lgdDistrictCode)
+                        ->update([
+                            'id_no' => $idNo,
+                            'is_deleted' => 0,
+                            'deleted_by' => null,
+                            'deleted_at' => null,
+                            'lgd_district_code' => $lgdDistrictCode,
+                            'updated_by' => Auth::id(),
+                        ]);
                 }
             } else {
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
