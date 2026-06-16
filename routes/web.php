@@ -54,6 +54,7 @@ use App\Livewire\Users\Edit as UsersEdit;
 use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
+use App\Http\Controllers\AuthVerifyController;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -92,7 +93,10 @@ Route::controller(PrivacyController::class)->group(function () {
 // Route::controller(WelcomeController::class)->group(function () {
 //     Route::get('/', 'welcome')->name('/');
 // });
-
+Route::controller(AuthVerifyController::class)->group(function () {
+    Route::get('/process-auth', 'index')->name('process-auth');
+    Route::post('/process-auth', 'store')->name('process-auth.post');
+});
 // Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
     // Bulk Aadhaar Availability Checker
