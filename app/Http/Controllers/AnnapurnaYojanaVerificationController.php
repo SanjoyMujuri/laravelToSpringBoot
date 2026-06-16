@@ -15,6 +15,7 @@ use App\Models\Ward;
 use Illuminate\Support\Facades\Log;
 use App\Facades\ZoneDB;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
 
 class AnnapurnaYojanaVerificationController extends Controller
@@ -119,10 +120,12 @@ class AnnapurnaYojanaVerificationController extends Controller
         };
 
         // Auto-resolve isApprover when not explicitly set by route wrapper
+        $lgd_session = Session::get('lgd_session');
+        $role_id = Crypt::decryptString($lgd_session['role_id']);
         if ($isApprover === null) {
             $isApprover = $request->has('type')
-                ? in_array(strtolower($request->query('type')), ['approver', 'approval'])
-                : $roleId === 20 || $roleId === 30;
+                ? in_array(strtolower($request->query('type')), ['approver', 'approval']) && in_array($role_id, [4, 5])
+                : in_array($role_id, [4, 5]);
         }
 
         // Fetch all family members
@@ -138,13 +141,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $memberParams
         ))->each(fn($m) => $m->is_hof = $m->is_hof ?? false);
 
-        if ($isApprover) {
-            $members = $members->filter(
-                fn($m) =>
-                (bool)($m->applying_for_annapurna_bhandar ?? false) &&
-                    (int)($m->next_level_role_id ?? 10) === 20
-            );
-        }
+        // Filter removed as Approver needs to see all members, but only actionable members get buttons.
 
         $cons_Family_id = '' . str_pad($family->created_by_dist_code, 3, '0', STR_PAD_LEFT) . $family->app_serial;
 
