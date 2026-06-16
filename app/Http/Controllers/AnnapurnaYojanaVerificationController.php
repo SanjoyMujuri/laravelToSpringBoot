@@ -882,51 +882,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     ]);
                 }
 
-                if ($hasVerified) {
-                    $familyUpdate = [
-                        'application_status'    => 'ACCEPTED',
-                        'next_level_role_id'    => 20,
-                        'verification_datetime' => now(),
-                    ];
-                    $familyOp = 'CONFIRM_VERIFICATION';
-                } else {
-                    // All rejected
-                    $familyUpdate = [
-                        'application_status'    => 'REJECTED',
-                        'next_level_role_id'    => -101,
-                        'verification_datetime' => now(),
-                    ];
-                    $familyOp = 'REJECT_FAMILY';
-                }
-
-                $familyQuery = DB::connection($this->conn)
-                    ->table('dbt_apy.families')
-                    ->where('id', $familyId);
-                if ($distCode) {
-                    $familyQuery->where('created_by_dist_code', $distCode);
-                }
-                $familyQuery->update($familyUpdate);
-
-                // Log family
-                AcceptRejectInfoAY::create([
-                    'tmp_application_id'         => $family_data['family']['tmp_application_id'] ?? null,
-                    'lgd_district_code'          => $family_data['family']['lgd_district_code'] ?? null,
-                    'created_by_dist_code'       => $distCode,
-                    'created_by_local_body_code' => $localBodyCode,
-                    'op_type'                    => $familyOp,
-                    'user_id'                    => Auth::id(),
-                    'new_data'                   => json_encode($familyUpdate),
-                    'old_data'                   => json_encode([
-                        'next_level_role_id' => $family_data['family']['next_level_role_id'],
-                        'application_status' => $family_data['family']['application_status'],
-                    ]),
-                    'remarks'                    => 'Family verification confirmed.',
-                    'ip_address'                 => $request->ip(),
-                    'app_serial'                 => $family_data['family']['app_serial'] ?? null,
-                    'family_serial'              => null,
-                    'family_id'                  => $familyId,
-                    'member_id'                  => null,
-                ]);
+                // Family record is not updated when processing members to keep family state intact
             }
 
             DB::connection($this->conn)->commit();
@@ -1463,13 +1419,23 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'verification_datetime' => now(),
                 ];
                 $successRoute = 'annapurna-yojana-verification';
-                $successMsg   = 'Member reverted to Operator. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
+                $successMsg   = 'Member and Family reverted to Operator. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
 
-                $is_saved = DB::connection($this->conn)
+                // Update all members
+                DB::connection($this->conn)
                     ->table('dbt_apy.family_members')
-                    ->where('id', $memberId)
                     ->where('family_id', $familyId)
                     ->update($new_data);
+
+                // Update family
+                $is_saved = DB::connection($this->conn)
+                    ->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update([
+                        'next_level_role_id' => 7,
+                        'application_status' => 'REVERTED',
+                        'verification_datetime' => now(),
+                    ]);
             }
 
             $is_logSaved = AcceptRejectInfoAY::create([

@@ -764,7 +764,7 @@
                         <div class="bg-gradient-to-r from-emerald-50 to-white dark:from-emerald-900/20 dark:to-gray-800 p-3.5 rounded-xl border border-emerald-100 dark:border-emerald-800/50 shadow-sm hover:shadow-md transition-all group">
                             <span class="text-emerald-600/70 dark:text-emerald-400/70 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-emerald-600 transition-colors">Total Annual Family Income (INR)</span>
                             <span
-                                class="font-extrabold text-lg text-emerald-600 dark:text-emerald-400">₹{{ number_format($m->gross_annual_income ?? 0) }}</span>
+                                class="font-extrabold text-lg text-emerald-600 dark:text-emerald-400">₹{{ number_format($family->total_annual_family_income ?? 0) }}</span>
                         </div>
                         <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                             <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">PAN Card</span>
