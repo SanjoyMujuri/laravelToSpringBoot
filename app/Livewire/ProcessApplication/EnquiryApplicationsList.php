@@ -229,6 +229,7 @@ class EnquiryApplicationsList extends Component
 
         // Apply LGD Location session filter
         $selectLgd = session('lgd_session');
+
         if (! empty($selectLgd['district_id'])) {
             $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
             $query->where('f.created_by_dist_code', $districtId);
@@ -242,6 +243,21 @@ class EnquiryApplicationsList extends Component
         if (! empty($selectLgd['subdivision_id'])) {
             $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
             $query->where('f.created_by_local_body_code', $subdivId);
+        }
+
+        if (! empty($selectLgd['municipalitiy_id'])) {
+            $municipalityId = (int) Crypt::decryptString($selectLgd['municipalitiy_id']);
+            $query->where('f.lgd_block_mc_code', $municipalityId);
+        }
+
+        if (! empty($selectLgd['ward_id'])) {
+            $wardId = (int) Crypt::decryptString($selectLgd['ward_id']);
+            $query->where('f.lgd_gp_ward_code', $wardId);
+        }
+
+         if (! empty($selectLgd['panchayat_id'])) {
+            $panchayatId = (int) Crypt::decryptString($selectLgd['panchayat_id']);
+            $query->where('f.lgd_gp_ward_code', $panchayatId);
         }
 
         // Apply Create Mode Filter
