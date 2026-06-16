@@ -504,16 +504,21 @@
             {{-- Interactive Tabs Selector --}}
             <div
                 class="flex flex-wrap border-b border-gray-100 dark:border-gray-700 bg-gray-50/20 px-4 text-xs font-medium text-gray-500">
-                @foreach ([
-                'family_identity' => 'A. Family Identity',
-                'ration_card' => 'B. Ration Card/ Food Subsidy',
-                'assets' => 'C. Assets',
-                'income_profession' => 'D. Income/Profession',
-                'other_identity' => 'E. Other Identity Documents',
-                'social_status' => 'F. Social Status and Dependents',
-                'benefits' => 'G. Benefits',
-                'documents' => 'H. Uploaded Documents',
-                ] as $tabKey => $tabLabel)
+                @php
+                    $memberTabs = [
+                        'family_identity' => 'A. Family Identity',
+                        'ration_card' => 'B. Ration Card/ Food Subsidy',
+                        'assets' => 'C. Assets',
+                        'income_profession' => 'D. Income/Profession',
+                        'other_identity' => 'E. Other Identity Documents',
+                    ];
+                    if ($m->is_child ?? false) {
+                        $memberTabs['social_status'] = 'F. Social Status and Dependents';
+                    }
+                    $memberTabs['benefits'] = 'G. Benefits';
+                    $memberTabs['documents'] = 'H. Uploaded Documents';
+                @endphp
+                @foreach ($memberTabs as $tabKey => $tabLabel)
                 <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
                     :class="activeMemberTab['{{ $m->memberIdKey }}'] === '{{ $tabKey }}' ?
                                 'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
@@ -906,6 +911,7 @@
                 </div>
 
                 {{-- F. Social Status and Dependents --}}
+                @if ($m->is_child ?? false)
                 <div x-show="activeMemberTab['{{ $m->memberIdKey }}'] === 'social_status'"
                     class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
                     <div class="space-y-4">
@@ -959,6 +965,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 {{-- G. Benefits --}}
                 <div x-show="activeMemberTab['{{ $m->memberIdKey }}'] === 'benefits'" class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
