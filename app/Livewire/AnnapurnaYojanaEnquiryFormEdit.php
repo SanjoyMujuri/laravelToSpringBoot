@@ -331,6 +331,50 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 ->where('is_deleted', 0)
                 ->first();
 
+            // Query and load members details
+            $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('is_hof', false)
+                ->where('is_deleted', 0)
+                ->orderBy('id', 'asc')
+                ->get();
+
+            // Pre-fetch related data for all members to prevent N+1 queries
+            $allMembersIds = [];
+            if ($hof) {
+                $allMembersIds[] = $hof->id;
+            }
+            if ($dbMembers->count() > 0) {
+                $allMembersIds = array_merge($allMembersIds, $dbMembers->pluck('id')->toArray());
+            }
+
+            $allEmpNatures = collect();
+            $allSchemes = collect();
+            $allOtherIds = collect();
+
+            if (!empty($allMembersIds)) {
+                $allEmpNatures = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                    ->select('family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
+                    ->whereIn('family_member_id', $allMembersIds)
+                    ->where('is_deleted', false)
+                    ->get()
+                    ->keyBy('family_member_id');
+
+                $allSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                    ->select('family_member_id', 'scheme_name', 'opt_out')
+                    ->whereIn('family_member_id', $allMembersIds)
+                    ->where('is_deleted', 0)
+                    ->get()
+                    ->groupBy('family_member_id');
+
+                $allOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->select('family_member_id', 'id_type', 'id_no', 'issue_date', 'issuing_authority')
+                    ->whereIn('family_member_id', $allMembersIds)
+                    ->where('is_deleted', 0)
+                    ->get()
+                    ->groupBy('family_member_id');
+            }
+
             if ($hof) {
                 $formData['hof_name'] = $hof->member_name;
                 $formData['hof_aadhaar'] = $hof->aadhaar_no;
@@ -405,10 +449,7 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 $formData['land_size_decimals'] = $hof->landholding_size_decimals;
 
                 // HOF employment nature
-                $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', false)
-                    ->first();
+                $hofEmp = $allEmpNatures->get($hof->id);
                 if ($hofEmp) {
                     $natures = [];
                     if ($hofEmp->government_sector) {
@@ -439,10 +480,7 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 }
 
                 // HOF Govt schemes / DBT
-                $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $hofSchemes = $allSchemes->get($hof->id, collect());
                 if ($hofSchemes->count() > 0) {
                     $formData['hof_has_dbt_benefits'] = 'Yes';
                     $benefits = [];
@@ -458,10 +496,7 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 }
 
                 // HOF Credit cards and Certificates
-                $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $hofOtherIds = $allOtherIds->get($hof->id, collect());
                 if ($hofOtherIds->count() > 0) {
                     $cards = [];
                     foreach ($hofOtherIds as $kcc) {
@@ -491,14 +526,6 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                     }
                 }
             }
-
-            // Query and load members details
-            $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
-                ->where('is_hof', false)
-                ->where('is_deleted', 0)
-                ->orderBy('id', 'asc')
-                ->get();
 
             $members = [];
             foreach ($dbMembers as $index => $dbm) {
@@ -574,10 +601,7 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
 
                 // Member employment nature
                 $mStructure['employment_nature'] = [];
-                $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', false)
-                    ->first();
+                $mEmp = $allEmpNatures->get($dbm->id);
                 if ($mEmp) {
                     $natures = [];
                     if ($mEmp->government_sector) {
@@ -608,10 +632,7 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 }
 
                 // Member Govt schemes / DBT
-                $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mSchemes = $allSchemes->get($dbm->id, collect());
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
                     $benefits = [];
@@ -627,10 +648,7 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 }
 
                 // Member KCC Cards
-                $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mKccs = $allOtherIds->get($dbm->id, collect());
                 if ($mKccs->count() > 0) {
                     $mCards = [];
                     foreach ($mKccs as $mKcc) {
@@ -654,8 +672,8 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
             }
 
             // Query and load uploaded documents
-            $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                ->select('family_member_id', 'doc_type_id', 'response_id')
                 ->whereIn('family_member_id', $allMembersIds)
                 ->where('is_deleted', 0)
                 ->get();
