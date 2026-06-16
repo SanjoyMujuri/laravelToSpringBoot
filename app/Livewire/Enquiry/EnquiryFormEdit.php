@@ -354,101 +354,95 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                 $formData['owns_land'] = $hof->owns_land ? 'Yes' : 'No';
                 $formData['land_size_decimals'] = $hof->landholding_size_decimals;
 
-                // HOF employment nature
-                $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', false)
-                    ->first();
-                if ($hofEmp) {
-                    $natures = [];
-                    if ($hofEmp->government_sector) {
-                        $natures[] = 'Government Sector';
-                    }
-                    if ($hofEmp->private_sector) {
-                        $natures[] = 'Salaried in Private';
-                    }
-                    if ($hofEmp->formal_self_employed) {
-                        $natures[] = 'Formal Sector Self-Employed';
-                    }
-                    if ($hofEmp->part_time) {
-                        $natures[] = 'Part-time job';
-                    }
-                    if ($hofEmp->informal_self_employed) {
-                        $natures[] = 'Informal Sector Self-Employed';
-                    }
-                    if ($hofEmp->migrant_labourer) {
-                        $natures[] = 'Migrant Labourer';
-                    }
-                    if ($hofEmp->unemployed) {
-                        $natures[] = 'Unemployed';
-                    }
-                    if ($hofEmp->others) {
-                        $natures[] = 'Others';
-                    }
-                    $formData['hof_employment_nature'] = $natures;
-                }
-
-                // HOF Govt schemes / DBT
-                $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
-                if ($hofSchemes->count() > 0) {
-                    $formData['hof_has_dbt_benefits'] = 'Yes';
-                    $benefits = [];
-                    foreach ($hofSchemes as $scheme) {
-                        $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name,
-                            'opt_out' => (bool) $scheme->opt_out,
-                        ];
-                    }
-                    $formData['hof_dbt_benefits'] = $benefits;
-                } else {
-                    $formData['hof_has_dbt_benefits'] = 'No';
-                }
-
-                // HOF Credit cards and Certificates
-                $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
-                if ($hofOtherIds->count() > 0) {
-                    $cards = [];
-                    foreach ($hofOtherIds as $kcc) {
-                        if ($kcc->id_type === 'Caste Certificate') {
-                            $formData['caste_certificate_no'] = $kcc->id_no ?? '';
-                        } elseif ($kcc->id_type === 'EWS Certificate') {
-                            $formData['ews_certificate_no'] = $kcc->id_no ?? '';
-                        } elseif ($kcc->id_type === 'PVTG Certificate') {
-                            $formData['pvtg_certificate_no'] = $kcc->id_no ?? '';
-                        } else {
-                            $cardType = $kcc->id_type;
-                            if ($cardType === 'Other') {
-                                $cardType = 'Others';
-                            } elseif ($cardType === 'KCC ARD') {
-                                $cardType = 'ARD KCC';
-                            }
-                            $cards[] = [
-                                'type' => $cardType,
-                                'id_no' => $kcc->id_no ?? '',
-                                'date' => $kcc->issue_date,
-                                'issuing_authority' => $kcc->issuing_authority ?? '',
-                            ];
-                        }
-                    }
-                    if (! empty($cards)) {
-                        $formData['hof_kcc_cards'] = $cards;
-                    }
-                }
-            }
-
-            // Query and load members details
+                            // --- Bulk Queries Optimized ---
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->select(['id', 'member_name', 'date_of_birth', 'gender', 'relation_with_head_of_family', 'aadhaar_no', 'religion', 'mobile_no', 'applying_for_annapurna_bhandar', 'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 'is_disabled', 'disability_percentage', 'disability_cert_no', 'is_child', 'school_grade', 'school_name', 'school_type', 'school_type_other', 'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date', 'has_digital_ration_card', 'digital_ration_card_no', 'digital_ration_card_type', 'lifting_monthly_ration', 'has_health_insurance', 'health_insurance_type', 'health_insurance_annual_premium', 'health_insurance_sum_assured', 'insurance_no', 'has_pan_card', 'pan_name', 'pan_no', 'literacy_status', 'highest_educational_qualifications', 'caa_application_status', 'sir2026tribunal_status', 'caa_application_no', 'caa_certificate_no', 'sir2026case_details'])
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
                 ->orderBy('id', 'asc')
                 ->get();
+
+            $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
+
+            $empQuery = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                ->select(['family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others'])
+                ->where('is_deleted', false);
+            $empQuery->where(function ($q) use ($allMembersIds) {
+                foreach ($allMembersIds as $id) { $q->orWhere('family_member_id', $id); }
+            });
+            $allEmps = $empQuery->get()->keyBy('family_member_id');
+
+            $schemeQuery = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                ->select(['family_member_id', 'scheme_name', 'opt_out'])
+                ->where('is_deleted', 0);
+            $schemeQuery->where(function ($q) use ($allMembersIds) {
+                foreach ($allMembersIds as $id) { $q->orWhere('family_member_id', $id); }
+            });
+            $allSchemes = $schemeQuery->get()->groupBy('family_member_id');
+
+            $idsQuery = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                ->select(['family_member_id', 'id_type', 'id_no', 'issue_date', 'issuing_authority'])
+                ->where('is_deleted', 0);
+            $idsQuery->where(function ($q) use ($allMembersIds) {
+                foreach ($allMembersIds as $id) { $q->orWhere('family_member_id', $id); }
+            });
+            $allOtherIds = $idsQuery->get()->groupBy('family_member_id');
+
+            $docsQuery = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                ->select(['family_member_id', 'doc_type_id', 'response_id'])
+                ->where('is_deleted', 0);
+            $docsQuery->where(function ($q) use ($allMembersIds) {
+                foreach ($allMembersIds as $id) { $q->orWhere('family_member_id', $id); }
+            });
+            $dbDocs = $docsQuery->get();
+
+            $hofEmp = $allEmps->get($hof->id);
+            if ($hofEmp) {
+                $natures = [];
+                if ($hofEmp->government_sector) $natures[] = 'Government Sector';
+                if ($hofEmp->private_sector) $natures[] = 'Salaried in Private';
+                if ($hofEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
+                if ($hofEmp->part_time) $natures[] = 'Part-time job';
+                if ($hofEmp->informal_self_employed) $natures[] = 'Informal Sector Self-Employed';
+                if ($hofEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
+                if ($hofEmp->unemployed) $natures[] = 'Unemployed';
+                if ($hofEmp->others) $natures[] = 'Others';
+                $formData['hof_employment_nature'] = $natures;
+            }
+
+            $hofSchemes = $allSchemes->get($hof->id, collect());
+            if ($hofSchemes->count() > 0) {
+                $formData['hof_has_dbt_benefits'] = 'Yes';
+                $benefits = [];
+                foreach ($hofSchemes as $scheme) {
+                    $benefits[] = ['scheme_name' => $scheme->scheme_name, 'opt_out' => (bool) $scheme->opt_out];
+                }
+                $formData['hof_dbt_benefits'] = $benefits;
+            } else {
+                $formData['hof_has_dbt_benefits'] = 'No';
+            }
+
+            $hofOtherIds = $allOtherIds->get($hof->id, collect());
+            if ($hofOtherIds->count() > 0) {
+                $cards = [];
+                foreach ($hofOtherIds as $kcc) {
+                    if ($kcc->id_type === 'Caste Certificate') {
+                        $formData['caste_certificate_no'] = $kcc->id_no ?? '';
+                    } elseif ($kcc->id_type === 'EWS Certificate') {
+                        $formData['ews_certificate_no'] = $kcc->id_no ?? '';
+                    } elseif ($kcc->id_type === 'PVTG Certificate') {
+                        $formData['pvtg_certificate_no'] = $kcc->id_no ?? '';
+                    } else {
+                        $cardType = $kcc->id_type;
+                        if ($cardType === 'Other') $cardType = 'Others';
+                        elseif ($cardType === 'KCC ARD') $cardType = 'ARD KCC';
+                        $cards[] = ['type' => $cardType, 'id_no' => $kcc->id_no ?? '', 'date' => $kcc->issue_date, 'issuing_authority' => $kcc->issuing_authority ?? ''];
+                    }
+                }
+                if (! empty($cards)) $formData['hof_kcc_cards'] = $cards;
+            }
+        } // Close if ($hof) {
 
             $members = [];
             foreach ($dbMembers as $index => $dbm) {
@@ -471,7 +465,6 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'physical_disability' => $dbm->is_disabled ? 'Yes' : 'No',
                     'physical_disability_percentage' => $dbm->disability_percentage,
                     'physical_disability_cert_no' => $dbm->disability_cert_no,
-
                     'member_type' => $dbm->is_child ? 'child' : 'adult',
                     'school_grade' => $dbm->school_grade ?? '',
                     'school_name' => $dbm->school_name ?? '',
@@ -480,135 +473,73 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'vaccination_card_id' => $dbm->vaccination_card_id ?? '',
                     'vaccination_status' => $dbm->vaccination_status ?? '',
                     'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date ?? '',
-
-                    // Section B
                     'has_digital_ration_card' => ($dbm->has_digital_ration_card || ! empty($dbm->digital_ration_card_no)) ? 'Yes' : 'No',
                     'ration_card_no' => $dbm->digital_ration_card_no,
                     'ration_card_type' => $dbm->digital_ration_card_type,
                     'is_lifting_ration' => $dbm->lifting_monthly_ration ? 'Yes' : 'No',
-
-                    // Section C
                     'has_health_insurance' => ($dbm->has_health_insurance && ! empty($dbm->health_insurance_type)) ? 'Yes' : 'No',
                     'health_insurance_type' => $dbm->health_insurance_type ?: '',
                     'health_insurance_premium' => $dbm->health_insurance_annual_premium,
                     'health_insurance_sum_assured' => $dbm->health_insurance_sum_assured,
                     'swasthya_sathi_urn' => $dbm->insurance_no ?: '',
-
-                    // Section D
                     'has_pan_card' => is_null($dbm->has_pan_card) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
                     'pan_name' => $dbm->pan_name,
                     'pan_no' => $dbm->pan_no,
-                    'employment_nature' => '',
+                    'employment_nature' => [],
                     'literate_status' => ($dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status) ?? '',
                     'highest_qualification' => $dbm->highest_educational_qualifications ?? '',
-
-                    // Section E — Other docs (new UI field names)
                     'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
                     'sir_tribunal_pending' => in_array($dbm->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $dbm->sir2026tribunal_status : '',
-                    // Legacy fields kept for reference
                     'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
                     'caa_app_no' => $dbm->caa_application_no,
                     'caa_cert_no' => $dbm->caa_certificate_no,
                     'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
                     'sir_case_details' => $dbm->sir2026case_details,
-                    'kcc_cards' => [
-                        ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
-                    ],
-
-                    // Section G
+                    'kcc_cards' => [['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => '']],
                     'has_dbt_benefits' => '',
-                    'dbt_benefits' => [
-                        ['scheme_name' => '', 'opt_out' => false],
-                    ],
+                    'dbt_benefits' => [['scheme_name' => '', 'opt_out' => false]],
                 ];
 
-                // Member employment nature
-                $mStructure['employment_nature'] = [];
-                $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', false)
-                    ->first();
+                $mEmp = $allEmps->get($dbm->id);
                 if ($mEmp) {
                     $natures = [];
-                    if ($mEmp->government_sector) {
-                        $natures[] = 'Government Sector';
-                    }
-                    if ($mEmp->private_sector) {
-                        $natures[] = 'Salaried in Private';
-                    }
-                    if ($mEmp->formal_self_employed) {
-                        $natures[] = 'Formal Sector Self-Employed';
-                    }
-                    if ($mEmp->part_time) {
-                        $natures[] = 'Part-time job';
-                    }
-                    if ($mEmp->informal_self_employed) {
-                        $natures[] = 'Informal Sector Self-Employed';
-                    }
-                    if ($mEmp->migrant_labourer) {
-                        $natures[] = 'Migrant Labourer';
-                    }
-                    if ($mEmp->unemployed) {
-                        $natures[] = 'Unemployed';
-                    }
-                    if ($mEmp->others) {
-                        $natures[] = 'Others';
-                    }
+                    if ($mEmp->government_sector) $natures[] = 'Government Sector';
+                    if ($mEmp->private_sector) $natures[] = 'Salaried in Private';
+                    if ($mEmp->formal_self_employed) $natures[] = 'Formal Sector Self-Employed';
+                    if ($mEmp->part_time) $natures[] = 'Part-time job';
+                    if ($mEmp->informal_self_employed) $natures[] = 'Informal Sector Self-Employed';
+                    if ($mEmp->migrant_labourer) $natures[] = 'Migrant Labourer';
+                    if ($mEmp->unemployed) $natures[] = 'Unemployed';
+                    if ($mEmp->others) $natures[] = 'Others';
                     $mStructure['employment_nature'] = $natures;
                 }
 
-                // Member Govt schemes / DBT
-                $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mSchemes = $allSchemes->get($dbm->id, collect());
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
                     $benefits = [];
                     foreach ($mSchemes as $scheme) {
-                        $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name,
-                            'opt_out' => (bool) $scheme->opt_out,
-                        ];
+                        $benefits[] = ['scheme_name' => $scheme->scheme_name, 'opt_out' => (bool) $scheme->opt_out];
                     }
                     $mStructure['dbt_benefits'] = $benefits;
                 } else {
                     $mStructure['has_dbt_benefits'] = 'No';
                 }
 
-                // Member KCC Cards
-                $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mKccs = $allOtherIds->get($dbm->id, collect());
                 if ($mKccs->count() > 0) {
                     $mCards = [];
                     foreach ($mKccs as $mKcc) {
                         $cardType = $mKcc->id_type;
-                        if ($cardType === 'Other') {
-                            $cardType = 'Others';
-                        } elseif ($cardType === 'KCC ARD') {
-                            $cardType = 'ARD KCC';
-                        }
-                        $mCards[] = [
-                            'type' => $cardType,
-                            'id_no' => $mKcc->id_no ?? '',
-                            'date' => $mKcc->issue_date,
-                            'issuing_authority' => $mKcc->issuing_authority ?? '',
-                        ];
+                        if ($cardType === 'Other') $cardType = 'Others';
+                        elseif ($cardType === 'KCC ARD') $cardType = 'ARD KCC';
+                        $mCards[] = ['type' => $cardType, 'id_no' => $mKcc->id_no ?? '', 'date' => $mKcc->issue_date, 'issuing_authority' => $mKcc->issuing_authority ?? ''];
                     }
                     $mStructure['kcc_cards'] = $mCards;
                 }
 
                 $members[] = $mStructure;
             }
-
-            // Query and load uploaded documents
-            $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
-            $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
-                ->whereIn('family_member_id', $allMembersIds)
-                ->where('is_deleted', 0)
-                ->get();
 
             $uploadedDocuments = [];
             foreach ($dbDocs as $doc) {
@@ -758,6 +689,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                 'type' => 'success',
                 'message' => 'Enquiry data updated',
             ]);
+            return redirect()->route('enquiry-applications');
         } catch (\Illuminate\Validation\ValidationException $e) {
             $this->dispatch('hideLoader');
             throw $e;
