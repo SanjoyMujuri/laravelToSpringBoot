@@ -896,7 +896,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $category = $formData['category'] ?? '';
         $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($formData['caste_certificate_no'] ?? '') : '';
         $ewsNo = ($category === 'EWS' || $category === 'UR-EWS') ? ($formData['ews_certificate_no'] ?? '') : '';
-        $pvtgNo = $formData['pvtg_certificate_no'] ?? '';
+        $pvtgNo = ($category === 'PVTG') ? ($formData['pvtg_certificate_no'] ?? '') : '';
 
         $activeCerts = [];
         if (! empty($casteNo)) {
