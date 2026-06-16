@@ -2144,7 +2144,7 @@ class AnnapurnaYojanaForm extends Component
                                 $this->activeSection = 'family_identity';
                             } elseif (in_array($field, ['has_digital_ration_card', 'ration_card_no', 'ration_card_type'])) {
                                 $this->activeSection = 'ration_subsidy';
-                            } elseif (in_array($field, ['health_insurance_type', 'health_insurance_premium', 'health_insurance_sum_assured', 'has_health_insurance'])) {
+                            } elseif (in_array($field, ['health_insurance_type', 'health_insurance_premium', 'health_insurance_sum_assured', 'has_health_insurance', 'total_annual_income'])) {
                                 $this->activeSection = 'assets';
                             } elseif (in_array($field, ['has_pan_card', 'pan_name', 'pan_no', 'employment_nature', 'literate_status', 'highest_qualification'])) {
                                 $this->activeSection = 'income_profession';

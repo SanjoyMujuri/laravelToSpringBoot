@@ -1468,6 +1468,11 @@ trait ValidatesAnnapurnaYojanaForm
                     // $messages['uploadedDocuments.108_hof.required'] = 'HOF Land documents upload is required.';
                     // $messages['uploadedDocuments.107_hof.required'] = 'HOF Health insurance document upload is required.';
 
+                    $messages['formData.total_annual_income.required'] = 'Annual Income is required.';
+                    $messages['formData.total_annual_income.numeric'] = 'Annual Income must be a number.';
+                    $messages['formData.total_annual_income.min'] = 'Annual Income must be positive.';
+                    $messages['formData.total_annual_income.max'] = 'Annual Income must not exceed 100,000,000.';
+
                     foreach ($this->formData['vehicles'] ?? [] as $vi => $vehicle) {
                         $messages["formData.vehicles.{$vi}.reg_no.required"] = 'Registration number for Vehicle ' . ($vi + 1) . ' is required.';
                         $messages["formData.vehicles.{$vi}.reg_no.alpha_num"] = 'Registration number for Vehicle ' . ($vi + 1) . ' must be alphanumeric.';
@@ -1491,10 +1496,6 @@ trait ValidatesAnnapurnaYojanaForm
             } elseif ($section === 'income_profession') {
                 if ($this->activeMemberIndex === 0) {
                     $messages['formData.pays_tax.required'] = 'Income Tax payment selection is required.';
-                    $messages['formData.total_annual_income.required'] = 'Annual Income is required.';
-                    $messages['formData.total_annual_income.numeric'] = 'Annual Income must be a number.';
-                    $messages['formData.total_annual_income.min'] = 'Annual Income must be positive.';
-                    $messages['formData.total_annual_income.max'] = 'Annual Income must not exceed 100,000,000.';
                     $messages['formData.has_pan_card.required'] = 'Please select if HOF has a PAN Card.';
                     $messages['formData.hof_pan_name.required'] = 'Name on PAN Card is required.';
                     $messages['formData.hof_pan_name.regex'] = 'Name on PAN Card should contain letters, spaces, dots, and hyphens only.';
