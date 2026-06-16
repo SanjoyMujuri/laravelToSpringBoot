@@ -34,21 +34,34 @@ class FilterLgdMaster extends Component
         $this->button_show = $button_show;
         $this->entry_by_filter = $entry_by_filter;
 
-        $login_type =  Crypt::decryptString($select_lgd['office_type_id']);
+        $login_type = null;
+        if (!empty($select_lgd['office_type_id'])) {
+            try {
+                $login_type = Crypt::decryptString($select_lgd['office_type_id']);
+            } catch (\Exception $e) {
+                // Ignore
+            }
+        }
 
         if (!empty($select_lgd['district_id'])) {
-            $this->filter_condition['district_id'] = Crypt::decryptString($select_lgd['district_id']);
+            try {
+                $this->filter_condition['district_id'] = Crypt::decryptString($select_lgd['district_id']);
+            } catch (\Exception $e) {}
         }
 
         if (!empty($select_lgd['block_id'])) {
-            $this->filter_condition['block_id'] = Crypt::decryptString($select_lgd['block_id']);
+            try {
+                $this->filter_condition['block_id'] = Crypt::decryptString($select_lgd['block_id']);
+            } catch (\Exception $e) {}
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
-            $this->filter_condition['subdivision_id'] = Crypt::decryptString($select_lgd['subdivision_id']);
+            try {
+                $this->filter_condition['subdivision_id'] = Crypt::decryptString($select_lgd['subdivision_id']);
+            } catch (\Exception $e) {}
         }
 
-        if ($login_type === '151') {
+        if ($login_type === '151' || !in_array($login_type, ['152', '153', '154'])) {
             $this->visible['district_dropdown'] = 1;
             $this->visible['rural_urban_dropdown'] = 1;
             $this->visible['subdivision_dropdown'] = 0;
@@ -202,6 +215,21 @@ class FilterLgdMaster extends Component
         //     'gp_ward' => null,
         // ]);
     }
+
+    public function applyFilters()
+    {
+        $this->dispatch('filtersApplied', [
+            'district_id'    => $this->selectedDistrict,
+            'rural_urban'    => $this->selectedRuralurban,
+            'subdivision_id' => $this->selectedSubdivision,
+            'blockurban'     => $this->selectedBlockurban,
+            'gp_ward'        => $this->selectedGpWard,
+            'entry_by'       => $this->entry_by,
+        ]);
+        
+        $this->dispatch('hideLoader');
+    }
+
     public function resetFilters()
     {
         // dd('ok');
@@ -217,29 +245,61 @@ class FilterLgdMaster extends Component
         $this->wards = [];
         $this->districts = [];
 
+        $this->visible = [
+            'district_dropdown' => 0,
+            'rural_urban_dropdown' => 0,
+            'subdivision_dropdown' => 0,
+            'block_dropdown' => 0,
+            'gp_ward_dropdown' => 0,
+        ];
+
         $select_lgd = session('lgd_session');
 
-        $login_type =  Crypt::decryptString($select_lgd['office_type_id']);
+        $login_type = null;
+        if (!empty($select_lgd['office_type_id'])) {
+            try {
+                $login_type = Crypt::decryptString($select_lgd['office_type_id']);
+            } catch (\Exception $e) {}
+        }
 
-        if ($login_type === '151') {
+        if ($login_type === '151' || !in_array($login_type, ['152', '153', '154'])) {
+            $this->visible['district_dropdown'] = 1;
+            $this->visible['rural_urban_dropdown'] = 1;
+            $this->visible['subdivision_dropdown'] = 0;
+            $this->visible['block_dropdown'] = 1;
+            $this->visible['gp_ward_dropdown'] = 1;
             $this->districts = District::all();
-        } elseif (in_array($login_type, ['152', '154'])) {
+        }
+        if ($login_type === '152') {
+            $this->visible['rural_urban_dropdown'] = 1;
+            $this->visible['subdivision_dropdown'] = 0;
+            $this->visible['block_dropdown'] = 1;
+            $this->visible['gp_ward_dropdown'] = 1;
             if (!empty($this->filter_condition['district_id'])) {
                 $this->selectedDistrict = $this->filter_condition['district_id'];
             }
-            if ($login_type === '154') {
-                $this->selectedRuralurban = 1;
-                $this->visible['subdivision_dropdown'] = 1;
-                $this->selectedSubdivision = $this->filter_condition['subdivision_id'];
-                $this->loadDistrictSubdivisions();
-                $this->loadMunicipalities();
-            }
-        } elseif ($login_type === '153') {
+        }
+        if ($login_type === '153') {
+            $this->visible['gp_ward_dropdown'] = 1;
+            $this->selectedRuralurban = 2;
             if (!empty($this->filter_condition['block_id'])) {
-                $this->selectedRuralurban = 2;
                 $this->selectedBlockurban = $this->filter_condition['block_id'];
-                $this->loadGpOrWard();
             }
+            $this->loadGpOrWard();
+        }
+        if ($login_type === '154') {
+            $this->visible['subdivision_dropdown'] = 0;
+            $this->visible['block_dropdown'] = 1;
+            $this->visible['gp_ward_dropdown'] = 1;
+            if (!empty($this->filter_condition['district_id'])) {
+                $this->selectedDistrict = $this->filter_condition['district_id'];
+            }
+            $this->selectedRuralurban = 1;
+            if (!empty($this->filter_condition['subdivision_id'])) {
+                $this->selectedSubdivision = $this->filter_condition['subdivision_id'];
+            }
+            $this->loadDistrictSubdivisions();
+            $this->loadMunicipalities();
         }
 
         $this->entry_by = 'All';
@@ -283,17 +343,7 @@ class FilterLgdMaster extends Component
     }
 
 
-    public function applyFilters()
-    {
-        $this->dispatch('filtersApplied', [
-            'district_id' => $this->selectedDistrict,
-            'rural_urban' => $this->selectedRuralurban,
-            'subdivision_id' => $this->selectedSubdivision,
-            'blockurban' => $this->selectedBlockurban,
-            'gp_ward' => $this->selectedGpWard,
-            'entry_by' => $this->entry_by,
-        ]);
-    }
+
 
     public function render()
     {

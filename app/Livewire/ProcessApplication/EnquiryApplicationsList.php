@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Livewire\Attributes\On;
 
 class EnquiryApplicationsList extends Component
 {
@@ -25,6 +26,14 @@ class EnquiryApplicationsList extends Component
     public $createMode = 'o';
 
     public $perPage = 10;
+
+    // Filter properties
+    public $filterDistrict = null;
+    public $filterRuralUrban = null;
+    public $filterSubdivision = null;
+    public $filterBlockUrban = null;
+    public $filterGpWard = null;
+    public $filterEntryBy = 'All';
 
     // Location names mapping
     public $districtsMap = [];
@@ -83,7 +92,38 @@ class EnquiryApplicationsList extends Component
 
     public function boot()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
+    }
+
+    #[On('filtersApplied')]
+    public function filtersApplied(array $filters): void
+    {
+        $this->filterDistrict = $filters['district_id'] ?? null;
+        $this->filterRuralUrban = $filters['rural_urban'] ?? null;
+        $this->filterSubdivision = $filters['subdivision_id'] ?? null;
+        $this->filterBlockUrban = $filters['blockurban'] ?? null;
+        $this->filterGpWard = $filters['gp_ward'] ?? null;
+        $this->filterEntryBy = $filters['entry_by'] ?? 'All';
+
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
+
+        $this->resetPage();
     }
 
     public $revertDocName = '';
@@ -227,37 +267,54 @@ class EnquiryApplicationsList extends Component
                      ->where('fm.is_deleted', false);
             });
 
-        // Apply LGD Location session filter
-        $selectLgd = session('lgd_session');
+        $hasComponentFilters = $this->filterDistrict || $this->filterSubdivision || $this->filterBlockUrban || $this->filterGpWard;
 
-        if (! empty($selectLgd['district_id'])) {
-            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $query->where('f.created_by_dist_code', $districtId);
-        }
+        if ($hasComponentFilters) {
+            if ($this->filterDistrict) {
+                $query->where('f.created_by_dist_code', (int)$this->filterDistrict);
+            }
+            if ($this->filterSubdivision) {
+                $query->where('f.created_by_local_body_code', (int)$this->filterSubdivision);
+            }
+            if ($this->filterBlockUrban) {
+                $query->where('f.lgd_block_mc_code', (int)$this->filterBlockUrban);
+            }
+            if ($this->filterGpWard) {
+                $query->where('f.lgd_gp_ward_code', (int)$this->filterGpWard);
+            }
+        } else {
+            // Apply LGD Location session filter
+            $selectLgd = session('lgd_session');
 
-        if (! empty($selectLgd['block_id'])) {
-            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $query->where('f.created_by_local_body_code', $blockId);
-        }
+            if (! empty($selectLgd['district_id'])) {
+                $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+                $query->where('f.created_by_dist_code', $districtId);
+            }
 
-        if (! empty($selectLgd['subdivision_id'])) {
-            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $query->where('f.created_by_local_body_code', $subdivId);
-        }
+            if (! empty($selectLgd['block_id'])) {
+                $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
+                $query->where('f.created_by_local_body_code', $blockId);
+            }
 
-        if (! empty($selectLgd['municipalitiy_id'])) {
-            $municipalityId = (int) Crypt::decryptString($selectLgd['municipalitiy_id']);
-            $query->where('f.lgd_block_mc_code', $municipalityId);
-        }
+            if (! empty($selectLgd['subdivision_id'])) {
+                $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+                $query->where('f.created_by_local_body_code', $subdivId);
+            }
 
-        if (! empty($selectLgd['ward_id'])) {
-            $wardId = (int) Crypt::decryptString($selectLgd['ward_id']);
-            $query->where('f.lgd_gp_ward_code', $wardId);
-        }
+            if (! empty($selectLgd['municipalitiy_id'])) {
+                $municipalityId = (int) Crypt::decryptString($selectLgd['municipalitiy_id']);
+                $query->where('f.lgd_block_mc_code', $municipalityId);
+            }
 
-         if (! empty($selectLgd['panchayat_id'])) {
-            $panchayatId = (int) Crypt::decryptString($selectLgd['panchayat_id']);
-            $query->where('f.lgd_gp_ward_code', $panchayatId);
+            if (! empty($selectLgd['ward_id'])) {
+                $wardId = (int) Crypt::decryptString($selectLgd['ward_id']);
+                $query->where('f.lgd_gp_ward_code', $wardId);
+            }
+
+             if (! empty($selectLgd['panchayat_id'])) {
+                $panchayatId = (int) Crypt::decryptString($selectLgd['panchayat_id']);
+                $query->where('f.lgd_gp_ward_code', $panchayatId);
+            }
         }
 
         // Apply Create Mode Filter
@@ -815,7 +872,7 @@ class EnquiryApplicationsList extends Component
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('id', $familyId)
-                ->select(['tmp_application_id'])
+                ->select(['tmp_application_id', 'lgd_district_code'])
                 ->first();
 
             if (! $family) {
@@ -835,8 +892,9 @@ class EnquiryApplicationsList extends Component
             session(['annapurna_is_enquiry_editing' => true]);
 
             $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
+            $dId = $family->lgd_district_code ?? '';
 
-            return redirect()->to(route('enquiry-form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('enquiry-form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
         }
