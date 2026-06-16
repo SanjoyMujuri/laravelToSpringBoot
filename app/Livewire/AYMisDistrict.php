@@ -127,13 +127,11 @@ class AYMisDistrict extends Component
                 if ($mode === 'C') {
                     $stats[$distCode]['citizen_apps'] += (int) $row->count;
                     $stats[$distCode]['citizen_members'] += (int) $row->total_members;
-                } elseif ($mode === 'O' || $mode === '0') {
+                } elseif ($mode === 'O' || $mode === 'o') {
                     $stats[$distCode]['office_apps'] += (int) $row->count;
                     $stats[$distCode]['office_members'] += (int) $row->total_members;
                 }
             }
-
-            // Process apy query data into the same dictionary
             foreach ($apyZoneData as $row) {
                 $distCode = (int) $row->created_by_dist_code;
                 $mode = strtoupper(trim($row->create_mode ?? ''));
@@ -148,7 +146,6 @@ class AYMisDistrict extends Component
                         'office_applied_apy' => 0,
                     ];
                 }
-
                 if (!isset($stats[$distCode]['citizen_applied_apy'])) {
                     $stats[$distCode]['citizen_applied_apy'] = 0;
                     $stats[$distCode]['office_applied_apy'] = 0;
@@ -156,11 +153,10 @@ class AYMisDistrict extends Component
 
                 if ($mode === 'C') {
                     $stats[$distCode]['citizen_applied_apy'] += (int) $row->applied_apy_count;
-                } elseif ($mode === 'O' || $mode === '0') {
+                } elseif ($mode === 'O' || $mode === 'o') {
                     $stats[$distCode]['office_applied_apy'] += (int) $row->applied_apy_count;
                 }
             }
-
             // 4. Map dictionary to district list and compute totals
             $mergedReport = [];
             foreach ($districts as $district) {
