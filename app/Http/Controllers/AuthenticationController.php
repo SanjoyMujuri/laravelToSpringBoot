@@ -282,7 +282,8 @@ class AuthenticationController extends Controller
 
             DB::beginTransaction();
 
-            $message = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
+            $message = "Your OTP for Family Level Data Collection Portal login is $otp. Govt of West Bengal.";
+            // $message1 = "Your OTP for Annapurna Yojana Portal login is $otp. Annapurna Yojana Team, Govt of WB.";
             $smsResult = null;
 
             if (app()->environment('production')) {

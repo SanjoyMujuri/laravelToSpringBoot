@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class EnquiryFormEdit extends AnnapurnaYojanaForm
 {
@@ -743,28 +744,42 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
     public function save()
     {
+        $this->formData['agree_consent'] = true;
         $this->preprocessBeforeSave();
 
         $familyIdBefore = $this->familyId;
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
 
-        parent::save();
+        try {
+            parent::save();
+            $this->showSuccessModal = false;
+            $this->dispatch('toastr', [
+                'type' => 'success',
+                'message' => 'Enquiry data updated',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        } catch (\Exception $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        }
 
         $familyId = $familyIdBefore ?: $this->familyId;
         if ($familyId) {
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
 
-            if (session('annapurna_is_enquiry_editing')) {
-                DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->update([
-                        'application_status' => 'ENQUIRY_PROCESSED',
-                        'next_level_role_id' => 15,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id()
-                    ]);
+            DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->update([
+                    'application_status' => 'ENQUIRY_PROCESSED',
+                    'next_level_role_id' => 15,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id()
+                ]);
 
+<<<<<<< HEAD
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('family_id', $familyId)
                     ->update([
@@ -791,9 +806,64 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                         'next_level_role_id' => 10
                     ]);
             }
+=======
+            DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->update([
+                    'application_status' => 'ENQUIRY_PROCESSED',
+                    'next_level_role_id' => 15,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id()
+                ]);
+>>>>>>> prod-deployment
         }
 
         $this->updateLiteracyCountsInDb();
+    }
+
+    public function openPreview()
+    {
+        parent::openPreview();
+        $this->dispatch('hideLoader');
+    }
+
+    public function saveAndSelectSection($section)
+    {     
+        $this->formData['agree_consent'] = true;
+        if ($this->activeSection === $section) {
+            $this->dispatch('hideLoader');
+            return;
+        }
+
+        try {
+            $this->validateSection($this->activeSection);
+            if (! empty($this->pendingDocuments)) {
+                $this->isDirty = true;
+            }
+            $this->uploadPendingDocuments();
+            if ($this->isDirty) {
+                $this->saveDraft();
+            }
+            $this->selectSection($section);
+        } catch (ValidationException $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        }
+    }
+
+    public function isMemberClickable($mIndex)
+    {
+        return true;
+    }
+
+    public function isSectionClickable($section)
+    {
+        return true;
+    }
+
+    public function areAllMembersFullyFilled()
+    {
+        return true;
     }
 
     protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)

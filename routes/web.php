@@ -53,7 +53,8 @@ use App\Livewire\Users\Create as UsersCreate;
 use App\Livewire\Users\Edit as UsersEdit;
 use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
-use App\Livewire\SqlRunner;
+use App\Livewire\SmsTest;
+
 // Guest Routes
 Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
@@ -234,6 +235,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/reject-family', 'rejectFamily')->name('annapurna-yojana.reject-family');
         Route::post('annapurna-yojana-verification/revert-family', 'revertFamily')->name('annapurna-yojana.revert-family');
         Route::post('annapurna-yojana-verification/confirm-verification', 'confirmVerification')->name('annapurna-yojana.confirm-verification');
+        Route::post('annapurna-yojana-verification/recommend-enquiry', 'recommendForEnquiry')->name('annapurna-yojana.recommend-enquiry');
     });
 
     Route::controller(AnnapurnaMISController::class)->group(function () {
@@ -252,5 +254,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
-    Route::get('/sql-runner', SqlRunner::class)->name('sql-runner');
 });
+Route::get('/sms-test', SmsTest::class)->name('sms-test');

@@ -80,20 +80,26 @@ class AYMisGpWard extends Component
         $this->gpsTotals = [
             'citizen_apps' => 0,
             'citizen_members' => 0,
+            'citizen_applied_apy' => 0,
             'office_apps' => 0,
             'office_members' => 0,
+            'office_applied_apy' => 0,
             'total_apps' => 0,
             'total_members' => 0,
+            'total_applied_apy' => 0,
         ];
 
         $this->wardsReport = [];
         $this->wardsTotals = [
             'citizen_apps' => 0,
             'citizen_members' => 0,
+            'citizen_applied_apy' => 0,
             'office_apps' => 0,
             'office_members' => 0,
+            'office_applied_apy' => 0,
             'total_apps' => 0,
             'total_members' => 0,
+            'total_applied_apy' => 0,
         ];
 
         if (empty($this->selectedDistrictCode)) {
@@ -123,6 +129,27 @@ class AYMisGpWard extends Component
             Log::error("AYMisGpWard: Failed to fetch families from zone connection: " . $e->getMessage());
         }
 
+        $apyZoneData = [];
+        try {
+            if (isset($connName)) {
+                $apySql = "
+                    SELECT 
+                        create_mode, 
+                        lgd_gp_ward_code, 
+                        COUNT(1) AS applied_apy_count
+                    FROM dbt_apy.family_members
+                    WHERE applying_for_annapurna_bhandar = true
+                      AND next_level_role_id = 10 
+                      AND created_by_dist_code = ? 
+                      AND lgd_gp_ward_code IS NOT NULL
+                    GROUP BY create_mode, lgd_gp_ward_code
+                ";
+                $apyZoneData = DB::connection($connName)->select($apySql, [(int) $this->selectedDistrictCode]);
+            }
+        } catch (\Exception $e) {
+            Log::error("AYMisGpWard: Failed to fetch applied apy from zone connection: " . $e->getMessage());
+        }
+
         // 2. Process zone query data into a lookup dictionary
         $stats = [];
         foreach ($zoneData as $row) {
@@ -133,8 +160,10 @@ class AYMisGpWard extends Component
                 $stats[$gpWardCode] = [
                     'citizen_apps' => 0,
                     'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
                     'office_apps' => 0,
                     'office_members' => 0,
+                    'office_applied_apy' => 0,
                 ];
             }
 
@@ -144,6 +173,34 @@ class AYMisGpWard extends Component
             } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
                 $stats[$gpWardCode]['office_apps'] += (int) $row->count;
                 $stats[$gpWardCode]['office_members'] += (int) $row->total_members;
+            }
+        }
+
+        // Process apy query data into the same dictionary
+        foreach ($apyZoneData as $row) {
+            $gpWardCode = (int) $row->lgd_gp_ward_code;
+            $mode = strtoupper(trim($row->create_mode ?? ''));
+
+            if (!isset($stats[$gpWardCode])) {
+                $stats[$gpWardCode] = [
+                    'citizen_apps' => 0,
+                    'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
+                    'office_apps' => 0,
+                    'office_members' => 0,
+                    'office_applied_apy' => 0,
+                ];
+            }
+
+            if (!isset($stats[$gpWardCode]['citizen_applied_apy'])) {
+                $stats[$gpWardCode]['citizen_applied_apy'] = 0;
+                $stats[$gpWardCode]['office_applied_apy'] = 0;
+            }
+
+            if ($mode === 'C') {
+                $stats[$gpWardCode]['citizen_applied_apy'] += (int) $row->applied_apy_count;
+            } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
+                $stats[$gpWardCode]['office_applied_apy'] += (int) $row->applied_apy_count;
             }
         }
 
@@ -166,12 +223,15 @@ class AYMisGpWard extends Component
                 $gpStats = $stats[$lgdCode] ?? [
                     'citizen_apps' => 0,
                     'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
                     'office_apps' => 0,
                     'office_members' => 0,
+                    'office_applied_apy' => 0,
                 ];
 
                 $totalApps = $gpStats['citizen_apps'] + $gpStats['office_apps'];
                 $totalMembers = $gpStats['citizen_members'] + $gpStats['office_members'];
+                $totalAppliedApy = ($gpStats['citizen_applied_apy'] ?? 0) + ($gpStats['office_applied_apy'] ?? 0);
 
                 $blockName = isset($blockMap[$gp->block_id]) ? strtoupper($blockMap[$gp->block_id]->name) : 'UNKNOWN BLOCK';
 
@@ -181,19 +241,25 @@ class AYMisGpWard extends Component
                     'parent_name' => $blockName,
                     'citizen_apps' => $gpStats['citizen_apps'],
                     'citizen_members' => $gpStats['citizen_members'],
+                    'citizen_applied_apy' => $gpStats['citizen_applied_apy'] ?? 0,
                     'office_apps' => $gpStats['office_apps'],
                     'office_members' => $gpStats['office_members'],
+                    'office_applied_apy' => $gpStats['office_applied_apy'] ?? 0,
                     'total_apps' => $totalApps,
                     'total_members' => $totalMembers,
+                    'total_applied_apy' => $totalAppliedApy,
                 ];
 
                 // Accumulate grand totals
                 $this->gpsTotals['citizen_apps'] += $gpStats['citizen_apps'];
                 $this->gpsTotals['citizen_members'] += $gpStats['citizen_members'];
+                $this->gpsTotals['citizen_applied_apy'] += $gpStats['citizen_applied_apy'] ?? 0;
                 $this->gpsTotals['office_apps'] += $gpStats['office_apps'];
                 $this->gpsTotals['office_members'] += $gpStats['office_members'];
+                $this->gpsTotals['office_applied_apy'] += $gpStats['office_applied_apy'] ?? 0;
                 $this->gpsTotals['total_apps'] += $totalApps;
                 $this->gpsTotals['total_members'] += $totalMembers;
+                $this->gpsTotals['total_applied_apy'] += $totalAppliedApy;
             }
             
             // Sort by Block Name then GP Name
@@ -228,12 +294,15 @@ class AYMisGpWard extends Component
                 $wardStats = $stats[$lgdCode] ?? [
                     'citizen_apps' => 0,
                     'citizen_members' => 0,
+                    'citizen_applied_apy' => 0,
                     'office_apps' => 0,
                     'office_members' => 0,
+                    'office_applied_apy' => 0,
                 ];
 
                 $totalApps = $wardStats['citizen_apps'] + $wardStats['office_apps'];
                 $totalMembers = $wardStats['citizen_members'] + $wardStats['office_members'];
+                $totalAppliedApy = ($wardStats['citizen_applied_apy'] ?? 0) + ($wardStats['office_applied_apy'] ?? 0);
 
                 $muniName = isset($muniMap[$ward->municipality_id]) ? strtoupper($muniMap[$ward->municipality_id]->name) : 'UNKNOWN MUNICIPALITY';
 
@@ -243,19 +312,25 @@ class AYMisGpWard extends Component
                     'parent_name' => $muniName,
                     'citizen_apps' => $wardStats['citizen_apps'],
                     'citizen_members' => $wardStats['citizen_members'],
+                    'citizen_applied_apy' => $wardStats['citizen_applied_apy'] ?? 0,
                     'office_apps' => $wardStats['office_apps'],
                     'office_members' => $wardStats['office_members'],
+                    'office_applied_apy' => $wardStats['office_applied_apy'] ?? 0,
                     'total_apps' => $totalApps,
                     'total_members' => $totalMembers,
+                    'total_applied_apy' => $totalAppliedApy,
                 ];
 
                 // Accumulate grand totals
                 $this->wardsTotals['citizen_apps'] += $wardStats['citizen_apps'];
                 $this->wardsTotals['citizen_members'] += $wardStats['citizen_members'];
+                $this->wardsTotals['citizen_applied_apy'] += $wardStats['citizen_applied_apy'] ?? 0;
                 $this->wardsTotals['office_apps'] += $wardStats['office_apps'];
                 $this->wardsTotals['office_members'] += $wardStats['office_members'];
+                $this->wardsTotals['office_applied_apy'] += $wardStats['office_applied_apy'] ?? 0;
                 $this->wardsTotals['total_apps'] += $totalApps;
                 $this->wardsTotals['total_members'] += $totalMembers;
+                $this->wardsTotals['total_applied_apy'] += $totalAppliedApy;
             }
             
             // Sort by Municipality Name then Ward Name
@@ -291,10 +366,13 @@ class AYMisGpWard extends Component
             'Sector Type',
             'Applications (Citizen Portal)',
             'Members (Citizen Portal)',
+            'Applied APY (Citizen Portal)',
             'Applications (Office Portal)',
             'Members (Office Portal)',
+            'Applied APY (Office Portal)',
             'Total Applications',
             'Total Members',
+            'Total Applied APY',
         ];
 
         $slNo = 1;
@@ -308,10 +386,13 @@ class AYMisGpWard extends Component
                     'Sector Type' => 'RURAL (GP)',
                     'Applications (Citizen Portal)' => $row['citizen_apps'],
                     'Members (Citizen Portal)' => $row['citizen_members'],
+                    'Applied APY (Citizen Portal)' => $row['citizen_applied_apy'],
                     'Applications (Office Portal)' => $row['office_apps'],
                     'Members (Office Portal)' => $row['office_members'],
+                    'Applied APY (Office Portal)' => $row['office_applied_apy'],
                     'Total Applications' => $row['total_apps'],
                     'Total Members' => $row['total_members'],
+                    'Total Applied APY' => $row['total_applied_apy'],
                 ]);
             }
 
@@ -323,10 +404,13 @@ class AYMisGpWard extends Component
                 'Sector Type' => '',
                 'Applications (Citizen Portal)' => $this->gpsTotals['citizen_apps'],
                 'Members (Citizen Portal)' => $this->gpsTotals['citizen_members'],
+                'Applied APY (Citizen Portal)' => $this->gpsTotals['citizen_applied_apy'],
                 'Applications (Office Portal)' => $this->gpsTotals['office_apps'],
                 'Members (Office Portal)' => $this->gpsTotals['office_members'],
+                'Applied APY (Office Portal)' => $this->gpsTotals['office_applied_apy'],
                 'Total Applications' => $this->gpsTotals['total_apps'],
                 'Total Members' => $this->gpsTotals['total_members'],
+                'Total Applied APY' => $this->gpsTotals['total_applied_apy'],
             ]);
         }
 
@@ -344,10 +428,13 @@ class AYMisGpWard extends Component
                     'Sector Type' => 'URBAN (WARD)',
                     'Applications (Citizen Portal)' => $row['citizen_apps'],
                     'Members (Citizen Portal)' => $row['citizen_members'],
+                    'Applied APY (Citizen Portal)' => $row['citizen_applied_apy'],
                     'Applications (Office Portal)' => $row['office_apps'],
                     'Members (Office Portal)' => $row['office_members'],
+                    'Applied APY (Office Portal)' => $row['office_applied_apy'],
                     'Total Applications' => $row['total_apps'],
                     'Total Members' => $row['total_members'],
+                    'Total Applied APY' => $row['total_applied_apy'],
                 ]);
             }
 
@@ -359,10 +446,13 @@ class AYMisGpWard extends Component
                 'Sector Type' => '',
                 'Applications (Citizen Portal)' => $this->wardsTotals['citizen_apps'],
                 'Members (Citizen Portal)' => $this->wardsTotals['citizen_members'],
+                'Applied APY (Citizen Portal)' => $this->wardsTotals['citizen_applied_apy'],
                 'Applications (Office Portal)' => $this->wardsTotals['office_apps'],
                 'Members (Office Portal)' => $this->wardsTotals['office_members'],
+                'Applied APY (Office Portal)' => $this->wardsTotals['office_applied_apy'],
                 'Total Applications' => $this->wardsTotals['total_apps'],
                 'Total Members' => $this->wardsTotals['total_members'],
+                'Total Applied APY' => $this->wardsTotals['total_applied_apy'],
             ]);
         }
 
@@ -376,10 +466,13 @@ class AYMisGpWard extends Component
                 'Sector Type' => '',
                 'Applications (Citizen Portal)' => $this->gpsTotals['citizen_apps'] + $this->wardsTotals['citizen_apps'],
                 'Members (Citizen Portal)' => $this->gpsTotals['citizen_members'] + $this->wardsTotals['citizen_members'],
+                'Applied APY (Citizen Portal)' => $this->gpsTotals['citizen_applied_apy'] + $this->wardsTotals['citizen_applied_apy'],
                 'Applications (Office Portal)' => $this->gpsTotals['office_apps'] + $this->wardsTotals['office_apps'],
                 'Members (Office Portal)' => $this->gpsTotals['office_members'] + $this->wardsTotals['office_members'],
+                'Applied APY (Office Portal)' => $this->gpsTotals['office_applied_apy'] + $this->wardsTotals['office_applied_apy'],
                 'Total Applications' => $this->gpsTotals['total_apps'] + $this->wardsTotals['total_apps'],
                 'Total Members' => $this->gpsTotals['total_members'] + $this->wardsTotals['total_members'],
+                'Total Applied APY' => $this->gpsTotals['total_applied_apy'] + $this->wardsTotals['total_applied_apy'],
             ]);
         }
 

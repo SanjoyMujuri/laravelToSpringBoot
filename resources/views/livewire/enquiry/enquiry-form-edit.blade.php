@@ -486,7 +486,7 @@
                     </div>
                 </div>
                 <div class="bg-amber-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
-                    <button type="button" wire:click="save" x-on:click="$dispatch('showloader')"
+                    <button type="button" wire:click="save" x-on:click="$dispatch('showloader'); window.isSubmitting = true;"
                         class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-emerald-600 text-base font-medium text-white hover:bg-emerald-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm transition duration-150">
                         Yes, Submit / হ্যাঁ, জমা দিন
                     </button>
@@ -680,6 +680,21 @@
             const toast = document.getElementById('tamper-toast');
             const progress = document.getElementById('tamper-toast-progress');
             let toastTimeout;
+            let isLivewireUpdating = false;
+
+            const setupLivewireHooks = () => {
+                Livewire.hook('commit', ({ succeed, fail }) => {
+                    isLivewireUpdating = true;
+                    succeed(() => { setTimeout(() => isLivewireUpdating = false, 500); });
+                    fail(() => { setTimeout(() => isLivewireUpdating = false, 500); });
+                });
+            };
+
+            if (typeof Livewire !== 'undefined') {
+                setupLivewireHooks();
+            } else {
+                document.addEventListener('livewire:init', setupLivewireHooks);
+            }
 
             function showTamperToast() {
                 if (toast) {
@@ -727,7 +742,7 @@
                     }
                 });
 
-                if (tampered) {
+                if (tampered && !window.isSubmitting && !isLivewireUpdating) {
                     showTamperToast();
                 }
             });

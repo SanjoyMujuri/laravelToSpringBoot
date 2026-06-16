@@ -3,9 +3,7 @@
 namespace App\Livewire\AnnapurnaYojana;
 
 use Livewire\Component;
-use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
 
 class VerifierDetails extends Component
 {
@@ -19,69 +17,9 @@ class VerifierDetails extends Component
     {
         $this->familyId = (int)$familyId;
         $this->isApprover = (bool)$isApprover;
-        $this->ensureSchema();
         $this->loadData();
     }
 
-    /**
-     * Run dynamic ALTER TABLE commands to ensure verification/approval remarks and document columns exist.
-     */
-    protected function ensureSchema(): void
-    {
-        try {
-            $conn = DB::connection('pgsql_annapurna');
-
-            // Columns to add to families
-            $familiesCols = [
-                'next_level_role_id' => 'SMALLINT DEFAULT 0',
-                'is_reverted' => 'SMALLINT DEFAULT 0',
-                'verification_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'approval_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'verification_remarks' => 'TEXT',
-                'verification_doc_path' => 'TEXT',
-                'approval_remarks' => 'TEXT',
-                'approval_doc_path' => 'TEXT'
-            ];
-
-            foreach ($familiesCols as $colName => $colType) {
-                $exists = $conn->selectOne("
-                    SELECT 1 
-                    FROM information_schema.columns 
-                    WHERE table_schema = 'dbt_apy' 
-                      AND table_name = 'families' 
-                      AND column_name = ?
-                ", [$colName]);
-
-                if (!$exists) {
-                    $conn->statement("ALTER TABLE dbt_apy.families ADD COLUMN {$colName} {$colType}");
-                }
-            }
-
-            // Columns to add to family_members
-            $membersCols = [
-                'next_level_role_id' => 'SMALLINT DEFAULT 0',
-                'is_reverted' => 'SMALLINT DEFAULT 0',
-                'verification_datetime' => 'TIMESTAMP WITHOUT TIME ZONE',
-                'approval_datetime' => 'TIMESTAMP WITHOUT TIME ZONE'
-            ];
-
-            foreach ($membersCols as $colName => $colType) {
-                $exists = $conn->selectOne("
-                    SELECT 1 
-                    FROM information_schema.columns 
-                    WHERE table_schema = 'dbt_apy' 
-                      AND table_name = 'family_members' 
-                      AND column_name = ?
-                ", [$colName]);
-
-                if (!$exists) {
-                    $conn->statement("ALTER TABLE dbt_apy.family_members ADD COLUMN {$colName} {$colType}");
-                }
-            }
-        } catch (\Exception $e) {
-            \Log::warning('Dynamic schema update failed: ' . $e->getMessage());
-        }
-    }
 
     public function loadData(): void
     {

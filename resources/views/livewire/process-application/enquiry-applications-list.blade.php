@@ -55,7 +55,7 @@
                         <div class="relative inline-block">
                             <select wire:model.live="createMode"
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
-                                <option value="o">Operator (O)</option>
+                                <option value="o">Office (O)</option>
                                 <option value="c">Citizen (C)</option>
                             </select>
                             <div
@@ -103,7 +103,7 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto min-w-full">
+        <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
@@ -162,8 +162,16 @@
                                     {{ $blocksMap[$sub->lgd_block_mc_code] ?? 'N/A' }} -
                                     {{ $gpsMap[$sub->lgd_gp_ward_code] ?? 'N/A' }}</div>
                             </td>
-                            <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap font-semibold">
-                                {{ strtoupper($sub->create_mode ?? '') === 'O' ? 'Operator (O)' : 'Citizen (C)' }}
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @if(strtoupper($sub->create_mode ?? '') === 'O')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 shadow-sm">
+                                        Office
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 shadow-sm">
+                                        Citizen
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap">
                                 {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
@@ -207,7 +215,7 @@
                                         </h4>
                                         @if (count($familyMembers) > 0)
                                             <div
-                                                class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                                                class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 w-full">
                                                 <table
                                                     class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400">
                                                     <thead
