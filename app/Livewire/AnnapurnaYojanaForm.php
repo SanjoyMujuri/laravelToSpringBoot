@@ -2534,7 +2534,7 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 'ip_address' => request()->ip(),
-                'deleted_by' => null,
+
             ];
 
             if (
@@ -2633,8 +2633,8 @@ class AnnapurnaYojanaForm extends Component
                 'lgd_block_mc_code' => $lgdBlockMcCode,
                 'lgd_gp_ward_code' => $lgdGpWardCode,
                 'is_deleted' => 0,
-                'deleted_by' => null,
-                'deleted_at' => null,
+
+
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 'ip_address' => request()->ip(),
@@ -2805,8 +2805,8 @@ class AnnapurnaYojanaForm extends Component
                     'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
                     'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
                     'is_deleted' => 0,
-                    'deleted_by' => null,
-                    'deleted_at' => null,
+
+
                     'created_by_dist_code' => $this->createdByDistCode,
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
                     'ip_address' => request()->ip(),
@@ -3042,7 +3042,7 @@ class AnnapurnaYojanaForm extends Component
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 'ip_address' => request()->ip(),
-                'deleted_by' => null,
+
             ];
 
             if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('lgd_district_code', $lgdDistrictCode)->where('id', $this->familyId)->exists()) {
@@ -3132,8 +3132,8 @@ class AnnapurnaYojanaForm extends Component
                 'lgd_block_mc_code' => $lgdBlockMcCode,
                 'lgd_gp_ward_code' => $lgdGpWardCode,
                 'is_deleted' => 0,
-                'deleted_by' => null,
-                'deleted_at' => null,
+
+
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 'ip_address' => request()->ip(),
@@ -3322,8 +3322,8 @@ class AnnapurnaYojanaForm extends Component
                     'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
                     'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
                     'is_deleted' => 0,
-                    'deleted_by' => null,
-                    'deleted_at' => null,
+
+
                     'created_by_dist_code' => $this->createdByDistCode,
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
                     'ip_address' => request()->ip(),
@@ -3555,8 +3555,8 @@ class AnnapurnaYojanaForm extends Component
             'others' => false,
             'lgd_district_code' => $lgdDistrictCode,
             'is_deleted' => false,
-            'deleted_by' => null,
-            'deleted_at' => null,
+
+
             'updated_at' => now(),
             'created_by_dist_code' => $this->createdByDistCode,
             'created_by_local_body_code' => $this->createdByLocalBodyCode,
@@ -3668,8 +3668,6 @@ class AnnapurnaYojanaForm extends Component
                         ->update([
                             'opt_out' => $optOut,
                             'is_deleted' => 0,
-                            'deleted_by' => null,
-                            'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
                             'updated_by' => Auth::id(),
                         ]);
@@ -3681,7 +3679,6 @@ class AnnapurnaYojanaForm extends Component
                     'opt_out' => $optOut,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
-                    'deleted_by' => null,
                     'created_by' => Auth::id(),
                     'ip_address' => request()->ip(),
                 ]);
@@ -3739,8 +3736,6 @@ class AnnapurnaYojanaForm extends Component
                         ->update([
                             'id_no' => $idNo,
                             'is_deleted' => 0,
-                            'deleted_by' => null,
-                            'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
                             'updated_by' => Auth::id(),
                         ]);
@@ -3752,7 +3747,6 @@ class AnnapurnaYojanaForm extends Component
                     'id_no' => $idNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
-                    'deleted_by' => null,
                     'created_by' => Auth::id(),
                     'ip_address' => request()->ip(),
                 ]);
