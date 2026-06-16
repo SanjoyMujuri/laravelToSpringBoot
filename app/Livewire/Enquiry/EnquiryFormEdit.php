@@ -779,34 +779,6 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'updated_by' => Auth::id()
                 ]);
 
-<<<<<<< HEAD
-                DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->update([
-                        'application_status' => 'ENQUIRY_PROCESSED',
-                        'next_level_role_id' => 15,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id()
-                    ]);
-            } else {
-                DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
-                    ->update([
-                        'application_status' => 'SUBMITTED',
-                        'next_level_role_id' => 10,
-                        'updated_at' => now()
-                    ]);
-
-                DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
-                    ->update([
-                        'application_status' => 'SUBMITTED',
-                        'next_level_role_id' => 10
-                    ]);
-            }
-=======
             DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->update([
@@ -815,7 +787,6 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'updated_at' => now(),
                     'updated_by' => Auth::id()
                 ]);
->>>>>>> prod-deployment
         }
 
         $this->updateLiteracyCountsInDb();
