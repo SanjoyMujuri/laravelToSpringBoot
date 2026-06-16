@@ -893,8 +893,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
     protected function syncHofCategoryCertificatesManually($hofMemberId, array $formData, $lgdDistrictCode)
     {
-        $casteNo = $formData['caste_certificate_no'] ?? '';
-        $ewsNo = $formData['ews_certificate_no'] ?? '';
+        $category = $formData['category'] ?? '';
+        $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($formData['caste_certificate_no'] ?? '') : '';
+        $ewsNo = ($category === 'EWS') ? ($formData['ews_certificate_no'] ?? '') : '';
         $pvtgNo = $formData['pvtg_certificate_no'] ?? '';
 
         $activeCerts = [];

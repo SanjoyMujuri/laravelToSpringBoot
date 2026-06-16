@@ -3673,8 +3673,9 @@ class AnnapurnaYojanaForm extends Component
     }
     private function syncHofCategoryCertificates($hofMemberId, $lgdDistrictCode)
     {
-        $casteNo = $this->formData['caste_certificate_no'] ?? '';
-        $ewsNo = $this->formData['ews_certificate_no'] ?? '';
+        $category = $this->formData['category'] ?? '';
+        $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($this->formData['caste_certificate_no'] ?? '') : '';
+        $ewsNo = ($category === 'EWS') ? ($this->formData['ews_certificate_no'] ?? '') : '';
         $pvtgNo = $this->formData['pvtg_certificate_no'] ?? '';
 
         $activeCerts = [];
