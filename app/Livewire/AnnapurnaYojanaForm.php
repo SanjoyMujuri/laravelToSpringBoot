@@ -2680,15 +2680,21 @@ class AnnapurnaYojanaForm extends Component
             //         ->insertGetId($hofMemberData, 'id');
             // }
 
-            // HOF employment nature
-            $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
-            // HOF govt schemes
-            $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
-            $this->syncMemberGovtSchemes($hofMemberId, $hofBenefits, $lgdDistrictCode);
+            // HOF employment nature — only when on income_profession section for HOF
+            if ($this->activeMemberIndex === 0 && $this->activeSection === 'income_profession') {
+                $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
+            }
+            // HOF govt schemes — only when on gov_benefits section for HOF
+            if ($this->activeMemberIndex === 0 && $this->activeSection === 'gov_benefits') {
+                $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
+                $this->syncMemberGovtSchemes($hofMemberId, $hofBenefits, $lgdDistrictCode);
+            }
             // HOF credit card / other id
 
-            // HOF category certificate numbers
-            $this->syncHofCategoryCertificates($hofMemberId, $lgdDistrictCode);
+            // HOF category certificate numbers — only when on family_identity section for HOF
+            if ($this->activeMemberIndex === 0 && $this->activeSection === 'family_identity') {
+                $this->syncHofCategoryCertificates($hofMemberId, $lgdDistrictCode);
+            }
             // Identify non-HOF members in DB that need to be soft-deleted
             $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
             $existingDBCallMemberIds = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -2833,13 +2839,17 @@ class AnnapurnaYojanaForm extends Component
                     }
                 }
 
-                // Member employment nature
-                $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? (array) $member['employment_nature'] : [];
-                $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
+                // Member employment nature — only when on income_profession section for this member
+                if ($this->activeMemberIndex > 0 && ($this->activeMemberIndex - 1) === $index && $this->activeSection === 'income_profession') {
+                    $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? (array) $member['employment_nature'] : [];
+                    $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
+                }
 
-                // Member govt schemes
-                $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
-                $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
+                // Member govt schemes — only when on gov_benefits section for this member
+                if ($this->activeMemberIndex > 0 && ($this->activeMemberIndex - 1) === $index && $this->activeSection === 'gov_benefits') {
+                    $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
+                    $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
+                }
             }
             $this->uploadPendingDocuments();
             if ($this->getErrorBag()->has('singleDocument')) {
@@ -3193,17 +3203,23 @@ class AnnapurnaYojanaForm extends Component
             //         ->insertGetId($hofMemberData, 'id');
             // }
 
-            // HOF employment nature
-            $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
+            // HOF employment nature — only when on income_profession section for HOF
+            if ($this->activeMemberIndex === 0 && $this->activeSection === 'income_profession') {
+                $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
+            }
 
-            // HOF govt schemes
-            $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
-            $this->syncMemberGovtSchemes($hofMemberId, $hofBenefits, $lgdDistrictCode);
+            // HOF govt schemes — only when on gov_benefits section for HOF
+            if ($this->activeMemberIndex === 0 && $this->activeSection === 'gov_benefits') {
+                $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
+                $this->syncMemberGovtSchemes($hofMemberId, $hofBenefits, $lgdDistrictCode);
+            }
 
             // HOF credit card / other id
 
-            // HOF category certificate numbers
-            $this->syncHofCategoryCertificates($hofMemberId, $lgdDistrictCode);
+            // HOF category certificate numbers — only when on family_identity section for HOF
+            if ($this->activeMemberIndex === 0 && $this->activeSection === 'family_identity') {
+                $this->syncHofCategoryCertificates($hofMemberId, $lgdDistrictCode);
+            }
 
             // Identify non-HOF members in DB that need to be soft-deleted
             $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
@@ -3349,12 +3365,16 @@ class AnnapurnaYojanaForm extends Component
                         $this->members[$index]['id'] = $memberId;
                     }
                 }
-                // Member employment nature
-                $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? [$member['employment_nature']] : [];
-                $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
-                // Member govt schemes
-                $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
-                $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
+                // Member employment nature — only when on income_profession section for this member
+                if ($this->activeMemberIndex > 0 && ($this->activeMemberIndex - 1) === $index && $this->activeSection === 'income_profession') {
+                    $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? [$member['employment_nature']] : [];
+                    $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
+                }
+                // Member govt schemes — only when on gov_benefits section for this member
+                if ($this->activeMemberIndex > 0 && ($this->activeMemberIndex - 1) === $index && $this->activeSection === 'gov_benefits') {
+                    $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
+                    $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
+                }
             }
             $this->uploadPendingDocuments();
             if ($this->getErrorBag()->has('singleDocument')) {
