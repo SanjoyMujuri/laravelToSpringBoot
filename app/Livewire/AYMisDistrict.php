@@ -127,7 +127,7 @@ class AYMisDistrict extends Component
                 if ($mode === 'C') {
                     $stats[$distCode]['citizen_apps'] += (int) $row->count;
                     $stats[$distCode]['citizen_members'] += (int) $row->total_members;
-                } elseif ($mode === 'O' || $mode === '0') {
+                } elseif ($mode === 'O' || $mode === 'o') {
                     $stats[$distCode]['office_apps'] += (int) $row->count;
                     $stats[$distCode]['office_members'] += (int) $row->total_members;
                 }
@@ -156,7 +156,7 @@ class AYMisDistrict extends Component
 
                 if ($mode === 'C') {
                     $stats[$distCode]['citizen_applied_apy'] += (int) $row->applied_apy_count;
-                } elseif ($mode === 'O' || $mode === '0') {
+                } elseif ($mode === 'O' || $mode === 'o') {
                     $stats[$distCode]['office_applied_apy'] += (int) $row->applied_apy_count;
                 }
             }
