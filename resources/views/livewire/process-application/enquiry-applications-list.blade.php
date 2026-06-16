@@ -26,6 +26,9 @@
         <x-form.back-button :url="route('dashboard')" />
     </div>
 
+    <!-- Filter Component -->
+    <livewire:filter-lgd-master :button_show="1" />
+
     <!-- Table Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">

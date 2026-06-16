@@ -52,6 +52,16 @@ class SubmittedApplicationsList extends Component
         $this->filterGpWard = $filters['gp_ward'] ?? null;
         $this->filterEntryBy = $filters['entry_by'] ?? 'All';
 
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
+
         $this->resetPage();
     }
 
@@ -74,7 +84,15 @@ class SubmittedApplicationsList extends Component
 
     public function boot()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
     }
 
     public function mount()
