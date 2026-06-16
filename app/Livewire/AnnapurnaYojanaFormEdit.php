@@ -915,43 +915,33 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             ->where('family_member_id', $hofMemberId)
             ->whereIn('id_type', $certTypes)
             ->where('is_deleted', 0)
-            ->get()
-            ->keyBy('id_type');
+            ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
         $idsToDelete = [];
         $rowsToInsert = [];
+        $matchedTypes = [];
 
-        foreach ($certTypes as $type) {
-            $record = $existing->get($type);
+        foreach ($existing as $record) {
+            $type = $record->id_type;
             $newIdNo = $activeCerts[$type] ?? null;
 
             if (!$newIdNo) {
-                if ($record) {
-                    $idsToDelete[] = $record->id;
-                }
-                continue;
-            }
-
-            // new certificate
-            if (!$record) {
-                $rowsToInsert[] = [
-                    'family_member_id' => $hofMemberId,
-                    'id_type' => $type,
-                    'id_no' => $newIdNo,
-                    'lgd_district_code' => $lgdDistrictCode,
-                    'is_deleted' => 0,
-                    'updated_at' => now(),
-                    'updated_by' => Auth::id(),
-                ];
-                continue;
-            }
-
-            // changed certificate
-            if (
-                (string)$record->id_no !== (string)$newIdNo ||
-                (int)$record->lgd_district_code !== (int)$lgdDistrictCode
-            ) {
                 $idsToDelete[] = $record->id;
+            } else {
+                if (
+                    (string)$record->id_no !== (string)$newIdNo ||
+                    (int)$record->lgd_district_code !== (int)$lgdDistrictCode ||
+                    in_array($type, $matchedTypes)
+                ) {
+                    $idsToDelete[] = $record->id;
+                } else {
+                    $matchedTypes[] = $type;
+                }
+            }
+        }
+
+        foreach ($activeCerts as $type => $newIdNo) {
+            if (!in_array($type, $matchedTypes)) {
                 $rowsToInsert[] = [
                     'family_member_id' => $hofMemberId,
                     'id_type' => $type,

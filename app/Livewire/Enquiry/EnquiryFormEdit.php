@@ -980,55 +980,61 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
             ->whereIn('id_type', $certTypes)
-            ->get()
-            ->keyBy('id_type');
+            ->where('is_deleted', 0)
+            ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
-        // Soft delete those that are not active/applicable
-        $toDelete = array_diff($certTypes, array_keys($activeCerts));
-        foreach ($toDelete as $type) {
-            if ($existing->has($type)) {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $hofMemberId)
-                    ->where('id_type', $type)
-                    ->update([
-                        'is_deleted' => 1,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id(),
-                    ]);
+        $idsToDelete = [];
+        $rowsToInsert = [];
+        $matchedTypes = [];
+
+        foreach ($existing as $record) {
+            $type = $record->id_type;
+            $newIdNo = $activeCerts[$type] ?? null;
+
+            if (!$newIdNo) {
+                $idsToDelete[] = $record->id;
+            } else {
+                if (
+                    (string)$record->id_no !== (string)$newIdNo ||
+                    (int)$record->lgd_district_code !== (int)$lgdDistrictCode ||
+                    in_array($type, $matchedTypes)
+                ) {
+                    $idsToDelete[] = $record->id;
+                } else {
+                    $matchedTypes[] = $type;
+                }
             }
         }
 
-        // Restore, Update or Insert active ones
-        foreach ($activeCerts as $idType => $idNo) {
-            if ($existing->has($idType)) {
-                $record = $existing->get($idType);
-                if (
-                    $record->is_deleted == 1
-                    || (string) $record->id_no !== (string) $idNo
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
-                ) {
-                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                        ->where('id', $record->id)
-                        ->update([
-                            'id_no' => $idNo,
-                            'is_deleted' => 0,
-                            'deleted_at' => null,
-                            'lgd_district_code' => $lgdDistrictCode,
-                            'updated_at' => now(),
-                            'updated_by' => Auth::id(),
-                        ]);
-                }
-            } else {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
+        foreach ($activeCerts as $type => $newIdNo) {
+            if (!in_array($type, $matchedTypes)) {
+                $rowsToInsert[] = [
                     'family_member_id' => $hofMemberId,
-                    'id_type' => $idType,
-                    'id_no' => $idNo,
+                    'id_type' => $type,
+                    'id_no' => $newIdNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
                     'updated_at' => now(),
                     'updated_by' => Auth::id(),
-                ]);
+                ];
             }
+        }
+
+        if (!empty($idsToDelete)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->whereIn('id', $idsToDelete)
+                ->update([
+                    'is_deleted' => 1,
+                    'deleted_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+        }
+
+        if (!empty($rowsToInsert)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->insert($rowsToInsert);
         }
     }
 

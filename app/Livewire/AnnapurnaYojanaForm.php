@@ -3703,43 +3703,39 @@ class AnnapurnaYojanaForm extends Component
         ];
         $activeCerts = array_filter($certificates);
         $certTypes = array_keys($certificates);
+
         $existing = DB::connection($this->conn)
             ->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
             ->whereIn('id_type', $certTypes)
             ->where('is_deleted', 0)
-            ->get()
-            ->keyBy('id_type');
+            ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
+
         $idsToDelete = [];
         $rowsToInsert = [];
-        foreach ($certTypes as $type) {
-            $record = $existing->get($type);
+        $matchedTypes = [];
+
+        foreach ($existing as $record) {
+            $type = $record->id_type;
             $newIdNo = $activeCerts[$type] ?? null;
+
             if (!$newIdNo) {
-                if ($record) {
-                    $idsToDelete[] = $record->id;
-                }
-                continue;
-            }
-            // new certificate
-            if (!$record) {
-                $rowsToInsert[] = [
-                    'family_member_id' => $hofMemberId,
-                    'id_type' => $type,
-                    'id_no' => $newIdNo,
-                    'lgd_district_code' => $lgdDistrictCode,
-                    'is_deleted' => 0,
-                    'created_by' => $userId,
-                    'ip_address' => $ip,
-                ];
-                continue;
-            }
-            // changed certificate
-            if (
-                (string)$record->id_no !== (string)$newIdNo ||
-                (int)$record->lgd_district_code !== (int)$lgdDistrictCode
-            ) {
                 $idsToDelete[] = $record->id;
+            } else {
+                if (
+                    (string)$record->id_no !== (string)$newIdNo ||
+                    (int)$record->lgd_district_code !== (int)$lgdDistrictCode ||
+                    in_array($type, $matchedTypes)
+                ) {
+                    $idsToDelete[] = $record->id;
+                } else {
+                    $matchedTypes[] = $type;
+                }
+            }
+        }
+
+        foreach ($activeCerts as $type => $newIdNo) {
+            if (!in_array($type, $matchedTypes)) {
                 $rowsToInsert[] = [
                     'family_member_id' => $hofMemberId,
                     'id_type' => $type,
@@ -3751,6 +3747,7 @@ class AnnapurnaYojanaForm extends Component
                 ];
             }
         }
+
         // single update query
         if (!empty($idsToDelete)) {
             DB::connection($this->conn)
@@ -3763,6 +3760,7 @@ class AnnapurnaYojanaForm extends Component
                     'deleted_by' => $userId,
                 ]);
         }
+
         // single bulk insert query
         if (!empty($rowsToInsert)) {
             DB::connection($this->conn)
