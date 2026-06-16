@@ -1763,7 +1763,7 @@ class AnnapurnaYojanaForm extends Component
                         ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('family_member_id', $targetMemberId)
                         ->where('doc_type_id', (int) $docTypeId)
-                        ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'updated_by' => Auth::id()]);
+                        ->update(['is_deleted' => 1, 'updated_by' => Auth::id(), 'deleted_by' => Auth::id()]);
                 }
             }
             // Clear the tracking array after processing
@@ -1869,7 +1869,7 @@ class AnnapurnaYojanaForm extends Component
                 DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('id', $docsToDeleteIds)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'updated_by' => Auth::id()]);
             }
 
             if (!empty($docsToInsertArray)) {
@@ -2533,6 +2533,8 @@ class AnnapurnaYojanaForm extends Component
                 'updated_at' => now(),
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
+                'ip_address' => request()->ip(),
+                'deleted_by' => null,
             ];
 
             if (
@@ -2631,9 +2633,11 @@ class AnnapurnaYojanaForm extends Component
                 'lgd_block_mc_code' => $lgdBlockMcCode,
                 'lgd_gp_ward_code' => $lgdGpWardCode,
                 'is_deleted' => 0,
+                'deleted_by' => null,
                 'deleted_at' => null,
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
+                'ip_address' => request()->ip(),
             ];
 
             $hofQuery = DB::connection($this->conn)
@@ -2699,19 +2703,19 @@ class AnnapurnaYojanaForm extends Component
                 DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('family_member_id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('family_member_id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('family_member_id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
             }
 
             // 7. Insert or update other family members
@@ -2801,9 +2805,11 @@ class AnnapurnaYojanaForm extends Component
                     'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
                     'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
                     'is_deleted' => 0,
+                    'deleted_by' => null,
                     'deleted_at' => null,
                     'created_by_dist_code' => $this->createdByDistCode,
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
+                    'ip_address' => request()->ip(),
                 ];
 
                 if (! empty($member['id']) && in_array($member['id'], $existingDBCallMemberIds)) {
@@ -3035,6 +3041,8 @@ class AnnapurnaYojanaForm extends Component
                 'updated_at' => now(),
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
+                'ip_address' => request()->ip(),
+                'deleted_by' => null,
             ];
 
             if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('lgd_district_code', $lgdDistrictCode)->where('id', $this->familyId)->exists()) {
@@ -3124,9 +3132,11 @@ class AnnapurnaYojanaForm extends Component
                 'lgd_block_mc_code' => $lgdBlockMcCode,
                 'lgd_gp_ward_code' => $lgdGpWardCode,
                 'is_deleted' => 0,
+                'deleted_by' => null,
                 'deleted_at' => null,
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
+                'ip_address' => request()->ip(),
             ];
 
             // $hofQuery = DB::connection($this->conn)
@@ -3209,19 +3219,19 @@ class AnnapurnaYojanaForm extends Component
                 DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('family_member_id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('family_member_id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('family_member_id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('id', $membersToDelete)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
             }
 
             // 7. Insert or update other family members
@@ -3312,9 +3322,11 @@ class AnnapurnaYojanaForm extends Component
                     'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
                     'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
                     'is_deleted' => 0,
+                    'deleted_by' => null,
                     'deleted_at' => null,
                     'created_by_dist_code' => $this->createdByDistCode,
                     'created_by_local_body_code' => $this->createdByLocalBodyCode,
+                    'ip_address' => request()->ip(),
                 ];
 
                 if (! empty($member['id']) && in_array($member['id'], $existingDBCallMemberIds)) {
@@ -3543,10 +3555,12 @@ class AnnapurnaYojanaForm extends Component
             'others' => false,
             'lgd_district_code' => $lgdDistrictCode,
             'is_deleted' => false,
+            'deleted_by' => null,
             'deleted_at' => null,
             'updated_at' => now(),
             'created_by_dist_code' => $this->createdByDistCode,
             'created_by_local_body_code' => $this->createdByLocalBodyCode,
+            'ip_address' => request()->ip(),
         ];
 
         foreach ($employmentNatures as $nature) {
@@ -3641,7 +3655,7 @@ class AnnapurnaYojanaForm extends Component
                 ->where('family_member_id', $memberId)
                 ->whereIn('scheme_name', $toDelete)
                 ->where('lgd_district_code', $lgdDistrictCode)
-                ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
         }
         // Restore, Update or Insert active ones
         foreach ($activeBenefits as $schemeName => $optOut) {
@@ -3654,6 +3668,7 @@ class AnnapurnaYojanaForm extends Component
                         ->update([
                             'opt_out' => $optOut,
                             'is_deleted' => 0,
+                            'deleted_by' => null,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
                             'updated_by' => Auth::id(),
@@ -3666,7 +3681,9 @@ class AnnapurnaYojanaForm extends Component
                     'opt_out' => $optOut,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
+                    'deleted_by' => null,
                     'created_by' => Auth::id(),
+                    'ip_address' => request()->ip(),
                 ]);
             }
         }
@@ -3704,7 +3721,7 @@ class AnnapurnaYojanaForm extends Component
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('family_member_id', $hofMemberId)
                     ->where('id_type', $type)
-                    ->update([ 'is_deleted' => 1,'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
             }
         }
         // Restore, Update or Insert active ones
@@ -3722,6 +3739,7 @@ class AnnapurnaYojanaForm extends Component
                         ->update([
                             'id_no' => $idNo,
                             'is_deleted' => 0,
+                            'deleted_by' => null,
                             'deleted_at' => null,
                             'lgd_district_code' => $lgdDistrictCode,
                             'updated_by' => Auth::id(),
@@ -3734,7 +3752,9 @@ class AnnapurnaYojanaForm extends Component
                     'id_no' => $idNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
+                    'deleted_by' => null,
                     'created_by' => Auth::id(),
+                    'ip_address' => request()->ip(),
                 ]);
             }
         }
