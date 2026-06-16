@@ -60,6 +60,13 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ->with('error', 'Invalid Family ID format.');
         }
 
+        // $lgd_session = Session::get('lgd_session');
+        // $role_id = Crypt::decryptString($lgd_session['role_id']);
+        // if (in_array(strtolower($request->query('type')), ['approver', 'approval']) && in_array($role_id, [4, 5])) {
+        // } else {
+        //     return redirect()->route('annapurna-yojana-verification')->with('error', 'You are not authorized to access this page.');
+        // }
+
         [$distCode] = $this->resolveLgdCodes();
 
         $familyQuery = "SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode FROM dbt_apy.families WHERE id = ?::uuid";
