@@ -3687,72 +3687,94 @@ class AnnapurnaYojanaForm extends Component
     }
     private function syncHofCategoryCertificates($hofMemberId, $lgdDistrictCode)
     {
-        $category = $this->formData['category'] ?? '';
-        $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($this->formData['caste_certificate_no'] ?? '') : '';
-        $ewsNo = ($category === 'EWS' || $category === 'UR-EWS') ? ($this->formData['ews_certificate_no'] ?? '') : '';
-        $pvtgNo = $this->formData['pvtg_certificate_no'] ?? '';
+        $userId = Auth::id();
+        $now = now();
+        $ip = request()->ip();
 
-        $activeCerts = [];
-        if (! empty($casteNo)) {
-            $activeCerts['Caste Certificate'] = $casteNo;
-        }
-        if (! empty($ewsNo)) {
-            $activeCerts['EWS Certificate'] = $ewsNo;
-        }
-        if (! empty($pvtgNo)) {
-            $activeCerts['PVTG Certificate'] = $pvtgNo;
-        }
-        $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
-        $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-            ->where('lgd_district_code', $lgdDistrictCode)
+        $certificates = [
+            'Caste Certificate' => $this->formData['caste_certificate_no'] ?? '',
+            'EWS Certificate'   => $this->formData['ews_certificate_no'] ?? '',
+            'PVTG Certificate'  => $this->formData['pvtg_certificate_no'] ?? '',
+        ];
+
+        $activeCerts = array_filter($certificates);
+        $certTypes = array_keys($certificates);
+
+        $existing = DB::connection($this->conn)
+            ->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
             ->whereIn('id_type', $certTypes)
-            ->select('id', 'id_type', 'id_no', 'is_deleted', 'lgd_district_code')
+            ->where('is_deleted', 0)
             ->get()
             ->keyBy('id_type');
-        // Soft delete those that are not active/applicable
-        $toDelete = array_diff($certTypes, array_keys($activeCerts));
-        foreach ($toDelete as $type) {
-            if ($existing->has($type)) {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->where('family_member_id', $hofMemberId)
-                    ->where('id_type', $type)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now(), 'updated_by' => Auth::id()]);
-            }
-        }
-        // Restore, Update or Insert active ones
-        foreach ($activeCerts as $idType => $idNo) {
-            if ($existing->has($idType)) {
-                $record = $existing->get($idType);
-                if (
-                    $record->is_deleted == 1
-                    || (string) $record->id_no !== (string) $idNo
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
-                ) {
-                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                        ->where('lgd_district_code', $lgdDistrictCode)
-                        ->where('id', $record->id)
-                        ->update([
-                            'id_no' => $idNo,
-                            'is_deleted' => 0,
-                            'lgd_district_code' => $lgdDistrictCode,
-                            'updated_by' => Auth::id(),
-                        ]);
+
+        $idsToDelete = [];
+        $rowsToInsert = [];
+
+        foreach ($certTypes as $type) {
+
+            $record = $existing->get($type);
+            $newIdNo = $activeCerts[$type] ?? null;
+
+            // certificate removed
+            if (!$newIdNo) {
+                if ($record) {
+                    $idsToDelete[] = $record->id;
                 }
-            } else {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
+                continue;
+            }
+
+            // new certificate
+            if (!$record) {
+                $rowsToInsert[] = [
                     'family_member_id' => $hofMemberId,
-                    'id_type' => $idType,
-                    'id_no' => $idNo,
+                    'id_type' => $type,
+                    'id_no' => $newIdNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
-                    'created_by' => Auth::id(),
-                    'ip_address' => request()->ip(),
-                ]);
+                    'created_by' => $userId,
+                    'ip_address' => $ip,
+                ];
+                continue;
+            }
+            // changed certificate
+            if (
+                (string)$record->id_no !== (string)$newIdNo ||
+                (int)$record->lgd_district_code !== (int)$lgdDistrictCode
+            ) {
+                $idsToDelete[] = $record->id;
+
+                $rowsToInsert[] = [
+                    'family_member_id' => $hofMemberId,
+                    'id_type' => $type,
+                    'id_no' => $newIdNo,
+                    'lgd_district_code' => $lgdDistrictCode,
+                    'is_deleted' => 0,
+                    'created_by' => $userId,
+                    'ip_address' => $ip,
+                ];
             }
         }
+        // single update query
+        if (!empty($idsToDelete)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->whereIn('id', $idsToDelete)
+                ->update([
+                    'is_deleted' => 1,
+                    'deleted_at' => $now,
+                    'updated_by' => $userId,
+                    'deleted_by' => $userId,
+                ]);
+        }
+        // single bulk insert query
+        if (!empty($rowsToInsert)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->insert($rowsToInsert);
+        }
     }
+
     public function getSecureDocumentUrl($documentId)
     {
         if (isset($this->pendingDocuments[$documentId])) {
