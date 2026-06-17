@@ -2850,6 +2850,10 @@ class AnnapurnaYojanaForm extends Component
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('family_member_id', $membersToDelete)
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
+                DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                    ->where('lgd_district_code', $lgdDistrictCode)
+                    ->whereIn('family_member_id', $membersToDelete)
+                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('id', $membersToDelete)
