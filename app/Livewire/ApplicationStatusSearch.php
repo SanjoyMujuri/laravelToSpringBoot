@@ -36,45 +36,12 @@ class ApplicationStatusSearch extends Component
         $this->searched = true;
         
         $activeZones = ZoneDB::activeZones();
-        $matchingFamiliesByZone = [];
+        $allResults = collect();
 
-        // 1. Search in all active zones for matching member
         foreach ($activeZones as $zone) {
             $connName = config("zone_database.zones.{$zone}.zone_read");
             if (!$connName) continue;
             
-            try {
-                $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
-                    ->where(function($q) {
-                        $q->where('fm.is_deleted', false)
-                          ->orWhereNull('fm.is_deleted');
-                    });
-                    
-                if ($this->searchType === 'aadhaar') {
-                    $query->where('fm.aadhaar_no', $this->searchValue);
-                } else {
-                    $query->where('fm.mobile_no', $this->searchValue);
-                }
-                
-                $familyIds = $query->pluck('family_id')->filter()->unique()->toArray();
-                
-                if (!empty($familyIds)) {
-                    $matchingFamiliesByZone[$connName] = $familyIds;
-                }
-            } catch (\Exception $e) {
-                \Log::error("ApplicationStatusSearch error in zone {$zone}: " . $e->getMessage());
-            }
-        }
-        
-        if (empty($matchingFamiliesByZone)) {
-            $this->results = [];
-            return;
-        }
-
-        $allResults = collect();
-
-        // 2. For each zone where we found matches, fetch ALL members of those families
-        foreach ($matchingFamiliesByZone as $connName => $familyIds) {
             try {
                 $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
                     ->leftJoin('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
@@ -109,8 +76,36 @@ class ApplicationStatusSearch extends Component
                         'f.updated_by as f_updated_by',
                         'fm.family_id'
                     )
-                    ->whereIn('fm.family_id', $familyIds)
-                    ->whereIn(DB::raw('UPPER(fm.create_mode)'), ['O', 'C'])
+                    ->where(function($q) {
+                        // 1. Direct match with the searched member
+                        if ($this->searchType === 'aadhaar') {
+                            $q->where('fm.aadhaar_no', $this->searchValue);
+                        } else {
+                            $q->where('fm.mobile_no', $this->searchValue);
+                        }
+                        
+                        // 2. Or part of the same family
+                        $q->orWhereExists(function ($sub) {
+                            $sub->select(DB::raw(1))
+                                ->from('dbt_apy.family_members as sub_fm')
+                                ->whereColumn('sub_fm.family_id', 'fm.family_id')
+                                ->whereNotNull('fm.family_id')
+                                ->where(function($q2) {
+                                    $q2->where('sub_fm.is_deleted', false)
+                                       ->orWhereNull('sub_fm.is_deleted');
+                                });
+                                
+                            if ($this->searchType === 'aadhaar') {
+                                $sub->where('sub_fm.aadhaar_no', $this->searchValue);
+                            } else {
+                                $sub->where('sub_fm.mobile_no', $this->searchValue);
+                            }
+                        });
+                    })
+                    ->where(function($q) {
+                        $q->whereRaw("UPPER(fm.create_mode) = 'O'")
+                          ->orWhereRaw("UPPER(fm.create_mode) = 'C'");
+                    })
                     ->where(function($q) {
                         $q->where('fm.is_deleted', false)
                           ->orWhereNull('fm.is_deleted');
