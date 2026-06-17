@@ -1100,26 +1100,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         return $rules;
     }
 
-    protected function checkAadhaarUniqueGlobally($aadhaar)
-    {
-        // Skip validation if it's the exact same Aadhaar number already associated with this family
-        if (!empty($this->familyId)) {
-            $existsInCurrentFamily = DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
-                ->where('family_id', $this->familyId)
-                ->where('aadhaar_no', $aadhaar)
-                ->where('is_deleted', 0)
-                ->exists();
 
-            if ($existsInCurrentFamily) {
-                $this->aadhaarDuplicateMessage = '';
-                return true;
-            }
-        }
-
-        // Otherwise, fall back to the global duplicate check
-        return parent::checkAadhaarUniqueGlobally($aadhaar);
-    }
 
     public function checkAadhaarNameMatchEditMode($name, $aadhaar)
     {
