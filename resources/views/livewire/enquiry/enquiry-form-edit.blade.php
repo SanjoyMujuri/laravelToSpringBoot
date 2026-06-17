@@ -119,29 +119,18 @@
             background-color: #b45309 !important;
             border-color: #b45309 !important;
         }
-
-        /* Normal inputs were previously white, now we only style them explicitly based on disabled or not */
-
-        /* Distinct and beautiful styling for EDITABLE fields to stand out clearly */
         input[type="text"]:not([disabled]):not([readonly]),
         select:not([disabled]):not([readonly]),
         input[type="number"]:not([disabled]):not([readonly]),
         input[type="date"]:not([disabled]):not([readonly]),
         textarea:not([disabled]):not([readonly]) {
             background-color: #fffbeb !important;
-            /* Light amber background */
             border: 2px solid #f59e0b !important;
-            /* Vibrant amber border */
             box-shadow: 0 2px 5px rgba(245, 158, 11, 0.15) !important;
-            /* Soft amber shadow */
             color: #78350f !important;
-            /* Dark amber/brown text for readability */
             font-weight: 600 !important;
-            /* Bolder text to draw attention */
             transition: all 0.2s ease-in-out;
         }
-
-        /* Focus state for EDITABLE fields */
         input[type="text"]:not([disabled]):not([readonly]):focus,
         select:not([disabled]):not([readonly]):focus,
         input[type="number"]:not([disabled]):not([readonly]):focus,
@@ -153,29 +142,21 @@
             box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.25) !important;
             outline: none !important;
         }
-
-        /* Custom styles to replace cold grays with warm amber theme colors */
         .bg-gray-50 {
             background-color: #fffcf9 !important;
         }
-
         .border-gray-200 {
             border-color: #fed7aa !important;
         }
-
         .border-gray-300 {
             border-color: #fdba74 !important;
         }
-
         .bg-white.border.border-gray-200 {
             border-color: #fed7aa !important;
         }
-
-        /* Custom overrides to fix indigo/navy circles and outline colors */
         span[style*="background-color: #1e1b4b"] {
             background-color: #78350f !important;
         }
-
         button:focus,
         button:active,
         input:focus,
@@ -183,7 +164,6 @@
             outline: none !important;
             box-shadow: none !important;
         }
-
         .enquiry-disabled-field,
         input[disabled],
         select[disabled],
@@ -192,14 +172,11 @@
         select[readonly],
         textarea[readonly] {
             background-color: #e5e7eb !important;
-            /* light gray */
             color: #6b7280 !important;
-            /* darker gray text */
             cursor: not-allowed !important;
             border-color: #d1d5db !important;
         }
     </style>
-
     {{-- Government Style Header --}}
     <div class="p-6 border-b-4 border-amber-500" style="background-color: #9a3412; color: #ffffff;">
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -226,7 +203,6 @@
 
     {{-- Alert Messages --}}
     <div class="p-6 pb-0">
-
         @if ($errorMessage)
             <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded shadow-sm mb-4">
                 <div class="flex">
@@ -243,68 +219,47 @@
                 </div>
             </div>
         @endif
-
         @if (session()->has('member_limit'))
             <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded shadow-sm mb-4">
                 <p class="text-sm font-medium text-amber-800">{{ session('member_limit') }}</p>
             </div>
         @endif
     </div>
-
     {{-- Main Layout Flexbox --}}
     <div class="form-container-flex">
-
-        {{-- Left Sidebar: Vertical Navigation Menu --}}
         @if ($activeSection !== 'declaration')
             @include('livewire.enquiry.sidebar')
         @endif
-
-        {{-- Right Section: Tabs and Contents --}}
         <div class="form-content-right space-y-6">
-
-            {{-- Horizontal Member Navigation Tabs --}}
             @include('livewire.enquiry.member-tabs')
-
-            {{-- Form Active Section Contents Container --}}
             <div class="bg-white border border-gray-200 rounded-b-lg rounded-tr-lg p-6 shadow-sm min-h-[400px]">
-
                 @if ($activeSection === 'family_identity')
                     @include('livewire.enquiry.section-a')
                 @endif
-
                 @if ($activeSection === 'ration_subsidy')
                     @include('livewire.enquiry.section-b')
                 @endif
-
                 @if ($activeSection === 'assets')
                     @include('livewire.enquiry.section-c')
                 @endif
-
                 @if ($activeSection === 'income_profession')
                     @include('livewire.enquiry.section-d')
                 @endif
-
                 @if ($activeSection === 'other_docs')
                     @include('livewire.enquiry.section-e')
                 @endif
-
                 @if ($activeSection === 'social_dependents')
                     @include('livewire.enquiry.section-f')
                 @endif
-
                 @if ($activeSection === 'gov_benefits')
                     @include('livewire.enquiry.section-g')
                 @endif
-
                 @if ($activeSection === 'declaration')
                     @include('livewire.enquiry.section-h')
                 @endif
-
             </div>
-
             {{-- Bottom Navigation Control Bar --}}
             <div class="flex flex-wrap justify-between items-center pt-4 border-t border-gray-200 mt-6 gap-4">
-
                 {{-- Back button --}}
                 <div class="w-full sm:w-auto">
                     @if ($activeSection !== 'family_identity')
@@ -318,11 +273,9 @@
                         </button>
                     @endif
                 </div>
-
                 {{-- Add Member button removed for Enquiry Officer --}}
                 <div class="w-full sm:w-auto">
                 </div>
-
                 {{-- Next / Submit buttons --}}
                 @php
                     $sectionsKeys = array_keys($this->getSections());
