@@ -272,7 +272,7 @@ class SubmittedApplicationsList extends Component
     public function downloadApplication($familyId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
+            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->where('is_deleted', false)->first();
             if (!$family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 return;
