@@ -73,12 +73,44 @@
                         <p class="mt-1 text-sm text-gray-500">We couldn't find any 'O' or 'C' applications matching that number.</p>
                     </div>
                 @else
-                    <div class="space-y-8">
-                        @foreach($results as $index => $res)
-                            <div x-data="{ open: {{ $index === 0 ? 'true' : 'false' }} }" class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-shadow duration-300">
-                                
-                                <!-- Premium Application Header Card -->
-                                <div @click="open = !open" class="cursor-pointer bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-8 py-8 relative overflow-hidden text-white shadow-inner">
+                    <div x-data="{ activeTab: 0 }" class="flex flex-col lg:flex-row gap-8 items-start">
+                        
+                        <!-- Sidebar -->
+                        <div class="w-full lg:w-1/3 bg-white rounded-2xl shadow-lg border border-gray-100 p-5 lg:sticky lg:top-6">
+                            <h3 class="text-xl font-black text-gray-800 mb-4 pb-3 border-b border-gray-100 flex items-center">
+                                <svg class="w-5 h-5 text-[#e06b00] mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                Family Members
+                            </h3>
+                            <div class="space-y-3">
+                                @foreach($results as $index => $sidebarRes)
+                                    <div @click="activeTab = {{ $index }}" 
+                                         :class="activeTab === {{ $index }} ? 'border-orange-500 bg-orange-50 shadow-md ring-1 ring-orange-500 scale-[1.02]' : 'border-gray-100 bg-white hover:border-orange-200 hover:shadow-sm opacity-80 hover:opacity-100'"
+                                         class="cursor-pointer p-4 rounded-2xl border-2 transition-all duration-300 ease-out">
+                                        <div class="flex items-center space-x-4">
+                                            <div :class="activeTab === {{ $index }} ? 'bg-orange-500 text-white shadow-lg' : 'bg-orange-100 text-orange-600'"
+                                                 class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-300">
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                            </div>
+                                            <div class="overflow-hidden w-full">
+                                                <h4 :class="activeTab === {{ $index }} ? 'text-gray-900 font-black' : 'text-gray-700 font-bold'" class="truncate text-base transition-colors duration-300" title="{{ $sidebarRes['name'] }}">{{ $sidebarRes['name'] }}</h4>
+                                                <div class="flex flex-col text-xs mt-1">
+                                                    <span class="font-bold {{ strtolower($sidebarRes['status']) == 'approved' ? 'text-green-600' : 'text-orange-500' }}">{{ $sidebarRes['status'] }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- Main Content -->
+                        <div class="w-full lg:w-2/3">
+                            @foreach($results as $index => $res)
+                                <div x-show="activeTab === {{ $index }}" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform translate-x-4" x-transition:enter-end="opacity-100 transform translate-x-0" style="display: none;">
+                                    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+                                        
+                                        <!-- Premium Application Header Card -->
+                                        <div class="bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-8 py-8 relative overflow-hidden text-white shadow-inner">
                                     <!-- Decorative abstract circles -->
                                     <div class="absolute -right-16 -top-16 w-64 h-64 border-4 border-white opacity-10 rounded-full"></div>
                                     <div class="absolute right-10 -bottom-20 w-48 h-48 bg-white opacity-10 rounded-full blur-2xl"></div>
@@ -97,7 +129,7 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="text-right w-full md:w-auto flex items-center justify-end space-x-4">
+                                        <div class="text-right w-full md:w-auto">
                                             <span class="inline-flex items-center px-6 py-2.5 rounded-full text-sm font-extrabold shadow-xl tracking-wider uppercase
                                                 {{ strtolower($res['status']) == 'approved' ? 'bg-green-400 text-green-900 border-2 border-green-300' : 
                                                    (strtolower($res['status']) == 'rejected' ? 'bg-red-400 text-red-900 border-2 border-red-300' : 
@@ -105,12 +137,10 @@
                                                 <span class="animate-pulse w-2 h-2 rounded-full mr-2 {{ strtolower($res['status']) == 'approved' ? 'bg-green-900' : 'bg-yellow-900' }}"></span>
                                                 {{ $res['status'] }}
                                             </span>
-                                            <svg :class="{'rotate-180': open}" class="w-6 h-6 text-white transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                         </div>
                                     </div>
                                 </div>
                                 
-                                <div x-show="open" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform scale-y-95" x-transition:enter-end="opacity-100 transform scale-y-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 transform scale-y-100" x-transition:leave-end="opacity-0 transform scale-y-95" class="origin-top">
                                 <!-- Sleek Info Grid -->
                                 <div class="px-6 py-8 bg-gray-50 border-b border-gray-100">
                                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -243,9 +273,10 @@
                                         </ul>
                                     </div>
                                 </div>
-                                </div>
+                            </div>
                             </div>
                         @endforeach
+                        </div>
                     </div>
                 @endif
             </div>
