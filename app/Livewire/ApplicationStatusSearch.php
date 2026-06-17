@@ -35,7 +35,48 @@ class ApplicationStatusSearch extends Component
         $this->validate();
         $this->searched = true;
         
-        $query = DB::connection($this->conn)->table('dbt_apy.family_members as fm')
+        $activeZones = ZoneDB::activeZones();
+        $matchingFamiliesByZone = [];
+
+        // 1. Search in all active zones for matching member
+        foreach ($activeZones as $zone) {
+            $connName = config("zone_database.zones.{$zone}.zone_read");
+            if (!$connName) continue;
+            
+            try {
+                $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
+                    ->where(function($q) {
+                        $q->where('fm.is_deleted', false)
+                          ->orWhereNull('fm.is_deleted');
+                    });
+                    
+                if ($this->searchType === 'aadhaar') {
+                    $query->where('fm.aadhaar_no', $this->searchValue);
+                } else {
+                    $query->where('fm.mobile_no', $this->searchValue);
+                }
+                
+                $familyIds = $query->pluck('family_id')->filter()->unique()->toArray();
+                
+                if (!empty($familyIds)) {
+                    $matchingFamiliesByZone[$connName] = $familyIds;
+                }
+            } catch (\Exception $e) {
+                \Log::error("ApplicationStatusSearch error in zone {$zone}: " . $e->getMessage());
+            }
+        }
+        
+        if (empty($matchingFamiliesByZone)) {
+            $this->results = [];
+            return;
+        }
+
+        $allResults = collect();
+
+        // 2. For each zone where we found matches, fetch ALL members of those families
+        foreach ($matchingFamiliesByZone as $connName => $familyIds) {
+            try {
+                $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
                     ->leftJoin('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
                     ->select(
                         'fm.member_name',
@@ -65,26 +106,29 @@ class ApplicationStatusSearch extends Component
                         'f.verification_remarks as f_verification_remarks',
                         'f.approval_datetime as f_approval_datetime',
                         'f.approval_remarks as f_approval_remarks',
-                        'f.updated_by as f_updated_by'
+                        'f.updated_by as f_updated_by',
+                        'fm.family_id'
                     )
+                    ->whereIn('fm.family_id', $familyIds)
                     ->whereIn(DB::raw('UPPER(fm.create_mode)'), ['O', 'C'])
                     ->where(function($q) {
                         $q->where('fm.is_deleted', false)
                           ->orWhereNull('fm.is_deleted');
                     });
                     
-        if ($this->searchType === 'aadhaar') {
-            $query->where('fm.aadhaar_no', $this->searchValue);
-        } else {
-            $query->where('fm.mobile_no', $this->searchValue);
+                $zoneResults = $query->get();
+                $allResults = $allResults->concat($zoneResults);
+            } catch (\Exception $e) {
+                \Log::error("ApplicationStatusSearch error fetching details in conn {$connName}: " . $e->getMessage());
+            }
         }
         
-        $results = $query->get();
-        
-        if ($results->isEmpty()) {
+        if ($allResults->isEmpty()) {
             $this->results = [];
             return;
         }
+
+        $results = $allResults->sortBy('family_id');
 
         $mapped = [];
         foreach($results as $res) {
