@@ -1940,16 +1940,6 @@ class AnnapurnaYojanaForm extends Component
         $this->addError('singleDocument', 'Download failed.');
     }
 
-    /**
-     * Get validation rules for a section, or the full form if null.
-     */
-
-
-    /**
-     * Get validation messages for a section, or the full form if null.
-     */
-
-
     private function checkAadhaarUniqueGlobally($aadhaar)
     {
         if (app()->environment('local') || app()->environment('testing')) {
