@@ -240,18 +240,18 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             $policeStation = '';
             $pincode = '';
 
-            if (preg_match('/PIN[\s:\.\-]*([0-9]{6})/i', $addressStr, $matches)) {
+            if (preg_match('/(?:^|[\s,])PIN[\s:\.\-]*([0-9]{6})/i', $addressStr, $matches)) {
                 $pincode = $matches[1];
             }
-            if (preg_match('/P\.?S\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
+            if (preg_match('/(?:^|[\s,])P\.?S\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
                 $policeStation = trim($matches[1]);
             }
-            if (preg_match('/P\.?O\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
+            if (preg_match('/(?:^|[\s,])P\.?O\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
                 $postOffice = trim($matches[1]);
             }
 
             // Extract the base address by stripping from P.O., P.S., or PIN onwards
-            $baseAddressParts = preg_split('/(P\.?O\.?[\s:]|P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $addressStr);
+            $baseAddressParts = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:]|P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $addressStr);
             $baseAddress = $baseAddressParts[0] ?? $addressStr;
             $baseAddress = trim(rtrim(trim($baseAddress), ','));
 
@@ -267,8 +267,8 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             }
 
             // Clean up policeStation and postOffice in case they captured other markers
-            $policeStation = preg_split('/(P\.?O\.?[\s:]|PIN[\s:\.\-])/i', $policeStation)[0];
-            $postOffice = preg_split('/(P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $postOffice)[0];
+            $policeStation = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:]|PIN[\s:\.\-])/i', $policeStation)[0];
+            $postOffice = preg_split('/(?:^|[\s,])(?:P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $postOffice)[0];
             
             $policeStation = trim(rtrim(trim($policeStation), ','));
             $postOffice = trim(rtrim(trim($postOffice), ','));
