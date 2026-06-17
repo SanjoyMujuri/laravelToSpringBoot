@@ -1151,6 +1151,19 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         return $normalizedInputName === $normalizedDbName;
     }
 
+    public function closeSuccessModal()
+    {
+        if ($this->submittedAppId) {
+            session()->forget('pdf_data_' . $this->submittedAppId);
+        }
+        $this->showSuccessModal = false;
+        $this->submittedAppId = null;
+        $this->submittedHofName = null;
+        $this->submittedDate = null;
+
+        return redirect()->route('submitted-applications');
+    }
+
     public function render()
     {
         Log::info('AnnapurnaYojanaFormEdit rendering', [

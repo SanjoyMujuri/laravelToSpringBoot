@@ -623,4 +623,30 @@ class SubmittedApplicationsList extends Component
         return $mappedMembers;
     }
 
+    public function edit($familyId)
+    {       
+        try {
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->select('tmp_application_id', 'lgd_district_code')
+                ->where('id', $familyId)
+                ->first();
+
+            if (! $family) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+
+            // Explicitly clear editing flags to force AnnapurnaYojanaFormEdit to load fresh from the DB
+            session()->forget('annapurna_is_draft_editing');
+            session()->forget('annapurna_is_enquiry_editing');
+
+            $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
+            $dId = $family->lgd_district_code ?? '';
+
+            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
+        } catch (\Exception $e) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
+        }
+    }
+
 }

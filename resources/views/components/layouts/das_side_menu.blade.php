@@ -91,11 +91,11 @@
                     'route' => 'reverted-applications',
                     'permission' => 'canRevertedApplications',
                 ],
-                [
-                    'label' => 'Edit Applications',
-                    'route' => 'edit-applications',
-                    'permission' => 'canEditApplication',
-                ],
+                // [
+                //     'label' => 'Edit Applications',
+                //     'route' => 'edit-applications',
+                //     'permission' => 'canEditApplication',
+                // ],
             ],
         ],
 
