@@ -124,19 +124,34 @@ $buttonText = $buttonText ?? 'Upload Document / ডকুমেন্ট আপ�
             class="text-red-600 underline text-xs font-medium ml-2">Remove</button>
         @endif
     </div> --}}
-    <div x-show="$wire.uploadedDocuments['{{ $docId }}']" class="flex items-center gap-2">
+    <div x-show="$wire.uploadedDocuments['{{ $docId }}']" class="flex items-center gap-4">
         @if (!$readonly)
-        <span class="text-xs text-green-600 font-bold">✓ Uploaded</span>
+        <span class="text-xs text-green-600 font-bold flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            Uploaded
+        </span>
         <button type="button" wire:click="removeDocument('{{ $docId }}')"
-            class="text-red-600 underline text-xs font-medium">Remove</button>
+            class="text-red-600 underline hover:text-red-700 text-xs font-medium flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            Remove
+        </button>
         @endif
         <button type="button" @click="viewDoc"
-            class="text-blue-600 underline text-xs font-medium">
-            <span x-show="!loading">View</span>
-            <span x-show="loading">Loading...</span>
+            class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+            <span x-show="!loading" class="flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                View
+            </span>
+            <span x-show="loading" class="flex items-center gap-1">
+                <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                Loading...
+            </span>
         </button>
         <button type="button" wire:click="downloadDocument('{{ $docId }}')"
-            class="text-blue-600 underline text-xs font-medium">Download</button>
+            class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            Download
+        </button>
     </div>
 
     <!-- View Modal -->
