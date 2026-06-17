@@ -64,11 +64,6 @@ Route::get('/session-expired', function () {
 // Route::get('/', fn() => view('welcome'));
 Route::get('refresh-captcha', [CaptchaController::class, 'refreshCaptcha'])->name('refresh-captcha');
 
-Route::controller(DevLoginController::class)->group(function () {
-    Route::get('/dev-login', 'index')->name('dev-login');
-    Route::post('/dev-login', 'store')->name('dev-login.post');
-});
-
 Route::controller(AuthenticationController::class)->group(function () {
     Route::get('/', 'login')->name('/');
     Route::get('/login', 'login')->name('login');
