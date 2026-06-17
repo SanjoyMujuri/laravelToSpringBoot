@@ -74,11 +74,11 @@
                     </div>
                 @else
                     <div class="space-y-8">
-                        @foreach($results as $res)
-                            <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-shadow duration-300">
+                        @foreach($results as $index => $res)
+                            <div x-data="{ open: {{ $index === 0 ? 'true' : 'false' }} }" class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-shadow duration-300">
                                 
                                 <!-- Premium Application Header Card -->
-                                <div class="bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-8 py-8 relative overflow-hidden text-white shadow-inner">
+                                <div @click="open = !open" class="cursor-pointer bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-8 py-8 relative overflow-hidden text-white shadow-inner">
                                     <!-- Decorative abstract circles -->
                                     <div class="absolute -right-16 -top-16 w-64 h-64 border-4 border-white opacity-10 rounded-full"></div>
                                     <div class="absolute right-10 -bottom-20 w-48 h-48 bg-white opacity-10 rounded-full blur-2xl"></div>
@@ -97,7 +97,7 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="text-right w-full md:w-auto">
+                                        <div class="text-right w-full md:w-auto flex items-center justify-end space-x-4">
                                             <span class="inline-flex items-center px-6 py-2.5 rounded-full text-sm font-extrabold shadow-xl tracking-wider uppercase
                                                 {{ strtolower($res['status']) == 'approved' ? 'bg-green-400 text-green-900 border-2 border-green-300' : 
                                                    (strtolower($res['status']) == 'rejected' ? 'bg-red-400 text-red-900 border-2 border-red-300' : 
@@ -105,10 +105,12 @@
                                                 <span class="animate-pulse w-2 h-2 rounded-full mr-2 {{ strtolower($res['status']) == 'approved' ? 'bg-green-900' : 'bg-yellow-900' }}"></span>
                                                 {{ $res['status'] }}
                                             </span>
+                                            <svg :class="{'rotate-180': open}" class="w-6 h-6 text-white transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                         </div>
                                     </div>
                                 </div>
                                 
+                                <div x-show="open" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform scale-y-95" x-transition:enter-end="opacity-100 transform scale-y-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 transform scale-y-100" x-transition:leave-end="opacity-0 transform scale-y-95" class="origin-top">
                                 <!-- Sleek Info Grid -->
                                 <div class="px-6 py-8 bg-gray-50 border-b border-gray-100">
                                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -240,6 +242,7 @@
                                             @endforeach
                                         </ul>
                                     </div>
+                                </div>
                                 </div>
                             </div>
                         @endforeach
