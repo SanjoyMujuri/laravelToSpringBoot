@@ -372,89 +372,134 @@ class EnquiryApplicationsList extends Component
         ]);
     }
 
+    public $previewModalOpen = false;
+    public $previewFamilyId = null;
+    public $previewFormData = [];
+    public $previewMembers = [];
+    public $previewAppSerialDisplay = '';
+    public $previewHofName = '';
+    public $previewDate = '';
+
+    private function getApplicationDataForPdf($familyId)
+    {
+        $family = DB::connection($this->conn)->table('dbt_apy.families')
+            ->where('id', $familyId)
+            ->select([
+                'id', 'tmp_application_id', 'total_annual_family_income', 'address', 'lgd_district_code',
+                'lgd_block_mc_code', 'lgd_gp_ward_code', 'area_type', 'ulb', 'app_serial', 'created_by_dist_code', 'created_at'
+            ])
+            ->first();
+        if (! $family) {
+            return null;
+        }
+
+        $members = DB::connection($this->conn)->table('dbt_apy.family_members')
+            ->where('family_id', $familyId)
+            ->where('is_deleted', false)
+            ->select([
+                'id', 'is_hof', 'member_name', 'date_of_birth', 'gender', 'relation_with_head_of_family', 'aadhaar_no',
+                'mobile_no', 'applying_for_annapurna_bhandar', 'social_category', 'religion', 'is_disabled',
+                'disability_cert_no', 'epic_no', 'assembly_constituency_no', 'part_no', 'literacy_status',
+                'highest_educational_qualifications', 'pays_income_or_professional_tax', 'has_pan_card', 'pan_name',
+                'pan_no', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals', 'has_four_wheeler',
+                'vehicle_count', 'has_health_insurance', 'health_insurance_type', 'insurance_no', 'has_digital_ration_card',
+                'digital_ration_card_no', 'digital_ration_card_type', 'holds_constitutional_post', 'is_registered_gst',
+                'gstin', 'caa_application_status', 'sir2026tribunal_status', 'vehicle_registration_no', 'is_child',
+                'school_grade', 'school_name', 'school_type', 'vaccination_status'
+            ])
+            ->get();
+        $hof = collect($members)->firstWhere('is_hof', true);
+        $otherMembers = collect($members)->where('is_hof', false)->values()->all();
+
+        $formData = (array) $family;
+
+        $addressData = $this->parseAddress($family->address ?? '');
+        $formData = array_merge($formData, $addressData);
+
+        $formData['district_id'] = $family->lgd_district_code ?? null;
+        $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
+        $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
+
+        if ($hof) {
+            $hofData = $this->mapHofData($hof, $family);
+            $formData = array_merge($formData, $hofData);
+        }
+
+        $mappedMembers = $this->mapMembersData($otherMembers);
+
+        // Format Application ID
+        $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
+        if (! empty($family->app_serial)) {
+            $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
+            $appSerialDisplay = $distCodePadded.$family->app_serial;
+        }
+
+        // Map IDs to Names
+        $districtsList = collect($this->getMasterDataArray('districts.js', 'districts'));
+        $blocksList = collect(array_merge($this->getMasterDataArray('blocks.js', 'blocks'), $this->getMasterDataArray('ulbs.js', 'ulbs')));
+        $gpsList = collect(array_merge($this->getMasterDataArray('gps.js', 'gps'), $this->getMasterDataArray('ulb_wards.js', 'ulb_wards')));
+        $assembliesList = collect($this->getMasterDataArray('assemblies.js', 'assemblies'));
+
+        $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
+        $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
+        $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
+        $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
+
+        return [
+            'family' => $family,
+            'hof' => $hof,
+            'formData' => $formData,
+            'mappedMembers' => $mappedMembers,
+            'appSerialDisplay' => $appSerialDisplay
+        ];
+    }
+
+    public function openPreviewModal($familyId)
+    {
+        try {
+            $data = $this->getApplicationDataForPdf($familyId);
+            if (! $data) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+            $this->previewFormData = $data['formData'];
+            $this->previewMembers = $data['mappedMembers'];
+            $this->previewFamilyId = $familyId;
+            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
+            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
+            $this->previewDate = Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+
+            $this->previewModalOpen = true;
+        } catch (\Exception $e) {
+            Log::error('Preview error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data.']);
+        }
+    }
+
     public function downloadApplication($familyId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->select([
-                    'id', 'tmp_application_id', 'total_annual_family_income', 'address', 'lgd_district_code',
-                    'lgd_block_mc_code', 'lgd_gp_ward_code', 'area_type', 'ulb', 'app_serial', 'created_by_dist_code', 'created_at'
-                ])
-                ->first();
-            if (! $family) {
+            $data = $this->getApplicationDataForPdf($familyId);
+            if (! $data) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
-
                 return;
             }
 
-            $members = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
-                ->where('is_deleted', false)
-                ->select([
-                    'id', 'is_hof', 'member_name', 'date_of_birth', 'gender', 'relation_with_head_of_family', 'aadhaar_no',
-                    'mobile_no', 'applying_for_annapurna_bhandar', 'social_category', 'religion', 'is_disabled',
-                    'disability_cert_no', 'epic_no', 'assembly_constituency_no', 'part_no', 'literacy_status',
-                    'highest_educational_qualifications', 'pays_income_or_professional_tax', 'has_pan_card', 'pan_name',
-                    'pan_no', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals', 'has_four_wheeler',
-                    'vehicle_count', 'has_health_insurance', 'health_insurance_type', 'insurance_no', 'has_digital_ration_card',
-                    'digital_ration_card_no', 'digital_ration_card_type', 'holds_constitutional_post', 'is_registered_gst',
-                    'gstin', 'caa_application_status', 'sir2026tribunal_status', 'vehicle_registration_no', 'is_child',
-                    'school_grade', 'school_name', 'school_type', 'vaccination_status'
-                ])
-                ->get();
-            $hof = collect($members)->firstWhere('is_hof', true);
-            $otherMembers = collect($members)->where('is_hof', false)->values()->all();
-
-            $formData = (array) $family;
-
-            $addressData = $this->parseAddress($family->address ?? '');
-            $formData = array_merge($formData, $addressData);
-
-            $formData['district_id'] = $family->lgd_district_code ?? null;
-            $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
-            $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
-
-            if ($hof) {
-                $hofData = $this->mapHofData($hof, $family);
-                $formData = array_merge($formData, $hofData);
-            }
-
-            $mappedMembers = $this->mapMembersData($otherMembers);
-
-            // Format Application ID
-            $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
-            if (! empty($family->app_serial)) {
-                $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
-                $appSerialDisplay = $distCodePadded.$family->app_serial;
-            }
-
-            // Map IDs to Names
-            $districtsList = collect($this->getMasterDataArray('districts.js', 'districts'));
-            $blocksList = collect(array_merge($this->getMasterDataArray('blocks.js', 'blocks'), $this->getMasterDataArray('ulbs.js', 'ulbs')));
-            $gpsList = collect(array_merge($this->getMasterDataArray('gps.js', 'gps'), $this->getMasterDataArray('ulb_wards.js', 'ulb_wards')));
-            $assembliesList = collect($this->getMasterDataArray('assemblies.js', 'assemblies'));
-
-            $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
-            $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
-            $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
-            $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
-
-            $payload = PdfReceiptHelper::generatePdfPayload($formData, $mappedMembers);
+            $payload = PdfReceiptHelper::generatePdfPayload($data['formData'], $data['mappedMembers']);
 
             $pdf = Pdf::loadView('pdf.annapurna-application-receipt', [
                 'hofHtml' => $payload['hofHtml'],
                 'addressHtml' => $payload['addressHtml'],
                 'otherDetailsHtml' => $payload['otherDetailsHtml'],
                 'members' => $payload['members'],
-                'submittedAppId' => $appSerialDisplay,
-                'submittedHofName' => $hof->member_name ?? 'N/A',
-                'submittedDate' => Carbon::parse($family->created_at)->format('d-M-Y h:i A'),
+                'submittedAppId' => $data['appSerialDisplay'],
+                'submittedHofName' => $data['hof']->member_name ?? 'N/A',
+                'submittedDate' => Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A'),
             ]);
 
             return response()->streamDownload(function () use ($pdf) {
                 echo $pdf->output();
-            }, 'Application_Receipt_'.($family->tmp_application_id ?? $familyId).'.pdf');
+            }, 'Application_Receipt_'.($data['family']->tmp_application_id ?? $familyId).'.pdf');
 
         } catch (\Exception $e) {
             dd($e);
