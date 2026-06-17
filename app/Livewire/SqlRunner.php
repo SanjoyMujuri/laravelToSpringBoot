@@ -5,6 +5,8 @@ namespace App\Livewire;
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
 use Exception;
+use App\Exports\DynamicTableExport;
+use Maatwebsite\Excel\Facades\Excel;
 
 class SqlRunner extends Component
 {
@@ -61,6 +63,19 @@ class SqlRunner extends Component
         } catch (Exception $e) {
             $this->error = $e->getMessage();
         }
+    }
+
+    public function exportExcel()
+    {
+        if (empty($this->results)) {
+            $this->error = 'No results to export.';
+            return;
+        }
+
+        return Excel::download(
+            new DynamicTableExport(collect($this->results), $this->columns),
+            'query_results_' . now()->format('Ymd_His') . '.xlsx'
+        );
     }
 
     public function render()
