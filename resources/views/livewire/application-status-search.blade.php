@@ -73,12 +73,44 @@
                         <p class="mt-1 text-sm text-gray-500">We couldn't find any 'O' or 'C' applications matching that number.</p>
                     </div>
                 @else
-                    <div class="space-y-8">
-                        @foreach($results as $res)
-                            <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-shadow duration-300">
-                                
-                                <!-- Premium Application Header Card -->
-                                <div class="bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-8 py-8 relative overflow-hidden text-white shadow-inner">
+                    <div x-data="{ activeTab: 0 }" class="flex flex-col lg:flex-row gap-8 items-start">
+                        
+                        <!-- Sidebar -->
+                        <div class="w-full lg:w-1/3 bg-white rounded-2xl shadow-lg border border-gray-100 p-5 lg:sticky lg:top-6">
+                            <h3 class="text-xl font-black text-gray-800 mb-4 pb-3 border-b border-gray-100 flex items-center">
+                                <svg class="w-5 h-5 text-[#e06b00] mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                Family Members
+                            </h3>
+                            <div class="space-y-3">
+                                @foreach($results as $index => $sidebarRes)
+                                    <div @click="activeTab = {{ $index }}" 
+                                         :class="activeTab === {{ $index }} ? 'border-orange-500 bg-orange-50 shadow-md ring-1 ring-orange-500 scale-[1.02]' : 'border-gray-100 bg-white hover:border-orange-200 hover:shadow-sm opacity-80 hover:opacity-100'"
+                                         class="cursor-pointer p-4 rounded-2xl border-2 transition-all duration-300 ease-out">
+                                        <div class="flex items-center space-x-4">
+                                            <div :class="activeTab === {{ $index }} ? 'bg-orange-500 text-white shadow-lg' : 'bg-orange-100 text-orange-600'"
+                                                 class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-300">
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                            </div>
+                                            <div class="overflow-hidden w-full">
+                                                <h4 :class="activeTab === {{ $index }} ? 'text-gray-900 font-black' : 'text-gray-700 font-bold'" class="truncate text-base transition-colors duration-300" title="{{ $sidebarRes['name'] }}">{{ $sidebarRes['name'] }}</h4>
+                                                <div class="flex flex-col text-xs mt-1">
+                                                    <span class="font-bold {{ strtolower($sidebarRes['status']) == 'approved' ? 'text-green-600' : 'text-orange-500' }}">{{ $sidebarRes['status'] }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- Main Content -->
+                        <div class="w-full lg:w-2/3">
+                            @foreach($results as $index => $res)
+                                <div x-show="activeTab === {{ $index }}" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 transform translate-x-4" x-transition:enter-end="opacity-100 transform translate-x-0" style="display: none;">
+                                    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+                                        
+                                        <!-- Premium Application Header Card -->
+                                        <div class="bg-gradient-to-br from-[#b34700] via-[#e06b00] to-[#f5a623] px-8 py-8 relative overflow-hidden text-white shadow-inner">
                                     <!-- Decorative abstract circles -->
                                     <div class="absolute -right-16 -top-16 w-64 h-64 border-4 border-white opacity-10 rounded-full"></div>
                                     <div class="absolute right-10 -bottom-20 w-48 h-48 bg-white opacity-10 rounded-full blur-2xl"></div>
@@ -188,13 +220,16 @@
                                                 <div class="absolute left-1 top-1 w-8 h-8 rounded-full flex items-center justify-center ring-4 ring-white
                                                     {{ $step['icon'] == 'submit' ? 'bg-blue-500 text-white' : 
                                                        ($step['icon'] == 'verify' ? 'bg-indigo-500 text-white' : 
-                                                       ($step['icon'] == 'approve' ? 'bg-green-500 text-white' : 'bg-red-500 text-white')) }}">
+                                                       ($step['icon'] == 'approve' ? 'bg-green-500 text-white' : 
+                                                       ($step['icon'] == 'enquiry' ? 'bg-yellow-500 text-white' : 'bg-red-500 text-white'))) }}">
                                                     @if($step['icon'] == 'submit')
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                                                     @elseif($step['icon'] == 'verify')
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                     @elseif($step['icon'] == 'approve')
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>
+                                                    @elseif($step['icon'] == 'enquiry')
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                     @else
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                     @endif
@@ -242,7 +277,9 @@
                                     </div>
                                 </div>
                             </div>
+                            </div>
                         @endforeach
+                        </div>
                     </div>
                 @endif
             </div>
