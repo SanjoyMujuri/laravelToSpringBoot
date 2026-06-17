@@ -37,6 +37,35 @@ class ApplicationStatusSearch extends Component
             if (!$connName) continue;
             
             try {
+                // Step 1: Find matching records based ONLY on indexed search field
+                $searchField = $this->searchType === 'aadhaar' ? 'aadhaar_no' : 'mobile_no';
+                
+                $matches = DB::connection($connName)->table('dbt_apy.family_members')
+                    ->where($searchField, $this->searchValue)
+                    ->get(['id', 'family_id']);
+
+                if ($matches->isEmpty()) {
+                    continue; // Skip this zone if no matches found
+                }
+
+                $matchingFamilyIds = $matches->pluck('family_id')->filter()->unique()->values()->toArray();
+                $allMemberIds = collect($matches->pluck('id')->unique()->values()->toArray());
+
+                // Step 2: Fetch ALL member IDs belonging to those families
+                if (!empty($matchingFamilyIds)) {
+                    $familyMemberIds = DB::connection($connName)->table('dbt_apy.family_members')
+                        ->whereIn('family_id', $matchingFamilyIds)
+                        ->pluck('id');
+                    $allMemberIds = $allMemberIds->concat($familyMemberIds)->unique();
+                }
+
+                if ($allMemberIds->isEmpty()) {
+                    continue;
+                }
+
+                $finalIds = $allMemberIds->values()->toArray();
+
+                // Step 3: Fetch the complete dataset with joins using Primary Key IN (extremely fast)
                 $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
                     ->leftJoin('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
                     ->select(
@@ -71,32 +100,7 @@ class ApplicationStatusSearch extends Component
                         'f.updated_by as f_updated_by',
                         'fm.family_id'
                     )
-                    ->where(function($q) {
-                        // 1. Direct match with the searched member
-                        if ($this->searchType === 'aadhaar') {
-                            $q->where('fm.aadhaar_no', $this->searchValue);
-                        } else {
-                            $q->where('fm.mobile_no', $this->searchValue);
-                        }
-                        
-                        // 2. Or part of the same family
-                        $q->orWhereExists(function ($sub) {
-                            $sub->select(DB::raw(1))
-                                ->from('dbt_apy.family_members as sub_fm')
-                                ->whereColumn('sub_fm.family_id', 'fm.family_id')
-                                ->whereNotNull('fm.family_id')
-                                ->where(function($q2) {
-                                    $q2->where('sub_fm.is_deleted', false)
-                                       ->orWhereNull('sub_fm.is_deleted');
-                                });
-                                
-                            if ($this->searchType === 'aadhaar') {
-                                $sub->where('sub_fm.aadhaar_no', $this->searchValue);
-                            } else {
-                                $sub->where('sub_fm.mobile_no', $this->searchValue);
-                            }
-                        });
-                    })
+                    ->whereIn('fm.id', $finalIds)
                     ->where(function($q) {
                         $q->whereRaw("UPPER(fm.create_mode) = 'O'")
                           ->orWhereRaw("UPPER(fm.create_mode) = 'C'");
