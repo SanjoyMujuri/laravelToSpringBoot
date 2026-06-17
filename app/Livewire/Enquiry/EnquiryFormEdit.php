@@ -240,32 +240,38 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             $policeStation = '';
             $pincode = '';
 
-            if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
+            if (preg_match('/PIN[\s:\.\-]*([0-9]{6})/i', $addressStr, $matches)) {
                 $pincode = $matches[1];
             }
-            if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
+            if (preg_match('/P\.?S\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
                 $policeStation = trim($matches[1]);
             }
-            if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
+            if (preg_match('/P\.?O\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
                 $postOffice = trim($matches[1]);
             }
 
-            $beforePo = $addressStr;
-            if (stripos($addressStr, 'P.O.') !== false) {
-                $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
-            }
-            $beforePo = trim(rtrim(trim($beforePo), ','));
+            // Extract the base address by stripping from P.O., P.S., or PIN onwards
+            $baseAddressParts = preg_split('/(P\.?O\.?[\s:]|P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $addressStr);
+            $baseAddress = $baseAddressParts[0] ?? $addressStr;
+            $baseAddress = trim(rtrim(trim($baseAddress), ','));
 
-            if (! empty($beforePo)) {
-                $commaPos = strpos($beforePo, ',');
+            if (! empty($baseAddress)) {
+                $commaPos = strpos($baseAddress, ',');
                 if ($commaPos !== false) {
-                    $houseNo = trim(substr($beforePo, 0, $commaPos));
-                    $villageTown = trim(substr($beforePo, $commaPos + 1));
+                    $houseNo = trim(substr($baseAddress, 0, $commaPos));
+                    $villageTown = trim(substr($baseAddress, $commaPos + 1));
                 } else {
                     $houseNo = '';
-                    $villageTown = $beforePo;
+                    $villageTown = $baseAddress;
                 }
             }
+
+            // Clean up policeStation and postOffice in case they captured other markers
+            $policeStation = preg_split('/(P\.?O\.?[\s:]|PIN[\s:\.\-])/i', $policeStation)[0];
+            $postOffice = preg_split('/(P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $postOffice)[0];
+            
+            $policeStation = trim(rtrim(trim($policeStation), ','));
+            $postOffice = trim(rtrim(trim($postOffice), ','));
 
             $formData['police_station'] = $policeStation;
             $formData['post_office'] = $postOffice;
