@@ -138,7 +138,7 @@
                         <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Actions
                         </th>
                     </tr>
-                </thead>
+                </thead>              
                 <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
                     @forelse ($applications as $app)
                         <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150">
@@ -162,9 +162,9 @@
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
                                 @if(strtoupper($app->create_mode) === 'O')
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 uppercase tracking-wider">Citizen</span>
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 uppercase tracking-wider">Office</span>
                                 @elseif(strtoupper($app->create_mode) === 'C')
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 uppercase tracking-wider">Office</span>
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 uppercase tracking-wider">Citizen</span>
                                 @else
                                     <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 uppercase tracking-wider">N/A</span>
                                 @endif
