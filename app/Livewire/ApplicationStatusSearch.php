@@ -79,9 +79,11 @@ class ApplicationStatusSearch extends Component
                         'f.created_by as f_created_by',
                         'fm.date_of_birth',
                         'fm.gender',
+                        'fm.relation_with_head_of_family',
                         'fm.epic_no',
                         'fm.digital_ration_card_no',
                         'fm.pan_no',
+                        'fm.applying_for_annapurna_bhandar',
                         'fm.bank_name',
                         'fm.bank_account_no',
                         'fm.is_reverted',
@@ -272,9 +274,11 @@ class ApplicationStatusSearch extends Component
                 // Extra Application Details
                 'dob' => $res->date_of_birth ?? 'N/A',
                 'gender' => $res->gender ?? 'N/A',
+                'relation' => $res->relation_with_head_of_family ?? 'N/A',
                 'epic_no' => $res->epic_no ?? 'N/A',
                 'ration_card' => $res->digital_ration_card_no ?? 'N/A',
                 'pan_no' => $res->pan_no ?? 'N/A',
+                'applying_for_annapurna' => $res->applying_for_annapurna_bhandar,
                 'bank_name' => $res->bank_name ?? 'N/A',
                 'bank_account_no' => $res->bank_account_no ?? 'N/A',
                 'timeline' => $timeline
