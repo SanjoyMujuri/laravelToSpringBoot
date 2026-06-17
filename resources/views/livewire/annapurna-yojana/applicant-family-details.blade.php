@@ -13,8 +13,11 @@
     actionRole: '',
     actionOpType: '',
     actionUrl: '',
+    reject_revert_cause_id: '',
     remarksRequired: false,
     remarks: '',
+    revertFamilyCause: '',
+    rejectFamilyCause: '',
     memberDecisions: {},
     eligibleMembers: {{ json_encode($eligibleMembersMap) }},
     eligibleMemberIds: {{ json_encode(array_keys($eligibleMembersMap)) }},
@@ -64,13 +67,16 @@
             if (this.memberDecisions[id]) {
                 this.actionOpType = this.memberDecisions[id].op_type;
                 this.remarks = this.memberDecisions[id].remarks || '';
+                this.reject_revert_cause_id = this.memberDecisions[id].reject_revert_cause_id || '';
             } else {
                 this.actionOpType = '';
                 this.remarks = '';
+                this.reject_revert_cause_id = '';
             }
         } else {
             this.actionOpType = '';
             this.remarks = '';
+            this.reject_revert_cause_id = '';
         }
 
         this.onActionChanged(this.actionOpType);
@@ -80,6 +86,7 @@
     saveMemberDecision() {
         this.memberDecisions[this.actionMemberId] = {
             op_type: this.actionOpType,
+            reject_revert_cause_id: this.reject_revert_cause_id,
             remarks: this.remarks
         };
         this.memberDecisions = { ...this.memberDecisions };
@@ -110,6 +117,8 @@
 
     onActionChanged(val) {
         this.actionOpType = val;
+        this.reject_revert_cause_id = '';
+        this.remarks = '';
         if (this.actionRole === 'verifier') {
             if (val === 'Verify') {
                 this.actionUrl = '{{ route('annapurna-yojana.verify') }}';
@@ -1327,9 +1336,15 @@
                             <label class="block text-xs font-bold text-rose-600 uppercase tracking-wide mb-1">
                                 Rejection Reason <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="remarks" rows="3" required
+                            <select name="reject_revert_cause_id" x-model="rejectFamilyCause" required class="w-full text-xs p-3.5 border border-rose-200 rounded-2xl focus:ring-rose-500 focus:border-rose-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.reject') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                            <textarea name="remarks" rows="3" x-show="rejectFamilyCause === 'RJO'" :required="rejectFamilyCause === 'RJO'"
                                 placeholder="Provide a clear, detailed reason for rejection (required)..."
-                                class="w-full text-xs p-3.5 border border-rose-200 rounded-2xl focus:ring-rose-500 focus:border-rose-500 block shadow-sm"></textarea>
+                                class="w-full text-xs p-3.5 border border-rose-200 rounded-2xl focus:ring-rose-500 focus:border-rose-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>
                     </div>
                     {{-- Footer --}}
@@ -1382,7 +1397,13 @@
                             <label class="block text-xs font-bold text-amber-600 uppercase tracking-wide mb-1">
                                 Reversion Reason <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="remarks" rows="3" required
+                            <select name="reject_revert_cause_id" x-model="revertFamilyCause" required class="w-full text-xs p-3.5 border border-amber-200 rounded-2xl focus:ring-amber-500 focus:border-amber-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.revert') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                            <textarea name="remarks" rows="3" x-show="revertFamilyCause === 'REO'" :required="revertFamilyCause === 'REO'"
                                 placeholder="Provide a clear reason for reverting back to operator (required)..."
                                 class="w-full text-xs p-3.5 border border-amber-200 rounded-2xl focus:ring-amber-500 focus:border-amber-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>
@@ -1474,12 +1495,34 @@
                             </select>
                         </div>
 
-                        {{-- Remarks Field --}}
-                        <div x-show="actionOpType !== ''">
+                        {{-- Reject/Revert Cause --}}
+                        <div x-show="actionOpType === 'Reject' || actionOpType === 'Revert'">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
-                                Remarks <span x-show="remarksRequired" class="text-rose-500">*</span>
+                                <span x-text="actionOpType === 'Reject' ? 'Rejection Reason' : 'Reversion Reason'"></span> <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="remarks" rows="3" :required="remarksRequired" x-model="remarks"
+                            <input type="hidden" name="reject_revert_cause_id" :value="reject_revert_cause_id" :disabled="actionOpType !== 'Reject' && actionOpType !== 'Revert'">
+                            
+                            <select x-show="actionOpType === 'Reject'" x-model="reject_revert_cause_id" :required="actionOpType === 'Reject'" class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.reject') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                            
+                            <select x-show="actionOpType === 'Revert'" x-model="reject_revert_cause_id" :required="actionOpType === 'Revert'" class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.revert') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- Remarks Field --}}
+                        <div x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+                                Remarks <span x-show="(actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')" class="text-rose-500">*</span>
+                            </label>
+                            <textarea name="remarks" rows="3" :required="(actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')" x-model="remarks"
                                 placeholder="Add remarks explaining your decision..."
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>

@@ -156,7 +156,7 @@ class ApproverIndexTable extends Component
                    ON fm.family_id = f.id
             LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
-            WHERE  {$where}
+            WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false
         ";
 
         $total = (int) DB::connection($this->conn)
@@ -174,7 +174,7 @@ class ApproverIndexTable extends Component
                    ON fm.family_id = f.id
             LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
-            WHERE  {$where}
+            WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false
             ORDER  BY f.verification_datetime DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
@@ -229,7 +229,7 @@ class ApproverIndexTable extends Component
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm ON fm.family_id = f.id AND fm.applying_for_annapurna_bhandar = true AND fm.next_level_role_id = 20
-            WHERE  f.id IN ({$placeholders})
+            WHERE  f.id IN ({$placeholders}) AND fm.is_deleted = false AND f.is_deleted = false
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
 
