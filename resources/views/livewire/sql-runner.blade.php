@@ -10,17 +10,29 @@
         </div>
 
         <div class="bg-white shadow-lg rounded-2xl p-6">
-            <form wire:submit.prevent="runQuery" class="space-y-4">
+            <form x-data @submit.prevent="
+                let textarea = document.getElementById('query');
+                let selectedText = textarea.value.substring(textarea.selectionStart, textarea.selectionEnd);
+                $wire.runQuery(selectedText);
+            " class="space-y-4">
+                <div>
+                    <label for="connection" class="block text-sm font-medium text-gray-700 mb-1">Database Connection</label>
+                    <select id="connection" wire:model="connection" class="w-full rounded-xl border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm bg-gray-50 p-3">
+                        <option value="zone1_read">zone1_read</option>
+                        <option value="zone2_read">zone2_read</option>
+                        <option value="psql_conRead">psql_conRead</option>
+                    </select>
+                </div>
+
                 <div>
                     <label for="query" class="block text-sm font-medium text-gray-700 mb-1">SQL Query</label>
-                    <textarea 
-                        id="query" 
-                        wire:model="query" 
-                        rows="6" 
-                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono text-sm bg-gray-50 p-4" 
-                        placeholder="SELECT * FROM users LIMIT 10;"
-                        required
-                    ></textarea>
+                    <textarea
+                        id="query"
+                        wire:model="query"
+                        rows="6"
+                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 font-mono text-sm bg-gray-50 p-4"
+                        placeholder="Write your SQL query here..."
+                        required></textarea>
                 </div>
 
                 <div class="flex items-center justify-between">
@@ -32,7 +44,7 @@
                             </svg>
                             Run Query
                         </button>
-                        <button type="button" wire:click="$set('query', '')" class="inline-flex items-center px-4 py-2 bg-gray-200 border border-transparent rounded-lg font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-300 active:bg-gray-400 focus:outline-none focus:border-gray-500 focus:ring ring-gray-300 disabled:opacity-25 transition ease-in-out duration-150">
+                        <button type="button" wire:click="clear" class="inline-flex items-center px-4 py-2 bg-gray-200 border border-transparent rounded-lg font-semibold text-xs text-gray-700 uppercase tracking-widest hover:bg-gray-300 active:bg-gray-400 focus:outline-none focus:border-gray-500 focus:ring ring-gray-300 disabled:opacity-25 transition ease-in-out duration-150">
                             Clear
                         </button>
                     </div>
@@ -66,7 +78,7 @@
                     <span class="font-semibold">{{ count($results) }}</span> rows returned in <span class="font-semibold">{{ $time }}</span> ms
                 </div>
             </div>
-            
+
             <div class="overflow-x-auto max-h-[600px]">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50 sticky top-0 shadow-sm z-10">
