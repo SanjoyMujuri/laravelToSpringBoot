@@ -71,6 +71,13 @@
                         @include('livewire.partials.preview-row', ['label'=>'Certificate Number', 'value'=>$previewFormData['hof_physical_disability_cert_no'] ?? '—'])
 
                         {{-- Address Details --}}
+                        <div class="mt-8 mb-2 flex items-center" style="grid-column: 1 / -1;">
+                            <h4 class="text-[11px] font-bold text-amber-700 bg-amber-50 px-4 py-1.5 rounded-full uppercase tracking-widest border border-amber-200 shadow-sm flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                Address Details
+                            </h4>
+                            <div class="flex-1 h-px bg-gradient-to-r from-amber-200 to-transparent ml-4"></div>
+                        </div>
                         @include('livewire.partials.preview-row', ['label'=>'District', 'value'=>$previewFormData['district_id'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Block / ULB', 'value'=>$previewFormData['blockurban'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'GP / Ward', 'value'=>$previewFormData['gpward'] ?? '—'])
@@ -80,7 +87,30 @@
                         @include('livewire.partials.preview-row', ['label'=>'Pincode', 'value'=>$previewFormData['pincode'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Police Station', 'value'=>$previewFormData['police_station'] ?? '—'])
 
+                        {{-- Family Details --}}
+                        <div class="mt-8 mb-2 flex items-center" style="grid-column: 1 / -1;">
+                            <h4 class="text-[11px] font-bold text-amber-700 bg-amber-50 px-4 py-1.5 rounded-full uppercase tracking-widest border border-amber-200 shadow-sm flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                Family Details
+                            </h4>
+                            <div class="flex-1 h-px bg-gradient-to-r from-amber-200 to-transparent ml-4"></div>
+                        </div>
+                        @include('livewire.partials.preview-row', ['label'=>'House size: ≥ 3 Pucca rooms?', 'value'=>$previewFormData['has_pucca_rooms'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Owns land?', 'value'=>$previewFormData['owns_land'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Size of Land (in Decimals)', 'value'=>$previewFormData['land_size_decimals'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>' Do any member own a motorized non-commercial 4wheeler?', 'value'=>$previewFormData['owns_4_wheeler'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'No. of Vehicles', 'value'=>$previewFormData['num_vehicles'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Vehicle Registration No.', 'value'=>$vehiclesText ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Total annual family income (in Rs.)', 'value'=>$previewFormData['total_annual_income'] ?? '—'])
+
                         {{-- Other Details --}}
+                        <div class="mt-8 mb-2 flex items-center" style="grid-column: 1 / -1;">
+                            <h4 class="text-[11px] font-bold text-amber-700 bg-amber-50 px-4 py-1.5 rounded-full uppercase tracking-widest border border-amber-200 shadow-sm flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                Other Details
+                            </h4>
+                            <div class="flex-1 h-px bg-gradient-to-r from-amber-200 to-transparent ml-4"></div>
+                        </div>
                         @include('livewire.partials.preview-row', ['label'=>'Apply Annapurna Yojana?', 'value'=>$previewFormData['hof_applying_for_ay'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'EPIC/Voter ID No.', 'value'=>$previewFormData['hof_epic_no'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Assembly Constituency No.', 'value'=>$previewFormData['hof_assembly_constituency'] ?? '—'])
@@ -88,12 +118,6 @@
                         @include('livewire.partials.preview-row', ['label'=>'Has Digital Ration Card?', 'value'=>$previewFormData['has_digital_ration_card'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Ration Card Number', 'value'=>$previewFormData['hof_ration_card_id'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Type of Digital Ration Card', 'value'=>$previewFormData['ration_card_type'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'House size: ≥ 3 Pucca rooms?', 'value'=>$previewFormData['has_pucca_rooms'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Owns land?', 'value'=>$previewFormData['owns_land'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Size of Land (in Decimals)', 'value'=>$previewFormData['land_size_decimals'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>' Do any member own a motorized non-commercial 4wheeler?', 'value'=>$previewFormData['owns_4_wheeler'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'No. of Vehicles', 'value'=>$previewFormData['num_vehicles'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Vehicle Registration No.', 'value'=>$vehiclesText])
                         @include('livewire.partials.preview-row', ['label'=>'Health Insurance covered?', 'value'=>$previewFormData['has_health_insurance'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Health Insurance Type', 'value'=>$previewFormData['health_insurance_type'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Swasthya Sathi URN', 'value'=>$previewFormData['swasthya_sathi_urn'] ?? '—'])
@@ -101,14 +125,32 @@
                         @include('livewire.partials.preview-row', ['label'=>'Nature of Employment', 'value'=>$previewFormData['hof_employment_nature'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Are you a former/current holder of any constitutional posts?', 'value'=>$previewFormData['has_constitutional_post'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Pays Income or Professional Tax?', 'value'=>$previewFormData['pays_tax'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Total annual family income (in Rs.)', 'value'=>$previewFormData['total_annual_income'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Has PAN card?', 'value'=>$previewFormData['has_pan_card'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'PAN Number', 'value'=>$previewFormData['hof_pan_no'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Registered under GST?', 'value'=>$previewFormData['has_gst_reg'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'GSTIN', 'value'=>$previewFormData['gstin'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Have you applied under CAA ?', 'value'=>$previewFormData['hof_caa_applied'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'If Deleted in SIR 2026, whether case pending in Tribunal ?', 'value'=>$previewFormData['hof_sir_tribunal_pending'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Receiving DBT Benefits?', 'value'=>$previewFormData['hof_dbt_benefits'] ?? '—'])
+                        
+                        @php
+                            $hofDbtBenefits = $previewFormData['hof_has_dbt_benefits'] ?? null;
+                            if (is_array($previewFormData['hof_dbt_benefits'] ?? null)) {
+                                $schemes = [];
+                                foreach ($previewFormData['hof_dbt_benefits'] as $idx => $benefit) {
+                                    if (!empty($benefit['scheme_name'])) {
+                                        $optOutStr = (filter_var($benefit['opt_out'] ?? false, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($benefit['opt_out'] ?? '')) === 'yes') ? 'Yes' : 'No';
+                                        $schemes[] = ($idx + 1) . '. ' . $benefit['scheme_name'] . " (Opt-out: " . $optOutStr . ")";
+                                    }
+                                }
+                                if (! empty($schemes)) {
+                                    $schemesStr = implode("\n", $schemes);
+                                    $hofDbtBenefits = ($hofDbtBenefits === 'Yes') ? "Yes\n$schemesStr" : $schemesStr;
+                                }
+                            } elseif (is_string($previewFormData['hof_dbt_benefits'] ?? null) && ! empty($previewFormData['hof_dbt_benefits'])) {
+                                $hofDbtBenefits = $previewFormData['hof_dbt_benefits'];
+                            }
+                        @endphp
+                        @include('livewire.partials.preview-row', ['label'=>'Receiving DBT Benefits?', 'value'=>$hofDbtBenefits ?? '—'])
                     </div>
                 </div>
             </section>
