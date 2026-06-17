@@ -936,16 +936,25 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 if ($record->is_deleted == 1
                     || (string) $record->id_no !== (string) $idNo
                     || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
-                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                        ->where('id', $record->id)
-                        ->update([
-                            'id_no' => $idNo,
-                            'is_deleted' => 0,
-                            'deleted_at' => null,
-                            'lgd_district_code' => $lgdDistrictCode,
-                            'updated_at' => now(),
-                            'updated_by' => Auth::id(),
-                        ]);
+                    if ($record->is_deleted == 0) {
+                        DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                            ->where('id', $record->id)
+                            ->update([
+                                'is_deleted' => 1,
+                                'updated_at' => now(),
+                                'updated_by' => Auth::id(),
+                            ]);
+                    }
+
+                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
+                        'family_member_id' => $hofMemberId,
+                        'id_type' => $idType,
+                        'id_no' => $idNo,
+                        'lgd_district_code' => $lgdDistrictCode,
+                        'is_deleted' => 0,
+                        'updated_at' => now(),
+                        'updated_by' => Auth::id(),
+                    ]);
                 }
             } else {
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
