@@ -13,12 +13,6 @@ class ApplicationStatusSearch extends Component
     public $searchValue = '';
     public $results = null;
     public $searched = false;
-    public $conn;
-
-    public function mount()
-    {
-        $this->conn = ZoneDB::getReadConnection();
-    }
 
     public function rules()
     {
@@ -67,6 +61,7 @@ class ApplicationStatusSearch extends Component
                         'fm.approval_datetime',
                         'fm.approval_remarks',
                         'fm.updated_by as fm_updated_by',
+                        'fm.updated_at as fm_updated_at',
                         'fm.lgd_district_code',
                         'fm.lgd_block_mc_code',
                         'f.verification_datetime as f_verification_datetime',
@@ -244,6 +239,19 @@ class ApplicationStatusSearch extends Component
                     'location' => 'Unknown',
                     'remarks' => 'Application sent back for correction.',
                     'icon' => 'revert'
+                ];
+            }
+
+            // 5. Sent for Enquiry
+            if (in_array(strtoupper($res->application_status), ['SENT_FOR_ENQUIRY', 'ENQUIRY_PROCESSED', 'ENQUIRY_REVERTED'])) {
+                $timeline[] = [
+                    'title' => 'Application Sent for Enquiry',
+                    'datetime' => !empty($res->fm_updated_at) ? date('d M Y, h:i A', strtotime($res->fm_updated_at)) : 'Unknown',
+                    'actor' => 'Office',
+                    'user' => null,
+                    'location' => "Block/Municipality: $blockName",
+                    'remarks' => 'Application has been sent for enquiry. Please contact the concerned office.',
+                    'icon' => 'enquiry'
                 ];
             }
 
