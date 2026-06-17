@@ -13,12 +13,6 @@ class ApplicationStatusSearch extends Component
     public $searchValue = '';
     public $results = null;
     public $searched = false;
-    public $conn;
-
-    public function mount()
-    {
-        $this->conn = ZoneDB::getReadConnection();
-    }
 
     public function rules()
     {
@@ -35,7 +29,48 @@ class ApplicationStatusSearch extends Component
         $this->validate();
         $this->searched = true;
         
-        $query = DB::connection($this->conn)->table('dbt_apy.family_members as fm')
+        $activeZones = ZoneDB::activeZones();
+        $allResults = collect();
+
+        foreach ($activeZones as $zone) {
+            $connName = config("zone_database.zones.{$zone}.zone_read");
+            if (!$connName) continue;
+            
+            try {
+                // Step 1: Find matching records based ONLY on indexed search field
+                $searchField = $this->searchType === 'aadhaar' ? 'aadhaar_no' : 'mobile_no';
+                
+                $matches = DB::connection($connName)->table('dbt_apy.family_members')
+                    ->where($searchField, $this->searchValue)
+                    ->get(['id', 'family_id']);
+
+                if ($matches->isEmpty()) {
+                    continue; // Skip this zone if no matches found
+                }
+
+                $matchingFamilyIds = $matches->pluck('family_id')->filter()->unique()->values()->toArray();
+                $allMemberIds = collect($matches->pluck('id')->unique()->values()->toArray());
+
+                // Step 2: Fetch ALL member IDs belonging to those families
+                if (!empty($matchingFamilyIds)) {
+                    $familyMemberIds = DB::connection($connName)->table('dbt_apy.family_members')
+                        ->where(function($q) use ($matchingFamilyIds) {
+                            foreach ($matchingFamilyIds as $fid) {
+                                $q->orWhere('family_id', $fid);
+                            }
+                        })
+                        ->pluck('id');
+                    $allMemberIds = $allMemberIds->concat($familyMemberIds)->unique();
+                }
+
+                if ($allMemberIds->isEmpty()) {
+                    continue;
+                }
+
+                $finalIds = $allMemberIds->values()->toArray();
+
+                // Step 3: Fetch the complete dataset with joins using Primary Key IN (extremely fast)
+                $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
                     ->leftJoin('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
                     ->select(
                         'fm.member_name',
@@ -48,9 +83,11 @@ class ApplicationStatusSearch extends Component
                         'f.created_by as f_created_by',
                         'fm.date_of_birth',
                         'fm.gender',
+                        'fm.relation_with_head_of_family',
                         'fm.epic_no',
                         'fm.digital_ration_card_no',
                         'fm.pan_no',
+                        'fm.applying_for_annapurna_bhandar',
                         'fm.bank_name',
                         'fm.bank_account_no',
                         'fm.is_reverted',
@@ -59,32 +96,43 @@ class ApplicationStatusSearch extends Component
                         'fm.approval_datetime',
                         'fm.approval_remarks',
                         'fm.updated_by as fm_updated_by',
+                        'fm.updated_at as fm_updated_at',
                         'fm.lgd_district_code',
                         'fm.lgd_block_mc_code',
                         'f.verification_datetime as f_verification_datetime',
                         'f.verification_remarks as f_verification_remarks',
                         'f.approval_datetime as f_approval_datetime',
                         'f.approval_remarks as f_approval_remarks',
-                        'f.updated_by as f_updated_by'
+                        'f.updated_by as f_updated_by',
+                        'fm.family_id'
                     )
-                    ->whereIn(DB::raw('UPPER(fm.create_mode)'), ['O', 'C'])
+                    ->where(function($q) use ($finalIds) {
+                        foreach ($finalIds as $id) {
+                            $q->orWhere('fm.id', $id);
+                        }
+                    })
+                    ->where(function($q) {
+                        $q->whereRaw("UPPER(fm.create_mode) = 'O'")
+                          ->orWhereRaw("UPPER(fm.create_mode) = 'C'");
+                    })
                     ->where(function($q) {
                         $q->where('fm.is_deleted', false)
                           ->orWhereNull('fm.is_deleted');
                     });
                     
-        if ($this->searchType === 'aadhaar') {
-            $query->where('fm.aadhaar_no', $this->searchValue);
-        } else {
-            $query->where('fm.mobile_no', $this->searchValue);
+                $zoneResults = $query->get();
+                $allResults = $allResults->concat($zoneResults);
+            } catch (\Exception $e) {
+                \Log::error("ApplicationStatusSearch error fetching details in conn {$connName}: " . $e->getMessage());
+            }
         }
         
-        $results = $query->get();
-        
-        if ($results->isEmpty()) {
+        if ($allResults->isEmpty()) {
             $this->results = [];
             return;
         }
+
+        $results = $allResults->sortBy('family_id');
 
         $mapped = [];
         foreach($results as $res) {
@@ -208,6 +256,19 @@ class ApplicationStatusSearch extends Component
                 ];
             }
 
+            // 5. Sent for Enquiry
+            if (in_array(strtoupper($res->application_status), ['SENT_FOR_ENQUIRY', 'ENQUIRY_PROCESSED', 'ENQUIRY_REVERTED'])) {
+                $timeline[] = [
+                    'title' => 'Application Sent for Enquiry',
+                    'datetime' => !empty($res->fm_updated_at) ? date('d M Y, h:i A', strtotime($res->fm_updated_at)) : 'Unknown',
+                    'actor' => 'Office',
+                    'user' => null,
+                    'location' => "Block/Municipality: $blockName",
+                    'remarks' => 'Application has been sent for enquiry. Please contact the concerned office.',
+                    'icon' => 'enquiry'
+                ];
+            }
+
             $mapped[] = [
                 'name' => $res->member_name ?? 'Unknown',
                 'aadhaar' => $res->aadhaar_no,
@@ -221,9 +282,11 @@ class ApplicationStatusSearch extends Component
                 // Extra Application Details
                 'dob' => $res->date_of_birth ?? 'N/A',
                 'gender' => $res->gender ?? 'N/A',
+                'relation' => $res->relation_with_head_of_family ?? 'N/A',
                 'epic_no' => $res->epic_no ?? 'N/A',
                 'ration_card' => $res->digital_ration_card_no ?? 'N/A',
                 'pan_no' => $res->pan_no ?? 'N/A',
+                'applying_for_annapurna' => $res->applying_for_annapurna_bhandar,
                 'bank_name' => $res->bank_name ?? 'N/A',
                 'bank_account_no' => $res->bank_account_no ?? 'N/A',
                 'timeline' => $timeline

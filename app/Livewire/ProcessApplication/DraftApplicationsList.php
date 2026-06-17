@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\On;
 
 class DraftApplicationsList extends Component
 {
@@ -32,7 +33,38 @@ class DraftApplicationsList extends Component
 
     public $gpsMap = [];
 
+    // Filter properties
+    public $filterDistrict = null;
+    public $filterRuralUrban = null;
+    public $filterSubdivision = null;
+    public $filterBlockUrban = null;
+    public $filterGpWard = null;
+    public $filterEntryBy = 'All';
+
     protected $conn;
+
+    #[On('filtersApplied')]
+    public function filtersApplied(array $filters): void
+    {
+        $this->filterDistrict = $filters['district_id'] ?? null;
+        $this->filterRuralUrban = $filters['rural_urban'] ?? null;
+        $this->filterSubdivision = $filters['subdivision_id'] ?? null;
+        $this->filterBlockUrban = $filters['blockurban'] ?? null;
+        $this->filterGpWard = $filters['gp_ward'] ?? null;
+        $this->filterEntryBy = $filters['entry_by'] ?? 'All';
+
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
+
+        $this->resetPage();
+    }
 
     // public function confirmDelete($familyId, $hofName)
     // {
@@ -50,7 +82,15 @@ class DraftApplicationsList extends Component
 
     public function boot()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
     }
 
     public function mount()
@@ -653,7 +693,8 @@ class DraftApplicationsList extends Component
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)));
+            $dId = $formData['district_id'] ?? '';
+            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
             $this->dispatch('hideloader');
             Log::error('Error loading draft details inside DraftApplicationsList: ' . $e->getMessage());
@@ -794,25 +835,40 @@ class DraftApplicationsList extends Component
 
     public function render()
     {
-        $whereCon = '1=1 ';
-        // Apply LGD Location session filter
-        $selectLgd = session('lgd_session');
-        if (! empty($selectLgd['district_id'])) {
-            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $whereCon = 'and f.created_by_dist_code = ' . $districtId;
-            // $query->where('f.created_by_dist_code', $districtId);
-        }
+        $whereCon = '';
 
-        if (! empty($selectLgd['block_id'])) {
-            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $whereCon = 'and f.created_by_local_body_code = ' . $blockId;
-            // $query->where('f.created_by_local_body_code', $blockId);
-        }
+        $hasComponentFilters = $this->filterDistrict || $this->filterSubdivision || $this->filterBlockUrban || $this->filterGpWard;
 
-        if (! empty($selectLgd['subdivision_id'])) {
-            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $whereCon = 'and f.created_by_local_body_code = ' . $subdivId;
-            // $query->where('f.created_by_local_body_code', $subdivId);
+        if ($hasComponentFilters) {
+            if ($this->filterDistrict) {
+                $whereCon .= ' and f.created_by_dist_code = ' . (int)$this->filterDistrict;
+            }
+            if ($this->filterSubdivision) {
+                $whereCon .= ' and f.created_by_local_body_code = ' . (int)$this->filterSubdivision;
+            }
+            if ($this->filterBlockUrban) {
+                $whereCon .= ' and f.lgd_block_mc_code = ' . (int)$this->filterBlockUrban;
+            }
+            if ($this->filterGpWard) {
+                $whereCon .= ' and f.lgd_gp_ward_code = ' . (int)$this->filterGpWard;
+            }
+        } else {
+            // Apply LGD Location session filter
+            $selectLgd = session('lgd_session');
+            if (! empty($selectLgd['district_id'])) {
+                $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+                $whereCon .= ' and f.created_by_dist_code = '.$districtId;
+            }
+
+            if (! empty($selectLgd['block_id'])) {
+                $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
+                $whereCon .= ' and f.created_by_local_body_code = '.$blockId;
+            }
+
+            if (! empty($selectLgd['subdivision_id'])) {
+                $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+                $whereCon .= ' and f.created_by_local_body_code = '.$subdivId;
+            }
         }
 
         // Apply search term
