@@ -145,9 +145,10 @@ class EditApplicationsList extends Component
     }
 
     public function edit($familyId)
-    {
+    {       
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->select('tmp_application_id', 'lgd_district_code')
                 ->where('id', $familyId)
                 ->first();
 
@@ -172,9 +173,11 @@ class EditApplicationsList extends Component
     public function render()
     {
         $query = DB::connection($this->conn)->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
-            ->where('fm.is_hof', true)
-            ->where('fm.is_deleted', false)
+            ->join('dbt_apy.family_members as fm', function ($join) {
+                $join->on('fm.family_id', '=', 'f.id')
+                     ->where('fm.is_hof', true)
+                     ->where('fm.is_deleted', false);
+            })
             ->where('f.next_level_role_id', 10)
             ->where('f.application_status', 'SUBMITTED');
 
@@ -238,9 +241,13 @@ class EditApplicationsList extends Component
         // Apply creation mode filter (O/o or C/c)
         if (!empty($this->createModeFilter)) {
             if (strtoupper($this->createModeFilter) === 'O') {
-                $query->whereIn('f.create_mode', ['O', 'o']);
+                $query->where(function ($q) {
+                    $q->where('f.create_mode', 'O')->orWhere('f.create_mode', 'o');
+                });
             } elseif (strtoupper($this->createModeFilter) === 'C') {
-                $query->whereIn('f.create_mode', ['C', 'c']);
+                $query->where(function ($q) {
+                    $q->where('f.create_mode', 'C')->orWhere('f.create_mode', 'c');
+                });
             }
         }
 

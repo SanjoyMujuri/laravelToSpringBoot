@@ -3882,7 +3882,7 @@ class AnnapurnaYojanaForm extends Component
         return $messages;
     }
 
-    private function checkAadhaarUniqueGlobally($aadhaar)
+    protected function checkAadhaarUniqueGlobally($aadhaar)
     {
         if (app()->environment('local')) {
             $this->aadhaarDuplicateMessage = '';

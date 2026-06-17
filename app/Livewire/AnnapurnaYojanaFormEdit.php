@@ -598,7 +598,18 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             // Query and load uploaded documents
             $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
-                ->whereIn('family_member_id', $allMembersIds)
+                ->select('doc_type_id', 'family_member_id', 'response_id')
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', 0)
                 ->get();
 
@@ -751,7 +762,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Force update status to SUBMITTED and role to 10 if it was reverted
                 DB::connection($this->conn)->table('dbt_apy.families')
                     ->where('id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                    ->where(function ($q) {
+                        $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                    })
                     ->update([
                         'application_status' => 'SUBMITTED',
                         'next_level_role_id' => 10,
@@ -760,7 +773,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('family_id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                    ->where(function ($q) {
+                        $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                    })
                     ->update([
                         'application_status' => 'SUBMITTED',
                         'next_level_role_id' => 10
@@ -839,7 +854,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if (! empty($toDelete)) {
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
-                ->whereIn('id_type', $toDelete)
+                ->where(function ($q) use ($toDelete) {
+                    $first = true;
+                    foreach ($toDelete as $type) {
+                        if ($first) {
+                            $q->where('id_type', $type);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id_type', $type);
+                        }
+                    }
+                })
                 ->update([
                     'is_deleted' => 1,
                     'updated_at' => now(),
@@ -910,7 +935,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
-            ->whereIn('id_type', $certTypes)
+            ->where(function ($q) use ($certTypes) {
+                $first = true;
+                foreach ($certTypes as $type) {
+                    if ($first) {
+                        $q->where('id_type', $type);
+                        $first = false;
+                    } else {
+                        $q->orWhere('id_type', $type);
+                    }
+                }
+            })
             ->get()
             ->keyBy('id_type');
 
@@ -1063,6 +1098,27 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         }
 
         return $rules;
+    }
+
+    protected function checkAadhaarUniqueGlobally($aadhaar)
+    {
+        // Skip validation if it's the exact same Aadhaar number already associated with this family
+        if (!empty($this->familyId)) {
+            $existsInCurrentFamily = DB::connection($this->conn)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $this->familyId)
+                ->where('aadhaar_no', $aadhaar)
+                ->where('is_deleted', 0)
+                ->exists();
+
+            if ($existsInCurrentFamily) {
+                $this->aadhaarDuplicateMessage = '';
+                return true;
+            }
+        }
+
+        // Otherwise, fall back to the global duplicate check
+        return parent::checkAadhaarUniqueGlobally($aadhaar);
     }
 
     public function checkAadhaarNameMatchEditMode($name, $aadhaar)
