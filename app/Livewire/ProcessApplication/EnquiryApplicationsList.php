@@ -791,8 +791,7 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'updated_by' => Auth::id(),                
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
@@ -803,8 +802,7 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'updated_by' => Auth::id(),                
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -931,12 +929,40 @@ class EnquiryApplicationsList extends Component
                 $ext = $file->getClientOriginalExtension();
                 $filename = 'revert_'.$this->revertFamilyId.'_'.time().'.'.$ext;
                 $docPath = $file->storeAs('revert_documents', $filename, 'public');
+
+                // Insert into family_member_documents
+                $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('family_id', $this->revertFamilyId)
+                    ->orderBy('id', 'asc') // Get HOF
+                    ->first();
+
+                if ($hofMember) {
+                    // Mark any old revert document as deleted
+                    DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                        ->where('family_member_id', $hofMember->id)
+                        ->where('doc_type_id', 124)
+                        ->where('is_deleted', 0)
+                        ->update(['is_deleted' => 1, 'updated_by' => Auth::id(), 'deleted_by' => Auth::id()]);
+
+                    // Insert new document record
+                    DB::connection($this->conn)->table('dbt_apy.family_member_documents')->insert([
+                        'family_member_id' => $hofMember->id,
+                        'lgd_district_code' => $family->lgd_district_code ?? null,
+                        'doc_type_id' => 124,
+                        'response_id' => $docPath,
+                        'is_deleted' => 0,
+                        'deleted_by' => null,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'created_by' => Auth::id(),
+                        'updated_by' => Auth::id(),
+                    ]);
+                }
             }
 
             $remarkData = [
                 'reason_id' => $this->revertReasonId,
                 'remark' => $this->revertRemark,
-                'document_path' => $docPath,
             ];
             $jsonRemark = json_encode($remarkData);
 
@@ -950,8 +976,7 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'updated_by' => Auth::id(),                
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
@@ -962,8 +987,7 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'updated_by' => Auth::id(),                
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
