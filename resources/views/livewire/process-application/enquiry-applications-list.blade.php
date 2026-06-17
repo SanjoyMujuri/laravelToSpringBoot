@@ -188,16 +188,17 @@
                                     Process
                                 </button>
                                 @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
-                                <button wire:click.stop="downloadApplication('{{ $sub->family_id }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
-                                    <svg wire:loading.remove wire:target="downloadApplication('{{ $sub->family_id }}')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                <button wire:click.stop="openPreviewModal('{{ $sub->family_id }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
+                                    <svg wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
-                                    <svg wire:loading wire:target="downloadApplication('{{ $sub->family_id }}')" class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <svg wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}')" class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    <span wire:loading.remove wire:target="downloadApplication('{{ $sub->family_id }}')">Download</span>
-                                    <span wire:loading wire:target="downloadApplication('{{ $sub->family_id }}')">Downloading...</span>
+                                    <span wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}')">Preview</span>
+                                    <span wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}')">Loading...</span>
                                 </button>
                                 @endif
                             </td>
@@ -513,6 +514,8 @@
             </div>
         </x-slot>
     </x-modal>
+
+    @include('livewire.process-application.partials.application-preview-modal')
 
     @include('livewire.annapurna.global-upload-modal')
 </div>
