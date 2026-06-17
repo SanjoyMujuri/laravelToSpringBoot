@@ -54,7 +54,11 @@ class ApplicationStatusSearch extends Component
                 // Step 2: Fetch ALL member IDs belonging to those families
                 if (!empty($matchingFamilyIds)) {
                     $familyMemberIds = DB::connection($connName)->table('dbt_apy.family_members')
-                        ->whereIn('family_id', $matchingFamilyIds)
+                        ->where(function($q) use ($matchingFamilyIds) {
+                            foreach ($matchingFamilyIds as $fid) {
+                                $q->orWhere('family_id', $fid);
+                            }
+                        })
                         ->pluck('id');
                     $allMemberIds = $allMemberIds->concat($familyMemberIds)->unique();
                 }
@@ -102,7 +106,11 @@ class ApplicationStatusSearch extends Component
                         'f.updated_by as f_updated_by',
                         'fm.family_id'
                     )
-                    ->whereIn('fm.id', $finalIds)
+                    ->where(function($q) use ($finalIds) {
+                        foreach ($finalIds as $id) {
+                            $q->orWhere('fm.id', $id);
+                        }
+                    })
                     ->where(function($q) {
                         $q->whereRaw("UPPER(fm.create_mode) = 'O'")
                           ->orWhereRaw("UPPER(fm.create_mode) = 'C'");
