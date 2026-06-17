@@ -772,7 +772,7 @@ class EnquiryApplicationsList extends Component
                 ->where('id', $this->processFamilyId)
                 ->select([
                     'tmp_application_id', 'lgd_district_code', 'created_by_dist_code',
-                    'created_by_local_body_code', 'app_serial', 'next_level_role_id', 'application_status'
+                    'created_by_local_body_code', 'app_serial', 'next_level_role_id', 'application_status', 'create_mode'
                 ])
                 ->first();
 
@@ -821,6 +821,7 @@ class EnquiryApplicationsList extends Component
                 'lgd_district_code' => $family->lgd_district_code ?? null,
                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'create_mode' => $family->create_mode ?? null,
                 'op_type' => 'ENQUIRY_PROCESSED',
                 'user_id' => Auth::id(),
                 'new_data' => json_encode($familyUpdate),
@@ -981,6 +982,7 @@ class EnquiryApplicationsList extends Component
                 'lgd_district_code' => $family->lgd_district_code ?? null,
                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'create_mode' => $family->create_mode ?? null,
                 'op_type' => 'ENQUIRY_REVERTED',
                 'user_id' => Auth::id(),
                 'new_data' => json_encode($familyUpdate),

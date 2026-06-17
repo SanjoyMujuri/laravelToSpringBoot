@@ -748,14 +748,30 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         if ($familyId) {
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
 
+            // Fetch old data before update for audit
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->select([
+                    'tmp_application_id', 'lgd_district_code', 'created_by_dist_code',
+                    'created_by_local_body_code', 'app_serial', 'next_level_role_id', 'application_status', 'create_mode'
+                ])
+                ->first();
+
+            $old_data = [
+                'next_level_role_id' => $family->next_level_role_id ?? null,
+                'application_status' => $family->application_status ?? null,
+            ];
+
+            $familyUpdate = [
+                'application_status' => 'ENQUIRY_PROCESSED',
+                'next_level_role_id' => 15,
+                'updated_at' => now(),
+                'updated_by' => Auth::id(),
+            ];
+
             DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('id', $familyId)
-                ->update([
-                    'application_status' => 'ENQUIRY_PROCESSED',
-                    'next_level_role_id' => 15,
-                    'updated_at' => now(),
-                    'updated_by' => Auth::id(),
-                ]);
+                ->update($familyUpdate);
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
@@ -765,6 +781,30 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'updated_at' => now(),
                     'updated_by' => Auth::id(),
                 ]);
+
+            // Insert audit record into accept_reject_info
+            if ($family) {
+                DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
+                    'lgd_district_code' => $family->lgd_district_code ?? null,
+                    'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'create_mode' => $family->create_mode ?? null,
+                    'op_type' => 'ENQUIRY_PROCESSED',
+                    'user_id' => Auth::id(),
+                    'new_data' => json_encode($familyUpdate),
+                    'old_data' => json_encode($old_data),
+                    'remarks' => json_encode(['remark' => 'Application edited by Enquiry Officer']),
+                    'ip_address' => request()->ip(),
+                    'app_serial' => $family->app_serial ?? null,
+                    'family_serial' => null,
+                    'family_id' => $familyId,
+                    'member_id' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'reject_revert_cause_id' => null,
+                ]);
+            }
         }
 
         $this->updateLiteracyCountsInDb();

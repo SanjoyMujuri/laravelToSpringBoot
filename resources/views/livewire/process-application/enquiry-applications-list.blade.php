@@ -348,6 +348,7 @@
                         </div>
                     </label>
 
+                    @if(strtolower($createMode) === 'c')
                     <!-- Revert -->
                     <label class="cursor-pointer relative">
                         <input type="radio" wire:model.live="processAction" value="revert" class="peer sr-only">
@@ -363,6 +364,7 @@
                             <p class="text-xs text-gray-500 dark:text-gray-400">Send the application back with remarks and document.</p>
                         </div>
                     </label>
+                    @endif
 
                     <!-- Edit -->
                     <label class="cursor-pointer relative">
