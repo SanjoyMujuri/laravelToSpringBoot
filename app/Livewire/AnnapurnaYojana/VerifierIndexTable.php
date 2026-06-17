@@ -185,7 +185,7 @@ class VerifierIndexTable extends Component
                    ON fm.family_id = f.id
             LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
-            WHERE  {$where}
+            WHERE  {$where} AND fm.is_deleted = false
         ";
 
         $total = (int) DB::connection($this->conn)
@@ -203,7 +203,7 @@ class VerifierIndexTable extends Component
                    ON fm.family_id = f.id
             LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
-            WHERE  {$where}
+            WHERE  {$where} AND fm.is_deleted = false
             ORDER  BY f.created_at DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
@@ -257,7 +257,7 @@ class VerifierIndexTable extends Component
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
-            WHERE  f.id IN ({$placeholders})
+            WHERE  f.id IN ({$placeholders}) AND fm.is_deleted = false AND f.is_deleted = false
             ORDER  BY f.created_at DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
 

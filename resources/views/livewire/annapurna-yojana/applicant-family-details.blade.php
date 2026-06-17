@@ -13,8 +13,11 @@
     actionRole: '',
     actionOpType: '',
     actionUrl: '',
+    reject_revert_cause_id: '',
     remarksRequired: false,
     remarks: '',
+    revertFamilyCause: '',
+    rejectFamilyCause: '',
     memberDecisions: {},
     eligibleMembers: {{ json_encode($eligibleMembersMap) }},
     eligibleMemberIds: {{ json_encode(array_keys($eligibleMembersMap)) }},
@@ -64,13 +67,16 @@
             if (this.memberDecisions[id]) {
                 this.actionOpType = this.memberDecisions[id].op_type;
                 this.remarks = this.memberDecisions[id].remarks || '';
+                this.reject_revert_cause_id = this.memberDecisions[id].reject_revert_cause_id || '';
             } else {
                 this.actionOpType = '';
                 this.remarks = '';
+                this.reject_revert_cause_id = '';
             }
         } else {
             this.actionOpType = '';
             this.remarks = '';
+            this.reject_revert_cause_id = '';
         }
 
         this.onActionChanged(this.actionOpType);
@@ -80,6 +86,7 @@
     saveMemberDecision() {
         this.memberDecisions[this.actionMemberId] = {
             op_type: this.actionOpType,
+            reject_revert_cause_id: this.reject_revert_cause_id,
             remarks: this.remarks
         };
         this.memberDecisions = { ...this.memberDecisions };
@@ -110,6 +117,8 @@
 
     onActionChanged(val) {
         this.actionOpType = val;
+        this.reject_revert_cause_id = '';
+        this.remarks = '';
         if (this.actionRole === 'verifier') {
             if (val === 'Verify') {
                 this.actionUrl = '{{ route('annapurna-yojana.verify') }}';
@@ -504,16 +513,21 @@
             {{-- Interactive Tabs Selector --}}
             <div
                 class="flex flex-wrap border-b border-gray-100 dark:border-gray-700 bg-gray-50/20 px-4 text-xs font-medium text-gray-500">
-                @foreach ([
-                'family_identity' => 'A. Family Identity',
-                'ration_card' => 'B. Ration Card/ Food Subsidy',
-                'assets' => 'C. Assets',
-                'income_profession' => 'D. Income/Profession',
-                'other_identity' => 'E. Other Identity Documents',
-                'social_status' => 'F. Social Status and Dependents',
-                'benefits' => 'G. Benefits',
-                'documents' => 'H. Uploaded Documents',
-                ] as $tabKey => $tabLabel)
+                @php
+                    $memberTabs = [
+                        'family_identity' => 'A. Family Identity',
+                        'ration_card' => 'B. Ration Card/ Food Subsidy',
+                        'assets' => 'C. Assets',
+                        'income_profession' => 'D. Income/Profession',
+                        'other_identity' => 'E. Other Identity Documents',
+                    ];
+                    if ($m->is_child ?? false) {
+                        $memberTabs['social_status'] = 'F. Social Status and Dependents';
+                    }
+                    $memberTabs['benefits'] = 'G. Benefits';
+                    $memberTabs['documents'] = 'H. Uploaded Documents';
+                @endphp
+                @foreach ($memberTabs as $tabKey => $tabLabel)
                 <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
                     :class="activeMemberTab['{{ $m->memberIdKey }}'] === '{{ $tabKey }}' ?
                                 'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
@@ -764,7 +778,7 @@
                         <div class="bg-gradient-to-r from-emerald-50 to-white dark:from-emerald-900/20 dark:to-gray-800 p-3.5 rounded-xl border border-emerald-100 dark:border-emerald-800/50 shadow-sm hover:shadow-md transition-all group">
                             <span class="text-emerald-600/70 dark:text-emerald-400/70 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-emerald-600 transition-colors">Total Annual Family Income (INR)</span>
                             <span
-                                class="font-extrabold text-lg text-emerald-600 dark:text-emerald-400">₹{{ number_format($m->gross_annual_income ?? 0) }}</span>
+                                class="font-extrabold text-lg text-emerald-600 dark:text-emerald-400">₹{{ number_format($family->total_annual_family_income ?? 0) }}</span>
                         </div>
                         <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                             <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">PAN Card</span>
@@ -906,6 +920,7 @@
                 </div>
 
                 {{-- F. Social Status and Dependents --}}
+                @if ($m->is_child ?? false)
                 <div x-show="activeMemberTab['{{ $m->memberIdKey }}'] === 'social_status'"
                     class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
                     <div class="space-y-4">
@@ -959,6 +974,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 {{-- G. Benefits --}}
                 <div x-show="activeMemberTab['{{ $m->memberIdKey }}'] === 'benefits'" class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
@@ -1320,9 +1336,15 @@
                             <label class="block text-xs font-bold text-rose-600 uppercase tracking-wide mb-1">
                                 Rejection Reason <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="remarks" rows="3" required
+                            <select name="reject_revert_cause_id" x-model="rejectFamilyCause" required class="w-full text-xs p-3.5 border border-rose-200 rounded-2xl focus:ring-rose-500 focus:border-rose-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.reject') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                            <textarea name="remarks" rows="3" x-show="rejectFamilyCause === 'RJO'" :required="rejectFamilyCause === 'RJO'"
                                 placeholder="Provide a clear, detailed reason for rejection (required)..."
-                                class="w-full text-xs p-3.5 border border-rose-200 rounded-2xl focus:ring-rose-500 focus:border-rose-500 block shadow-sm"></textarea>
+                                class="w-full text-xs p-3.5 border border-rose-200 rounded-2xl focus:ring-rose-500 focus:border-rose-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>
                     </div>
                     {{-- Footer --}}
@@ -1375,7 +1397,13 @@
                             <label class="block text-xs font-bold text-amber-600 uppercase tracking-wide mb-1">
                                 Reversion Reason <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="remarks" rows="3" required
+                            <select name="reject_revert_cause_id" x-model="revertFamilyCause" required class="w-full text-xs p-3.5 border border-amber-200 rounded-2xl focus:ring-amber-500 focus:border-amber-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.revert') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                            <textarea name="remarks" rows="3" x-show="revertFamilyCause === 'REO'" :required="revertFamilyCause === 'REO'"
                                 placeholder="Provide a clear reason for reverting back to operator (required)..."
                                 class="w-full text-xs p-3.5 border border-amber-200 rounded-2xl focus:ring-amber-500 focus:border-amber-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>
@@ -1467,12 +1495,34 @@
                             </select>
                         </div>
 
-                        {{-- Remarks Field --}}
-                        <div x-show="actionOpType !== ''">
+                        {{-- Reject/Revert Cause --}}
+                        <div x-show="actionOpType === 'Reject' || actionOpType === 'Revert'">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
-                                Remarks <span x-show="remarksRequired" class="text-rose-500">*</span>
+                                <span x-text="actionOpType === 'Reject' ? 'Rejection Reason' : 'Reversion Reason'"></span> <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="remarks" rows="3" :required="remarksRequired" x-model="remarks"
+                            <input type="hidden" name="reject_revert_cause_id" :value="reject_revert_cause_id" :disabled="actionOpType !== 'Reject' && actionOpType !== 'Revert'">
+                            
+                            <select x-show="actionOpType === 'Reject'" x-model="reject_revert_cause_id" :required="actionOpType === 'Reject'" class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.reject') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                            
+                            <select x-show="actionOpType === 'Revert'" x-model="reject_revert_cause_id" :required="actionOpType === 'Revert'" class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
+                                <option value="">-- Select Reason --</option>
+                                @foreach(config('enquiry_reasons.revert') as $key => $value)
+                                    <option value="{{ $key }}">{{ $value }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- Remarks Field --}}
+                        <div x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
+                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+                                Remarks <span x-show="(actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')" class="text-rose-500">*</span>
+                            </label>
+                            <textarea name="remarks" rows="3" :required="(actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')" x-model="remarks"
                                 placeholder="Add remarks explaining your decision..."
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>
