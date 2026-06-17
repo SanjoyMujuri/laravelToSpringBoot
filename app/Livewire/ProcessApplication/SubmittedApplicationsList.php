@@ -272,7 +272,7 @@ class SubmittedApplicationsList extends Component
     public function downloadApplication($familyId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
+            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->where('is_deleted', false)->first();
             if (!$family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 return;
@@ -528,7 +528,8 @@ class SubmittedApplicationsList extends Component
 
             $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                 ->whereIn('family_member_id', $memberIds)
-                ->where('is_deleted', 0)
+                ->where('is_deleted', false
+                )
                 ->select('family_member_id', 'scheme_name', 'opt_out')
                 ->get()
                 ->groupBy('family_member_id');
