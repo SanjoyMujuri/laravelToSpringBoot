@@ -791,7 +791,8 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),                
+                'updated_by' => Auth::id(),
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
@@ -802,7 +803,8 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),                
+                'updated_by' => Auth::id(),
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -976,7 +978,8 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),                
+                'updated_by' => Auth::id(),
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
@@ -987,7 +990,8 @@ class EnquiryApplicationsList extends Component
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
-                'updated_by' => Auth::id(),                
+                'updated_by' => Auth::id(),
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
