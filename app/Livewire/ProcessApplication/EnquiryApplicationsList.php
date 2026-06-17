@@ -136,25 +136,7 @@ class EnquiryApplicationsList extends Component
     {
         $this->loadLocationMaps();
 
-        try {
-            $path = public_path('js/enquiry-revert-reasons.json');
-            if (! file_exists($path)) {
-                $path = base_path('public/js/enquiry-revert-reasons.json');
-            }
-            if (file_exists($path)) {
-                $this->reasons = json_decode(file_get_contents($path), true);
-            }
-        } catch (\Exception $e) {
-            Log::error('Error loading enquiry-revert-reasons.json: '.$e->getMessage());
-        }
-
-        if (empty($this->reasons)) {
-            $this->reasons = [
-                '1' => 'Non editable fields(for enquiry officer) have been filled as wrong',
-                '2' => 'Member has not been included in the form',
-                '3' => 'Others (Compulsory remarks)'
-            ];
-        }
+        $this->reasons = config('enquiry_reasons.revert', []);
 
         $this->loadRevertDocumentInfo();
     }
@@ -851,6 +833,7 @@ class EnquiryApplicationsList extends Component
                 'member_id' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
+                'reject_revert_cause_id' => null,
             ]);
 
             DB::commit();
@@ -914,7 +897,7 @@ class EnquiryApplicationsList extends Component
     {
         $this->validate([
             'revertReasonId' => 'required',
-            'revertRemark' => $this->revertReasonId == '3' ? 'required|string|max:500' : 'nullable|string|max:500',
+            'revertRemark' => $this->revertReasonId == 'REO' ? 'required|string|max:500' : 'nullable|string|max:500',
         ]);
 
         try {
@@ -991,6 +974,8 @@ class EnquiryApplicationsList extends Component
                 'application_status' => $family->application_status,
             ];
 
+            $remarksValue = $this->revertReasonId === 'REO' ? $this->revertRemark : ($this->reasons[$this->revertReasonId] ?? $this->revertRemark);
+
             DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
                 'tmp_application_id' => $family->tmp_application_id ?? null,
                 'lgd_district_code' => $family->lgd_district_code ?? null,
@@ -1000,7 +985,7 @@ class EnquiryApplicationsList extends Component
                 'user_id' => Auth::id(),
                 'new_data' => json_encode($familyUpdate),
                 'old_data' => json_encode($old_data),
-                'remarks' => $jsonRemark,
+                'remarks' => $remarksValue,
                 'ip_address' => request()->ip(),
                 'app_serial' => $family->app_serial ?? null,
                 'family_serial' => null,
@@ -1008,6 +993,7 @@ class EnquiryApplicationsList extends Component
                 'member_id' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
+                'reject_revert_cause_id' => $this->revertReasonId,
             ]);
 
             DB::commit();

@@ -428,7 +428,7 @@
                                 <div class="flex items-center gap-2 mb-3">
                                     <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">
                                         Additional Remarks 
-                                        @if((string)$revertReasonId === '3')
+                                        @if((string)$revertReasonId === 'REO')
                                             <span class="text-xs font-normal text-red-500">(Required)</span>
                                         @else
                                             <span class="text-xs font-normal text-gray-500">(Optional)</span>
