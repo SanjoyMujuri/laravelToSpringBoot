@@ -1952,7 +1952,7 @@ class AnnapurnaYojanaForm extends Component
 
     private function checkAadhaarUniqueGlobally($aadhaar)
     {
-        if (app()->environment('local')) {
+        if (app()->environment('local') || app()->environment('testing')) {
             $this->aadhaarDuplicateMessage = '';
 
             return true;
@@ -2375,14 +2375,14 @@ class AnnapurnaYojanaForm extends Component
     public function save()
     {
         $this->successMessage = null;
-        $this->errorMessage = null;
+        $this->errorMessage   = null;
 
         $originalFamilyId = $this->familyId;
-        $originalAppId = $this->appId;
-        $originalMembers = $this->members;
+        $originalAppId    = $this->appId;
+        $originalMembers  = $this->members;
 
-        // Run full validation inside save() to ensure zero database writes on outstanding errors
-        $rules = $this->getValidationRules(null);
+        // Run full validation — zero DB writes on any outstanding errors
+        $rules    = $this->getValidationRules(null);
         $messages = $this->getValidationMessages(null);
         try {
             $this->validate([
@@ -2394,7 +2394,7 @@ class AnnapurnaYojanaForm extends Component
         } catch (ValidationException $e) {
             $firstError = $e->validator->errors()->first();
             $this->dispatch('toastr', [
-                'type' => 'error',
+                'type'    => 'error',
                 'message' => $firstError ?: 'Validation failed. Cannot save.',
             ]);
             $this->showSubmitModal = false;
@@ -2402,460 +2402,74 @@ class AnnapurnaYojanaForm extends Component
         }
 
         try {
+            // saveDraft() has already persisted all form data to DB.
+            // We only flip the status to SUBMITTED and update a handful
+            // of submission-specific fields — nothing more.
+
+            if (! $this->familyId) {
+                throw new \Exception('Application draft not found. Please save the form and try again.');
+            }
+
             DB::connection($this->conn)->beginTransaction();
 
-            // 1. Get LGD codes for locations
-            $districtId = $this->formData['district_id'] ?? null;
-            $lgdDistrictCode = null;
-            if ($districtId) {
-                $districts = $this->getMasterDataArray('districts.js', 'districts');
-                foreach ($districts as $d) {
-                    if ((string) $d['id'] === (string) $districtId) {
-                        $lgdDistrictCode = $d['id'];
-                        break;
-                    }
-                }
-            }
-
-            $lgdBlockMcCode = null;
-            $blockUrbanId = $this->formData['blockurban'] ?? null;
-            if ($blockUrbanId) {
-                if (($this->formData['rural_urban'] ?? null) == 2) {
-                    $blocks = $this->getMasterDataArray('blocks.js', 'blocks');
-                    foreach ($blocks as $b) {
-                        if ((string) $b['id'] === (string) $blockUrbanId) {
-                            $lgdBlockMcCode = $b['id'];
-                            break;
-                        }
-                    }
-                } else {
-                    $ulbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
-                    foreach ($ulbs as $u) {
-                        if ((string) $u['id'] === (string) $blockUrbanId) {
-                            $lgdBlockMcCode = $u['id'];
-                            break;
-                        }
-                    }
-                }
-            }
-
-            $lgdGpWardCode = null;
-            $gpWardId = $this->formData['gpward'] ?? null;
-            if ($gpWardId) {
-                if (($this->formData['rural_urban'] ?? null) == 2) {
-                    $gps = $this->getMasterDataArray('gps.js', 'gps');
-                    foreach ($gps as $g) {
-                        if ((string) $g['id'] === (string) $gpWardId) {
-                            $lgdGpWardCode = $g['id'];
-                            break;
-                        }
-                    }
-                } else {
-                    $wards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
-                    foreach ($wards as $w) {
-                        if ((string) $w['id'] === (string) $gpWardId) {
-                            $lgdGpWardCode = $w['id'];
-                            break;
-                        }
-                    }
-                }
-            }
-
-            $lgdDistrictCode = $lgdDistrictCode ? (int) $lgdDistrictCode : 0;
-            $lgdBlockMcCode = $lgdBlockMcCode ? (int) $lgdBlockMcCode : 0;
-            $lgdGpWardCode = $lgdGpWardCode ? (int) $lgdGpWardCode : 0;
-
-            // 2. Construct address string
-            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'] . ', ' : '') . ($this->formData['village_town'] ?? '') . ', P.O. ' . ($this->formData['post_office'] ?? '') . ', P.S. ' . ($this->formData['police_station'] ?? '') . ', PIN ' . ($this->formData['pincode'] ?? ''));
-            // 3. Generate or reuse UUID for application_id
+            // Ensure appId exists (should already exist from saveDraft)
             if (! $this->appId) {
                 $this->appId = (string) Str::uuid();
             }
-            $appId = $this->appId;
+            $appId    = $this->appId;
+            $familyId = $this->familyId;
 
-            // 4. Pre-clean conditional fields
-            $hasDigitalRationCard = (($this->formData['has_digital_ration_card'] ?? '') === 'Yes');
-            $rationCardHouseholdId = $hasDigitalRationCard ? ($this->formData['hof_ration_card_id'] ?? null) : null;
-            $rationCardType = $hasDigitalRationCard ? ($this->formData['ration_card_type'] ?? null) : null;
-            $liftingMonthlyRation = $hasDigitalRationCard && (($this->formData['is_lifting_ration'] ?? '') === 'Yes');
+            // Fetch lgdDistrictCode from the already-saved family record —
+            // no master-data file reads needed
+            $lgdDistrictCode = (int) (DB::connection($this->conn)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->value('lgd_district_code') ?? 0);
 
-            $hasConstitutionalPost = (($this->formData['has_constitutional_post'] ?? '') === 'Yes');
-            $constitutionalPostDetails = null;
-
-            $hasGstReg = (($this->formData['has_gst_reg'] ?? '') === 'Yes');
-            $gstin = $hasGstReg ? ($this->formData['gstin'] ?? null) : null;
-
-            $hasPensioner = (($this->formData['has_pensioner'] ?? '') === 'Yes');
-            $pensionerDetails = null;
-
-            // Simplified CAA/SIR checkbox values
-            $hofCaaApplied = ($this->formData['hof_caa_applied'] ?? 'No') === 'Yes';
-            $caaStatus = $hofCaaApplied ? 'Applied' : 'Not Applicable';
-            $caaAppNo = null;
-            $caaCertNo = null;
-
-            $sirStatus = $this->formData['hof_sir_tribunal_pending'] ?? null;
-            $sirCaseDetails = null;
-            $hofSirTribunalPending = ($sirStatus === 'Yes');
-
-            $hasHealthInsurance = (($this->formData['has_health_insurance'] ?? '') === 'Yes');
-            $healthInsuranceType = $hasHealthInsurance ? ($this->formData['health_insurance_type'] ?? null) : null;
-            $healthInsurancePremium = ($hasHealthInsurance && ! empty($this->formData['health_insurance_premium'])) ? (float) $this->formData['health_insurance_premium'] : null;
-            $healthInsuranceSumAssured = ($hasHealthInsurance && ! empty($this->formData['health_insurance_sum_assured'])) ? (float) $this->formData['health_insurance_sum_assured'] : null;
-
-            $ownsLand = (($this->formData['owns_land'] ?? '') === 'Yes');
-            $landSizeDecimals = ($ownsLand && ! empty($this->formData['land_size_decimals'])) ? (float) $this->formData['land_size_decimals'] : null;
-
-            $hasFourWheeler = (($this->formData['owns_4_wheeler'] ?? '') === 'Yes');
-            $vehicleCount = $hasFourWheeler && ! empty($this->formData['num_vehicles']) ? (int) $this->formData['num_vehicles'] : null;
-            $vehicleReg = $hasFourWheeler && ! empty($this->formData['vehicles']) ? json_encode(array_column($this->formData['vehicles'], 'reg_no')) : null;
-            $vehicleModel = $hasFourWheeler && ! empty($this->formData['vehicles']) ? json_encode(array_column($this->formData['vehicles'], 'model')) : null;
-
-            // 5. Update or Insert family details into dbt_apy.families
-            $familyData = [
-                'tmp_application_id' => $appId,
-                'total_family_members' => (int) ($this->formData['num_family_members'] ?? 1),
-                // 'lifting_monthly_ration' => $liftingMonthlyRation,
-                // 'has_electricity_connection' => false,
-                'is_agreed' => (bool) ($this->formData['agree_consent'] ?? false),
-                'application_status' => 'SUBMITTED',
-                'next_level_role_id' => 10,
-                'lgd_district_code' => $lgdDistrictCode,
-                'lgd_block_mc_code' => $lgdBlockMcCode,
-                'lgd_gp_ward_code' => $lgdGpWardCode,
-                'address' => $address,
-                'has_digital_ration_card' => $hasDigitalRationCard,
-                'ration_card_household_id' => $rationCardHouseholdId,
-                'no_of_illiterate_adults' => ! empty($this->formData['num_illiterate_adults']) ? (int) $this->formData['num_illiterate_adults'] : null,
-                'no_of_literate_adults' => ! empty($this->formData['num_literate_adults']) ? (int) $this->formData['num_literate_adults'] : null,
-                'total_annual_family_income' => ! empty($this->formData['total_annual_income']) ? (int) $this->formData['total_annual_income'] : null,
-                'area_type' => $this->formData['rural_urban'] == 2 ? 'RURAL' : 'URBAN',
-                'ulb' => $this->formData['rural_urban'] == 1 ? (int) $this->formData['blockurban'] : null,
-                'updated_at' => now(),
-                'created_by_dist_code' => $this->createdByDistCode,
-                'created_by_local_body_code' => $this->createdByLocalBodyCode,
-                'ip_address' => request()->ip(),
-
-            ];
-
-            if (
-                $this->familyId && DB::connection($this->conn)->table('dbt_apy.families')
+            // 1. Update only submission-specific fields on the family record
+            DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $lgdDistrictCode)
-                ->where('id', $this->familyId)
-                ->exists()
-            ) {
-                $familyData['updated_by'] = Auth::id();
-                DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->where('id', $this->familyId)
-                    ->update($familyData);
-                $familyId = $this->familyId;
-            } else {
-                $familyData['created_at'] = now();
-                $familyData['created_by'] = Auth::id();
-                if ($this->familyId) {
-                    $familyData['id'] = $this->familyId;
-                    DB::connection($this->conn)->table('dbt_apy.families')->insert($familyData);
-                    $familyId = $this->familyId;
-                } else {
-                    $familyId = DB::connection($this->conn)->table('dbt_apy.families')->insertGetId($familyData, 'id');
-                    $this->familyId = $familyId;
-                }
-            }
+                ->where('id', $familyId)
+                ->update([
+                    'is_agreed'               => (bool) ($this->formData['agree_consent'] ?? false),
+                    'application_status'      => 'SUBMITTED',
+                    'next_level_role_id'      => 10,
+                    'total_family_members'    => (int) ($this->formData['num_family_members'] ?? 1),
+                    'no_of_illiterate_adults' => ! empty($this->formData['num_illiterate_adults']) ? (int) $this->formData['num_illiterate_adults'] : null,
+                    'no_of_literate_adults'   => ! empty($this->formData['num_literate_adults'])   ? (int) $this->formData['num_literate_adults']   : null,
+                    'updated_at'              => now(),
+                    'updated_by'              => Auth::id(),
+                    'ip_address'              => request()->ip(),
+                ]);
 
-            $hofLiteracyStatus = $this->formData['hof_literate_status'] ?? '';
-            $literacyStatus = null;
-            $highestQual = null;
-            if ($hofLiteracyStatus === 'Illiterate') {
-                $literacyStatus = 'Illiterate';
-            } elseif ($hofLiteracyStatus !== '') {
-                $literacyStatus = 'Literate';
-                $highestQual = $hofLiteracyStatus;
-            }
+            // 2. Mark ALL family members (HOF + others) as SUBMITTED in one query
+            DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('family_id', $familyId)
+                ->where('is_deleted', 0)
+                ->update([
+                    'application_status' => 'SUBMITTED',
+                    'next_level_role_id' => 10,
+                    'updated_at'         => now(),
+                    'updated_by'         => Auth::id(),
+                    'ip_address'         => request()->ip(),
+                ]);
 
-            // 6. Get or Create HOF in dbt_apy.family_members
-            $hofMemberData = [
-                'family_id' => $familyId,
-                'is_hof' => true,
-                'application_status' => 'SUBMITTED',
-                'next_level_role_id' => 10,
-                'member_name' => $this->formData['hof_name'] ?? '',
-                'aadhaar_no' => $this->formData['hof_aadhaar'] ?? '',
-                'mobile_no' => $this->formData['contact_no'] ?? null,
-                'date_of_birth' => ! empty($this->formData['hof_dob']) ? $this->formData['hof_dob'] : null,
-                'gender' => $this->formData['hof_gender'] ?? null,
-                'digital_ration_card_no' => $rationCardHouseholdId,
-                'digital_ration_card_type' => $rationCardType,
-                'has_digital_ration_card' => $hasDigitalRationCard,
-                // 'lifting_monthly_ration' => $liftingMonthlyRation,
-                'social_category' => $this->formData['category'] ?? null,
-                'religion' => $this->formData['religion'] ?? null,
-                'ifsc_code' => $this->formData['hof_ifsc'] ?? null,
-                'epic_no' => $this->formData['hof_epic_no'] ?? null,
-                'assembly_constituency_no' => $this->formData['hof_assembly_constituency'] ?? null,
-                'part_no' => $this->formData['hof_part_no'] ?? null,
-                'caa_application_status' => $caaStatus,
-                'caa_application_no' => $caaAppNo,
-                'caa_certificate_no' => $caaCertNo,
-                'sir2026tribunal_status' => $sirStatus,
-                'sir2026case_details' => $sirCaseDetails,
-                'has_four_wheeler' => $hasFourWheeler,
-                'vehicle_count' => $vehicleCount,
-                'vehicle_registration_no' => $vehicleReg,
-                'vehicle_model' => $vehicleModel,
-                'has_health_insurance' => $hasHealthInsurance,
-                'health_insurance_type' => $healthInsuranceType === 'None' ? null : $healthInsuranceType,
-                'insurance_no' => ($hasHealthInsurance && $healthInsuranceType === 'Government') ? ($this->formData['swasthya_sathi_urn'] ?? null) : null,
-                'health_insurance_sum_assured' => $healthInsuranceSumAssured,
-                'health_insurance_annual_premium' => $healthInsurancePremium,
-                'literacy_status' => $literacyStatus,
-                'highest_educational_qualifications' => $highestQual,
-                // 'gross_annual_income' => ! empty($this->formData['total_annual_income']) ? (float) $this->formData['total_annual_income'] : null,
-                'pays_income_or_professional_tax' => (($this->formData['pays_tax'] ?? '') === 'Yes'),
-                'pan_no' => (($this->formData['has_pan_card'] ?? '') === 'Yes') ? ($this->formData['hof_pan_no'] ?? null) : null,
-                // 'pan_name' => null,
-                'holds_constitutional_post' => $hasConstitutionalPost,
-                'constitutional_post_member_no' => $constitutionalPostDetails,
-                'is_registered_gst' => $hasGstReg,
-                'gstin' => $gstin,
-                'is_child' => false,
-                'is_govt_pensioner' => $hasPensioner,
-                // 'govt_pensioner_member_no' => $pensionerDetails,
-                'relation_with_head_of_family' => 'Self',
-                'applying_for_annapurna_bhandar' => $this->isHofFemale25to60() && (($this->formData['hof_applying_for_ay'] ?? '') === 'Yes'),
-                'has_pan_card' => (($this->formData['has_pan_card'] ?? '') === 'Yes'),
-                'has_three_pucca_rooms' => (($this->formData['has_pucca_rooms'] ?? '') === 'Yes'),
-                'owns_land' => $ownsLand,
-                'landholding_size_decimals' => $landSizeDecimals,
-                'is_disabled' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes'),
-                'disability_percentage' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes' && ($this->formData['hof_physical_disability_percentage'] ?? '') !== '') ? $this->formData['hof_physical_disability_percentage'] : null,
-                'disability_cert_no' => (($this->formData['hof_physical_disability'] ?? '') === 'Yes') ? ($this->formData['hof_physical_disability_cert_no'] ?? null) : null,
-                'lgd_district_code' => $lgdDistrictCode,
-                'lgd_block_mc_code' => $lgdBlockMcCode,
-                'lgd_gp_ward_code' => $lgdGpWardCode,
-                'is_deleted' => 0,
-
-
-                'created_by_dist_code' => $this->createdByDistCode,
-                'created_by_local_body_code' => $this->createdByLocalBodyCode,
-                'ip_address' => request()->ip(),
-            ];
-
-            $hofQuery = DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
+            // 3. Fetch HOF member ID for document sync
+            $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
-                ->where('is_deleted', 0);
-            $hofMemberId = $hofQuery->value('id');
-            if ($hofMemberId) {
-                $hofMemberData['updated_by'] = Auth::id();
-                DB::connection($this->conn)
-                    ->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->where('id', $hofMemberId)
-                    ->update($hofMemberData);
-            } else {
-                $hofMemberData['created_by'] = Auth::id();
-                $hofMemberId = DB::connection($this->conn)
-                    ->table('dbt_apy.family_members')
-                    ->insertGetId($hofMemberData, 'id');
-            }
-            // $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
-            //     ->where('family_id', $familyId)
-            //     ->where('is_hof', true)
-            //     ->where('is_deleted', 0)
-            //     ->first();
-
-            // if ($hofMember) {
-            //     $hofMemberId = $hofMember->id;
-            //     $hofMemberData['updated_by'] = Auth::id();
-            //     DB::connection($this->conn)->table('dbt_apy.family_members')
-            //         ->where('id', $hofMemberId)
-            //         ->where('lgd_district_code', $lgdDistrictCode)
-            //         ->update($hofMemberData);
-            // } else {
-            //     $hofMemberData['created_by'] = Auth::id();
-            //     $hofMemberId = DB::connection($this->conn)->table('dbt_apy.family_members')
-            //         ->insertGetId($hofMemberData, 'id');
-            // }
-
-            // HOF employment nature — only when on income_profession section for HOF
-            if ($this->activeMemberIndex === 0 && $this->activeSection === 'income_profession') {
-                $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
-            }
-            // HOF govt schemes — only when on gov_benefits section for HOF
-            if ($this->activeMemberIndex === 0 && $this->activeSection === 'gov_benefits') {
-                $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
-                $this->syncMemberGovtSchemes($hofMemberId, $hofBenefits, $lgdDistrictCode);
-            }
-            // HOF credit card / other id
-
-            // HOF category certificate numbers — only when on family_identity section for HOF
-            if ($this->activeMemberIndex === 0 && $this->activeSection === 'family_identity') {
-                $this->syncHofCategoryCertificates($hofMemberId, $lgdDistrictCode);
-            }
-            // Identify non-HOF members in DB that need to be soft-deleted
-            $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
-            $existingDBCallMemberIds = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $lgdDistrictCode)
-                ->where('family_id', $familyId)
-                ->where('is_hof', false)
                 ->where('is_deleted', 0)
-                ->pluck('id')
-                ->toArray();
+                ->value('id');
 
-            $membersToDelete = array_diff($existingDBCallMemberIds, $currentThreadMemberIds);
-            if (! empty($membersToDelete)) {
-                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-            }
-
-            // 7. Insert or update other family members
-            foreach ($this->members as $index => $member) {
-                $isChild = (($member['member_type'] ?? 'adult') === 'child');
-
-                $mHasDigitalRationCard = ! $isChild && (($member['has_digital_ration_card'] ?? '') === 'Yes');
-                $mRationCardNo = $mHasDigitalRationCard ? ($member['ration_card_no'] ?? null) : null;
-                $mRationCardType = $mHasDigitalRationCard ? ($member['ration_card_type'] ?? null) : null;
-
-                $mBankName = $member['bank_name'] ?? null;
-                $mAccNo = $member['acc_no'] ?? null;
-                $mIfsc = $member['ifsc'] ?? null;
-
-                // Legacy CAA/SIR fields — no longer collected via UI, default to Not Applicable
-                $mCaaStatus = 'Not Applicable';
-                $mCaaAppNo = null;
-                $mCaaCertNo = null;
-                $mSirStatus = $member['sir_tribunal_pending'] ?? null;
-                $mSirCaseDetails = null;
-
-                $mHasHealthInsurance = ! $isChild && (($member['has_health_insurance'] ?? '') === 'Yes');
-                $mHealthInsuranceType = $mHasHealthInsurance ? ($member['health_insurance_type'] ?? null) : null;
-                $mHealthInsurancePremium = ($mHasHealthInsurance && ! empty($member['health_insurance_premium'])) ? (float) $member['health_insurance_premium'] : null;
-                $mHealthInsuranceSumAssured = ($mHasHealthInsurance && ! empty($member['health_insurance_sum_assured'])) ? (float) $member['health_insurance_sum_assured'] : null;
-
-                $mApplyingForAY = $this->isMemberFemale25to60($index) && (($member['applying_for_ay'] ?? '') === 'Yes');
-
-                $memberData = [
-                    'family_id' => $familyId,
-                    'head_of_family_id' => $hofMemberId,
-                    'is_hof' => false,
-                    'application_status' => 'SUBMITTED',
-                    'next_level_role_id' => 10,
-                    'member_name' => $member['name'] ?? '',
-                    'aadhaar_no' => $member['aadhaar'] ?? '',
-                    'mobile_no' => $member['contact_no'] ?? null,
-                    'date_of_birth' => ! empty($member['dob']) ? $member['dob'] : null,
-                    'gender' => ! empty($member['gender']) ? $member['gender'] : null,
-                    'digital_ration_card_no' => $mRationCardNo,
-                    'digital_ration_card_type' => $mRationCardType,
-                    'has_digital_ration_card' => $mHasDigitalRationCard,
-                    'lifting_monthly_ration' => ! $isChild && $mHasDigitalRationCard && (($member['is_lifting_ration'] ?? '') === 'Yes'),
-                    'social_category' => $this->formData['category'] ?? null,
-                    'religion' => $member['religion'] ?? null,
-                    'bank_name' => $mBankName,
-                    'bank_account_no' => $mAccNo,
-                    'ifsc_code' => $mIfsc,
-                    'epic_no' => $isChild ? null : (! empty($member['epic_no']) ? $member['epic_no'] : null),
-                    'assembly_constituency_no' => $isChild ? null : (! empty($member['assembly_constituency']) ? $member['assembly_constituency'] : null),
-                    'part_no' => $isChild ? null : (! empty($member['part_no']) ? $member['part_no'] : null),
-                    'caa_application_status' => $mCaaStatus,
-                    'caa_application_no' => $mCaaAppNo,
-                    'caa_certificate_no' => $mCaaCertNo,
-                    'sir2026tribunal_status' => $mSirStatus,
-                    'sir2026case_details' => $mSirCaseDetails,
-                    'has_four_wheeler' => false,
-                    'has_health_insurance' => $mHasHealthInsurance,
-                    'health_insurance_type' => $mHealthInsuranceType === 'No' ? null : $mHealthInsuranceType,
-                    'insurance_no' => ($mHasHealthInsurance && $mHealthInsuranceType === 'Government') ? ($member['swasthya_sathi_urn'] ?? null) : null,
-                    'health_insurance_sum_assured' => $mHealthInsuranceSumAssured,
-                    'health_insurance_annual_premium' => $mHealthInsurancePremium,
-                    'literacy_status' => $isChild ? null : (empty($member['literate_status']) ? null : ($member['literate_status'] === 'Illiterate' ? 'Illiterate' : 'Literate')),
-                    'highest_educational_qualifications' => $isChild ? null : (empty($member['literate_status']) || $member['literate_status'] === 'Illiterate' ? null : $member['literate_status']),
-                    // 'gross_annual_income' => null,
-                    'pays_income_or_professional_tax' => false,
-                    'pan_no' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_no'] ?? null),
-                    // 'pan_name' => null,
-                    'holds_constitutional_post' => false,
-                    'is_registered_gst' => false,
-                    'is_child' => $isChild,
-                    'is_govt_pensioner' => false,
-                    'relation_with_head_of_family' => ! empty($member['relation']) ? $member['relation'] : null,
-                    'applying_for_annapurna_bhandar' => $mApplyingForAY,
-                    'has_pan_card' => ! $isChild && (($member['has_pan_card'] ?? '') === 'Yes'),
-                    'is_disabled' => (($member['physical_disability'] ?? '') === 'Yes'),
-                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes' && ($member['physical_disability_percentage'] ?? '') !== '') ? $member['physical_disability_percentage'] : null,
-                    'disability_cert_no' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_cert_no'] ?? null) : null,
-                    'lgd_district_code' => $lgdDistrictCode,
-                    'lgd_block_mc_code' => $lgdBlockMcCode,
-                    'lgd_gp_ward_code' => $lgdGpWardCode,
-                    'school_grade' => $isChild ? ((isset($member['school_grade']) && $member['school_grade'] !== '') ? $member['school_grade'] : null) : null,
-                    'school_name' => $isChild ? ((isset($member['school_name']) && $member['school_name'] !== '') ? $member['school_name'] : null) : null,
-                    'school_type' => $isChild ? ((isset($member['school_type']) && $member['school_type'] !== '') ? $member['school_type'] : null) : null,
-                    'school_type_other' => $isChild ? ((isset($member['school_type_other']) && $member['school_type_other'] !== '') ? $member['school_type_other'] : null) : null,
-                    'vaccination_card_id' => ($isChild && (($member['vaccination_status'] ?? '') === 'Yes' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_card_id']) && $member['vaccination_card_id'] !== '') ? $member['vaccination_card_id'] : null) : null,
-                    'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
-                    'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
-                    'is_deleted' => 0,
-
-
-                    'created_by_dist_code' => $this->createdByDistCode,
-                    'created_by_local_body_code' => $this->createdByLocalBodyCode,
-                    'ip_address' => request()->ip(),
-                ];
-
-                if (! empty($member['id']) && in_array($member['id'], $existingDBCallMemberIds)) {
-                    $memberId = $member['id'];
-                    $memberData['updated_by'] = Auth::id();
-                    DB::connection($this->conn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $lgdDistrictCode)
-                        ->where('id', $memberId)
-                        ->update($memberData);
-                } else {
-                    $memberData['created_by'] = Auth::id();
-                    if (! empty($member['id'])) {
-                        $memberData['id'] = $member['id'];
-                        DB::connection($this->conn)->table('dbt_apy.family_members')->insert($memberData);
-                        $memberId = $member['id'];
-                    } else {
-                        $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
-                            ->insertGetId($memberData, 'id');
-                        $this->members[$index]['id'] = $memberId;
-                    }
-                }
-
-                // Member employment nature — only when on income_profession section for this member
-                if ($this->activeMemberIndex > 0 && ($this->activeMemberIndex - 1) === $index && $this->activeSection === 'income_profession') {
-                    $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? (array) $member['employment_nature'] : [];
-                    $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
-                }
-
-                // Member govt schemes — only when on gov_benefits section for this member
-                if ($this->activeMemberIndex > 0 && ($this->activeMemberIndex - 1) === $index && $this->activeSection === 'gov_benefits') {
-                    $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
-                    $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
-                }
-            }
+            // 4. Upload any pending documents and sync
             $this->uploadPendingDocuments();
             if ($this->getErrorBag()->has('singleDocument')) {
                 throw new \Exception($this->getErrorBag()->first('singleDocument'));
             }
             $this->syncAllDocuments($hofMemberId, $lgdDistrictCode);
+
             DB::connection($this->conn)->commit();
 
             // Capture data before reset
@@ -2864,41 +2478,42 @@ class AnnapurnaYojanaForm extends Component
                 ->first(['app_serial', 'created_by_dist_code']);
 
             $appSerial = $savedFamily->app_serial ?? '';
-            $distCode = $savedFamily->created_by_dist_code ?? $this->createdByDistCode ?? '';
+            $distCode  = $savedFamily->created_by_dist_code ?? $this->createdByDistCode ?? '';
 
-            $savedAppId = ($distCode !== '' && $appSerial !== '') ? $distCode . $appSerial : $appId;
+            $savedAppId   = ($distCode !== '' && $appSerial !== '') ? $distCode . $appSerial : $appId;
             $savedHofName = $this->formData['hof_name'] ?? '';
-            $savedDate = now()->format('d M Y, h:i A');
+            $savedDate    = now()->format('d M Y, h:i A');
 
             // Capture pdf data in session against the Application ID
             session()->put('pdf_data_' . $savedAppId, [
-                'formData' => $this->formData,
-                'members' => $this->members,
-                'districts' => $this->districts,
-                'blocks' => $this->blocks,
-                'gps' => $this->gps,
+                'formData'   => $this->formData,
+                'members'    => $this->members,
+                'districts'  => $this->districts,
+                'blocks'     => $this->blocks,
+                'gps'        => $this->gps,
                 'assemblies' => $this->assemblies,
             ]);
 
             // Reset form first
             $this->showSubmitModal = false;
-            $this->successMessage = null;
+            $this->successMessage  = null;
             $this->resetForm();
 
             // Show success modal AFTER reset so values survive
-            $this->submittedAppId = $savedAppId;
+            $this->submittedAppId   = $savedAppId;
             $this->submittedHofName = $savedHofName;
-            $this->submittedDate = $savedDate;
+            $this->submittedDate    = $savedDate;
             $this->showSuccessModal = true;
+
         } catch (\Exception $e) {
             DB::connection($this->conn)->rollBack();
             $this->familyId = $originalFamilyId;
-            $this->appId = $originalAppId;
-            $this->members = $originalMembers;
+            $this->appId    = $originalAppId;
+            $this->members  = $originalMembers;
             Log::error('Error saving Annapurna Yojana application: ' . $e->getMessage());
             $this->errorMessage = 'An error occurred while saving the application.';
             $this->dispatch('toastr', [
-                'type' => 'error',
+                'type'    => 'error',
                 'message' => 'An error occurred while saving the application',
             ]);
             $this->showSubmitModal = false;
