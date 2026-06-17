@@ -185,6 +185,16 @@
                                                 <p class="text-sm font-bold text-gray-800">{{ $res['gender'] }}</p>
                                             </div>
                                             <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Relation with HOF</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['relation'] }}</p>
+                                            </div>
+                                            @if(strtoupper(substr($res['gender'] ?? '', 0, 1)) === 'F')
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Annapurna Yojana</p>
+                                                <p class="text-sm font-bold {{ filter_var($res['applying_for_annapurna'], FILTER_VALIDATE_BOOLEAN) ? 'text-green-600' : 'text-red-600' }}">{{ filter_var($res['applying_for_annapurna'], FILTER_VALIDATE_BOOLEAN) ? 'Applied' : 'Not Applied' }}</p>
+                                            </div>
+                                            @endif
+                                            <div>
                                                 <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Voter ID (EPIC)</p>
                                                 <p class="text-sm font-bold text-gray-800">{{ $res['epic_no'] }}</p>
                                             </div>
