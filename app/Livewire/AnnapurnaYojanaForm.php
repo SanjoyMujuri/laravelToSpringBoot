@@ -2388,29 +2388,20 @@ class AnnapurnaYojanaForm extends Component
                 'message' => $firstError ?: 'Validation failed. Cannot save.',
             ]);
             $this->showSubmitModal = false;
+            $this->dispatch('hideLoader');
             throw $e;
         }
 
         try {
-            // saveDraft() has already persisted all form data to DB.
-            // We only flip the status to SUBMITTED and update a handful
-            // of submission-specific fields — nothing more.
-
             if (! $this->familyId) {
                 throw new \Exception('Application draft not found. Please save the form and try again.');
             }
-
             DB::connection($this->conn)->beginTransaction();
-
-            // Ensure appId exists (should already exist from saveDraft)
             if (! $this->appId) {
                 $this->appId = (string) Str::uuid();
             }
             $appId    = $this->appId;
             $familyId = $this->familyId;
-
-            // Fetch lgdDistrictCode from the already-saved family record —
-            // no master-data file reads needed
             $lgdDistrictCode = (int) (DB::connection($this->conn)
                 ->table('dbt_apy.families')
                 ->where('id', $familyId)
