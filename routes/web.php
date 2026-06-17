@@ -8,6 +8,7 @@ use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\CreateAssignOtherFormFieldController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DevLoginController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\DynamicFormController;
 use App\Http\Controllers\DynamicWorkflow\UpdateMarkBeneficiaryDetailsController;

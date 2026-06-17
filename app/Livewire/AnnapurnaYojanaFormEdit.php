@@ -96,7 +96,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Fetch draft data directly from database tables
                 $this->loadDraftFromDatabase($decryptedAppId);
             } catch (\Exception $e) {
-                Log::error('Failed to decrypt or load fallback draft app_id: '.$e->getMessage());
+                Log::error('Failed to decrypt or load fallback draft app_id: ' . $e->getMessage());
                 parent::mount($schemeId, $schemeName, $grievanceId);
             }
         }
@@ -106,9 +106,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where(function($query) use ($appId) {
+                ->where(function ($query) use ($appId) {
                     $query->where('tmp_application_id', $appId)
-                          ->orWhere('id', $appId);
+                        ->orWhere('id', $appId);
                 })
                 ->first();
 
@@ -639,7 +639,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id.'_hof';
+                        $docKey = $doc->doc_type_id . '_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -665,7 +665,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
                         }
                     }
                 }
@@ -699,7 +699,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'annapurna_is_draft_editing' => true,
             ]);
         } catch (\Exception $e) {
-            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: '.$e->getMessage());
+            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: ' . $e->getMessage());
         }
     }
 
@@ -753,7 +753,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         'updated_at' => now(),
                         'updated_by' => Auth::id()
                     ]);
-                
+
                 // Keep the session for subsequent steps or clear it when leaving? 
                 // We'll leave it as is, the user can submit multiple steps. 
                 // But the form submission usually goes through steps. Is `save()` only called at final submit?
@@ -880,11 +880,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1
+                if (
+                    $record->is_deleted == 1
                     || (string) $record->issue_date !== (string) $issueDate
                     || (string) $record->id_no !== (string) $idNo
                     || (string) $record->issuing_authority !== (string) $issuingAuthority
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
+                ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
                         ->update([
@@ -916,9 +918,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
     protected function syncHofCategoryCertificatesManually($hofMemberId, array $formData, $lgdDistrictCode)
     {
-        $casteNo = $formData['caste_certificate_no'] ?? '';
-        $ewsNo = $formData['ews_certificate_no'] ?? '';
-        $pvtgNo = $formData['pvtg_certificate_no'] ?? '';
+        $category = $formData['category'] ?? '';
+        $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($formData['caste_certificate_no'] ?? '') : '';
+        $ewsNo = ($category === 'EWS' || $category === 'UR-EWS') ? ($formData['ews_certificate_no'] ?? '') : '';
+        $pvtgNo = ($category === 'PVTG') ? ($formData['pvtg_certificate_no'] ?? '') : '';
 
         $activeCerts = [];
         if (! empty($casteNo)) {
@@ -935,73 +938,62 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
-            ->where(function ($q) use ($certTypes) {
-                $first = true;
-                foreach ($certTypes as $type) {
-                    if ($first) {
-                        $q->where('id_type', $type);
-                        $first = false;
-                    } else {
-                        $q->orWhere('id_type', $type);
-                    }
-                }
-            })
-            ->get()
-            ->keyBy('id_type');
+            ->whereIn('id_type', $certTypes)
+            ->where('is_deleted', 0)
+            ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
-        // Soft delete those that are not active/applicable
-        $toDelete = array_diff($certTypes, array_keys($activeCerts));
-        foreach ($toDelete as $type) {
-            if ($existing->has($type)) {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $hofMemberId)
-                    ->where('id_type', $type)
-                    ->update([
-                        'is_deleted' => 1,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id(),
-                    ]);
+        $idsToDelete = [];
+        $rowsToInsert = [];
+        $matchedTypes = [];
+
+        foreach ($existing as $record) {
+            $type = $record->id_type;
+            $newIdNo = $activeCerts[$type] ?? null;
+
+            if (!$newIdNo) {
+                $idsToDelete[] = $record->id;
+            } else {
+                if (
+                    (string)$record->id_no !== (string)$newIdNo ||
+                    (int)$record->lgd_district_code !== (int)$lgdDistrictCode ||
+                    in_array($type, $matchedTypes)
+                ) {
+                    $idsToDelete[] = $record->id;
+                } else {
+                    $matchedTypes[] = $type;
+                }
             }
         }
 
-        // Restore, Update or Insert active ones
-        foreach ($activeCerts as $idType => $idNo) {
-            if ($existing->has($idType)) {
-                $record = $existing->get($idType);
-                if ($record->is_deleted == 1
-                    || (string) $record->id_no !== (string) $idNo
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
-                    if ($record->is_deleted == 0) {
-                        DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                            ->where('id', $record->id)
-                            ->update([
-                                'is_deleted' => 1,
-                                'updated_at' => now(),
-                                'updated_by' => Auth::id(),
-                            ]);
-                    }
-
-                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
-                        'family_member_id' => $hofMemberId,
-                        'id_type' => $idType,
-                        'id_no' => $idNo,
-                        'lgd_district_code' => $lgdDistrictCode,
-                        'is_deleted' => 0,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id(),
-                    ]);
-                }
-            } else {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
+        foreach ($activeCerts as $type => $newIdNo) {
+            if (!in_array($type, $matchedTypes)) {
+                $rowsToInsert[] = [
                     'family_member_id' => $hofMemberId,
-                    'id_type' => $idType,
-                    'id_no' => $idNo,
+                    'id_type' => $type,
+                    'id_no' => $newIdNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
                     'updated_at' => now(),
                     'updated_by' => Auth::id(),
-                ]);
+                ];
             }
+        }
+
+        if (!empty($idsToDelete)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->whereIn('id', $idsToDelete)
+                ->update([
+                    'is_deleted' => 1,
+                    'deleted_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+        }
+
+        if (!empty($rowsToInsert)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->insert($rowsToInsert);
         }
     }
 

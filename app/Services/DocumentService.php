@@ -20,47 +20,47 @@ class DocumentService
      */
     public function uploadDocument($file, $createdBy = null)
     {
-        if (app()->environment('local')) {
-            return true;
-        } else {
-            $baseUrl = env('DOC_STORAGE_BASE_URL');
-            $appId = env('DOC_STORAGE_APP_ID');
-            $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
+        // if (app()->environment('local')) {
+        //     return true;
+        // } else {
+        $baseUrl = env('DOC_STORAGE_BASE_URL');
+        $appId = env('DOC_STORAGE_APP_ID');
+        $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
 
-            $response = Http::withHeaders([
-                'app_id' => $appId,
-                'client_secret' => $clientSecret,
-            ])->attach(
-                'File',
-                file_get_contents($file->getRealPath()),
-                $file->getClientOriginalName()
-            )->post($baseUrl . '/api/Documents/upload', [
-                'CreatedBy' => $createdBy ?? Auth::id() ?? 1
-            ]);
+        $response = Http::withHeaders([
+            'app_id' => $appId,
+            'client_secret' => $clientSecret,
+        ])->attach(
+            'File',
+            file_get_contents($file->getRealPath()),
+            $file->getClientOriginalName()
+        )->post($baseUrl . '/api/Documents/upload', [
+            'CreatedBy' => $createdBy ?? Auth::id() ?? 1
+        ]);
 
-            if ($response->successful()) {
-                $data = $response->json();
-                if (isset($data['apiResponseStatus']) && $data['apiResponseStatus'] == 1) {
+        if ($response->successful()) {
+            $data = $response->json();
+            if (isset($data['apiResponseStatus']) && $data['apiResponseStatus'] == 1) {
+                // if ($file instanceof TemporaryUploadedFile) {
+                //     $file->delete();
+                // }
+                return $data;
+            } else {
+
+                // If it's a duplicate but returns documentId, we could potentially just use it.
+                if (isset($data['result']['documentId'])) {
                     // if ($file instanceof TemporaryUploadedFile) {
                     //     $file->delete();
                     // }
                     return $data;
-                } else {
-
-                    // If it's a duplicate but returns documentId, we could potentially just use it.
-                    if (isset($data['result']['documentId'])) {
-                        // if ($file instanceof TemporaryUploadedFile) {
-                        //     $file->delete();
-                        // }
-                        return $data;
-                    }
-
-                    throw new Exception('Upload failed: ' . ($data['message'] ?? 'Unknown API error'));
                 }
-            } else {
-                throw new Exception('Upload failed: API connection error (' . $response->status() . ')');
+
+                throw new Exception('Upload failed: ' . ($data['message'] ?? 'Unknown API error'));
             }
+        } else {
+            throw new Exception('Upload failed: API connection error (' . $response->status() . ')');
         }
+        // }
     }
 
     /**
