@@ -55,7 +55,7 @@ use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
 use App\Http\Controllers\AuthVerifyController;
-
+use App\Livewire\SqlRunner;
 // Guest Routes
 Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
@@ -253,5 +253,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
+    Route::get('/sql-runner', SqlRunner::class)->name('sql-runner');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');

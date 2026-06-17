@@ -1,0 +1,234 @@
+<!-- Preview & Download Modal -->
+<x-modal wire:model="previewModalOpen" maxWidth="4xl">
+    <x-slot name="title">
+        <div class="px-6 py-4 flex justify-between items-center w-full" style="background: linear-gradient(135deg, #9a3412, #b45309);">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center border border-white/30 backdrop-blur-sm">
+                    <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-white tracking-tight">Application Preview</h3>
+                    <p class="text-amber-100 text-xs font-medium mt-0.5">ID: <span class="text-white font-bold">{{ $previewAppSerialDisplay }}</span> &nbsp;|&nbsp; Date: {{ $previewDate }}</p>
+                </div>
+            </div>
+            <button wire:click="downloadApplication('{{ $previewFamilyId }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-amber-50 text-amber-800 text-sm font-bold rounded-lg shadow hover:shadow-md transition-all disabled:opacity-75 focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-amber-800">
+                <svg wire:loading.remove wire:target="downloadApplication('{{ $previewFamilyId }}')" class="w-5 h-5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <svg wire:loading wire:target="downloadApplication('{{ $previewFamilyId }}')" class="animate-spin w-5 h-5 text-amber-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span wire:loading.remove wire:target="downloadApplication('{{ $previewFamilyId }}')">Download PDF</span>
+                <span wire:loading wire:target="downloadApplication('{{ $previewFamilyId }}')">Downloading...</span>
+            </button>
+        </div>
+    </x-slot>
+    <x-slot name="body">
+        <div class="p-6 bg-white dark:bg-slate-900 space-y-10 max-h-[70vh] overflow-y-auto custom-scrollbar">
+            
+            @if(!empty($previewFormData))
+            {{-- HOF Details --}}
+            <section x-data="{ expanded: true }" class="bg-white dark:bg-slate-800">
+                <button type="button" @click="expanded = !expanded" class="w-full flex items-center justify-between pb-3 bg-white dark:bg-slate-800 transition-colors focus:outline-none border-b-2 border-amber-200 dark:border-amber-700/50">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-md text-white bg-[#d97706] text-sm font-bold">H</span>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-[#b45309] dark:text-amber-500 m-0">
+                            HOF Details / প্রধানের তথ্য – {{ $previewFormData['hof_name'] ?? 'N/A' }}
+                        </h3>
+                    </div>
+                    <svg class="w-5 h-5 text-[#b45309] transform transition-transform duration-200" :class="{'rotate-180': expanded}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+
+                <div x-show="expanded" x-transition.opacity class="pt-6 pb-2 bg-white dark:bg-gray-800">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-8">
+                        @php
+                        $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+                        $vehiclesText = '—';
+                        if (!empty($previewFormData['vehicles']) && is_array($previewFormData['vehicles'])) {
+                            $regNos = array_filter(array_column($previewFormData['vehicles'], 'reg_no'));
+                            if (!empty($regNos)) {
+                                $vehiclesText = implode(', ', $regNos);
+                            }
+                        }
+                        @endphp
+                        
+                        {{-- HOF Details --}}
+                        @include('livewire.partials.preview-row', ['label'=>'Name', 'value'=>$previewFormData['hof_name'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Date of Birth', 'value'=>$previewFormData['hof_dob'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Gender', 'value'=>$genderMap[$previewFormData['hof_gender'] ?? ''] ?? ($previewFormData['hof_gender'] ?? '—')])
+                        @include('livewire.partials.preview-row', ['label'=>'Aadhaar Number', 'value'=>\App\Helpers\PdfReceiptHelper::maskAadhaar($previewFormData['hof_aadhaar'] ?? '')])
+                        @include('livewire.partials.preview-row', ['label'=>'Name as per Aadhaar', 'value'=>$previewFormData['name_as_per_aadhaar'] ?? 'N/A'])
+                        @include('livewire.partials.preview-row', ['label'=>'Contact No. (Mobile)', 'value'=>$previewFormData['contact_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Category', 'value'=>$previewFormData['category'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Religion', 'value'=>$previewFormData['religion'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Disability Yes/No', 'value'=>$previewFormData['hof_physical_disability'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'% of Disability', 'value'=>$previewFormData['hof_physical_disability_percentage'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Certificate Number', 'value'=>$previewFormData['hof_physical_disability_cert_no'] ?? '—'])
+
+                        {{-- Address Details --}}
+                        <div class="mt-8 mb-2 flex items-center" style="grid-column: 1 / -1;">
+                            <h4 class="text-[11px] font-bold text-amber-700 bg-amber-50 px-4 py-1.5 rounded-full uppercase tracking-widest border border-amber-200 shadow-sm flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                Address Details
+                            </h4>
+                            <div class="flex-1 h-px bg-gradient-to-r from-amber-200 to-transparent ml-4"></div>
+                        </div>
+                        @include('livewire.partials.preview-row', ['label'=>'District', 'value'=>$previewFormData['district_id'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Block / ULB', 'value'=>$previewFormData['blockurban'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'GP / Ward', 'value'=>$previewFormData['gpward'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Village / Town / City', 'value'=>$previewFormData['village_town'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'House / Premise No', 'value'=>$previewFormData['house_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Post Office', 'value'=>$previewFormData['post_office'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Pincode', 'value'=>$previewFormData['pincode'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Police Station', 'value'=>$previewFormData['police_station'] ?? '—'])
+
+                        {{-- Family Details --}}
+                        <div class="mt-8 mb-2 flex items-center" style="grid-column: 1 / -1;">
+                            <h4 class="text-[11px] font-bold text-amber-700 bg-amber-50 px-4 py-1.5 rounded-full uppercase tracking-widest border border-amber-200 shadow-sm flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                Family Details
+                            </h4>
+                            <div class="flex-1 h-px bg-gradient-to-r from-amber-200 to-transparent ml-4"></div>
+                        </div>
+                        @include('livewire.partials.preview-row', ['label'=>'House size: ≥ 3 Pucca rooms?', 'value'=>$previewFormData['has_pucca_rooms'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Owns land?', 'value'=>$previewFormData['owns_land'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Size of Land (in Decimals)', 'value'=>$previewFormData['land_size_decimals'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>' Do any member own a motorized non-commercial 4wheeler?', 'value'=>$previewFormData['owns_4_wheeler'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'No. of Vehicles', 'value'=>$previewFormData['num_vehicles'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Vehicle Registration No.', 'value'=>$vehiclesText ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Total annual family income (in Rs.)', 'value'=>$previewFormData['total_annual_income'] ?? '—'])
+
+                        {{-- Other Details --}}
+                        <div class="mt-8 mb-2 flex items-center" style="grid-column: 1 / -1;">
+                            <h4 class="text-[11px] font-bold text-amber-700 bg-amber-50 px-4 py-1.5 rounded-full uppercase tracking-widest border border-amber-200 shadow-sm flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                Other Details
+                            </h4>
+                            <div class="flex-1 h-px bg-gradient-to-r from-amber-200 to-transparent ml-4"></div>
+                        </div>
+                        @include('livewire.partials.preview-row', ['label'=>'Apply Annapurna Yojana?', 'value'=>$previewFormData['hof_applying_for_ay'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'EPIC/Voter ID No.', 'value'=>$previewFormData['hof_epic_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Assembly Constituency No.', 'value'=>$previewFormData['hof_assembly_constituency'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Part No. of Electoral Roll', 'value'=>$previewFormData['hof_part_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Has Digital Ration Card?', 'value'=>$previewFormData['has_digital_ration_card'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Ration Card Number', 'value'=>$previewFormData['hof_ration_card_id'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Type of Digital Ration Card', 'value'=>$previewFormData['ration_card_type'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Health Insurance covered?', 'value'=>$previewFormData['has_health_insurance'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Health Insurance Type', 'value'=>$previewFormData['health_insurance_type'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Swasthya Sathi URN', 'value'=>$previewFormData['swasthya_sathi_urn'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Literacy Status', 'value'=>$previewFormData['hof_literate_status'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Nature of Employment', 'value'=>$previewFormData['hof_employment_nature'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Are you a former/current holder of any constitutional posts?', 'value'=>$previewFormData['has_constitutional_post'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Pays Income or Professional Tax?', 'value'=>$previewFormData['pays_tax'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Has PAN card?', 'value'=>$previewFormData['has_pan_card'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'PAN Number', 'value'=>$previewFormData['hof_pan_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Registered under GST?', 'value'=>$previewFormData['has_gst_reg'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'GSTIN', 'value'=>$previewFormData['gstin'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Have you applied under CAA ?', 'value'=>$previewFormData['hof_caa_applied'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'If Deleted in SIR 2026, whether case pending in Tribunal ?', 'value'=>$previewFormData['hof_sir_tribunal_pending'] ?? '—'])
+                        
+                        @php
+                            $hofDbtBenefits = $previewFormData['hof_has_dbt_benefits'] ?? null;
+                            if (is_array($previewFormData['hof_dbt_benefits'] ?? null)) {
+                                $schemes = [];
+                                foreach ($previewFormData['hof_dbt_benefits'] as $idx => $benefit) {
+                                    if (!empty($benefit['scheme_name'])) {
+                                        $optOutStr = (filter_var($benefit['opt_out'] ?? false, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($benefit['opt_out'] ?? '')) === 'yes') ? 'Yes' : 'No';
+                                        $schemes[] = ($idx + 1) . '. ' . $benefit['scheme_name'] . " (Opt-out: " . $optOutStr . ")";
+                                    }
+                                }
+                                if (! empty($schemes)) {
+                                    $schemesStr = implode("\n", $schemes);
+                                    $hofDbtBenefits = ($hofDbtBenefits === 'Yes') ? "Yes\n$schemesStr" : $schemesStr;
+                                }
+                            } elseif (is_string($previewFormData['hof_dbt_benefits'] ?? null) && ! empty($previewFormData['hof_dbt_benefits'])) {
+                                $hofDbtBenefits = $previewFormData['hof_dbt_benefits'];
+                            }
+                        @endphp
+                        @include('livewire.partials.preview-row', ['label'=>'Receiving DBT Benefits?', 'value'=>$hofDbtBenefits ?? '—'])
+                    </div>
+                </div>
+            </section>
+            @endif
+
+            @if(!empty($previewMembers))
+            {{-- Other Members Details --}}
+            @foreach ($previewMembers as $idx => $member)
+            <section x-data="{ expanded: false }" class="bg-white dark:bg-slate-800 mt-6">
+                <button type="button" @click="expanded = !expanded" class="w-full flex items-center justify-between pb-3 bg-white dark:bg-slate-800 transition-colors focus:outline-none border-b-2 border-blue-200 dark:border-blue-700/50">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-md text-white bg-blue-600 text-sm font-bold">{{ $idx + 1 }}</span>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-blue-800 dark:text-blue-400 m-0">
+                            Member {{ $idx + 1 }} – {{ $member['name'] ?? 'N/A' }}
+                        </h3>
+                        <span class="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wide
+                        {{ ($member['member_type'] ?? 'adult') === 'child' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-blue-50 text-blue-800 border border-blue-200' }}">
+                            {{ ucfirst($member['member_type'] ?? 'adult') }}
+                        </span>
+                    </div>
+                    <svg class="w-5 h-5 text-blue-700 transform transition-transform duration-200" :class="{'rotate-180': expanded}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+                <div x-show="expanded" style="display: none;" x-transition.opacity class="pt-6 pb-2 bg-white dark:bg-gray-800">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-8">
+                        @include('livewire.partials.preview-row', ['label'=>'Name', 'value'=>$member['name'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Date of Birth', 'value'=>$member['dob'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Gender', 'value'=>$genderMap[$member['gender'] ?? ''] ?? ($member['gender'] ?? '—')])
+                        @include('livewire.partials.preview-row', ['label'=>'Relation to HOF', 'value'=>$member['relation'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Religion', 'value'=>$member['religion'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Aadhaar Number', 'value'=>\App\Helpers\PdfReceiptHelper::maskAadhaar($member['aadhaar'] ?? '')])
+                        @include('livewire.partials.preview-row', ['label'=>'Name as per Aadhaar', 'value'=>$member['name_as_per_aadhaar'] ?? 'N/A'])
+                        @include('livewire.partials.preview-row', ['label'=>'Contact No. (Mobile)', 'value'=>$member['contact_no'] ?? '—'])
+
+                        @include('livewire.partials.preview-row', ['label'=>'Apply Annapurna Yojana?', 'value'=>$member['applying_for_ay'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Member Type', 'value'=>ucfirst($member['member_type'] ?? 'adult')])
+                        @include('livewire.partials.preview-row', ['label'=>'EPIC/Voter ID No.', 'value'=>$member['epic_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Disability Yes/No', 'value'=>$member['physical_disability'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'% of Disability', 'value'=>$member['physical_disability_percentage'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Certificate Number', 'value'=>$member['physical_disability_cert_no'] ?? '—'])
+
+                        @include('livewire.partials.preview-row', ['label'=>'Has Digital Ration Card?', 'value'=>$member['has_digital_ration_card'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Ration Card Number', 'value'=>$member['ration_card_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Type of Digital Ration Card', 'value'=>$member['ration_card_type'] ?? '—'])
+
+                        @include('livewire.partials.preview-row', ['label'=>'Health Insurance covered?', 'value'=>$member['has_health_insurance'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Health Insurance Type', 'value'=>$member['health_insurance_type'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Swasthya Sathi URN', 'value'=>$member['swasthya_sathi_urn'] ?? '—'])
+
+                        @include('livewire.partials.preview-row', ['label'=>'Literacy Status', 'value'=>$member['literate_status'] ?? '—'])
+
+                        @if (($member['member_type'] ?? 'adult') === 'adult')
+                        @include('livewire.partials.preview-row', ['label'=>'Nature of Employment', 'value'=>$member['employment_nature'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Has PAN card?', 'value'=>$member['has_pan_card'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'PAN Number', 'value'=>$member['pan_no'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Have you applied under CAA ?', 'value'=>$member['caa_applied'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'If Deleted in SIR 2026, whether case pending in Tribunal ?', 'value'=>$member['sir_tribunal_pending'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'Receiving DBT Benefits?', 'value'=>$member['dbt_benefits'] ?? '—'])
+                        @else
+                        @include('livewire.partials.preview-row', ['label'=>'Vaccination status', 'value'=>$member['vaccination_status'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'School Name', 'value'=>$member['school_name'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'School Type', 'value'=>$member['school_type'] ?? '—'])
+                        @include('livewire.partials.preview-row', ['label'=>'School Grade', 'value'=>$member['school_grade'] ?? '—'])
+                        @endif
+                    </div>
+                </div>
+            </section>
+            @endforeach
+            @endif
+            
+        </div>
+    </x-slot>
+    <x-slot name="actions">
+        <div class="flex justify-end w-full border-t border-amber-200 dark:border-slate-800 pt-4 px-2 sm:px-4">
+            <button wire:click="$set('previewModalOpen', false)" type="button" class="px-6 py-2.5 bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 font-semibold rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200">
+                Close Preview
+            </button>
+        </div>
+    </x-slot>
+</x-modal>
