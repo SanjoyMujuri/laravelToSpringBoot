@@ -190,7 +190,14 @@
         </tr>
     </table>
 
-    <div class="section-title">Head of Family Details</div>
+    <div class="section-title">
+        Head of Family Details
+        @if(($formData['hof_applying_for_ay'] ?? '') === 'Yes')
+            <span style="font-size: 11px; padding: 2px 6px; background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 4px; margin-left: 10px; vertical-align: middle;">
+                Applying for AY
+            </span>
+        @endif
+    </div>
     @if(!empty($name_as_aadhar) || !empty($gender_as_aadhar) || !empty($dob_as_aadhar))
         <div class="ekyc-highlight-box" style="page-break-inside: avoid;">
             <div class="ekyc-title">✔ Aadhaar {{ $ekyc_data_status ?? '' }} Details</div>
@@ -244,6 +251,11 @@
                 <div
                 style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
                 Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
+                @if(($member['applying_for_ay'] ?? '') === 'Yes')
+                    <span style="font-size: 11px; padding: 2px 6px; background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 4px; margin-left: 10px; vertical-align: middle;">
+                        Applying for AY
+                    </span>
+                @endif
             </div>
             @if(!empty($member['name_as_aadhar']) || !empty($member['gender_as_aadhar']) || !empty($member['dob_as_aadhar']))
                 <div class="ekyc-highlight-box" style="page-break-inside: avoid;">
