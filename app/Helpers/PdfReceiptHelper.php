@@ -132,10 +132,11 @@ class PdfReceiptHelper
         $mappedMembersHtml = [];
         foreach ($members as $member) {
             $memberType = $member['member_type'] ?? 'adult';
-            $memberFields = [
+            $memberFields = array_merge([
                 ['label' => 'Date of Birth', 'value' => $member['dob'] ?? '—'],
                 ['label' => 'Gender', 'value' => $genderMap[$member['gender'] ?? ''] ?? ($member['gender'] ?? '—')],
                 ['label' => 'Aadhaar Number', 'value' => self::maskAadhaar($member['aadhaar'] ?? '')],
+            ], [
                 ['label' => 'Contact No. (Mobile)', 'value' => $member['contact_no'] ?? '—'],
                 ['label' => 'Apply Annapurna Yojana?', 'value' => $member['applying_for_ay'] ?? '—'],
                 ['label' => 'Member Type', 'value' => ucfirst($memberType)],
@@ -151,7 +152,7 @@ class PdfReceiptHelper
                 ['label' => 'Health Insurance Type', 'value' => $member['health_insurance_type'] ?? '—'],
                 ['label' => 'Swasthya Sathi URN', 'value' => $member['swasthya_sathi_urn'] ?? '—'],
                 ['label' => 'Literacy Status', 'value' => $member['literate_status'] ?? '—'],
-            ];
+            ]);
 
             if ($memberType !== 'child') {
                 $memberEmp = is_array($member['employment_nature'] ?? null)
