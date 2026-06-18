@@ -83,6 +83,7 @@ class AnnapurnaYojanaVerificationControllerTest extends TestCase
                         total_annual_family_income INTEGER,
                         is_agreed BOOLEAN,
                         create_mode VARCHAR,
+                        is_deleted BOOLEAN DEFAULT 0,
                         verification_datetime TIMESTAMP,
                         approval_datetime TIMESTAMP
                     )
