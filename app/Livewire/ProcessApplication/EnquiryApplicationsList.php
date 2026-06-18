@@ -276,7 +276,8 @@ class EnquiryApplicationsList extends Component
         // Apply Create Mode Filter
         if (strtolower($this->createMode) === 'o') {
             $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
-            $roleId = 11;
+            // $roleId = 11;
+            $roleId = 10;
         } else {
             $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
             $roleId = 10;
@@ -837,7 +838,8 @@ class EnquiryApplicationsList extends Component
             return;
         }
 
-        $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+        // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+        $expectedRoleId = 10;
         if ($family->next_level_role_id != $expectedRoleId) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
             return;
@@ -895,7 +897,8 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
-            $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            $expectedRoleId = 10;
             if ($family->next_level_role_id != $expectedRoleId) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->processModalOpen = false;
@@ -988,7 +991,8 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
-            $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            $expectedRoleId = 10;
             if ($family->next_level_role_id != $expectedRoleId) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->processModalOpen = false;
@@ -1055,7 +1059,8 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
-            $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            $expectedRoleId = 10;
             if ($family->next_level_role_id != $expectedRoleId) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->revertModalOpen = false;

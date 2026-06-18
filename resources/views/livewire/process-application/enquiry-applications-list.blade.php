@@ -363,6 +363,7 @@
                     </label>
                     @endif
 
+                    @if(strtolower($createMode) !== 'c')
                     <!-- Edit -->
                     <label class="cursor-pointer relative">
                         <input type="radio" wire:model.live="processAction" value="edit" class="peer sr-only">
@@ -378,6 +379,7 @@
                             <p class="text-xs text-gray-500 dark:text-gray-400">Open the application form to modify existing details.</p>
                         </div>
                     </label>
+                    @endif
                 </div>
 
                 <!-- Dynamic Content Area -->
