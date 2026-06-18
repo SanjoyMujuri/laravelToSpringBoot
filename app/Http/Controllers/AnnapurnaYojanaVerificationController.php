@@ -170,6 +170,22 @@ class AnnapurnaYojanaVerificationController extends Controller
             $memberParams
         ))->each(fn($m) => $m->is_hof = $m->is_hof ?? false);
 
+        $members->each(function ($m) {
+            if (!empty($m->aadhaar_no)) {
+                $response = $this->getAadharDetails($m->aadhaar_no);
+                $data = $response->getData();
+                $m->name_as_per_aadhaar = $data->name_as_per_aadhaar ?? null;
+                $m->gender_as_per_aadhaar = $data->gender_as_per_aadhaar ?? null;
+                $m->date_of_birth_as_per_aadhaar = $data->date_of_birth_as_per_aadhaar ?? null;
+                $m->data_status = $data->data_status ?? null;
+            } else {
+                $m->name_as_per_aadhaar = null;
+                $m->gender_as_per_aadhaar = null;
+                $m->date_of_birth_as_per_aadhaar = null;
+                $m->data_status = null;
+            }
+        });
+
         // Filter removed as Approver needs to see all members, but only actionable members get buttons.
 
         $cons_Family_id = '' . str_pad($family->created_by_dist_code, 3, '0', STR_PAD_LEFT) . $family->app_serial;
@@ -1819,5 +1835,13 @@ class AnnapurnaYojanaVerificationController extends Controller
             DB::connection($this->conn)->rollBack();
             return back()->with('error', 'Failed to recommend application for enquiry: ' . $e->getMessage())->withInput();
         }
+    }
+
+
+    public function getAadharDetails($aadhar_no = NULL)
+    {
+
+        $get_data = DB::connection($this->conn)->table('cross_check.rc_ekyc_data_for_apy')->where('aadhaar', $aadhar_no)->first(['name_as_per_aadhaar', 'gender_as_per_aadhaar', 'date_of_birth_as_per_aadhaar', 'data_status']);
+        return response()->json($get_data);
     }
 }
