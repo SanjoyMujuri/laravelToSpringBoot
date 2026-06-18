@@ -587,15 +587,16 @@ class SubmittedApplicationsList extends Component
     }
 
     public function edit($familyId)
-    {       
+    {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->select('tmp_application_id', 'lgd_district_code')
+                ->select('tmp_application_id', 'lgd_district_code', 'next_level_role_id')
                 ->where('id', $familyId)
                 ->first();
 
-            if (! $family) {
+            if (! $family || $family->next_level_role_id != 10) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
                 return;
             }
 
