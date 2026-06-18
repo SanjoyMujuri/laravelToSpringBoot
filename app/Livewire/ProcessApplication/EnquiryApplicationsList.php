@@ -28,12 +28,12 @@ class EnquiryApplicationsList extends Component
     public $perPage = 10;
 
     // Filter properties
-    // public $filterDistrict = null;
-    // public $filterRuralUrban = null;
-    // public $filterSubdivision = null;
-    // public $filterBlockUrban = null;
-    // public $filterGpWard = null;
-    // public $filterEntryBy = 'All';
+    public $filterDistrict = null;
+    public $filterRuralUrban = null;
+    public $filterSubdivision = null;
+    public $filterBlockUrban = null;
+    public $filterGpWard = null;
+    public $filterEntryBy = 'All';
 
     // Location names mapping
     public $districtsMap = [];
@@ -115,7 +115,7 @@ class EnquiryApplicationsList extends Component
                 $this->conn = ZoneDB::getReadConnection($districtId);
             } else {
                 $this->conn = ZoneDB::getReadConnection();
-            // }
+            }
         } catch (\Exception $e) {
             $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
         }
@@ -271,7 +271,7 @@ class EnquiryApplicationsList extends Component
         if ($this->filterGpWard) {
             $whereCon .= ' and f.lgd_gp_ward_code = ' . (int)$this->filterGpWard;
         }
-        */
+        
 
         // Apply Create Mode Filter
         if (strtolower($this->createMode) === 'o') {
