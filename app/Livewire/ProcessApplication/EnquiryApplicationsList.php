@@ -459,12 +459,42 @@ class EnquiryApplicationsList extends Component
         $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
         $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
 
+        // Query e-KYC details for all members
+        $ekycDataMap = [];
+        foreach ($members as $m) {
+            if (! empty($m->aadhaar_no)) {
+                try {
+                    $ekycData = DB::connection($this->conn)
+                        ->table('cross_check.rc_ekyc_data_for_apy')
+                        ->where('aadhaar', $m->aadhaar_no)
+                        ->select([
+                            'name_as_per_aadhaar',
+                            'gender_as_per_aadhaar',
+                            'date_of_birth_as_per_aadhaar'
+                        ])
+                        ->first();
+                    if ($ekycData) {
+                        $ekycDataMap[$m->aadhaar_no] = [
+                            'name_as_aadhar' => $ekycData->name_as_per_aadhaar,
+                            'gender_as_aadhar' => $ekycData->gender_as_per_aadhaar,
+                            'dob_as_aadhar' => $ekycData->date_of_birth_as_per_aadhaar,
+                        ];
+                    }
+                } catch (\Exception $e) {
+                    Log::error('Error fetching ekyc details: ' . $e->getMessage());
+                }
+            }
+        }
+
         if ($hof) {
             $hofData = $this->mapHofData($hof, $family);
             $formData = array_merge($formData, $hofData);
+            $formData['name_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['name_as_aadhar'] ?? null;
+            $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
+            $formData['dob_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['dob_as_aadhar'] ?? null;
         }
 
-        $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code);
+        $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap);
 
         // Format Application ID
         $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
@@ -532,6 +562,9 @@ class EnquiryApplicationsList extends Component
                 'submittedAppId' => $data['appSerialDisplay'],
                 'submittedHofName' => $data['hof']->member_name ?? 'N/A',
                 'submittedDate' => Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A'),
+                'name_as_aadhar' => $data['formData']['name_as_aadhar'] ?? null,
+                'gender_as_aadhar' => $data['formData']['gender_as_aadhar'] ?? null,
+                'dob_as_aadhar' => $data['formData']['dob_as_aadhar'] ?? null,
             ]);
 
             return response()->streamDownload(function () use ($pdf) {
@@ -660,7 +693,7 @@ class EnquiryApplicationsList extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers, $districtCode = null)
+    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [])
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
 
@@ -703,6 +736,9 @@ class EnquiryApplicationsList extends Component
         foreach ($otherMembers as $m) {
             $mStructure = [
                 'name' => $blankToNull($m->member_name ?? null),
+                'name_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['name_as_aadhar'] ?? null,
+                'gender_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['gender_as_aadhar'] ?? null,
+                'dob_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['dob_as_aadhar'] ?? null,
                 'relation' => $blankToNull($m->relation_with_head_of_family ?? null),
                 'dob' => $blankToNull($m->date_of_birth ?? null),
                 'gender' => $blankToNull($m->gender ?? null),
