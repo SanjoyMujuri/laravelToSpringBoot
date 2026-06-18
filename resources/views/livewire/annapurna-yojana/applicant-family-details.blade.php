@@ -514,18 +514,18 @@
             <div
                 class="flex flex-wrap border-b border-gray-100 dark:border-gray-700 bg-gray-50/20 px-4 text-xs font-medium text-gray-500">
                 @php
-                    $memberTabs = [
-                        'family_identity' => 'A. Family Identity',
-                        'ration_card' => 'B. Ration Card/ Food Subsidy',
-                        'assets' => 'C. Assets',
-                        'income_profession' => 'D. Income/Profession',
-                        'other_identity' => 'E. Other Identity Documents',
-                    ];
-                    if ($m->is_child ?? false) {
-                        $memberTabs['social_status'] = 'F. Social Status and Dependents';
-                    }
-                    $memberTabs['benefits'] = 'G. Benefits';
-                    $memberTabs['documents'] = 'H. Uploaded Documents';
+                $memberTabs = [
+                'family_identity' => 'A. Family Identity',
+                'ration_card' => 'B. Ration Card/ Food Subsidy',
+                'assets' => 'C. Assets',
+                'income_profession' => 'D. Income/Profession',
+                'other_identity' => 'E. Other Identity Documents',
+                ];
+                if ($m->is_child ?? false) {
+                $memberTabs['social_status'] = 'F. Social Status and Dependents';
+                }
+                $memberTabs['benefits'] = 'G. Benefits';
+                $memberTabs['documents'] = 'H. Uploaded Documents';
                 @endphp
                 @foreach ($memberTabs as $tabKey => $tabLabel)
                 <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
@@ -623,6 +623,36 @@
                                 <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">EPIC (Voter Card) No</span>
                                 <span
                                     class="font-mono font-extrabold text-gray-800 dark:text-gray-200 block text-sm tracking-wider">{{ $m->epic_no ?? '—' }}</span>
+                            </div>
+
+
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group md:col-span-2">
+                                <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">Name as in Aadhaar</span>
+                                <span
+                                    class="font-extrabold text-gray-800 dark:text-gray-200 block text-sm">{{ $m->name_as_per_aadhaar ?? '—' }}</span>
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
+                                <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">Date of Birth as in Aadhaar</span>
+                                <span
+                                    class="font-extrabold text-gray-800 dark:text-gray-200 block text-sm">{{ $m->date_of_birth_as_per_aadhaar ?? '—' }}</span>
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
+                                <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">Gender as in Aadhaar</span>
+                                <span
+                                    class="font-extrabold text-gray-800 dark:text-gray-200 block text-sm">
+                                    @php $genderAadhar = $m->gender_as_per_aadhaar ?? null; @endphp
+                                    @if($genderAadhar === 'M')
+                                    Male
+                                    @elseif($genderAadhar === 'F')
+                                    Female
+                                    @elseif($genderAadhar === 'T')
+                                    Others
+                                    @else
+                                    {{ $genderAadhar ?? '—' }}
+                                    @endif
+                                </span>
                             </div>
                             <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group md:col-span-2">
                                 <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">Assembly & Part No</span>
@@ -1339,7 +1369,7 @@
                             <select name="reject_revert_cause_id" x-model="rejectFamilyCause" required class="w-full text-xs p-3.5 border border-rose-200 rounded-2xl focus:ring-rose-500 focus:border-rose-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
                                 <option value="">-- Select Reason --</option>
                                 @foreach(config('enquiry_reasons.reject') as $key => $value)
-                                    <option value="{{ $key }}">{{ $value }}</option>
+                                <option value="{{ $key }}">{{ $value }}</option>
                                 @endforeach
                             </select>
                             <textarea name="remarks" rows="3" x-show="rejectFamilyCause === 'RJO'" :required="rejectFamilyCause === 'RJO'"
@@ -1400,7 +1430,7 @@
                             <select name="reject_revert_cause_id" x-model="revertFamilyCause" required class="w-full text-xs p-3.5 border border-amber-200 rounded-2xl focus:ring-amber-500 focus:border-amber-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
                                 <option value="">-- Select Reason --</option>
                                 @foreach(config('enquiry_reasons.revert') as $key => $value)
-                                    <option value="{{ $key }}">{{ $value }}</option>
+                                <option value="{{ $key }}">{{ $value }}</option>
                                 @endforeach
                             </select>
                             <textarea name="remarks" rows="3" x-show="revertFamilyCause === 'REO'" :required="revertFamilyCause === 'REO'"
@@ -1501,18 +1531,18 @@
                                 <span x-text="actionOpType === 'Reject' ? 'Rejection Reason' : 'Reversion Reason'"></span> <span class="text-rose-500">*</span>
                             </label>
                             <input type="hidden" name="reject_revert_cause_id" :value="reject_revert_cause_id" :disabled="actionOpType !== 'Reject' && actionOpType !== 'Revert'">
-                            
+
                             <select x-show="actionOpType === 'Reject'" x-model="reject_revert_cause_id" :required="actionOpType === 'Reject'" class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
                                 <option value="">-- Select Reason --</option>
                                 @foreach(config('enquiry_reasons.reject') as $key => $value)
-                                    <option value="{{ $key }}">{{ $value }}</option>
+                                <option value="{{ $key }}">{{ $value }}</option>
                                 @endforeach
                             </select>
-                            
+
                             <select x-show="actionOpType === 'Revert'" x-model="reject_revert_cause_id" :required="actionOpType === 'Revert'" class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white mb-3">
                                 <option value="">-- Select Reason --</option>
                                 @foreach(config('enquiry_reasons.revert') as $key => $value)
-                                    <option value="{{ $key }}">{{ $value }}</option>
+                                <option value="{{ $key }}">{{ $value }}</option>
                                 @endforeach
                             </select>
                         </div>
