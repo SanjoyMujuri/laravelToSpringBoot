@@ -261,7 +261,9 @@
 
             <div class="md:col-span-1 lg:col-span-2">
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">No. of Family Members (number only)<br><span class="text-xs text-gray-500 font-normal">পরিবারের মোট সদস্য সংখ্যা</span></label>
-                <input type="number" min="1" wire:model.live="formData.num_family_members" disabled readonly
+                <input type="number" min="1" max="20" wire:model.live="formData.num_family_members" disabled readonly
+                    x-data="{ num: @entangle('formData.num_family_members') }"
+                    x-init="$watch('num', val => { if(val > 20) window.location.reload(); })"
                     class="w-full border border-gray-300 rounded p-2 text-sm font-semibold text-gray-700 bg-gray-100 cursor-not-allowed">
             </div>
         </div>
@@ -352,18 +354,29 @@
                 @enderror
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">Village / Town /
-                    City * <br><span class="text-xs text-gray-500 font-normal">গ্রাম /
-                        শহর</span></label>
-                <input type="text" wire:model="formData.village_town"
-                    oninput="this.value = this.value.replace(/[^a-zA-Z0-9\s\/\-,.]/g, '')"
-                    class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">
+                    @if(in_array($formData['create_mode'] ?? 'O', ['o', 'C', 'c']))
+                        Address * <br><span class="text-xs text-gray-500 font-normal">সম্পূর্ণ ঠিকানা</span>
+                    @else
+                        Village / Town / City * <br><span class="text-xs text-gray-500 font-normal">গ্রাম / শহর</span>
+                    @endif
+                </label>
+                @if(in_array($formData['create_mode'] ?? 'O', ['o', 'C', 'c']))
+                    <textarea wire:model="formData.village_town" rows="3"
+                        oninput="this.value = this.value.replace(/[^a-zA-Z0-9\s\/\-,.]/g, '')"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                @else
+                    <input type="text" wire:model="formData.village_town"
+                        oninput="this.value = this.value.replace(/[^a-zA-Z0-9\s\/\-,.]/g, '')"
+                        class="w-full border border-gray-300 rounded p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @endif
                 @error('formData.village_town')
                 <span class="text-red-600 text-xs">{{ $message }}</span>
                 @enderror
             </div>
         </div>
 
+        @if(!in_array($formData['create_mode'] ?? 'O', ['o', 'C', 'c']))
         <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-4">
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1 responsive-label-height">House / Premise
@@ -538,6 +551,7 @@
                 @enderror
             </div>
         </div>
+        @endif
     </div>
 
 

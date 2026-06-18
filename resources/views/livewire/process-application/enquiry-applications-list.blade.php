@@ -25,7 +25,6 @@
         </div>
         <x-form.back-button :url="route('dashboard')" />
     </div>
-
     <!-- Table Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">
@@ -55,7 +54,7 @@
                         <div class="relative inline-block">
                             <select wire:model.live="createMode"
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
-                                <option value="o">Operator (O)</option>
+                                <option value="o">Office (O)</option>
                                 <option value="c">Citizen (C)</option>
                             </select>
                             <div
@@ -103,7 +102,7 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto min-w-full">
+        <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
@@ -162,8 +161,16 @@
                                     {{ $blocksMap[$sub->lgd_block_mc_code] ?? 'N/A' }} -
                                     {{ $gpsMap[$sub->lgd_gp_ward_code] ?? 'N/A' }}</div>
                             </td>
-                            <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap font-semibold">
-                                {{ strtoupper($sub->create_mode ?? '') === 'O' ? 'Operator (O)' : 'Citizen (C)' }}
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @if(strtoupper($sub->create_mode ?? '') === 'O')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 shadow-sm">
+                                        Office
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 shadow-sm">
+                                        Citizen
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap">
                                 {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
@@ -177,16 +184,17 @@
                                     Process
                                 </button>
                                 @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
-                                <button wire:click.stop="downloadApplication('{{ $sub->family_id }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
-                                    <svg wire:loading.remove wire:target="downloadApplication('{{ $sub->family_id }}')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                <button wire:click.stop="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
+                                    <svg wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
-                                    <svg wire:loading wire:target="downloadApplication('{{ $sub->family_id }}')" class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <svg wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    <span wire:loading.remove wire:target="downloadApplication('{{ $sub->family_id }}')">Download</span>
-                                    <span wire:loading wire:target="downloadApplication('{{ $sub->family_id }}')">Downloading...</span>
+                                    <span wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')">Preview</span>
+                                    <span wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')">Loading...</span>
                                 </button>
                                 @endif
                             </td>
@@ -207,7 +215,7 @@
                                         </h4>
                                         @if (count($familyMembers) > 0)
                                             <div
-                                                class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                                                class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 w-full">
                                                 <table
                                                     class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400">
                                                     <thead
@@ -337,6 +345,7 @@
                         </div>
                     </label>
 
+                    @if(strtolower($createMode) === 'c')
                     <!-- Revert -->
                     <label class="cursor-pointer relative">
                         <input type="radio" wire:model.live="processAction" value="revert" class="peer sr-only">
@@ -352,6 +361,7 @@
                             <p class="text-xs text-gray-500 dark:text-gray-400">Send the application back with remarks and document.</p>
                         </div>
                     </label>
+                    @endif
 
                     <!-- Edit -->
                     <label class="cursor-pointer relative">
@@ -417,7 +427,7 @@
                                 <div class="flex items-center gap-2 mb-3">
                                     <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">
                                         Additional Remarks 
-                                        @if((string)$revertReasonId === '3')
+                                        @if((string)$revertReasonId === 'REO')
                                             <span class="text-xs font-normal text-red-500">(Required)</span>
                                         @else
                                             <span class="text-xs font-normal text-gray-500">(Optional)</span>
@@ -500,6 +510,8 @@
             </div>
         </x-slot>
     </x-modal>
+
+    @include('livewire.process-application.partials.application-preview-modal')
 
     @include('livewire.annapurna.global-upload-modal')
 </div>

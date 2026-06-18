@@ -3,11 +3,11 @@
 namespace App\Livewire\Enquiry;
 
 use App\Livewire\AnnapurnaYojanaForm;
-
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class EnquiryFormEdit extends AnnapurnaYojanaForm
 {
@@ -39,12 +39,12 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         // 1. Check if we have draft editing data stored in session for THIS specific app
         $isDraftEditing = session('annapurna_is_enquiry_editing', false);
         $hasSessionData = session()->has('annapurna_form_data');
-        
+
         $decryptedAppId = null;
         try {
             $decryptedAppId = Crypt::decryptString($appIdParam);
         } catch (\Exception $e) {
-            Log::error('Failed to decrypt app_id: '.$e->getMessage());
+            Log::error('Failed to decrypt app_id: ' . $e->getMessage());
         }
 
         // We only restore from session if the session has data AND it belongs to this app
@@ -199,21 +199,17 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                 'has_gst_reg' => '',
                 'gstin' => '',
                 'total_annual_income' => $family->total_annual_family_income,
-
                 // Other identity documents (Section E)
                 'hof_caa_status' => '',
                 'hof_caa_app_no' => '',
                 'hof_caa_cert_no' => '',
-
                 // HOF Other Credit Cards (KCC, Student CC, etc.)
                 'hof_kcc_cards' => [
                     ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
                 ],
-
                 // HOF SIR status
                 'hof_sir_status' => '',
                 'hof_sir_case_details' => '',
-
                 // Children details (Section F)
                 'children_school' => [
                     ['name' => '', 'grade' => '', 'school_name' => '', 'school_type' => '', 'school_type_other' => ''],
@@ -221,57 +217,31 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                 'children_vaccination' => [
                     ['name' => '', 'status' => '', 'card_id' => '', 'last_vaccination_date' => '', 'reason_skipped' => ''],
                 ],
-
                 // Government Scheme Benefits (Section G)
                 'hof_has_dbt_benefits' => '',
                 'hof_dbt_benefits' => [
                     ['scheme_name' => '', 'opt_out' => false],
                 ],
-
                 // Declaration & Consent (Section H)
                 'agree_consent' => (bool) $family->is_agreed,
+                'create_mode' => in_array($family->create_mode ?? 'O', ['o', 'C', 'c']) ? 'C' : 'O'
             ];
 
             // Address Parsing Logic
-            $addressStr = $family->address ?? '';
-            $houseNo = '';
-            $villageTown = '';
-            $postOffice = '';
-            $policeStation = '';
-            $pincode = '';
-
-            if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
-                $pincode = $matches[1];
+            $addressData = \App\Helpers\PdfReceiptHelper::parseAddress($family->address ?? '');
+            if (in_array($formData['create_mode'], ['o', 'C', 'c'])) {
+                $formData['police_station'] = '';
+                $formData['post_office'] = '';
+                $formData['village_town'] = $family->address;
+                $formData['house_no'] = '';
+                $formData['pincode'] = '';
+            } else {
+                $formData['police_station'] = $addressData['police_station'];
+                $formData['post_office'] = $addressData['post_office'];
+                $formData['village_town'] = $addressData['village_town'];
+                $formData['house_no'] = $addressData['house_no'];
+                $formData['pincode'] = $addressData['pincode'];
             }
-            if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
-                $policeStation = trim($matches[1]);
-            }
-            if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
-                $postOffice = trim($matches[1]);
-            }
-
-            $beforePo = $addressStr;
-            if (stripos($addressStr, 'P.O.') !== false) {
-                $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
-            }
-            $beforePo = trim(rtrim(trim($beforePo), ','));
-
-            if (! empty($beforePo)) {
-                $commaPos = strpos($beforePo, ',');
-                if ($commaPos !== false) {
-                    $houseNo = trim(substr($beforePo, 0, $commaPos));
-                    $villageTown = trim(substr($beforePo, $commaPos + 1));
-                } else {
-                    $houseNo = '';
-                    $villageTown = $beforePo;
-                }
-            }
-
-            $formData['police_station'] = $policeStation;
-            $formData['post_office'] = $postOffice;
-            $formData['village_town'] = $villageTown;
-            $formData['house_no'] = $houseNo;
-            $formData['pincode'] = $pincode;
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -353,11 +323,58 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                 $formData['owns_land'] = $hof->owns_land ? 'Yes' : 'No';
                 $formData['land_size_decimals'] = $hof->landholding_size_decimals;
 
-                // HOF employment nature
-                $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', false)
-                    ->first();
+                // --- Bulk Queries Optimized ---
+                $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->select(['id', 'member_name', 'date_of_birth', 'gender', 'relation_with_head_of_family', 'aadhaar_no', 'religion', 'mobile_no', 'applying_for_annapurna_bhandar', 'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 'is_disabled', 'disability_percentage', 'disability_cert_no', 'is_child', 'school_grade', 'school_name', 'school_type', 'school_type_other', 'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date', 'has_digital_ration_card', 'digital_ration_card_no', 'digital_ration_card_type', 'lifting_monthly_ration', 'has_health_insurance', 'health_insurance_type', 'health_insurance_annual_premium', 'health_insurance_sum_assured', 'insurance_no', 'has_pan_card', 'pan_name', 'pan_no', 'literacy_status', 'highest_educational_qualifications', 'caa_application_status', 'sir2026tribunal_status', 'caa_application_no', 'caa_certificate_no', 'sir2026case_details'])
+                    ->where('family_id', $familyId)
+                    ->where('is_hof', false)
+                    ->where('is_deleted', 0)
+                    ->orderBy('id', 'asc')
+                    ->get();
+
+                $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
+
+                $empQuery = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                    ->select(['family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others'])
+                    ->where('is_deleted', false);
+                $empQuery->where(function ($q) use ($allMembersIds) {
+                    foreach ($allMembersIds as $id) {
+                        $q->orWhere('family_member_id', $id);
+                    }
+                });
+                $allEmps = $empQuery->get()->keyBy('family_member_id');
+
+                $schemeQuery = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                    ->select(['family_member_id', 'scheme_name', 'opt_out'])
+                    ->where('is_deleted', 0);
+                $schemeQuery->where(function ($q) use ($allMembersIds) {
+                    foreach ($allMembersIds as $id) {
+                        $q->orWhere('family_member_id', $id);
+                    }
+                });
+                $allSchemes = $schemeQuery->get()->groupBy('family_member_id');
+
+                $idsQuery = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->select(['family_member_id', 'id_type', 'id_no', 'issue_date', 'issuing_authority'])
+                    ->where('is_deleted', 0);
+                $idsQuery->where(function ($q) use ($allMembersIds) {
+                    foreach ($allMembersIds as $id) {
+                        $q->orWhere('family_member_id', $id);
+                    }
+                });
+                $allOtherIds = $idsQuery->get()->groupBy('family_member_id');
+
+                $docsQuery = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                    ->select(['family_member_id', 'doc_type_id', 'response_id'])
+                    ->where('is_deleted', 0);
+                $docsQuery->where(function ($q) use ($allMembersIds) {
+                    foreach ($allMembersIds as $id) {
+                        $q->orWhere('family_member_id', $id);
+                    }
+                });
+                $dbDocs = $docsQuery->get();
+
+                $hofEmp = $allEmps->get($hof->id);
                 if ($hofEmp) {
                     $natures = [];
                     if ($hofEmp->government_sector) {
@@ -387,30 +404,19 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     $formData['hof_employment_nature'] = $natures;
                 }
 
-                // HOF Govt schemes / DBT
-                $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $hofSchemes = $allSchemes->get($hof->id, collect());
                 if ($hofSchemes->count() > 0) {
                     $formData['hof_has_dbt_benefits'] = 'Yes';
                     $benefits = [];
                     foreach ($hofSchemes as $scheme) {
-                        $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name,
-                            'opt_out' => (bool) $scheme->opt_out,
-                        ];
+                        $benefits[] = ['scheme_name' => $scheme->scheme_name, 'opt_out' => (bool) $scheme->opt_out];
                     }
                     $formData['hof_dbt_benefits'] = $benefits;
                 } else {
                     $formData['hof_has_dbt_benefits'] = 'No';
                 }
 
-                // HOF Credit cards and Certificates
-                $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $hofOtherIds = $allOtherIds->get($hof->id, collect());
                 if ($hofOtherIds->count() > 0) {
                     $cards = [];
                     foreach ($hofOtherIds as $kcc) {
@@ -427,27 +433,14 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                             } elseif ($cardType === 'KCC ARD') {
                                 $cardType = 'ARD KCC';
                             }
-                            $cards[] = [
-                                'type' => $cardType,
-                                'id_no' => $kcc->id_no ?? '',
-                                'date' => $kcc->issue_date,
-                                'issuing_authority' => $kcc->issuing_authority ?? '',
-                            ];
+                            $cards[] = ['type' => $cardType, 'id_no' => $kcc->id_no ?? '', 'date' => $kcc->issue_date, 'issuing_authority' => $kcc->issuing_authority ?? ''];
                         }
                     }
                     if (! empty($cards)) {
                         $formData['hof_kcc_cards'] = $cards;
                     }
                 }
-            }
-
-            // Query and load members details
-            $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
-                ->where('is_hof', false)
-                ->where('is_deleted', 0)
-                ->orderBy('id', 'asc')
-                ->get();
+            } // Close if ($hof) {
 
             $members = [];
             foreach ($dbMembers as $index => $dbm) {
@@ -470,7 +463,6 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'physical_disability' => $dbm->is_disabled ? 'Yes' : 'No',
                     'physical_disability_percentage' => $dbm->disability_percentage,
                     'physical_disability_cert_no' => $dbm->disability_cert_no,
-
                     'member_type' => $dbm->is_child ? 'child' : 'adult',
                     'school_grade' => $dbm->school_grade ?? '',
                     'school_name' => $dbm->school_name ?? '',
@@ -479,54 +471,34 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'vaccination_card_id' => $dbm->vaccination_card_id ?? '',
                     'vaccination_status' => $dbm->vaccination_status ?? '',
                     'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date ?? '',
-
-                    // Section B
                     'has_digital_ration_card' => ($dbm->has_digital_ration_card || ! empty($dbm->digital_ration_card_no)) ? 'Yes' : 'No',
                     'ration_card_no' => $dbm->digital_ration_card_no,
                     'ration_card_type' => $dbm->digital_ration_card_type,
                     'is_lifting_ration' => $dbm->lifting_monthly_ration ? 'Yes' : 'No',
-
-                    // Section C
                     'has_health_insurance' => ($dbm->has_health_insurance && ! empty($dbm->health_insurance_type)) ? 'Yes' : 'No',
                     'health_insurance_type' => $dbm->health_insurance_type ?: '',
                     'health_insurance_premium' => $dbm->health_insurance_annual_premium,
                     'health_insurance_sum_assured' => $dbm->health_insurance_sum_assured,
                     'swasthya_sathi_urn' => $dbm->insurance_no ?: '',
-
-                    // Section D
                     'has_pan_card' => is_null($dbm->has_pan_card) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
                     'pan_name' => $dbm->pan_name,
                     'pan_no' => $dbm->pan_no,
-                    'employment_nature' => '',
+                    'employment_nature' => [],
                     'literate_status' => ($dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status) ?? '',
                     'highest_qualification' => $dbm->highest_educational_qualifications ?? '',
-
-                    // Section E — Other docs (new UI field names)
                     'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
                     'sir_tribunal_pending' => in_array($dbm->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $dbm->sir2026tribunal_status : '',
-                    // Legacy fields kept for reference
                     'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
                     'caa_app_no' => $dbm->caa_application_no,
                     'caa_cert_no' => $dbm->caa_certificate_no,
                     'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
                     'sir_case_details' => $dbm->sir2026case_details,
-                    'kcc_cards' => [
-                        ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
-                    ],
-
-                    // Section G
+                    'kcc_cards' => [['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => '']],
                     'has_dbt_benefits' => '',
-                    'dbt_benefits' => [
-                        ['scheme_name' => '', 'opt_out' => false],
-                    ],
+                    'dbt_benefits' => [['scheme_name' => '', 'opt_out' => false]],
                 ];
 
-                // Member employment nature
-                $mStructure['employment_nature'] = [];
-                $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', false)
-                    ->first();
+                $mEmp = $allEmps->get($dbm->id);
                 if ($mEmp) {
                     $natures = [];
                     if ($mEmp->government_sector) {
@@ -556,30 +528,19 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     $mStructure['employment_nature'] = $natures;
                 }
 
-                // Member Govt schemes / DBT
-                $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mSchemes = $allSchemes->get($dbm->id, collect());
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
                     $benefits = [];
                     foreach ($mSchemes as $scheme) {
-                        $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name,
-                            'opt_out' => (bool) $scheme->opt_out,
-                        ];
+                        $benefits[] = ['scheme_name' => $scheme->scheme_name, 'opt_out' => (bool) $scheme->opt_out];
                     }
                     $mStructure['dbt_benefits'] = $benefits;
                 } else {
                     $mStructure['has_dbt_benefits'] = 'No';
                 }
 
-                // Member KCC Cards
-                $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mKccs = $allOtherIds->get($dbm->id, collect());
                 if ($mKccs->count() > 0) {
                     $mCards = [];
                     foreach ($mKccs as $mKcc) {
@@ -589,25 +550,13 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                         } elseif ($cardType === 'KCC ARD') {
                             $cardType = 'ARD KCC';
                         }
-                        $mCards[] = [
-                            'type' => $cardType,
-                            'id_no' => $mKcc->id_no ?? '',
-                            'date' => $mKcc->issue_date,
-                            'issuing_authority' => $mKcc->issuing_authority ?? '',
-                        ];
+                        $mCards[] = ['type' => $cardType, 'id_no' => $mKcc->id_no ?? '', 'date' => $mKcc->issue_date, 'issuing_authority' => $mKcc->issuing_authority ?? ''];
                     }
                     $mStructure['kcc_cards'] = $mCards;
                 }
 
                 $members[] = $mStructure;
             }
-
-            // Query and load uploaded documents
-            $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
-            $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
-                ->whereIn('family_member_id', $allMembersIds)
-                ->where('is_deleted', 0)
-                ->get();
 
             $uploadedDocuments = [];
             foreach ($dbDocs as $doc) {
@@ -635,7 +584,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                             $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id.'_hof';
+                        $docKey = $doc->doc_type_id . '_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -661,7 +610,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
                         }
                     }
                 }
@@ -719,7 +668,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             // Save back to session
             $this->storeSessionData();
         } catch (\Exception $e) {
-            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: '.$e->getMessage());
+            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: ' . $e->getMessage());
         }
     }
 
@@ -734,7 +683,13 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         parent::saveDraft();
 
         $familyId = $familyIdBefore ?: $this->familyId;
+
         if ($familyId) {
+            if (in_array($this->formData['create_mode'] ?? '', ['o', 'C', 'c'])) {
+                DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update(['address' => trim($this->formData['village_town'] ?? '')]);
+            }
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
         }
 
@@ -743,57 +698,151 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
     public function save()
     {
+        $this->formData['agree_consent'] = true;
         $this->preprocessBeforeSave();
 
         $familyIdBefore = $this->familyId;
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
 
-        parent::save();
+        try {
+            parent::save();
+            $this->showSuccessModal = false;
+            $this->dispatch('toastr', [
+                'type' => 'success',
+                'message' => 'Enquiry data updated',
+            ]);
+        } catch (ValidationException $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        } catch (\Exception $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        }
 
         $familyId = $familyIdBefore ?: $this->familyId;
         if ($familyId) {
+            if (in_array($this->formData['create_mode'] ?? '', ['o', 'C', 'c'])) {
+                DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update(['address' => trim($this->formData['village_town'] ?? '')]);
+            }
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
 
-            if (session('annapurna_is_enquiry_editing')) {
-                DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->update([
-                        'application_status' => 'ENQUIRY_PROCESSED',
-                        'next_level_role_id' => 15,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id()
-                    ]);
+            // Fetch old data before update for audit
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->select([
+                    'tmp_application_id',
+                    'lgd_district_code',
+                    'created_by_dist_code',
+                    'created_by_local_body_code',
+                    'app_serial',
+                    'next_level_role_id',
+                    'application_status',
+                    'create_mode'
+                ])
+                ->first();
 
-                DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->update([
-                        'application_status' => 'ENQUIRY_PROCESSED',
-                        'next_level_role_id' => 15,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id()
-                    ]);               
-            } else {               
-                DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
-                    ->update([
-                        'application_status' => 'SUBMITTED',
-                        'next_level_role_id' => 10,
-                        'updated_at' => now()
-                    ]);
+            $old_data = [
+                'next_level_role_id' => $family->next_level_role_id ?? null,
+                'application_status' => $family->application_status ?? null,
+            ];
 
-                DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
-                    ->update([
-                        'application_status' => 'SUBMITTED',
-                        'next_level_role_id' => 10
-                    ]);
+            $familyUpdate = [
+                'application_status' => 'ENQUIRY_PROCESSED',
+                'next_level_role_id' => 15,
+                'updated_at' => now(),
+                'updated_by' => Auth::id(),
+            ];
+
+            DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->update($familyUpdate);
+
+            DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->update([
+                    'application_status' => 'ENQUIRY_PROCESSED',
+                    'next_level_role_id' => 15,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+
+            // Insert audit record into accept_reject_info
+            if ($family) {
+                DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
+                    'lgd_district_code' => $family->lgd_district_code ?? null,
+                    'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'create_mode' => $family->create_mode ?? null,
+                    'op_type' => 'ENQUIRY_PROCESSED',
+                    'user_id' => Auth::id(),
+                    'new_data' => json_encode($familyUpdate),
+                    'old_data' => json_encode($old_data),
+                    'remarks' => json_encode(['remark' => 'Application edited by Enquiry Officer']),
+                    'ip_address' => request()->ip(),
+                    'app_serial' => $family->app_serial ?? null,
+                    'family_serial' => null,
+                    'family_id' => $familyId,
+                    'member_id' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'reject_revert_cause_id' => null,
+                ]);
             }
         }
 
         $this->updateLiteracyCountsInDb();
+
+        return redirect()->route('enquiry-applications');
+    }
+
+    public function openPreview()
+    {
+        parent::openPreview();
+        $this->dispatch('hideLoader');
+    }
+
+    public function saveAndSelectSection($section)
+    {
+        $this->formData['agree_consent'] = true;
+        if ($this->activeSection === $section) {
+            $this->dispatch('hideLoader');
+
+            return;
+        }
+
+        try {
+            $this->validateSection($this->activeSection);
+            if (! empty($this->pendingDocuments)) {
+                $this->isDirty = true;
+            }
+            $this->uploadPendingDocuments();
+            if ($this->isDirty) {
+                $this->saveDraft();
+            }
+            $this->selectSection($section);
+        } catch (ValidationException $e) {
+            $this->dispatch('hideLoader');
+            throw $e;
+        }
+    }
+
+    public function isMemberClickable($mIndex)
+    {
+        return true;
+    }
+
+    public function isSectionClickable($section)
+    {
+        return true;
+    }
+
+    public function areAllMembersFullyFilled()
+    {
+        return true;
     }
 
     protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
@@ -880,11 +929,13 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1
+                if (
+                    $record->is_deleted == 1
                     || (string) $record->issue_date !== (string) $issueDate
                     || (string) $record->id_no !== (string) $idNo
                     || (string) $record->issuing_authority !== (string) $issuingAuthority
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
+                ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
                         ->update([
@@ -958,9 +1009,11 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         foreach ($activeCerts as $idType => $idNo) {
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1
+                if (
+                    $record->is_deleted == 1
                     || (string) $record->id_no !== (string) $idNo
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
+                ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
                         ->update([
@@ -989,13 +1042,22 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
     protected function isFieldEditable($key)
     {
         $editableKeys = [
-            'formData.hof_name', 'formData.contact_no', 'formData.house_no', 'formData.village_town', 
-            'formData.post_office', 'formData.police_station', 'formData.pincode'
+            'formData.hof_name',
+            'formData.contact_no',
+            'formData.house_no',
+            'formData.village_town',
+            'formData.post_office',
+            'formData.police_station',
+            'formData.pincode',
         ];
 
         $conditionalKeys = [
-            'formData.caste_certificate_no', 'formData.ews_certificate_no', 'formData.pvtg_certificate_no',
-            'formData.hof_physical_disability_percentage', 'formData.hof_physical_disability_cert_no', 'formData.hof_ration_card_id'
+            'formData.caste_certificate_no',
+            'formData.ews_certificate_no',
+            'formData.pvtg_certificate_no',
+            'formData.hof_physical_disability_percentage',
+            'formData.hof_physical_disability_cert_no',
+            'formData.hof_ration_card_id',
         ];
 
         if (in_array($key, $editableKeys)) {
@@ -1006,15 +1068,19 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             return true;
         }
 
-        if (preg_match('/^members\.\d+\.name$/', $key) || 
+        if (
+            preg_match('/^members\.\d+\.name$/', $key) ||
             preg_match('/^members\.\d+\.contact_no$/', $key) ||
-            preg_match('/^members\.\d+\.school_name$/', $key)) {
+            preg_match('/^members\.\d+\.school_name$/', $key)
+        ) {
             return true;
         }
 
-        if (preg_match('/^members\.\d+\.physical_disability_percentage$/', $key) || 
+        if (
+            preg_match('/^members\.\d+\.physical_disability_percentage$/', $key) ||
             preg_match('/^members\.\d+\.physical_disability_cert_no$/', $key) ||
-            preg_match('/^members\.\d+\.ration_card_no$/', $key)) {
+            preg_match('/^members\.\d+\.ration_card_no$/', $key)
+        ) {
             if (in_array($key, $this->originalBlankFields)) {
                 return true;
             }
@@ -1032,19 +1098,19 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         $backupFormData = session('annapurna_form_data', []);
         $backupMembers = session('annapurna_members', []);
 
-        if (!empty($backupFormData)) {
+        if (! empty($backupFormData)) {
             foreach ($backupFormData as $k => $v) {
-                if (!$this->isFieldEditable("formData.$k")) {
+                if (! $this->isFieldEditable("formData.$k")) {
                     $this->formData[$k] = $v;
                 }
             }
         }
 
-        if (!empty($backupMembers) && is_array($this->members)) {
+        if (! empty($backupMembers) && is_array($this->members)) {
             foreach ($backupMembers as $index => $member) {
                 if (isset($this->members[$index])) {
                     foreach ($member as $k => $v) {
-                        if (!$this->isFieldEditable("members.$index.$k")) {
+                        if (! $this->isFieldEditable("members.$index.$k")) {
                             $this->members[$index][$k] = $v;
                         }
                     }
@@ -1112,8 +1178,32 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         $allRules = parent::getValidationRules($section);
 
         $filteredRules = [];
+        $createMode = $this->formData['create_mode'] ?? 'O';
+
         foreach ($allRules as $key => $ruleSet) {
             if ($this->isFieldEditable($key)) {
+                // Citizen Mode Interception: Skip split address validations if create_mode is C
+                if (in_array($createMode, ['o', 'C', 'c'])) {
+                    if (in_array($key, ['formData.police_station', 'formData.post_office', 'formData.pincode'])) {
+                        $filteredRules[$key] = 'nullable';
+                        continue;
+                    }
+                    if ($key === 'formData.village_town') {
+                        $filteredRules[$key] = [
+                            'required',
+                            'string',
+                            'max:300',
+                            function ($attribute, $value, $fail) {
+                                $address = trim($this->formData['village_town'] ?? '');
+                                if (strlen($address) > 300) {
+                                    $fail('The total address length must not exceed 300 characters.');
+                                }
+                            },
+                        ];
+                        continue;
+                    }
+                }
+
                 // Intercept and replace checkAadhaarNameMatch with edit-mode aware validation
                 if ($key === 'formData.hof_name' || preg_match('/^members\.\d+\.name$/', $key)) {
                     if (is_array($ruleSet)) {
@@ -1179,7 +1269,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
     }
 
     public function render()
-    {      
+    {
         return view('livewire.enquiry.enquiry-form-edit');
     }
 
@@ -1194,4 +1284,3 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         session()->put('annapurna_is_enquiry_editing', true);
     }
 }
-

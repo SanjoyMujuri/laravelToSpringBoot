@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\On;
 
 class SubmittedApplicationsList extends Component
 {
@@ -31,7 +32,38 @@ class SubmittedApplicationsList extends Component
 
     public $familyMembers = [];
 
+    // Filter properties
+    public $filterDistrict = null;
+    public $filterRuralUrban = null;
+    public $filterSubdivision = null;
+    public $filterBlockUrban = null;
+    public $filterGpWard = null;
+    public $filterEntryBy = 'All';
+
     protected $conn;
+
+    #[On('filtersApplied')]
+    public function filtersApplied(array $filters): void
+    {
+        $this->filterDistrict = $filters['district_id'] ?? null;
+        $this->filterRuralUrban = $filters['rural_urban'] ?? null;
+        $this->filterSubdivision = $filters['subdivision_id'] ?? null;
+        $this->filterBlockUrban = $filters['blockurban'] ?? null;
+        $this->filterGpWard = $filters['gp_ward'] ?? null;
+        $this->filterEntryBy = $filters['entry_by'] ?? 'All';
+
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
+
+        $this->resetPage();
+    }
 
     public function toggleFamilyMembers($familyId)
     {
@@ -52,7 +84,15 @@ class SubmittedApplicationsList extends Component
 
     public function boot()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        try {
+            if ($this->filterDistrict) {
+                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
     }
 
     public function mount()
@@ -133,25 +173,40 @@ class SubmittedApplicationsList extends Component
 
     public function render()
     {
-        $whereCon = '1=1 ';
-        // Apply LGD Location session filter
-        $selectLgd = session('lgd_session');
-        if (! empty($selectLgd['district_id'])) {
-            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $whereCon = 'and f.created_by_dist_code = '.$districtId;
-            // $query->where('f.created_by_dist_code', $districtId);
-        }
+        $whereCon = '';
+        
+        $hasComponentFilters = $this->filterDistrict || $this->filterSubdivision || $this->filterBlockUrban || $this->filterGpWard;
 
-        if (! empty($selectLgd['block_id'])) {
-            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $whereCon = 'and f.created_by_local_body_code = '.$blockId;
-            // $query->where('f.created_by_local_body_code', $blockId);
-        }
+        if ($hasComponentFilters) {
+            if ($this->filterDistrict) {
+                $whereCon .= ' and f.created_by_dist_code = ' . (int)$this->filterDistrict;
+            }
+            if ($this->filterSubdivision) {
+                $whereCon .= ' and f.created_by_local_body_code = ' . (int)$this->filterSubdivision;
+            }
+            if ($this->filterBlockUrban) {
+                $whereCon .= ' and f.lgd_block_mc_code = ' . (int)$this->filterBlockUrban;
+            }
+            if ($this->filterGpWard) {
+                $whereCon .= ' and f.lgd_gp_ward_code = ' . (int)$this->filterGpWard;
+            }
+        } else {
+            // Apply LGD Location session filter
+            $selectLgd = session('lgd_session');
+            if (! empty($selectLgd['district_id'])) {
+                $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+                $whereCon .= ' and f.created_by_dist_code = '.$districtId;
+            }
 
-        if (! empty($selectLgd['subdivision_id'])) {
-            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $whereCon = 'and f.created_by_local_body_code = '.$subdivId;
-            // $query->where('f.created_by_local_body_code', $subdivId);
+            if (! empty($selectLgd['block_id'])) {
+                $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
+                $whereCon .= ' and f.created_by_local_body_code = '.$blockId;
+            }
+
+            if (! empty($selectLgd['subdivision_id'])) {
+                $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+                $whereCon .= ' and f.created_by_local_body_code = '.$subdivId;
+            }
         }
 
         // Apply search term
@@ -217,7 +272,7 @@ class SubmittedApplicationsList extends Component
     public function downloadApplication($familyId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
+            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->where('is_deleted', false)->first();
             if (!$family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 return;
@@ -287,45 +342,7 @@ class SubmittedApplicationsList extends Component
 
     private function parseAddress($addressStr)
     {
-        $houseNo = '';
-        $villageTown = '';
-        $postOffice = '';
-        $policeStation = '';
-        $pincode = '';
-
-        if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
-            $pincode = $matches[1];
-        }
-        if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
-            $policeStation = trim($matches[1]);
-        }
-        if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
-            $postOffice = trim($matches[1]);
-        }
-
-        $beforePo = $addressStr;
-        if (stripos($addressStr, 'P.O.') !== false) {
-            $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
-        }
-        $beforePo = trim(rtrim(trim($beforePo), ','));
-
-        if (! empty($beforePo)) {
-            $commaPos = strpos($beforePo, ',');
-            if ($commaPos !== false) {
-                $houseNo = trim(substr($beforePo, 0, $commaPos));
-                $villageTown = trim(substr($beforePo, $commaPos + 1));
-            } else {
-                $villageTown = $beforePo;
-            }
-        }
-
-        return [
-            'police_station' => $policeStation,
-            'post_office' => $postOffice,
-            'village_town' => $villageTown,
-            'house_no' => $houseNo,
-            'pincode' => $pincode,
-        ];
+        return \App\Helpers\PdfReceiptHelper::parseAddress($addressStr);
     }
 
     private function mapHofData($hof, $family)
@@ -473,7 +490,8 @@ class SubmittedApplicationsList extends Component
 
             $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                 ->whereIn('family_member_id', $memberIds)
-                ->where('is_deleted', 0)
+                ->where('is_deleted', false
+                )
                 ->select('family_member_id', 'scheme_name', 'opt_out')
                 ->get()
                 ->groupBy('family_member_id');
@@ -566,6 +584,32 @@ class SubmittedApplicationsList extends Component
             $mappedMembers[] = $mStructure;
         }
         return $mappedMembers;
+    }
+
+    public function edit($familyId)
+    {       
+        try {
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->select('tmp_application_id', 'lgd_district_code')
+                ->where('id', $familyId)
+                ->first();
+
+            if (! $family) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+
+            // Explicitly clear editing flags to force AnnapurnaYojanaFormEdit to load fresh from the DB
+            session()->forget('annapurna_is_draft_editing');
+            session()->forget('annapurna_is_enquiry_editing');
+
+            $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
+            $dId = $family->lgd_district_code ?? '';
+
+            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
+        } catch (\Exception $e) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
+        }
     }
 
 }

@@ -25,6 +25,9 @@
         <x-form.back-button :url="route('dashboard')" />
     </div>
 
+    <!-- Filter Component -->
+    <livewire:filter-lgd-master :button_show="1" />
+
     <!-- Table Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">
@@ -99,7 +102,7 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto min-w-full">
+        <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-700">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">

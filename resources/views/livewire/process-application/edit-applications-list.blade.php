@@ -25,6 +25,9 @@
         <x-form.back-button :url="route('dashboard')" />
     </div>
 
+    <!-- Filter Component -->
+    <livewire:filter-lgd-master :button_show="1" />
+
     <!-- Table Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">
@@ -37,12 +40,14 @@
                         <select wire:model.live="createModeFilter"
                             class="appearance-none block w-full pl-3 pr-8 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm cursor-pointer">
                             <option value="">All Types</option>
-                            <option value="O">Citizen</option>
-                            <option value="C">Office</option>
+                            <option value="O">Office</option>
+                            <option value="C">Citizen</option>
                         </select>
-                        <div class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-amber-600 dark:text-amber-500">
+                        <div
+                            class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-amber-600 dark:text-amber-500">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7" />
                             </svg>
                         </div>
                     </div>
@@ -56,7 +61,7 @@
                                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                         </div>
-                        <div x-data="{ 
+                        <div x-data="{
                             localSearch: '{{ str_replace('\'', '\\\'', $search) }}',
                             checkSearch() {
                                 let input = this.localSearch.trim();
@@ -107,7 +112,8 @@
                     <div
                         class="bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 px-3 py-1.5 rounded-lg text-xs font-semibold border border-orange-200/50 dark:border-orange-900/50 shadow-sm flex items-center gap-1.5">
                         <span class="w-1.5 h-1.5 bg-amber-500 dark:bg-amber-400 rounded-full"></span>
-                        Showing <span>{{ $applications->firstItem() ?? 0 }}</span>–<span>{{ $applications->lastItem() ?? 0 }}</span>
+                        Showing
+                        <span>{{ $applications->firstItem() ?? 0 }}</span>–<span>{{ $applications->lastItem() ?? 0 }}</span>
                         of <span
                             class="text-amber-900 dark:text-amber-200 font-bold">{{ number_format($applications->total()) }}</span>
                         applications
@@ -116,7 +122,7 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto min-w-full">
+        <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-700">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
@@ -141,8 +147,8 @@
                         <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150">
                             <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium">
                                 {{ $app->hof_name }}
-                            </td>                          
-                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
+                            </td>
+                            <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
                                 {{ $app->hof_aadhaar ? 'XXXX - XXXX - ' . substr($app->hof_aadhaar, -4) : 'N/A' }}
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
@@ -158,16 +164,20 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
-                                @if(strtoupper($app->create_mode) === 'O')
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 uppercase tracking-wider">Citizen</span>
+                                @if (strtoupper($app->create_mode) === 'O')
+                                    <span
+                                        class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 uppercase tracking-wider">Office</span>
                                 @elseif(strtoupper($app->create_mode) === 'C')
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 uppercase tracking-wider">Office</span>
+                                    <span
+                                        class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 uppercase tracking-wider">Citizen</span>
                                 @else
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 uppercase tracking-wider">N/A</span>
+                                    <span
+                                        class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600 uppercase tracking-wider">N/A</span>
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase tracking-wider">
+                                <span
+                                    class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase tracking-wider">
                                     {{ $app->application_status }}
                                 </span>
                             </td>

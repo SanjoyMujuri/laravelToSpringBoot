@@ -122,6 +122,40 @@
             color: rgba(0, 0, 0, 0.08);
             /* Use rgba instead of opacity for DOMPDF */
         }
+        .ekyc-highlight-box {
+            background-color: #fdf8e2;
+            border: 1px solid #d97706;
+            border-radius: 4px;
+            padding: 6px 10px;
+            margin-top: 5px;
+            margin-bottom: 8px;
+        }
+        .ekyc-title {
+            font-size: 9px;
+            font-weight: bold;
+            color: #b45309;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        .ekyc-grid {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .ekyc-grid td {
+            padding: 2px 4px;
+            vertical-align: top;
+        }
+        .ekyc-label {
+            font-size: 8px;
+            color: #78350f;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .ekyc-value {
+            font-size: 10px;
+            font-weight: bold;
+            color: #1f2937;
+        }
     </style>
 </head>
 
@@ -157,6 +191,43 @@
     </table>
 
     <div class="section-title">Head of Family Details</div>
+    @if(!empty($name_as_aadhar) || !empty($gender_as_aadhar) || !empty($dob_as_aadhar))
+        <div class="ekyc-highlight-box" style="page-break-inside: avoid;">
+            <div class="ekyc-title">✔ Aadhaar {{ $ekyc_data_status ?? '' }} Details</div>
+            <table class="ekyc-grid">
+                <tr>
+                    <td width="33%">
+                        <div class="ekyc-label">Name as per Aadhaar</div>
+                        <div class="ekyc-value">{{ $name_as_aadhar ?? '—' }}</div>
+                    </td>
+                    <td width="33%">
+                        <div class="ekyc-label">Gender as per Aadhaar</div>
+                        <div class="ekyc-value">
+                            @php
+                                $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+                                $genderText = $genderMap[strtoupper($gender_as_aadhar ?? '')] ?? ($gender_as_aadhar ?? '—');
+                            @endphp
+                            {{ $genderText }}
+                        </div>
+                    </td>
+                    <td width="34%">
+                        <div class="ekyc-label">DOB as per Aadhaar</div>
+                        <div class="ekyc-value">
+                            @php
+                                $dobText = $dob_as_aadhar ?? '';
+                                if (!empty($dobText)) {
+                                    try {
+                                        $dobText = \Carbon\Carbon::parse($dobText)->format('d-M-Y');
+                                    } catch (\Exception $e) {}
+                                }
+                            @endphp
+                            {{ $dobText ?: '—' }}
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    @endif
     {!! $hofHtml !!}
 
     <div class="section-title">Address Details</div>
@@ -171,9 +242,46 @@
         @foreach ($members as $index => $member)
             <div style="page-break-inside: avoid; margin-bottom: 15px;">
                 <div
-                    style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
-                    Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
+                style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
+                Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
+            </div>
+            @if(!empty($member['name_as_aadhar']) || !empty($member['gender_as_aadhar']) || !empty($member['dob_as_aadhar']))
+                <div class="ekyc-highlight-box" style="page-break-inside: avoid;">
+                    <div class="ekyc-title">✔ Aadhaar{{ $member['ekyc_data_status'] ?? '' }} Details</div>
+                    <table class="ekyc-grid">
+                        <tr>
+                            <td width="33%">
+                                <div class="ekyc-label">Name as per Aadhaar</div>
+                                <div class="ekyc-value">{{ $member['name_as_aadhar'] ?? '—' }}</div>
+                            </td>
+                            <td width="33%">
+                                <div class="ekyc-label">Gender as per Aadhaar</div>
+                                <div class="ekyc-value">
+                                    @php
+                                        $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+                                        $genderText = $genderMap[strtoupper($member['gender_as_aadhar'] ?? '')] ?? ($member['gender_as_aadhar'] ?? '—');
+                                    @endphp
+                                    {{ $genderText }}
+                                </div>
+                            </td>
+                            <td width="34%">
+                                <div class="ekyc-label">DOB as per Aadhaar</div>
+                                <div class="ekyc-value">
+                                    @php
+                                        $dobText = $member['dob_as_aadhar'] ?? '';
+                                        if (!empty($dobText)) {
+                                            try {
+                                                $dobText = \Carbon\Carbon::parse($dobText)->format('d-M-Y');
+                                            } catch (\Exception $e) {}
+                                        }
+                                    @endphp
+                                    {{ $dobText ?: '—' }}
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
                 </div>
+            @endif
                 {!! $member['html'] !!}
             </div>
         @endforeach

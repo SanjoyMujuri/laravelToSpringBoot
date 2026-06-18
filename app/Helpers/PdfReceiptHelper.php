@@ -55,16 +55,27 @@ class PdfReceiptHelper
         ];
         $hofHtml = self::renderSectionHtml($hofFields);
 
-        $addressFields = [
-            ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
-            ['label' => 'Block / ULB', 'value' => $formData['blockurban'] ?? '—'],
-            ['label' => 'GP / Ward', 'value' => $formData['gpward'] ?? '—'],
-            ['label' => 'Village / Town / City', 'value' => $formData['village_town'] ?? '—'],
-            ['label' => 'House / Premise No', 'value' => $formData['house_no'] ?? '—'],
-            ['label' => 'Post Office', 'value' => $formData['post_office'] ?? '—'],
-            ['label' => 'Pincode', 'value' => $formData['pincode'] ?? '—'],
-            ['label' => 'Police Station', 'value' => $formData['police_station'] ?? '—'],
-        ];
+        $isCreateModeC = strtolower($formData['create_mode'] ?? 'o') === 'c';
+        
+        if ($isCreateModeC) {
+            $addressFields = [
+                ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
+                ['label' => 'Block / ULB', 'value' => $formData['blockurban'] ?? '—'],
+                ['label' => 'GP / Ward', 'value' => $formData['gpward'] ?? '—'],
+                ['label' => 'Address', 'value' => $formData['address'] ?? '—'],
+            ];
+        } else {
+            $addressFields = [
+                ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
+                ['label' => 'Block / ULB', 'value' => $formData['blockurban'] ?? '—'],
+                ['label' => 'GP / Ward', 'value' => $formData['gpward'] ?? '—'],
+                ['label' => 'Village / Town / City', 'value' => $formData['village_town'] ?? '—'],
+                ['label' => 'House / Premise No', 'value' => $formData['house_no'] ?? '—'],
+                ['label' => 'Post Office', 'value' => $formData['post_office'] ?? '—'],
+                ['label' => 'Pincode', 'value' => $formData['pincode'] ?? '—'],
+                ['label' => 'Police Station', 'value' => $formData['police_station'] ?? '—'],
+            ];
+        }
         $addressHtml = self::renderSectionHtml($addressFields);
 
         $employmentNature = is_array($formData['hof_employment_nature'] ?? null)
@@ -132,10 +143,11 @@ class PdfReceiptHelper
         $mappedMembersHtml = [];
         foreach ($members as $member) {
             $memberType = $member['member_type'] ?? 'adult';
-            $memberFields = [
+            $memberFields = array_merge([
                 ['label' => 'Date of Birth', 'value' => $member['dob'] ?? '—'],
                 ['label' => 'Gender', 'value' => $genderMap[$member['gender'] ?? ''] ?? ($member['gender'] ?? '—')],
                 ['label' => 'Aadhaar Number', 'value' => self::maskAadhaar($member['aadhaar'] ?? '')],
+            ], [
                 ['label' => 'Contact No. (Mobile)', 'value' => $member['contact_no'] ?? '—'],
                 ['label' => 'Apply Annapurna Yojana?', 'value' => $member['applying_for_ay'] ?? '—'],
                 ['label' => 'Member Type', 'value' => ucfirst($memberType)],
@@ -151,7 +163,7 @@ class PdfReceiptHelper
                 ['label' => 'Health Insurance Type', 'value' => $member['health_insurance_type'] ?? '—'],
                 ['label' => 'Swasthya Sathi URN', 'value' => $member['swasthya_sathi_urn'] ?? '—'],
                 ['label' => 'Literacy Status', 'value' => $member['literate_status'] ?? '—'],
-            ];
+            ]);
 
             if ($memberType !== 'child') {
                 $memberEmp = is_array($member['employment_nature'] ?? null)
@@ -204,4 +216,74 @@ class PdfReceiptHelper
             'members' => $mappedMembersHtml,
         ];
     }
+
+    public static function parseAddress($addressStr)
+    {
+        $houseNo = '';
+        $villageTown = '';
+        $postOffice = '';
+        $policeStation = '';
+        $pincode = '';
+
+        if (! empty($addressStr)) {
+            $addressStr = trim($addressStr);
+
+            // 1. Match Pincode (6 digits, optional PIN prefix, colons, hyphens, spaces)
+            if (preg_match('/(?:^|[\s,])PIN[\s:\.\-]*([0-9]{6})/i', $addressStr, $matches)) {
+                $pincode = $matches[1];
+            } elseif (preg_match('/\b([0-9]{6})\b/', $addressStr, $matches)) {
+                $pincode = $matches[1];
+            }
+
+            // 2. Match Police Station (P.S., P.S, PS, Police Station prefix)
+            if (preg_match('/(?:^|[\s,])(?:P\.?S\.?|POLICE\s+STATION)[\s:\.\-]*([^,]+)/i', $addressStr, $matches)) {
+                $policeStation = trim($matches[1]);
+            }
+
+            // 3. Match Post Office (P.O., P.O, PO, Post Office prefix)
+            if (preg_match('/(?:^|[\s,])(?:P\.?O\.?|POST\s+OFFICE)[\s:\.\-]*([^,]+)/i', $addressStr, $matches)) {
+                $postOffice = trim($matches[1]);
+            }
+
+            // 4. Extract base address (house details + village town city) by splitting at the first marker
+            $baseAddressParts = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:\.\-]|P\.?S\.?[\s:\.\-]|POST\s+OFFICE[\s:\.\-]|POLICE\s+STATION[\s:\.\-]|PIN[\s:\.\-])/i', $addressStr);
+            $baseAddress = $baseAddressParts[0] ?? $addressStr;
+            $baseAddress = trim(rtrim(trim($baseAddress), ','));
+
+            if (! empty($baseAddress)) {
+                $commaPos = strpos($baseAddress, ',');
+                if ($commaPos !== false) {
+                    $houseNo = trim(substr($baseAddress, 0, $commaPos));
+                    $villageTown = trim(substr($baseAddress, $commaPos + 1));
+                } else {
+                    $houseNo = '';
+                    $villageTown = $baseAddress;
+                }
+            }
+
+            // 5. Clean up overlapping keywords captured in policeStation or postOffice
+            $policeStation = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:\.\-]|POST\s+OFFICE[\s:\.\-]|PIN[\s:\.\-])/i', $policeStation)[0];
+            $postOffice = preg_split('/(?:^|[\s,])(?:P\.?S\.?[\s:\.\-]|POLICE\s+STATION[\s:\.\-]|PIN[\s:\.\-])/i', $postOffice)[0];
+
+            if (!empty($pincode)) {
+                $policeStation = preg_replace('/\b' . preg_quote($pincode, '/') . '\b.*/', '', $policeStation);
+                $postOffice = preg_replace('/\b' . preg_quote($pincode, '/') . '\b.*/', '', $postOffice);
+                // Also clean up any dangling "PIN" or "PIN:" string
+                $policeStation = preg_replace('/(?:^|[\s,])PIN[\s:\.\-]*$/i', '', $policeStation);
+                $postOffice = preg_replace('/(?:^|[\s,])PIN[\s:\.\-]*$/i', '', $postOffice);
+            }
+
+            $policeStation = trim(rtrim(trim($policeStation), ','));
+            $postOffice = trim(rtrim(trim($postOffice), ','));
+        }
+
+        return [
+            'police_station' => $policeStation,
+            'post_office' => $postOffice,
+            'village_town' => $villageTown,
+            'house_no' => $houseNo,
+            'pincode' => $pincode,
+        ];
+    }
 }
+

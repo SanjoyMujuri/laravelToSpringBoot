@@ -1,4 +1,4 @@
-<div class="bg-white dark:bg-gray-800 shadow-md rounded p-4 space-y-4">
+<div class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl p-5 space-y-4">
     <div class="grid gap-6 mb-2 md:grid-cols-3">
 
         @if ($visible['district_dropdown'])
@@ -74,11 +74,11 @@
         Livewire.dispatch('showLoader');
         $wire.applyFilters();
     "
-                    class="bg-blue-500 text-white whitespace-nowrap cursor-pointer">
+                    class="bg-amber-600 hover:bg-amber-700 text-white shadow-sm whitespace-nowrap cursor-pointer transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none border-none">
                     Search
                 </x-button.primary>
                  <x-button.primary wire:click="resetFilters"
-                    class="bg-green-500 text-white whitespace-nowrap cursor-pointer">
+                    class="bg-orange-500 hover:bg-orange-600 text-white shadow-sm whitespace-nowrap cursor-pointer transition-colors focus:ring-2 focus:ring-orange-500 focus:outline-none border-none">
                     Reset
                 </x-button.primary>
             </div>

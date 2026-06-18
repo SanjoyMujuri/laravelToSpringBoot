@@ -96,7 +96,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Fetch draft data directly from database tables
                 $this->loadDraftFromDatabase($decryptedAppId);
             } catch (\Exception $e) {
-                Log::error('Failed to decrypt or load fallback draft app_id: '.$e->getMessage());
+                Log::error('Failed to decrypt or load fallback draft app_id: ' . $e->getMessage());
                 parent::mount($schemeId, $schemeName, $grievanceId);
             }
         }
@@ -106,9 +106,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where(function($query) use ($appId) {
+                ->where(function ($query) use ($appId) {
                     $query->where('tmp_application_id', $appId)
-                          ->orWhere('id', $appId);
+                        ->orWhere('id', $appId);
                 })
                 ->first();
 
@@ -226,45 +226,12 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             ];
 
             // Address Parsing Logic
-            $addressStr = $family->address ?? '';
-            $houseNo = '';
-            $villageTown = '';
-            $postOffice = '';
-            $policeStation = '';
-            $pincode = '';
-
-            if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
-                $pincode = $matches[1];
-            }
-            if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
-                $policeStation = trim($matches[1]);
-            }
-            if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
-                $postOffice = trim($matches[1]);
-            }
-
-            $beforePo = $addressStr;
-            if (stripos($addressStr, 'P.O.') !== false) {
-                $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
-            }
-            $beforePo = trim(rtrim(trim($beforePo), ','));
-
-            if (! empty($beforePo)) {
-                $commaPos = strpos($beforePo, ',');
-                if ($commaPos !== false) {
-                    $houseNo = trim(substr($beforePo, 0, $commaPos));
-                    $villageTown = trim(substr($beforePo, $commaPos + 1));
-                } else {
-                    $houseNo = '';
-                    $villageTown = $beforePo;
-                }
-            }
-
-            $formData['police_station'] = $policeStation;
-            $formData['post_office'] = $postOffice;
-            $formData['village_town'] = $villageTown;
-            $formData['house_no'] = $houseNo;
-            $formData['pincode'] = $pincode;
+            $addressData = \App\Helpers\PdfReceiptHelper::parseAddress($family->address ?? '');
+            $formData['police_station'] = $addressData['police_station'];
+            $formData['post_office'] = $addressData['post_office'];
+            $formData['village_town'] = $addressData['village_town'];
+            $formData['house_no'] = $addressData['house_no'];
+            $formData['pincode'] = $addressData['pincode'];
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -598,7 +565,18 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             // Query and load uploaded documents
             $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
-                ->whereIn('family_member_id', $allMembersIds)
+                ->select('doc_type_id', 'family_member_id', 'response_id')
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', 0)
                 ->get();
 
@@ -628,7 +606,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             $docKey = '114_hof_kcc_0';
                         }
                     } else {
-                        $docKey = $doc->doc_type_id.'_hof';
+                        $docKey = $doc->doc_type_id . '_hof';
                     }
                 } else {
                     $mIdx = $dbMembers->search(function ($item) use ($doc) {
@@ -654,7 +632,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                                 $docKey = "114_member_{$mIdx}_kcc_0";
                             }
                         } else {
-                            $docKey = $doc->doc_type_id.'_member_'.$mIdx;
+                            $docKey = $doc->doc_type_id . '_member_' . $mIdx;
                         }
                     }
                 }
@@ -688,7 +666,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'annapurna_is_draft_editing' => true,
             ]);
         } catch (\Exception $e) {
-            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: '.$e->getMessage());
+            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: ' . $e->getMessage());
         }
     }
 
@@ -742,7 +720,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         'updated_at' => now(),
                         'updated_by' => Auth::id()
                     ]);
-                
+
                 // Keep the session for subsequent steps or clear it when leaving? 
                 // We'll leave it as is, the user can submit multiple steps. 
                 // But the form submission usually goes through steps. Is `save()` only called at final submit?
@@ -751,7 +729,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Force update status to SUBMITTED and role to 10 if it was reverted
                 DB::connection($this->conn)->table('dbt_apy.families')
                     ->where('id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                    ->where(function ($q) {
+                        $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                    })
                     ->update([
                         'application_status' => 'SUBMITTED',
                         'next_level_role_id' => 10,
@@ -760,7 +740,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('family_id', $familyId)
-                    ->whereIn('application_status', ['REVERTED', 'DRAFT'])
+                    ->where(function ($q) {
+                        $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                    })
                     ->update([
                         'application_status' => 'SUBMITTED',
                         'next_level_role_id' => 10
@@ -839,7 +821,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if (! empty($toDelete)) {
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
-                ->whereIn('id_type', $toDelete)
+                ->where(function ($q) use ($toDelete) {
+                    $first = true;
+                    foreach ($toDelete as $type) {
+                        if ($first) {
+                            $q->where('id_type', $type);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id_type', $type);
+                        }
+                    }
+                })
                 ->update([
                     'is_deleted' => 1,
                     'updated_at' => now(),
@@ -855,11 +847,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             if ($existing->has($idType)) {
                 $record = $existing->get($idType);
-                if ($record->is_deleted == 1
+                if (
+                    $record->is_deleted == 1
                     || (string) $record->issue_date !== (string) $issueDate
                     || (string) $record->id_no !== (string) $idNo
                     || (string) $record->issuing_authority !== (string) $issuingAuthority
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
+                ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                         ->where('id', $record->id)
                         ->update([
@@ -891,9 +885,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
     protected function syncHofCategoryCertificatesManually($hofMemberId, array $formData, $lgdDistrictCode)
     {
-        $casteNo = $formData['caste_certificate_no'] ?? '';
-        $ewsNo = $formData['ews_certificate_no'] ?? '';
-        $pvtgNo = $formData['pvtg_certificate_no'] ?? '';
+        $category = $formData['category'] ?? '';
+        $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($formData['caste_certificate_no'] ?? '') : '';
+        $ewsNo = ($category === 'EWS' || $category === 'UR-EWS') ? ($formData['ews_certificate_no'] ?? '') : '';
+        $pvtgNo = ($category === 'PVTG') ? ($formData['pvtg_certificate_no'] ?? '') : '';
 
         $activeCerts = [];
         if (! empty($casteNo)) {
@@ -911,53 +906,61 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
             ->whereIn('id_type', $certTypes)
-            ->get()
-            ->keyBy('id_type');
+            ->where('is_deleted', 0)
+            ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
-        // Soft delete those that are not active/applicable
-        $toDelete = array_diff($certTypes, array_keys($activeCerts));
-        foreach ($toDelete as $type) {
-            if ($existing->has($type)) {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $hofMemberId)
-                    ->where('id_type', $type)
-                    ->update([
-                        'is_deleted' => 1,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id(),
-                    ]);
+        $idsToDelete = [];
+        $rowsToInsert = [];
+        $matchedTypes = [];
+
+        foreach ($existing as $record) {
+            $type = $record->id_type;
+            $newIdNo = $activeCerts[$type] ?? null;
+
+            if (!$newIdNo) {
+                $idsToDelete[] = $record->id;
+            } else {
+                if (
+                    (string)$record->id_no !== (string)$newIdNo ||
+                    (int)$record->lgd_district_code !== (int)$lgdDistrictCode ||
+                    in_array($type, $matchedTypes)
+                ) {
+                    $idsToDelete[] = $record->id;
+                } else {
+                    $matchedTypes[] = $type;
+                }
             }
         }
 
-        // Restore, Update or Insert active ones
-        foreach ($activeCerts as $idType => $idNo) {
-            if ($existing->has($idType)) {
-                $record = $existing->get($idType);
-                if ($record->is_deleted == 1
-                    || (string) $record->id_no !== (string) $idNo
-                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
-                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                        ->where('id', $record->id)
-                        ->update([
-                            'id_no' => $idNo,
-                            'is_deleted' => 0,
-                            'deleted_at' => null,
-                            'lgd_district_code' => $lgdDistrictCode,
-                            'updated_at' => now(),
-                            'updated_by' => Auth::id(),
-                        ]);
-                }
-            } else {
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
+        foreach ($activeCerts as $type => $newIdNo) {
+            if (!in_array($type, $matchedTypes)) {
+                $rowsToInsert[] = [
                     'family_member_id' => $hofMemberId,
-                    'id_type' => $idType,
-                    'id_no' => $idNo,
+                    'id_type' => $type,
+                    'id_no' => $newIdNo,
                     'lgd_district_code' => $lgdDistrictCode,
                     'is_deleted' => 0,
                     'updated_at' => now(),
                     'updated_by' => Auth::id(),
-                ]);
+                ];
             }
+        }
+
+        if (!empty($idsToDelete)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->whereIn('id', $idsToDelete)
+                ->update([
+                    'is_deleted' => 1,
+                    'deleted_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+        }
+
+        if (!empty($rowsToInsert)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->insert($rowsToInsert);
         }
     }
 
@@ -1056,6 +1059,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         return $rules;
     }
 
+
+
     public function checkAadhaarNameMatchEditMode($name, $aadhaar)
     {
         if (empty($aadhaar) || empty($name)) {
@@ -1084,6 +1089,19 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $normalizedDbName = strtolower(preg_replace('/\s+/', ' ', trim($dbName)));
 
         return $normalizedInputName === $normalizedDbName;
+    }
+
+    public function closeSuccessModal()
+    {
+        if ($this->submittedAppId) {
+            session()->forget('pdf_data_' . $this->submittedAppId);
+        }
+        $this->showSuccessModal = false;
+        $this->submittedAppId = null;
+        $this->submittedHofName = null;
+        $this->submittedDate = null;
+
+        return redirect()->route('submitted-applications');
     }
 
     public function render()

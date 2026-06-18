@@ -28,13 +28,13 @@
     <!-- Main Layout -->
     <div class="flex h-screen overflow-hidden">
         <!-- Main Container -->
-        <div class="flex flex-1 bg-[#def0f4] dark:bg-dark text-dark dark:text-white">
+        <div class="flex flex-1 min-w-0 bg-[#def0f4] dark:bg-dark text-dark dark:text-white">
 
             <!-- Sidebar -->
             <x-layouts.das_side_menu />
 
             <!-- Content Area -->
-            <div class="flex-1 flex flex-col">
+            <div class="flex-1 flex flex-col min-w-0">
                 <!-- Top Bar -->
                 <x-layouts.das_top_bar />
                 <livewire:loader />

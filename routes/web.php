@@ -8,6 +8,7 @@ use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\CreateAssignOtherFormFieldController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DevLoginController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\DynamicFormController;
 use App\Http\Controllers\DynamicWorkflow\UpdateMarkBeneficiaryDetailsController;
@@ -53,7 +54,8 @@ use App\Livewire\Users\Edit as UsersEdit;
 use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
-
+use App\Http\Controllers\AuthVerifyController;
+use App\Livewire\SqlRunner;
 // Guest Routes
 Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
@@ -86,7 +88,10 @@ Route::controller(PrivacyController::class)->group(function () {
 // Route::controller(WelcomeController::class)->group(function () {
 //     Route::get('/', 'welcome')->name('/');
 // });
-
+Route::controller(AuthVerifyController::class)->group(function () {
+    Route::get('/process-auth', 'index')->name('process-auth');
+    Route::post('/process-auth', 'store')->name('process-auth.post');
+});
 // Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
     // Bulk Aadhaar Availability Checker
@@ -248,5 +253,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
+    Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');

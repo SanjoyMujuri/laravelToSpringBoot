@@ -26,6 +26,9 @@
         <x-form.back-button :url="route('dashboard')" />
     </div>
 
+    <!-- Filter Component -->
+    <livewire:filter-lgd-master :button_show="1" />
+
     <!-- Table Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">
@@ -121,7 +124,7 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto min-w-full">
+        <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
@@ -138,7 +141,7 @@
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Submission
                             Date</th>
                         {{-- <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Downloads</th> --}}
-                        @if (\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
+                        @if (\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication() || \App\Helpers\WorkFlowPermissionHelper::canEditApplication())
                             <th class="px-6 py-4 text-center bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Action
                             </th>
                         @endif
@@ -190,32 +193,45 @@
                                     {{ $sub->download_count ?? 0 }}
                                 </span>
                             </td> --}}
-                            @if (\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
+                            @if (\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication() || \App\Helpers\WorkFlowPermissionHelper::canEditApplication())
                                 <td class="px-6 py-4 text-center">
-                                    <button wire:click.stop="downloadApplication('{{ $sub->family_id }}')"
-                                        wire:loading.attr="disabled"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
-                                        <svg wire:loading.remove
-                                            wire:target="downloadApplication('{{ $sub->family_id }}')"
-                                            class="w-4 h-4" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                        </svg>
-                                        <svg wire:loading wire:target="downloadApplication('{{ $sub->family_id }}')"
-                                            class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg"
-                                            fill="none" viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10"
-                                                stroke="currentColor" stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                                            </path>
-                                        </svg>
-                                        <span wire:loading.remove
-                                            wire:target="downloadApplication('{{ $sub->family_id }}')">Download</span>
-                                        <span wire:loading
-                                            wire:target="downloadApplication('{{ $sub->family_id }}')">Downloading...</span>
-                                    </button>
+                                    <div class="flex items-center justify-center gap-2">
+                                        @if (\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
+                                            <button wire:click.stop="downloadApplication('{{ $sub->family_id }}')"
+                                                wire:loading.attr="disabled"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
+                                                <svg wire:loading.remove
+                                                    wire:target="downloadApplication('{{ $sub->family_id }}')"
+                                                    class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                                    stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                                </svg>
+                                                <svg wire:loading wire:target="downloadApplication('{{ $sub->family_id }}')"
+                                                    class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg"
+                                                    fill="none" viewBox="0 0 24 24">
+                                                    <circle class="opacity-25" cx="12" cy="12" r="10"
+                                                        stroke="currentColor" stroke-width="4"></circle>
+                                                    <path class="opacity-75" fill="currentColor"
+                                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                                    </path>
+                                                </svg>
+                                                <span wire:loading.remove
+                                                    wire:target="downloadApplication('{{ $sub->family_id }}')">Download</span>
+                                                <span wire:loading
+                                                    wire:target="downloadApplication('{{ $sub->family_id }}')">Downloading...</span>
+                                            </button>
+                                        @endif
+                                        @if (\App\Helpers\WorkFlowPermissionHelper::canEditApplication())
+                                            <button wire:click="edit('{{ $sub->family_id }}')" x-on:click="$dispatch('showloader')"
+                                                class="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition duration-150">
+                                                <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                                Edit
+                                            </button>
+                                        @endif
+                                    </div>
                                 </td>
                             @endif
                         </tr>
@@ -235,7 +251,7 @@
                                         </h4>
                                         @if (count($familyMembers) > 0)
                                             <div
-                                                class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                                                class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 w-full">
                                                 <table
                                                     class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400">
                                                     <thead

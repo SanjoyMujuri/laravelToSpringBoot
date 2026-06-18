@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Livewire\Attributes\On;
 
 class EnquiryApplicationsList extends Component
 {
@@ -25,6 +26,14 @@ class EnquiryApplicationsList extends Component
     public $createMode = 'o';
 
     public $perPage = 10;
+
+    // Filter properties
+    public $filterDistrict = null;
+    public $filterRuralUrban = null;
+    public $filterSubdivision = null;
+    public $filterBlockUrban = null;
+    public $filterGpWard = null;
+    public $filterEntryBy = 'All';
 
     // Location names mapping
     public $districtsMap = [];
@@ -71,8 +80,13 @@ class EnquiryApplicationsList extends Component
             $this->familyMembers = [];
         } else {
             $this->expandedFamilyId = $familyId;
-            $this->familyMembers = json_decode(json_encode(DB::connection($this->conn)
-                ->table('dbt_apy.family_members')
+
+            $query = DB::connection($this->conn)->table('dbt_apy.family_members');
+            if ($this->filterDistrict) {
+                $query->where('lgd_district_code', $this->filterDistrict);
+            }
+
+            $this->familyMembers = json_decode(json_encode($query
                 ->where('family_id', $familyId)
                 ->where('is_deleted', false)
                 ->where('is_hof', false)
@@ -83,40 +97,63 @@ class EnquiryApplicationsList extends Component
 
     public function boot()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        try {
+            $districtId = $this->filterDistrict;
+            if (empty($districtId)) {
+                $selectLgd = session('lgd_session');
+                if (! empty($selectLgd['district_id'])) {
+                    try {
+                        $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+                        $this->filterDistrict = $districtId;
+                    } catch (\Exception $e) {
+                        // ignore
+                    }
+                }
+            }
+
+            if ($districtId) {
+                $this->conn = ZoneDB::getReadConnection($districtId);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
     }
-
     public $revertDocName = '';
-
     public $revertDocMaxSizeStr = '';
-
     public $revertDocExtensionsStr = '';
-
     public function mount()
     {
         $this->loadLocationMaps();
-
-        try {
-            $path = public_path('js/enquiry-revert-reasons.json');
-            if (! file_exists($path)) {
-                $path = base_path('public/js/enquiry-revert-reasons.json');
-            }
-            if (file_exists($path)) {
-                $this->reasons = json_decode(file_get_contents($path), true);
-            }
-        } catch (\Exception $e) {
-            Log::error('Error loading enquiry-revert-reasons.json: '.$e->getMessage());
-        }
-
-        if (empty($this->reasons)) {
-            $this->reasons = [
-                '1' => 'Non editable fields(for enquiry officer) have been filled as wrong',
-                '2' => 'Member has not been included in the form',
-                '3' => 'Others (Compulsory remarks)'
-            ];
-        }
-
+        $this->reasons = config('enquiry_reasons.revert', []);
         $this->loadRevertDocumentInfo();
+        $selectLgd = session('lgd_session');
+        if (! empty($selectLgd)) {
+            if (! empty($selectLgd['district_id'])) {
+                $this->filterDistrict = (int) Crypt::decryptString($selectLgd['district_id']);
+                try {
+                    $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+                } catch (\Exception $e) {
+                    // fall back
+                }
+            }
+            if (! empty($selectLgd['block_id'])) {
+                $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['block_id']);
+            }
+            if (! empty($selectLgd['subdivision_id'])) {
+                $this->filterSubdivision = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+            }
+            if (! empty($selectLgd['municipalitiy_id'])) {
+                $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['municipalitiy_id']);
+            }
+            if (! empty($selectLgd['ward_id'])) {
+                $this->filterGpWard = (int) Crypt::decryptString($selectLgd['ward_id']);
+            }
+            if (! empty($selectLgd['panchayat_id'])) {
+                $this->filterGpWard = (int) Crypt::decryptString($selectLgd['panchayat_id']);
+            }
+        }
     }
 
     protected function loadRevertDocumentInfo()
@@ -134,8 +171,8 @@ class EnquiryApplicationsList extends Component
                             $this->revertDocName = $doc['doc_name'] ?? 'Upload Support Document';
                             if (isset($doc['maxSize'])) {
                                 $this->revertDocMaxSizeStr = ($doc['maxSize'] >= 1024)
-                                    ? ($doc['maxSize'] / 1024).'MB'
-                                    : $doc['maxSize'].'KB';
+                                    ? ($doc['maxSize'] / 1024) . 'MB'
+                                    : $doc['maxSize'] . 'KB';
                             }
                             $this->revertDocExtensionsStr = $doc['displayExtensions'] ?? 'JPG, PNG, PDF, JPEG';
                             break;
@@ -144,7 +181,7 @@ class EnquiryApplicationsList extends Component
                 }
             }
         } catch (\Exception $e) {
-            Log::error('Error loading document-master.json: '.$e->getMessage());
+            Log::error('Error loading document-master.json: ' . $e->getMessage());
         }
     }
 
@@ -160,9 +197,9 @@ class EnquiryApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }
@@ -214,168 +251,332 @@ class EnquiryApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: '.$e->getMessage());
+            Log::error('Error loading locations map: ' . $e->getMessage());
         }
     }
 
     public function render()
     {
-        $query = DB::connection($this->conn)->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', 'fm.family_id', '=', 'f.id')
-            ->where('fm.is_hof', true)
-            ->where('fm.is_deleted', false);
+        $whereCon = '';
 
-        // Apply LGD Location session filter
-        $selectLgd = session('lgd_session');
-        if (! empty($selectLgd['district_id'])) {
-            $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-            $query->where('f.created_by_dist_code', $districtId);
+        if ($this->filterDistrict) {
+            $whereCon .= ' and f.created_by_dist_code = ' . (int)$this->filterDistrict;
         }
-
-        if (! empty($selectLgd['block_id'])) {
-            $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-            $query->where('f.created_by_local_body_code', $blockId);
+        if ($this->filterSubdivision) {
+            $whereCon .= ' and f.created_by_local_body_code = ' . (int)$this->filterSubdivision;
         }
-
-        if (! empty($selectLgd['subdivision_id'])) {
-            $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            $query->where('f.created_by_local_body_code', $subdivId);
+        if ($this->filterBlockUrban) {
+            $whereCon .= ' and f.lgd_block_mc_code = ' . (int)$this->filterBlockUrban;
         }
+        if ($this->filterGpWard) {
+            $whereCon .= ' and f.lgd_gp_ward_code = ' . (int)$this->filterGpWard;
+        }
+        
 
         // Apply Create Mode Filter
         if (strtolower($this->createMode) === 'o') {
-            $query->whereIn('f.create_mode', ['O', 'o']);
+            $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
             $roleId = 11;
         } else {
-            $query->whereIn('f.create_mode', ['C', 'c']);
+            $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
             $roleId = 10;
         }
-
-        $query->where('f.next_level_role_id', $roleId)
-              ->where('fm.next_level_role_id', $roleId);
-
-        // Apply search term
+        $whereCon .= " and f.next_level_role_id = " . $roleId . " and fm.next_level_role_id = " . $roleId;
         if (! empty(trim($this->search))) {
             $searchValue = trim($this->search);
             $length = strlen($searchValue);
 
-            $query->where(function ($q) use ($searchValue, $length) {
-                if (is_numeric($searchValue)) {
-                    if ($length === 10) {
-                        $q->orWhere('fm.mobile_no', $searchValue);
-                    }
-                    if ($length === 12) {
-                        $q->orWhere('fm.aadhaar_no', $searchValue);
-                    }
-
-                    // Direct numeric matching to utilize indexes
-                    $q->orWhere('f.app_serial', (int) $searchValue);
-
-                    // Split search value if it might contain district code + app serial
-                    if ($length > 3) {
-                        $distCode = (int) substr($searchValue, 0, 3);
-                        $serial = (int) substr($searchValue, 3);
-                        $q->orWhere(function ($subQ) use ($distCode, $serial) {
-                            $subQ->where('f.created_by_dist_code', $distCode)
-                                 ->where('f.app_serial', $serial);
-                        });
-                    }
-                } else {
-                    $searchTerm = strtolower($searchValue);
-                    $q->orWhere('fm.member_name', 'ILIKE', '%' . $searchTerm . '%');
+            if (is_numeric($searchValue)) {
+                $numWhere = [];
+                if ($length === 10) {
+                    $numWhere[] = "fm.mobile_no = '" . addslashes($searchValue) . "'";
                 }
-            });
+                if ($length === 12) {
+                    $numWhere[] = "fm.aadhaar_no = '" . addslashes($searchValue) . "'";
+                }
+
+                // Direct numeric matching to utilize indexes
+                $numWhere[] = "f.app_serial = " . (int)$searchValue;
+
+                // Split search value if it might contain district code + app serial
+                if ($length > 3) {
+                    $distCode = (int) substr($searchValue, 0, 3);
+                    $serial = (int) substr($searchValue, 3);
+                    $numWhere[] = "(f.created_by_dist_code = " . $distCode . " and f.app_serial = " . $serial . ")";
+                }
+
+                $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
+            } else {
+                $searchTerm = strtolower($searchValue);
+                $whereCon .= " and LOWER(fm.member_name) LIKE '%" . addslashes($searchTerm) . "%'";
+            }
         }
 
-        $submissions = $query->select([
-            'f.id as family_id',
-            'f.create_mode',
-            'f.tmp_application_id',
-            'f.app_serial',
-            'f.created_by_dist_code',
-            'f.created_at',
-            'f.updated_at',
-            'f.lgd_district_code',
-            'f.lgd_block_mc_code',
-            'f.lgd_gp_ward_code',
-            'fm.member_name as hof_name',
-            'fm.mobile_no as contact_no',
-            'fm.aadhaar_no as hof_aadhaar',
-        ])
-        ->selectRaw("CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id")
-        ->orderBy('f.created_at', 'asc')
-        ->paginate($this->perPage);
+        $districtCond = $this->filterDistrict ? " AND f.lgd_district_code = " . (int)$this->filterDistrict : "";
+
+        $baseSql = "SELECT f.id as family_id, 
+            f.create_mode,
+            f.tmp_application_id,
+            f.app_serial,
+            f.created_by_dist_code,
+            f.created_at,
+            f.updated_at,
+            f.lgd_district_code,
+            f.lgd_block_mc_code,
+            f.lgd_gp_ward_code,
+            fm.member_name as hof_name,
+            fm.mobile_no as contact_no,
+            fm.aadhaar_no as hof_aadhaar,
+            CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id
+            FROM dbt_apy.families as f
+            INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            WHERE fm.is_hof = true AND fm.is_deleted = false" . $districtCond . $whereCon;
+
+        $countSql = "SELECT COUNT(1) as total
+            FROM dbt_apy.families as f
+            INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            WHERE fm.is_hof = true AND fm.is_deleted = false" . $districtCond . $whereCon;
+
+        $totalResult = DB::connection($this->conn)->select($countSql);
+        $total = $totalResult[0]->total ?? 0;
+        // Paginated results
+        $page = method_exists($this, 'getPage') ? $this->getPage() : ($this->page ?? 1);
+        $perPage = $this->perPage;
+        $offset = ($page - 1) * $perPage;
+        $sql = $baseSql . " ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
+        $items = DB::connection($this->conn)->select($sql);
+
+        $submissions = new LengthAwarePaginator(
+            $items,
+            $total,
+            $perPage,
+            $page,
+            ['path' => request()->url(), 'query' => request()->query()]
+        );
 
         return view('livewire.process-application.enquiry-applications-list', [
             'submissions' => $submissions,
         ]);
     }
 
-    public function downloadApplication($familyId)
+    public $previewModalOpen = false;
+    public $previewFamilyId = null;
+    public $previewFormData = [];
+    public $previewMembers = [];
+    public $previewAppSerialDisplay = '';
+    public $previewHofName = '';
+    public $previewDate = '';
+
+    private function getApplicationDataForPdf($familyId, $districtCode = null)
+    {
+        $districtCode = $districtCode ?: $this->filterDistrict;
+        // dd($districtCode);
+        if ($districtCode) {
+            try {
+                $this->conn = ZoneDB::getReadConnection($districtCode);
+            } catch (\Exception $e) {
+                // fall back
+            }
+        }
+        $familyQuery = DB::connection($this->conn)->table('dbt_apy.families')
+            ->where('lgd_district_code', $districtCode)
+            ->where('id', $familyId)
+            ->select([
+                'id',
+                'tmp_application_id',
+                'create_mode',
+                'total_annual_family_income',
+                'address',
+                'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
+                'area_type',
+                'ulb',
+                'app_serial',
+                'created_by_dist_code',
+                'created_at'
+            ]);
+
+        // dd($familyQuery->toSql(), $familyQuery->getBindings());
+        $family = $familyQuery->first();
+        $memberQuery = DB::connection($this->conn)->table('dbt_apy.family_members')
+            ->where('lgd_district_code', $family->lgd_district_code)
+            ->where('family_id', $familyId)
+            ->where('is_deleted', false);
+
+        $members = $memberQuery->select([
+            'id',
+            'is_hof',
+            'member_name',
+            'date_of_birth',
+            'gender',
+            'relation_with_head_of_family',
+            'aadhaar_no',
+            'mobile_no',
+            'applying_for_annapurna_bhandar',
+            'social_category',
+            'religion',
+            'is_disabled',
+            'disability_cert_no',
+            'epic_no',
+            'assembly_constituency_no',
+            'part_no',
+            'literacy_status',
+            'highest_educational_qualifications',
+            'pays_income_or_professional_tax',
+            'has_pan_card',
+            'pan_name',
+            'pan_no',
+            'has_three_pucca_rooms',
+            'owns_land',
+            'landholding_size_decimals',
+            'has_four_wheeler',
+            'vehicle_count',
+            'has_health_insurance',
+            'health_insurance_type',
+            'insurance_no',
+            'has_digital_ration_card',
+            'digital_ration_card_no',
+            'digital_ration_card_type',
+            'holds_constitutional_post',
+            'is_registered_gst',
+            'gstin',
+            'caa_application_status',
+            'sir2026tribunal_status',
+            'vehicle_registration_no',
+            'is_child',
+            'school_grade',
+            'school_name',
+            'school_type',
+            'vaccination_status'
+        ])
+            ->get();
+        $hof = collect($members)->firstWhere('is_hof', true);
+        $otherMembers = collect($members)->where('is_hof', false)->values()->all();
+        $formData = (array) $family;
+        $addressData = $this->parseAddress($family->address ?? '');
+        $formData = array_merge($formData, $addressData);
+        $formData['district_id'] = $family->lgd_district_code ?? null;
+        $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
+        $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
+
+        // Query e-KYC details for all members
+        $ekycDataMap = [];
+        foreach ($members as $m) {
+            if (! empty($m->aadhaar_no)) {
+                try {
+                    $ekycData = DB::connection($this->conn)
+                        ->table('cross_check.rc_ekyc_data_for_apy')
+                        ->where('aadhaar', $m->aadhaar_no)
+                        ->select([
+                            'name_as_per_aadhaar',
+                            'gender_as_per_aadhaar',
+                            'date_of_birth_as_per_aadhaar',
+                            'data_status'
+                        ])
+                        ->first();
+                    if ($ekycData) {
+                        $ekycDataMap[$m->aadhaar_no] = [
+                            'name_as_aadhar' => $ekycData->name_as_per_aadhaar,
+                            'gender_as_aadhar' => $ekycData->gender_as_per_aadhaar,
+                            'dob_as_aadhar' => $ekycData->date_of_birth_as_per_aadhaar,
+                            'data_status' => $ekycData->data_status,
+                        ];
+                    }
+                } catch (\Exception $e) {
+                    Log::error('Error fetching ekyc details: ' . $e->getMessage());
+                }
+            }
+        }
+
+        if ($hof) {
+            $hofData = $this->mapHofData($hof, $family);
+            $formData = array_merge($formData, $hofData);
+            $formData['name_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['name_as_aadhar'] ?? null;
+            $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
+            $formData['dob_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['dob_as_aadhar'] ?? null;
+            $formData['ekyc_data_status'] = $ekycDataMap[$hof->aadhaar_no]['data_status'] ?? null;
+        }
+
+        $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap);
+
+        // Format Application ID
+        $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
+        if (! empty($family->app_serial)) {
+            $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
+            $appSerialDisplay = $distCodePadded . $family->app_serial;
+        }
+
+        // Map IDs to Names
+        $districtsList = collect($this->getMasterDataArray('districts.js', 'districts'));
+        $blocksList = collect(array_merge($this->getMasterDataArray('blocks.js', 'blocks'), $this->getMasterDataArray('ulbs.js', 'ulbs')));
+        $gpsList = collect(array_merge($this->getMasterDataArray('gps.js', 'gps'), $this->getMasterDataArray('ulb_wards.js', 'ulb_wards')));
+        $assembliesList = collect($this->getMasterDataArray('assemblies.js', 'assemblies'));
+
+        $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
+        $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
+        $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
+        $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
+
+        return [
+            'family' => $family,
+            'hof' => $hof,
+            'formData' => $formData,
+            'mappedMembers' => $mappedMembers,
+            'appSerialDisplay' => $appSerialDisplay
+        ];
+    }
+
+    public function openPreviewModal($familyId, $districtCode = null)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->first();
-            if (! $family) {
+            $data = $this->getApplicationDataForPdf($familyId, $districtCode);
+            if (! $data) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
-
                 return;
             }
+            $this->previewFormData = $data['formData'];
+            $this->previewMembers = $data['mappedMembers'];
+            $this->previewFamilyId = $familyId;
+            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
+            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
+            $this->previewDate = Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
 
-            $members = DB::connection($this->conn)->table('dbt_apy.family_members')->where('family_id', $familyId)->where('is_deleted', false)->get();
-            $hof = collect($members)->firstWhere('is_hof', true);
-            $otherMembers = collect($members)->where('is_hof', false)->values()->all();
+            $this->previewModalOpen = true;
+        } catch (\Exception $e) {
+            Log::error('Preview error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data.']);
+        }
+    }
 
-            $formData = (array) $family;
-
-            $addressData = $this->parseAddress($family->address ?? '');
-            $formData = array_merge($formData, $addressData);
-
-            $formData['district_id'] = $family->lgd_district_code ?? null;
-            $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
-            $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
-
-            if ($hof) {
-                $hofData = $this->mapHofData($hof, $family);
-                $formData = array_merge($formData, $hofData);
+    public function downloadApplication($familyId, $districtCode = null)
+    {
+        try {
+            $data = $this->getApplicationDataForPdf($familyId, $districtCode);
+            if (! $data) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
             }
-
-            $mappedMembers = $this->mapMembersData($otherMembers);
-
-            // Format Application ID
-            $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
-            if (! empty($family->app_serial)) {
-                $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
-                $appSerialDisplay = $distCodePadded.$family->app_serial;
-            }
-
-            // Map IDs to Names
-            $districtsList = collect($this->getMasterDataArray('districts.js', 'districts'));
-            $blocksList = collect(array_merge($this->getMasterDataArray('blocks.js', 'blocks'), $this->getMasterDataArray('ulbs.js', 'ulbs')));
-            $gpsList = collect(array_merge($this->getMasterDataArray('gps.js', 'gps'), $this->getMasterDataArray('ulb_wards.js', 'ulb_wards')));
-            $assembliesList = collect($this->getMasterDataArray('assemblies.js', 'assemblies'));
-
-            $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
-            $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
-            $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
-            $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
-
-            $payload = PdfReceiptHelper::generatePdfPayload($formData, $mappedMembers);
-
+            $payload = PdfReceiptHelper::generatePdfPayload($data['formData'], $data['mappedMembers']);
             $pdf = Pdf::loadView('pdf.annapurna-application-receipt', [
                 'hofHtml' => $payload['hofHtml'],
                 'addressHtml' => $payload['addressHtml'],
                 'otherDetailsHtml' => $payload['otherDetailsHtml'],
                 'members' => $payload['members'],
-                'submittedAppId' => $appSerialDisplay,
-                'submittedHofName' => $hof->member_name ?? 'N/A',
-                'submittedDate' => Carbon::parse($family->created_at)->format('d-M-Y h:i A'),
+                'submittedAppId' => $data['appSerialDisplay'],
+                'submittedHofName' => $data['hof']->member_name ?? 'N/A',
+                'submittedDate' => Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A'),
+                'name_as_aadhar' => $data['formData']['name_as_aadhar'] ?? null,
+                'gender_as_aadhar' => $data['formData']['gender_as_aadhar'] ?? null,
+                'dob_as_aadhar' => $data['formData']['dob_as_aadhar'] ?? null,
+                'ekyc_data_status' => $data['formData']['ekyc_data_status'] ?? null,
             ]);
 
             return response()->streamDownload(function () use ($pdf) {
                 echo $pdf->output();
-            }, 'Application_Receipt_'.($family->tmp_application_id ?? $familyId).'.pdf');
-
+            }, 'Application_Receipt_' . ($data['family']->tmp_application_id ?? $familyId) . '.pdf');
         } catch (\Exception $e) {
+            // dd($e);
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to download PDF.',
@@ -385,45 +586,7 @@ class EnquiryApplicationsList extends Component
 
     private function parseAddress($addressStr)
     {
-        $houseNo = '';
-        $villageTown = '';
-        $postOffice = '';
-        $policeStation = '';
-        $pincode = '';
-
-        if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
-            $pincode = $matches[1];
-        }
-        if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
-            $policeStation = trim($matches[1]);
-        }
-        if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
-            $postOffice = trim($matches[1]);
-        }
-
-        $beforePo = $addressStr;
-        if (stripos($addressStr, 'P.O.') !== false) {
-            $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
-        }
-        $beforePo = trim(rtrim(trim($beforePo), ','));
-
-        if (! empty($beforePo)) {
-            $commaPos = strpos($beforePo, ',');
-            if ($commaPos !== false) {
-                $houseNo = trim(substr($beforePo, 0, $commaPos));
-                $villageTown = trim(substr($beforePo, $commaPos + 1));
-            } else {
-                $villageTown = $beforePo;
-            }
-        }
-
-        return [
-            'police_station' => $policeStation,
-            'post_office' => $postOffice,
-            'village_town' => $villageTown,
-            'house_no' => $houseNo,
-            'pincode' => $pincode,
-        ];
+        return PdfReceiptHelper::parseAddress($addressStr);
     }
 
     private function mapHofData($hof, $family)
@@ -473,6 +636,7 @@ class EnquiryApplicationsList extends Component
         ];
 
         $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+        ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
             ->select(
@@ -510,12 +674,13 @@ class EnquiryApplicationsList extends Component
         }
 
         $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+        ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', 0)
             ->pluck('scheme_name')
             ->toArray();
         if (! empty($hofSchemes)) {
-            $data['hof_dbt_benefits'] = 'Yes ('.implode(', ', $hofSchemes).')';
+            $data['hof_dbt_benefits'] = 'Yes (' . implode(', ', $hofSchemes) . ')';
             $data['hof_has_dbt_benefits'] = 'Yes';
         }
 
@@ -533,7 +698,7 @@ class EnquiryApplicationsList extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers)
+    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [])
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
 
@@ -541,8 +706,9 @@ class EnquiryApplicationsList extends Component
         $allMemberSchemes = collect();
 
         if (! empty($memberIds)) {
-            $allMemberEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->whereIn('family_member_id', $memberIds)
+            $empQuery = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+            ->where('lgd_district_code', $districtCode);
+            $allMemberEmp = $empQuery->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', false)
                 ->select(
                     'family_member_id',
@@ -558,8 +724,9 @@ class EnquiryApplicationsList extends Component
                 ->get()
                 ->keyBy('family_member_id');
 
-            $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->whereIn('family_member_id', $memberIds)
+            $schemesQuery = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+            ->where('lgd_district_code', $districtCode);
+            $allMemberSchemes = $schemesQuery->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', 0)
                 ->select('family_member_id', 'scheme_name')
                 ->get()
@@ -574,6 +741,10 @@ class EnquiryApplicationsList extends Component
         foreach ($otherMembers as $m) {
             $mStructure = [
                 'name' => $blankToNull($m->member_name ?? null),
+                'name_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['name_as_aadhar'] ?? null,
+                'gender_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['gender_as_aadhar'] ?? null,
+                'dob_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['dob_as_aadhar'] ?? null,
+                'ekyc_data_status' => $ekycDataMap[$m->aadhaar_no]['data_status'] ?? null,
                 'relation' => $blankToNull($m->relation_with_head_of_family ?? null),
                 'dob' => $blankToNull($m->date_of_birth ?? null),
                 'gender' => $blankToNull($m->gender ?? null),
@@ -635,7 +806,7 @@ class EnquiryApplicationsList extends Component
             // Member Govt schemes / DBT
             $mSchemes = $allMemberSchemes->get($m->id);
             if ($mSchemes && $mSchemes->isNotEmpty()) {
-                $mStructure['dbt_benefits'] = 'Yes ('.$mSchemes->pluck('scheme_name')->filter()->implode(', ').')';
+                $mStructure['dbt_benefits'] = 'Yes (' . $mSchemes->pluck('scheme_name')->filter()->implode(', ') . ')';
                 $mStructure['has_dbt_benefits'] = 'Yes';
             }
 
@@ -687,7 +858,18 @@ class EnquiryApplicationsList extends Component
             DB::beginTransaction();
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->processFamilyId)
+                ->select([
+                    'tmp_application_id',
+                    'lgd_district_code',
+                    'created_by_dist_code',
+                    'created_by_local_body_code',
+                    'app_serial',
+                    'next_level_role_id',
+                    'application_status',
+                    'create_mode'
+                ])
                 ->first();
 
             if (! $family) {
@@ -702,26 +884,28 @@ class EnquiryApplicationsList extends Component
             $jsonRemark = json_encode($remarkData);
 
             $familyUpdate = [
-                'next_level_role_id' => 20,
-                'application_status' => 'ENQUIRY_PASSED',
+                'next_level_role_id' => 15,
+                'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->processFamilyId)
                 ->update($familyUpdate);
 
             $memberUpdate = [
-                'next_level_role_id' => 20,
-                'application_status' => 'ENQUIRY_PASSED',
+                'next_level_role_id' => 15,
+                'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->filterDistrict)
                 ->where('family_id', $this->processFamilyId)
                 ->update($memberUpdate);
 
@@ -735,7 +919,8 @@ class EnquiryApplicationsList extends Component
                 'lgd_district_code' => $family->lgd_district_code ?? null,
                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                'op_type' => 'ENQUIRY_PASSED',
+                'create_mode' => $family->create_mode ?? null,
+                'op_type' => 'ENQUIRY_PROCESSED',
                 'user_id' => Auth::id(),
                 'new_data' => json_encode($familyUpdate),
                 'old_data' => json_encode($old_data),
@@ -747,6 +932,7 @@ class EnquiryApplicationsList extends Component
                 'member_id' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
+                'reject_revert_cause_id' => null,
             ]);
 
             DB::commit();
@@ -759,7 +945,7 @@ class EnquiryApplicationsList extends Component
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to forward application.']);
-            Log::error('Send to verifier error: '.$e->getMessage());
+            Log::error('Send to verifier error: ' . $e->getMessage());
         }
     }
 
@@ -767,7 +953,9 @@ class EnquiryApplicationsList extends Component
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $familyId)
+                ->select(['tmp_application_id', 'lgd_district_code'])
                 ->first();
 
             if (! $family) {
@@ -787,8 +975,9 @@ class EnquiryApplicationsList extends Component
             session(['annapurna_is_enquiry_editing' => true]);
 
             $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
+            $dId = $family->lgd_district_code ?? '';
 
-            return redirect()->to(route('enquiry-form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)));
+            return redirect()->to(route('enquiry-form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)) . '&d_id=' . urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
         }
@@ -808,14 +997,25 @@ class EnquiryApplicationsList extends Component
     {
         $this->validate([
             'revertReasonId' => 'required',
-            'revertRemark' => $this->revertReasonId == '3' ? 'required|string|max:500' : 'nullable|string|max:500',
+            'revertRemark' => $this->revertReasonId == 'REO' ? 'required|string|max:500' : 'nullable|string|max:500',
         ]);
 
         try {
             DB::beginTransaction();
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->revertFamilyId)
+                ->select([
+                    'create_mode',
+                    'next_level_role_id',
+                    'application_status',
+                    'tmp_application_id',
+                    'lgd_district_code',
+                    'created_by_dist_code',
+                    'created_by_local_body_code',
+                    'app_serial'
+                ])
                 ->first();
 
             if (! $family) {
@@ -835,42 +1035,76 @@ class EnquiryApplicationsList extends Component
             if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
                 $file = $this->uploadedDocuments['124'];
                 $ext = $file->getClientOriginalExtension();
-                $filename = 'revert_'.$this->revertFamilyId.'_'.time().'.'.$ext;
+                $filename = 'revert_' . $this->revertFamilyId . '_' . time() . '.' . $ext;
                 $docPath = $file->storeAs('revert_documents', $filename, 'public');
+
+                // Insert into family_member_documents
+                $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $this->filterDistrict)
+                    ->where('family_id', $this->revertFamilyId)
+                    ->orderBy('id', 'asc') // Get HOF
+                    ->first();
+
+                if ($hofMember) {
+                    // Mark any old revert document as deleted
+                    DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                        ->where('lgd_district_code', $this->filterDistrict)
+                        ->where('family_member_id', $hofMember->id)
+                        ->where('doc_type_id', 124)
+                        ->where('is_deleted', 0)
+                        ->update(['is_deleted' => 1, 'updated_by' => Auth::id(), 'deleted_by' => Auth::id()]);
+
+                    // Insert new document record
+                    DB::connection($this->conn)->table('dbt_apy.family_member_documents')->insert([
+                        'family_member_id' => $hofMember->id,
+                        'lgd_district_code' => $family->lgd_district_code ?? null,
+                        'doc_type_id' => 124,
+                        'response_id' => $docPath,
+                        'is_deleted' => 0,
+                        'deleted_by' => null,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'created_by' => Auth::id(),
+                        'updated_by' => Auth::id(),
+                    ]);
+                }
             }
 
             $remarkData = [
                 'reason_id' => $this->revertReasonId,
                 'remark' => $this->revertRemark,
-                'document_path' => $docPath,
             ];
             $jsonRemark = json_encode($remarkData);
 
             // Revert condition given by user:
-            // f.next_level_role_id = 5, fm.next_level_role_id = 5
+            // next level role id 7 for office created mode, 5 for citizen created mode
             // application_status = 'ENQUIRY_REVERTED'
 
+            $nextLevelRoleId = (strtolower($family->create_mode) === 'o') ? 7 : 5;
+
             $familyUpdate = [
-                'next_level_role_id' => 5,
+                'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->revertFamilyId)
                 ->update($familyUpdate);
 
             $memberUpdate = [
-                'next_level_role_id' => 5,
+                'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
-                'verification_remarks' => $jsonRemark,
+                'ip_address' => request()->ip(),
             ];
 
             DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->filterDistrict)
                 ->where('family_id', $this->revertFamilyId)
                 ->update($memberUpdate);
 
@@ -879,16 +1113,19 @@ class EnquiryApplicationsList extends Component
                 'application_status' => $family->application_status,
             ];
 
+            $remarksValue = $this->revertReasonId === 'REO' ? $this->revertRemark : ($this->reasons[$this->revertReasonId] ?? $this->revertRemark);
+
             DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
                 'tmp_application_id' => $family->tmp_application_id ?? null,
                 'lgd_district_code' => $family->lgd_district_code ?? null,
                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'create_mode' => $family->create_mode ?? null,
                 'op_type' => 'ENQUIRY_REVERTED',
                 'user_id' => Auth::id(),
                 'new_data' => json_encode($familyUpdate),
                 'old_data' => json_encode($old_data),
-                'remarks' => $jsonRemark,
+                'remarks' => $remarksValue,
                 'ip_address' => request()->ip(),
                 'app_serial' => $family->app_serial ?? null,
                 'family_serial' => null,
@@ -896,6 +1133,7 @@ class EnquiryApplicationsList extends Component
                 'member_id' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
+                'reject_revert_cause_id' => $this->revertReasonId,
             ]);
 
             DB::commit();
@@ -910,7 +1148,7 @@ class EnquiryApplicationsList extends Component
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to revert application.']);
-            Log::error('Revert enquiry error: '.$e->getMessage());
+            Log::error('Revert enquiry error: ' . $e->getMessage());
         }
     }
 

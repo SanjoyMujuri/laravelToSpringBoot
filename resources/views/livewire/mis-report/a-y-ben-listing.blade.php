@@ -20,8 +20,8 @@
         </div>
     </div>
 
-    <div class="bg-white shadow overflow-hidden sm:rounded-lg">
-        <table class="min-w-full divide-y divide-gray-200">
+    <div class="bg-white shadow overflow-x-auto w-full sm:rounded-lg">
+        <table class="min-w-full divide-y divide-gray-200 whitespace-nowrap">
             <thead class="bg-gray-50">
                 <tr>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -98,8 +98,8 @@
                                 Family Members
                             </h4>
                             @if(count($familyMembers) > 0)
-                            <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
-                                <table class="min-w-full text-xs text-left text-gray-600">
+                            <div class="overflow-x-auto w-full rounded-lg border border-gray-200 bg-white">
+                                <table class="min-w-full text-xs text-left text-gray-600 whitespace-nowrap">
                                     <thead class="bg-gray-100 text-gray-700 border-b border-gray-200">
                                         <tr>
                                             <th class="py-2 px-4 font-semibold">Application ID</th>

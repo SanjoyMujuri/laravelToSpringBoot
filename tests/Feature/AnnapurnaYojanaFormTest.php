@@ -32,27 +32,171 @@ class AnnapurnaYojanaFormTest extends TestCase
             'block_id' => Crypt::encryptString('2726'),
         ]]);
 
-        // Listen for database connections and automatically attach the in-memory schema
-        Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event) {
+        $dbPath = storage_path('database_test.sqlite');
+        if (file_exists($dbPath)) {
+            @unlink($dbPath);
+        }
+
+        // Listen for database connections and automatically attach the schema
+        Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $event) use ($dbPath) {
             if ($event->connectionName === 'pgsql_annapurna') {
-                $event->connection->statement("ATTACH DATABASE ':memory:' AS dbt_apy");
+                $event->connection->statement("ATTACH DATABASE '{$dbPath}' AS dbt_apy");
+                $event->connection->statement('
+                    CREATE TABLE IF NOT EXISTS dbt_apy.families (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        tmp_application_id VARCHAR,
+                        total_family_members INTEGER,
+                        lifting_monthly_ration BOOLEAN,
+                        is_agreed BOOLEAN,
+                        application_status VARCHAR,
+                        lgd_district_code INTEGER,
+                        lgd_block_mc_code INTEGER,
+                        lgd_gp_ward_code INTEGER,
+                        address TEXT,
+                        has_digital_ration_card BOOLEAN,
+                        ration_card_household_id VARCHAR,
+                        no_of_illiterate_adults INTEGER,
+                        no_of_literate_adults INTEGER,
+                        total_annual_family_income INTEGER,
+                        area_type VARCHAR,
+                        ulb INTEGER,
+                        next_level_role_id INTEGER,
+                        app_serial VARCHAR,
+                        updated_at TIMESTAMP,
+                        created_at TIMESTAMP,
+                        created_by_dist_code INTEGER,
+                        created_by_local_body_code INTEGER,
+                        created_by INTEGER,
+                        updated_by INTEGER,
+                        ip_address VARCHAR
+                    )
+                ');
                 $event->connection->statement('
                     CREATE TABLE IF NOT EXISTS dbt_apy.family_members (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        aadhaar_no VARCHAR,
-                        pan_no VARCHAR,
-                        bank_account_no VARCHAR,
-                        digital_ration_card_no VARCHAR,
-                        member_name VARCHAR,
                         family_id INTEGER,
+                        is_hof BOOLEAN,
+                        member_name VARCHAR,
+                        aadhaar_no VARCHAR,
+                        mobile_no VARCHAR,
+                        date_of_birth VARCHAR,
+                        gender VARCHAR,
+                        digital_ration_card_no VARCHAR,
+                        digital_ration_card_type VARCHAR,
+                        has_digital_ration_card BOOLEAN,
+                        lifting_monthly_ration BOOLEAN,
+                        social_category VARCHAR,
+                        religion VARCHAR,
+                        bank_name VARCHAR,
+                        bank_account_no VARCHAR,
+                        ifsc_code VARCHAR,
+                        epic_no VARCHAR,
+                        assembly_constituency_no VARCHAR,
+                        part_no VARCHAR,
+                        caa_application_status VARCHAR,
+                        caa_application_no VARCHAR,
+                        caa_certificate_no VARCHAR,
+                        sir2026tribunal_status VARCHAR,
+                        sir2026case_details VARCHAR,
+                        has_four_wheeler BOOLEAN,
+                        vehicle_count INTEGER,
+                        vehicle_registration_no VARCHAR,
+                        vehicle_model VARCHAR,
+                        has_health_insurance BOOLEAN,
                         insurance_no VARCHAR,
+                        health_insurance_type VARCHAR,
+                        health_insurance_sum_assured NUMERIC,
+                        health_insurance_annual_premium NUMERIC,
+                        literacy_status VARCHAR,
+                        highest_educational_qualifications VARCHAR,
+                        pays_income_or_professional_tax BOOLEAN,
+                        pan_no VARCHAR,
+                        pan_name VARCHAR,
+                        holds_constitutional_post BOOLEAN,
+                        constitutional_post_member_no VARCHAR,
+                        is_registered_gst BOOLEAN,
+                        gstin VARCHAR,
+                        is_child BOOLEAN,
+                        is_govt_pensioner BOOLEAN,
+                        govt_pensioner_member_no VARCHAR,
+                        relation_with_head_of_family VARCHAR,
+                        applying_for_annapurna_bhandar BOOLEAN,
+                        has_pan_card BOOLEAN,
+                        has_three_pucca_rooms BOOLEAN,
+                        owns_land BOOLEAN,
+                        landholding_size_decimals NUMERIC,
+                        lgd_district_code INTEGER,
+                        lgd_block_mc_code INTEGER,
+                        lgd_gp_ward_code INTEGER,
+                        school_grade VARCHAR,
+                        school_name VARCHAR,
+                        school_type VARCHAR,
+                        school_type_other VARCHAR,
+                        vaccination_card_id VARCHAR,
+                        vaccination_status VARCHAR,
+                        vaccination_skip_reason_or_date VARCHAR,
+                        is_deleted INTEGER DEFAULT 0,
+                        deleted_at TIMESTAMP,
+                        created_at TIMESTAMP,
+                        updated_at TIMESTAMP,
+                        application_status VARCHAR,
+                        next_level_role_id INTEGER,
+                        created_by_dist_code INTEGER,
+                        created_by_local_body_code INTEGER,
+                        created_by INTEGER,
+                        updated_by INTEGER,
+                        ip_address VARCHAR
+                    )
+                ');
+                $event->connection->statement('
+                    CREATE TABLE IF NOT EXISTS dbt_apy.member_employment_natures (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        family_member_id INTEGER,
+                        government_sector BOOLEAN,
+                        private_sector BOOLEAN,
+                        formal_self_employed BOOLEAN,
+                        part_time BOOLEAN,
+                        informal_self_employed BOOLEAN,
+                        migrant_labourer BOOLEAN,
+                        unemployed BOOLEAN,
+                        others BOOLEAN,
                         is_deleted INTEGER DEFAULT 0
                     )
                 ');
                 $event->connection->statement('
-                    CREATE TABLE IF NOT EXISTS dbt_apy.families (
+                    CREATE TABLE IF NOT EXISTS dbt_apy.member_govt_schemes (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        ration_card_household_id VARCHAR
+                        family_member_id INTEGER,
+                        scheme_name VARCHAR,
+                        opt_out BOOLEAN,
+                        is_deleted INTEGER DEFAULT 0
+                    )
+                ');
+                $event->connection->statement('
+                    CREATE TABLE IF NOT EXISTS dbt_apy.member_other_ids (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        family_member_id INTEGER,
+                        id_type VARCHAR,
+                        id_no VARCHAR,
+                        issue_date VARCHAR,
+                        issuing_authority VARCHAR,
+                        lgd_district_code INTEGER,
+                        is_deleted INTEGER DEFAULT 0,
+                        deleted_at TIMESTAMP
+                    )
+                ');
+                $event->connection->statement('
+                    CREATE TABLE IF NOT EXISTS dbt_apy.family_member_documents (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        family_member_id INTEGER,
+                        doc_type_id VARCHAR,
+                        response_id VARCHAR,
+                        is_deleted INTEGER DEFAULT 0,
+                        lgd_district_code INTEGER,
+                        created_by INTEGER,
+                        updated_by INTEGER,
+                        created_at TIMESTAMP,
+                        updated_at TIMESTAMP
                     )
                 ');
             }
@@ -567,5 +711,87 @@ class AnnapurnaYojanaFormTest extends TestCase
             ->set('singleDocument', $validFile)
             ->call('saveSingleDocument')
             ->assertHasNoErrors(['singleDocument']);
+    }
+
+    /** @test */
+    public function test_save_method_submits_successfully()
+    {
+        // 1. Setup draft application in database
+        $familyId = DB::connection('pgsql_annapurna')->table('dbt_apy.families')->insertGetId([
+            'tmp_application_id' => 'test-save-app-uuid',
+            'total_family_members' => 1,
+            'application_status' => 'DRAFT',
+            'lgd_district_code' => 1,
+            'area_type' => 'RURAL',
+            'is_agreed' => false,
+            'next_level_role_id' => 0,
+        ]);
+
+        DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->insert([
+            'family_id' => $familyId,
+            'is_hof' => true,
+            'member_name' => 'John Doe',
+            'aadhaar_no' => '100000000004',
+            'mobile_no' => '9876543210',
+            'date_of_birth' => '1985-05-15',
+            'gender' => 'M',
+            'social_category' => 'UR',
+            'religion' => 'Hinduism',
+            'bank_name' => 'State Bank of India',
+            'bank_account_no' => '1234567890',
+            'ifsc_code' => 'SBIN0001234',
+            'is_deleted' => 0,
+            'lgd_district_code' => 1,
+            'application_status' => 'DRAFT',
+            'next_level_role_id' => 0,
+        ]);
+
+        $fullData = array_merge($this->getValidBaseData(), [
+            'has_digital_ration_card' => 'No',
+            'has_pan_card' => 'No',
+            'has_pucca_rooms' => 'No',
+            'owns_land' => 'No',
+            'owns_4_wheeler' => 'No',
+            'has_health_insurance' => 'No',
+            'total_annual_income' => 50000,
+            'pays_tax' => 'No',
+            'has_constitutional_post' => 'No',
+            'has_gst_reg' => 'No',
+            'has_pensioner' => 'No',
+            'hof_literate_status' => 'Illiterate',
+            'hof_caa_applied' => 'No',
+            'hof_sir_tribunal_pending' => 'No',
+            'hof_physical_disability' => 'No',
+            'religion' => 'Hinduism',
+            'hof_has_dbt_benefits' => 'No',
+            'agree_consent' => true,
+            'hof_epic_no' => 'ABC1234567',
+            'hof_assembly_constituency' => '1',
+            'hof_part_no' => '1',
+            'num_family_members' => 1,
+            'num_literate_adults' => 0,
+            'num_illiterate_adults' => 1,
+        ]);
+
+        // 2. Test Livewire component save flow
+        Livewire::test(AnnapurnaYojanaForm::class)
+            ->set('familyId', $familyId)
+            ->set('appId', 'test-save-app-uuid')
+            ->set('formData', $fullData)
+            ->set('uploadedDocuments.1050_hof', 'doc.pdf')
+            ->set('uploadedDocuments.102_hof', 'doc.pdf')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertSet('showSuccessModal', true);
+
+        // 3. Verify database updates
+        $family = DB::connection('pgsql_annapurna')->table('dbt_apy.families')->where('id', $familyId)->first();
+        $this->assertEquals('SUBMITTED', $family->application_status);
+        $this->assertEquals(10, $family->next_level_role_id);
+        $this->assertTrue((bool)$family->is_agreed);
+
+        $member = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->where('family_id', $familyId)->first();
+        $this->assertEquals('SUBMITTED', $member->application_status);
+        $this->assertEquals(10, $member->next_level_role_id);
     }
 }

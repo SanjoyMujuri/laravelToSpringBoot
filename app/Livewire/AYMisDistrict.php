@@ -85,14 +85,13 @@ class AYMisDistrict extends Component
             // 2b. Fetch applied APY counts using zone1_read and zone2_read
             $apySql = "
                 SELECT 
-                    f.create_mode, 
-                    f.created_by_dist_code, 
+                    create_mode, 
+                    created_by_dist_code, 
                     COUNT(1) AS applied_apy_count
-                FROM dbt_apy.family_members fm
-                JOIN dbt_apy.families f ON fm.family_id = f.id
-                WHERE fm.applying_for_annapurna_bhandar = true
-                AND f.next_level_role_id = 10 
-                GROUP BY f.create_mode, f.created_by_dist_code
+                FROM dbt_apy.family_members
+                WHERE applying_for_annapurna_bhandar = true
+                AND next_level_role_id = 10 
+                GROUP BY create_mode, created_by_dist_code
             ";
 
             $apyZoneData = [];
@@ -128,13 +127,11 @@ class AYMisDistrict extends Component
                 if ($mode === 'C') {
                     $stats[$distCode]['citizen_apps'] += (int) $row->count;
                     $stats[$distCode]['citizen_members'] += (int) $row->total_members;
-                } elseif ($mode === 'O' || $mode === '0') {
+                } elseif ($mode === 'O' || $mode === 'o') {
                     $stats[$distCode]['office_apps'] += (int) $row->count;
                     $stats[$distCode]['office_members'] += (int) $row->total_members;
                 }
             }
-
-            // Process apy query data into the same dictionary
             foreach ($apyZoneData as $row) {
                 $distCode = (int) $row->created_by_dist_code;
                 $mode = strtoupper(trim($row->create_mode ?? ''));
@@ -149,7 +146,6 @@ class AYMisDistrict extends Component
                         'office_applied_apy' => 0,
                     ];
                 }
-
                 if (!isset($stats[$distCode]['citizen_applied_apy'])) {
                     $stats[$distCode]['citizen_applied_apy'] = 0;
                     $stats[$distCode]['office_applied_apy'] = 0;
@@ -157,11 +153,10 @@ class AYMisDistrict extends Component
 
                 if ($mode === 'C') {
                     $stats[$distCode]['citizen_applied_apy'] += (int) $row->applied_apy_count;
-                } elseif ($mode === 'O' || $mode === '0') {
+                } elseif ($mode === 'O' || $mode === 'o') {
                     $stats[$distCode]['office_applied_apy'] += (int) $row->applied_apy_count;
                 }
             }
-
             // 4. Map dictionary to district list and compute totals
             $mergedReport = [];
             foreach ($districts as $district) {
