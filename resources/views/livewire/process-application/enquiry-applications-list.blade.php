@@ -27,7 +27,7 @@
     </div>
 
     <!-- Filter Component -->
-    <livewire:filter-lgd-master :button_show="1" />
+    {{-- <livewire:filter-lgd-master :button_show="1" /> --}}
 
     <!-- Table Card -->
     <div

@@ -230,6 +230,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
                 // Declaration & Consent (Section H)
                 'agree_consent' => (bool) $family->is_agreed,
+                'create_mode' => in_array($family->create_mode ?? 'O', ['o', 'C', 'c']) ? 'C' : 'O',
             ];
 
             // Address Parsing Logic
@@ -273,11 +274,19 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             $policeStation = trim(rtrim(trim($policeStation), ','));
             $postOffice = trim(rtrim(trim($postOffice), ','));
 
-            $formData['police_station'] = $policeStation;
-            $formData['post_office'] = $postOffice;
-            $formData['village_town'] = $villageTown;
-            $formData['house_no'] = $houseNo;
-            $formData['pincode'] = $pincode;
+            if (in_array($formData['create_mode'], ['o', 'C', 'c'])) {
+                $formData['police_station'] = '';
+                $formData['post_office'] = '';
+                $formData['village_town'] = $addressStr;
+                $formData['house_no'] = '';
+                $formData['pincode'] = '';
+            } else {
+                $formData['police_station'] = $policeStation;
+                $formData['post_office'] = $postOffice;
+                $formData['village_town'] = $villageTown;
+                $formData['house_no'] = $houseNo;
+                $formData['pincode'] = $pincode;
+            }
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -720,6 +729,11 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
         $familyId = $familyIdBefore ?: $this->familyId;
         if ($familyId) {
+            if (in_array($this->formData['create_mode'] ?? '', ['o', 'C', 'c'])) {
+                DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update(['address' => trim($this->formData['village_town'] ?? '')]);
+            }
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
         }
 
@@ -752,6 +766,11 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
         $familyId = $familyIdBefore ?: $this->familyId;
         if ($familyId) {
+            if (in_array($this->formData['create_mode'] ?? '', ['o', 'C', 'c'])) {
+                DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update(['address' => trim($this->formData['village_town'] ?? '')]);
+            }
             $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
 
             // Fetch old data before update for audit
@@ -1180,8 +1199,32 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         $allRules = parent::getValidationRules($section);
 
         $filteredRules = [];
+        $createMode = $this->formData['create_mode'] ?? 'O';
+
         foreach ($allRules as $key => $ruleSet) {
             if ($this->isFieldEditable($key)) {
+                // Citizen Mode Interception: Skip split address validations if create_mode is C
+                if (in_array($createMode, ['o', 'C', 'c'])) {
+                    if (in_array($key, ['formData.police_station', 'formData.post_office', 'formData.pincode'])) {
+                        $filteredRules[$key] = 'nullable';
+                        continue;
+                    }
+                    if ($key === 'formData.village_town') {
+                        $filteredRules[$key] = [
+                            'required',
+                            'string',
+                            'max:300',
+                            function ($attribute, $value, $fail) {
+                                $address = trim($this->formData['village_town'] ?? '');
+                                if (strlen($address) > 300) {
+                                    $fail('The total address length must not exceed 300 characters.');
+                                }
+                            },
+                        ];
+                        continue;
+                    }
+                }
+
                 // Intercept and replace checkAadhaarNameMatch with edit-mode aware validation
                 if ($key === 'formData.hof_name' || preg_match('/^members\.\d+\.name$/', $key)) {
                     if (is_array($ruleSet)) {
