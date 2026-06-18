@@ -55,16 +55,27 @@ class PdfReceiptHelper
         ];
         $hofHtml = self::renderSectionHtml($hofFields);
 
-        $addressFields = [
-            ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
-            ['label' => 'Block / ULB', 'value' => $formData['blockurban'] ?? '—'],
-            ['label' => 'GP / Ward', 'value' => $formData['gpward'] ?? '—'],
-            ['label' => 'Village / Town / City', 'value' => $formData['village_town'] ?? '—'],
-            ['label' => 'House / Premise No', 'value' => $formData['house_no'] ?? '—'],
-            ['label' => 'Post Office', 'value' => $formData['post_office'] ?? '—'],
-            ['label' => 'Pincode', 'value' => $formData['pincode'] ?? '—'],
-            ['label' => 'Police Station', 'value' => $formData['police_station'] ?? '—'],
-        ];
+        $isCreateModeC = strtolower($formData['create_mode'] ?? 'o') === 'c';
+        
+        if ($isCreateModeC) {
+            $addressFields = [
+                ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
+                ['label' => 'Block / ULB', 'value' => $formData['blockurban'] ?? '—'],
+                ['label' => 'GP / Ward', 'value' => $formData['gpward'] ?? '—'],
+                ['label' => 'Address', 'value' => $formData['address'] ?? '—'],
+            ];
+        } else {
+            $addressFields = [
+                ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
+                ['label' => 'Block / ULB', 'value' => $formData['blockurban'] ?? '—'],
+                ['label' => 'GP / Ward', 'value' => $formData['gpward'] ?? '—'],
+                ['label' => 'Village / Town / City', 'value' => $formData['village_town'] ?? '—'],
+                ['label' => 'House / Premise No', 'value' => $formData['house_no'] ?? '—'],
+                ['label' => 'Post Office', 'value' => $formData['post_office'] ?? '—'],
+                ['label' => 'Pincode', 'value' => $formData['pincode'] ?? '—'],
+                ['label' => 'Police Station', 'value' => $formData['police_station'] ?? '—'],
+            ];
+        }
         $addressHtml = self::renderSectionHtml($addressFields);
 
         $employmentNature = is_array($formData['hof_employment_nature'] ?? null)
@@ -253,6 +264,14 @@ class PdfReceiptHelper
             // 5. Clean up overlapping keywords captured in policeStation or postOffice
             $policeStation = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:\.\-]|POST\s+OFFICE[\s:\.\-]|PIN[\s:\.\-])/i', $policeStation)[0];
             $postOffice = preg_split('/(?:^|[\s,])(?:P\.?S\.?[\s:\.\-]|POLICE\s+STATION[\s:\.\-]|PIN[\s:\.\-])/i', $postOffice)[0];
+
+            if (!empty($pincode)) {
+                $policeStation = preg_replace('/\b' . preg_quote($pincode, '/') . '\b.*/', '', $policeStation);
+                $postOffice = preg_replace('/\b' . preg_quote($pincode, '/') . '\b.*/', '', $postOffice);
+                // Also clean up any dangling "PIN" or "PIN:" string
+                $policeStation = preg_replace('/(?:^|[\s,])PIN[\s:\.\-]*$/i', '', $policeStation);
+                $postOffice = preg_replace('/(?:^|[\s,])PIN[\s:\.\-]*$/i', '', $postOffice);
+            }
 
             $policeStation = trim(rtrim(trim($policeStation), ','));
             $postOffice = trim(rtrim(trim($postOffice), ','));

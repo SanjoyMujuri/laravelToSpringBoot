@@ -383,6 +383,7 @@ class EnquiryApplicationsList extends Component
             ->select([
                 'id',
                 'tmp_application_id',
+                'create_mode',
                 'total_annual_family_income',
                 'address',
                 'lgd_district_code',

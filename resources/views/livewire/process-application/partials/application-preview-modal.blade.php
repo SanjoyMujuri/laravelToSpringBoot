@@ -118,14 +118,23 @@
                             </h4>
                             <div class="flex-1 h-px bg-gradient-to-r from-amber-200 to-transparent ml-4"></div>
                         </div>
+                        @php $isCMode = strtolower($previewFormData['create_mode'] ?? 'o') === 'c'; @endphp
                         @include('livewire.partials.preview-row', ['label'=>'District', 'value'=>$previewFormData['district_id'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Block / ULB', 'value'=>$previewFormData['blockurban'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'GP / Ward', 'value'=>$previewFormData['gpward'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Village / Town / City', 'value'=>$previewFormData['village_town'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'House / Premise No', 'value'=>$previewFormData['house_no'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Post Office', 'value'=>$previewFormData['post_office'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Pincode', 'value'=>$previewFormData['pincode'] ?? '—'])
-                        @include('livewire.partials.preview-row', ['label'=>'Police Station', 'value'=>$previewFormData['police_station'] ?? '—'])
+                        
+                        @if($isCMode)
+                            <div class="col-span-full">
+                                <span class="block text-[10px] uppercase font-bold text-gray-500">Address</span>
+                                <span class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $previewFormData['address'] ?? '—' }}</span>
+                            </div>
+                        @else
+                            @include('livewire.partials.preview-row', ['label'=>'Village / Town / City', 'value'=>$previewFormData['village_town'] ?? '—'])
+                            @include('livewire.partials.preview-row', ['label'=>'House / Premise No', 'value'=>$previewFormData['house_no'] ?? '—'])
+                            @include('livewire.partials.preview-row', ['label'=>'Post Office', 'value'=>$previewFormData['post_office'] ?? '—'])
+                            @include('livewire.partials.preview-row', ['label'=>'Pincode', 'value'=>$previewFormData['pincode'] ?? '—'])
+                            @include('livewire.partials.preview-row', ['label'=>'Police Station', 'value'=>$previewFormData['police_station'] ?? '—'])
+                        @endif
 
                         {{-- Family Details --}}
                         <div class="mt-8 mb-2 flex items-center" style="grid-column: 1 / -1;">
