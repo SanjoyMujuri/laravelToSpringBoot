@@ -22,6 +22,10 @@
     <script>
         window.assetBaseUrl = "{{ rtrim(asset(''), '/') }}/";
     </script>
+    <!-- PWA -->
+    <meta name="theme-color" content="#e67e22"/>
+    <link rel="apple-touch-icon" href="{{ asset('images/default-icon-192x192.png') }}">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
 </head>
 
 <body x-data="$store.app" class="bg-[#def0f4] dark:bg-gray-900 text-black dark:text-white">
@@ -89,6 +93,17 @@
         </script>
     @endif
     @stack('scripts')
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register("{{ asset('serviceworker.js') }}").then(function(registration) {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                }, function(err) {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+            });
+        }
+    </script>
 </body>
 
 </html>

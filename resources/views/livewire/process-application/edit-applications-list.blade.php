@@ -6,6 +6,23 @@
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex items-center justify-between">
         <div class="flex items-center space-x-3">
+            <style>
+                @media (max-width: 767px) {
+                    .mobile-card-table thead { display: none; }
+                    .mobile-card-table, .mobile-card-table tbody, .mobile-card-table tr, .mobile-card-table td { display: block; width: 100%; }
+                    .mobile-card-table tr { margin-bottom: 1rem; background-color: #fff; border-radius: 0.75rem; border: 1px solid #ffedd5; overflow: hidden; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+                    .mobile-card-table td { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #fff7ed; padding: 0.75rem 1rem !important; text-align: right; }
+                    .mobile-card-table td > div { text-align: right; }
+                    .mobile-card-table td > div.flex { justify-content: flex-end; }
+                    .mobile-label { display: block; font-size: 10px; font-weight: bold; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
+                    .dark .mobile-card-table tr { background-color: #1f2937; border-color: #374151; }
+                    .dark .mobile-card-table td { border-color: #111827; }
+                    .dark .mobile-label { color: #9ca3af; }
+                }
+                @media (min-width: 768px) {
+                    .mobile-label { display: none; }
+                }
+            </style>
             <div class="p-2 bg-amber-50 dark:bg-amber-950/40 rounded-lg">
                 <svg class="w-6 h-6 text-amber-700 dark:text-amber-400" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
@@ -123,7 +140,7 @@
         </div>
 
         <div class="overflow-x-auto w-full">
-            <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-700">
+            <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-700 mobile-card-table">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
                         <th class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold">Head of
@@ -146,24 +163,31 @@
                     @forelse ($applications as $app)
                         <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150">
                             <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium">
-                                {{ $app->hof_name }}
+                                <span class="mobile-label">Head of Family</span>
+                                <span>{{ $app->hof_name }}</span>
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {{ $app->hof_aadhaar ? 'XXXX - XXXX - ' . substr($app->hof_aadhaar, -4) : 'N/A' }}
+                                <span class="mobile-label">Aadhaar No</span>
+                                <span>{{ $app->hof_aadhaar ? 'XXXX - XXXX - ' . substr($app->hof_aadhaar, -4) : 'N/A' }}</span>
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs">
-                                {{ $app->contact_no ?: 'N/A' }}
+                                <span class="mobile-label">Mobile No</span>
+                                <span>{{ $app->contact_no ?: 'N/A' }}</span>
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
-                                <div class="font-semibold text-gray-800 dark:text-gray-200">
-                                    {{ $districtsMap[$app->lgd_district_code] ?? 'N/A' }}
-                                </div>
-                                <div class="text-[11px] text-gray-500 dark:text-gray-400">
-                                    {{ $blocksMap[$app->lgd_block_mc_code] ?? 'N/A' }} -
-                                    {{ $gpsMap[$app->lgd_gp_ward_code] ?? 'N/A' }}
+                                <span class="mobile-label">Location</span>
+                                <div>
+                                    <div class="font-semibold text-gray-800 dark:text-gray-200">
+                                        {{ $districtsMap[$app->lgd_district_code] ?? 'N/A' }}
+                                    </div>
+                                    <div class="text-[11px] text-gray-500 dark:text-gray-400">
+                                        {{ $blocksMap[$app->lgd_block_mc_code] ?? 'N/A' }} -
+                                        {{ $gpsMap[$app->lgd_gp_ward_code] ?? 'N/A' }}
+                                    </div>
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
+                                <span class="mobile-label">Mode</span>
                                 @if (strtoupper($app->create_mode) === 'O')
                                     <span
                                         class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 uppercase tracking-wider">Office</span>
@@ -176,12 +200,14 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs">
+                                <span class="mobile-label">Status</span>
                                 <span
                                     class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase tracking-wider">
                                     {{ $app->application_status }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 text-center space-x-2 whitespace-nowrap">
+                                <span class="mobile-label" style="text-align: left;">Actions</span>
                                 <button wire:click="edit('{{ $app->family_id }}')" x-on:click="$dispatch('showloader')"
                                     class="inline-flex items-center px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition duration-150">
                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24"

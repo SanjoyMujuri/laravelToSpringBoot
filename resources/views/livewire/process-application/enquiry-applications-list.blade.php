@@ -6,6 +6,23 @@
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex items-center justify-between">
         <div class="flex items-center space-x-3">
+            <style>
+                @media (max-width: 767px) {
+                    .mobile-card-table thead { display: none; }
+                    .mobile-card-table, .mobile-card-table tbody, .mobile-card-table tr, .mobile-card-table td { display: block; width: 100%; }
+                    .mobile-card-table tr { margin-bottom: 1rem; background-color: #fff; border-radius: 0.75rem; border: 1px solid #ffedd5; overflow: hidden; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+                    .mobile-card-table td { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #fff7ed; padding: 0.75rem 1rem !important; text-align: right; }
+                    .mobile-card-table td > div { text-align: right; }
+                    .mobile-card-table td > div.flex { justify-content: flex-end; }
+                    .mobile-label { display: block; font-size: 10px; font-weight: bold; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; }
+                    .dark .mobile-card-table tr { background-color: #1f2937; border-color: #374151; }
+                    .dark .mobile-card-table td { border-color: #111827; }
+                    .dark .mobile-label { color: #9ca3af; }
+                }
+                @media (min-width: 768px) {
+                    .mobile-label { display: none; }
+                }
+            </style>
             <div class="p-2 bg-amber-50 dark:bg-amber-950/40 rounded-lg">
                 <svg class="w-6 h-6 text-amber-700 dark:text-amber-400" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
@@ -103,7 +120,7 @@
         </div>
 
         <div class="overflow-x-auto w-full">
-            <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750">
+            <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750 mobile-card-table">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
                         <th
@@ -133,6 +150,7 @@
                     @forelse ($submissions as $sub)
                         <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150">
                             <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium whitespace-nowrap">
+                                <span class="mobile-label">Head of Family</span>
                                 <div class="flex items-center gap-3">
                                     <div wire:click="toggleFamilyMembers('{{ $sub->family_id }}')"
                                         class="cursor-pointer flex-shrink-0 w-8 h-8 rounded-full bg-orange-50 dark:bg-gray-700 flex items-center justify-center text-orange-500 dark:text-orange-400 border border-orange-100 dark:border-gray-600 transition-all duration-200 {{ $expandedFamilyId === (string) $sub->family_id ? 'rotate-90 bg-orange-100 shadow-sm dark:bg-gray-600' : 'hover:bg-orange-100 dark:hover:bg-gray-600' }}">
@@ -149,19 +167,25 @@
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs whitespace-nowrap">
-                                {{ $sub->hof_aadhaar ? 'XXXX - XXXX - ' . substr($sub->hof_aadhaar, -4) : 'N/A' }}
+                                <span class="mobile-label">Aadhaar No</span>
+                                <span>{{ $sub->hof_aadhaar ? 'XXXX - XXXX - ' . substr($sub->hof_aadhaar, -4) : 'N/A' }}</span>
                             </td>
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-mono text-xs whitespace-nowrap">
-                                {{ $sub->contact_no ?: 'N/A' }}
+                                <span class="mobile-label">Mobile No</span>
+                                <span>{{ $sub->contact_no ?: 'N/A' }}</span>
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap">
-                                <div class="font-semibold text-gray-800 dark:text-gray-200">
-                                    {{ $districtsMap[$sub->lgd_district_code] ?? 'N/A' }}</div>
-                                <div class="text-[11px] text-gray-500 dark:text-gray-400">
-                                    {{ $blocksMap[$sub->lgd_block_mc_code] ?? 'N/A' }} -
-                                    {{ $gpsMap[$sub->lgd_gp_ward_code] ?? 'N/A' }}</div>
+                                <span class="mobile-label">Location</span>
+                                <div>
+                                    <div class="font-semibold text-gray-800 dark:text-gray-200">
+                                        {{ $districtsMap[$sub->lgd_district_code] ?? 'N/A' }}</div>
+                                    <div class="text-[11px] text-gray-500 dark:text-gray-400">
+                                        {{ $blocksMap[$sub->lgd_block_mc_code] ?? 'N/A' }} -
+                                        {{ $gpsMap[$sub->lgd_gp_ward_code] ?? 'N/A' }}</div>
+                                </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="mobile-label">Created Mode</span>
                                 @if(strtoupper($sub->create_mode ?? '') === 'O')
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50 shadow-sm">
                                         Office
@@ -173,9 +197,11 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-gray-600 dark:text-gray-400 text-xs whitespace-nowrap">
-                                {{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}
+                                <span class="mobile-label">Submission Date</span>
+                                <span>{{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}</span>
                             </td>
                             <td class="px-6 py-4 text-center flex items-center justify-center gap-2 whitespace-nowrap">
+                                <span class="mobile-label" style="text-align: left;">Action</span>
                                 <button wire:click.stop="openProcessModal('{{ $sub->family_id }}')"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -217,7 +243,7 @@
                                             <div
                                                 class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 w-full">
                                                 <table
-                                                    class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400">
+                                                    class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400 mobile-card-table">
                                                     <thead
                                                         class="bg-gray-50 dark:bg-gray-900/50 text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
                                                         <tr>
@@ -233,18 +259,22 @@
                                                                 class="hover:bg-gray-50 dark:hover:bg-gray-800/80 transition-colors">
                                                                 <td
                                                                     class="py-2.5 px-4 font-medium text-gray-800 dark:text-gray-200">
-                                                                    {{ $member['member_name'] ?? 'N/A' }}</td>
+                                                                    <span class="mobile-label">Name</span>
+                                                                    <span>{{ $member['member_name'] ?? 'N/A' }}</span></td>
                                                                 <td class="py-2.5 px-4">
+                                                                    <span class="mobile-label">Relation</span>
                                                                     <span
                                                                         class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
                                                                         {{ $member['relation_with_head_of_family'] ?? 'N/A' }}
                                                                     </span>
                                                                 </td>
                                                                 <td class="py-2.5 px-4 font-mono">
-                                                                    {{ !empty($member['aadhaar_no']) ? 'XXXX - XXXX - ' . substr($member['aadhaar_no'], -4) : 'N/A' }}
+                                                                    <span class="mobile-label">Aadhaar</span>
+                                                                    <span>{{ !empty($member['aadhaar_no']) ? 'XXXX - XXXX - ' . substr($member['aadhaar_no'], -4) : 'N/A' }}</span>
                                                                 </td>
                                                                 <td class="py-2.5 px-4 font-mono">
-                                                                    {{ !empty($member['mobile_no']) ? $member['mobile_no'] : 'N/A' }}
+                                                                    <span class="mobile-label">Mobile</span>
+                                                                    <span>{{ !empty($member['mobile_no']) ? $member['mobile_no'] : 'N/A' }}</span>
                                                                 </td>
                                                             </tr>
                                                         @endforeach
