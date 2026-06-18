@@ -62,7 +62,47 @@
                         @include('livewire.partials.preview-row', ['label'=>'Date of Birth', 'value'=>$previewFormData['hof_dob'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Gender', 'value'=>$genderMap[$previewFormData['hof_gender'] ?? ''] ?? ($previewFormData['hof_gender'] ?? '—')])
                         @include('livewire.partials.preview-row', ['label'=>'Aadhaar Number', 'value'=>\App\Helpers\PdfReceiptHelper::maskAadhaar($previewFormData['hof_aadhaar'] ?? '')])
-                        @include('livewire.partials.preview-row', ['label'=>'Name as per Aadhaar', 'value'=>$previewFormData['name_as_per_aadhaar'] ?? 'N/A'])
+                        @if (!empty($previewFormData['name_as_aadhar']) || !empty($previewFormData['gender_as_aadhar']) || !empty($previewFormData['dob_as_aadhar']))
+                        <div class="col-span-full bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 rounded-xl p-4 mt-2 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3 pb-1 border-b border-amber-200/50 dark:border-amber-900/20">
+                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.952 11.952 0 01-7.618 3.013C5.4 5 5 5.52 5 6c0 5.25 4.25 9.5 9.5 9.5a9.47 9.47 0 005.118-1.516l3.5 3.5a1 1 0 001.414-1.414l-3.5-3.5A9.47 9.47 0 0021.5 6c0-.48-.4-.93-.882-1.016z"/>
+                                </svg>
+                                <span class="text-xs font-bold text-amber-800 dark:text-amber-400 uppercase tracking-wider">Aadhaar E-KYC Details</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <span class="block text-[10px] uppercase font-bold text-amber-600 dark:text-amber-500">Name as per Aadhaar</span>
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $previewFormData['name_as_aadhar'] ?? '—' }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] uppercase font-bold text-amber-600 dark:text-amber-500">Gender as per Aadhaar</span>
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                        @php
+                                            $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+                                            $genderVal = $previewFormData['gender_as_aadhar'] ?? '';
+                                            $genderText = $genderMap[strtoupper($genderVal)] ?? $genderVal;
+                                        @endphp
+                                        {{ $genderText ?: '—' }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] uppercase font-bold text-amber-600 dark:text-amber-500">DOB as per Aadhaar</span>
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                        @php
+                                            $dobVal = $previewFormData['dob_as_aadhar'] ?? '';
+                                            if (!empty($dobVal)) {
+                                                try {
+                                                    $dobVal = \Carbon\Carbon::parse($dobVal)->format('d-M-Y');
+                                                } catch (\Exception $e) {}
+                                            }
+                                        @endphp
+                                        {{ $dobVal ?: '—' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
                         @include('livewire.partials.preview-row', ['label'=>'Contact No. (Mobile)', 'value'=>$previewFormData['contact_no'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Category', 'value'=>$previewFormData['category'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Religion', 'value'=>$previewFormData['religion'] ?? '—'])
@@ -184,6 +224,46 @@
                         @include('livewire.partials.preview-row', ['label'=>'Religion', 'value'=>$member['religion'] ?? '—'])
                         @include('livewire.partials.preview-row', ['label'=>'Aadhaar Number', 'value'=>\App\Helpers\PdfReceiptHelper::maskAadhaar($member['aadhaar'] ?? '')])
                         @include('livewire.partials.preview-row', ['label'=>'Name as per Aadhaar', 'value'=>$member['name_as_per_aadhaar'] ?? 'N/A'])
+                        @if (!empty($member['name_as_aadhar']) || !empty($member['gender_as_aadhar']) || !empty($member['dob_as_aadhar']))
+                        <div class="col-span-full bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 rounded-xl p-4 mt-2 shadow-sm">
+                            <div class="flex items-center gap-2 mb-3 pb-1 border-b border-amber-200/50 dark:border-amber-900/20">
+                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.952 11.952 0 01-7.618 3.013C5.4 5 5 5.52 5 6c0 5.25 4.25 9.5 9.5 9.5a9.47 9.47 0 005.118-1.516l3.5 3.5a1 1 0 001.414-1.414l-3.5-3.5A9.47 9.47 0 0021.5 6c0-.48-.4-.93-.882-1.016z"/>
+                                </svg>
+                                <span class="text-xs font-bold text-amber-800 dark:text-amber-400 uppercase tracking-wider">Aadhaar E-KYC Details</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <span class="block text-[10px] uppercase font-bold text-amber-600 dark:text-amber-500">Name as per Aadhaar</span>
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $member['name_as_aadhar'] ?? '—' }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] uppercase font-bold text-amber-600 dark:text-amber-500">Gender as per Aadhaar</span>
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                        @php
+                                            $genderVal = $member['gender_as_aadhar'] ?? '';
+                                            $genderText = $genderMap[strtoupper($genderVal)] ?? $genderVal;
+                                        @endphp
+                                        {{ $genderText ?: '—' }}
+                                    </span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] uppercase font-bold text-amber-600 dark:text-amber-500">DOB as per Aadhaar</span>
+                                    <span class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                        @php
+                                            $dobVal = $member['dob_as_aadhar'] ?? '';
+                                            if (!empty($dobVal)) {
+                                                try {
+                                                    $dobVal = \Carbon\Carbon::parse($dobVal)->format('d-M-Y');
+                                                } catch (\Exception $e) {}
+                                            }
+                                        @endphp
+                                        {{ $dobVal ?: '—' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
                         @include('livewire.partials.preview-row', ['label'=>'Contact No. (Mobile)', 'value'=>$member['contact_no'] ?? '—'])
 
                         @include('livewire.partials.preview-row', ['label'=>'Apply Annapurna Yojana?', 'value'=>$member['applying_for_ay'] ?? '—'])
