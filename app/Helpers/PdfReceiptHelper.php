@@ -204,4 +204,66 @@ class PdfReceiptHelper
             'members' => $mappedMembersHtml,
         ];
     }
+
+    public static function parseAddress($addressStr)
+    {
+        $houseNo = '';
+        $villageTown = '';
+        $postOffice = '';
+        $policeStation = '';
+        $pincode = '';
+
+        if (! empty($addressStr)) {
+            $addressStr = trim($addressStr);
+
+            // 1. Match Pincode (6 digits, optional PIN prefix, colons, hyphens, spaces)
+            if (preg_match('/(?:^|[\s,])PIN[\s:\.\-]*([0-9]{6})/i', $addressStr, $matches)) {
+                $pincode = $matches[1];
+            } elseif (preg_match('/\b([0-9]{6})\b/', $addressStr, $matches)) {
+                $pincode = $matches[1];
+            }
+
+            // 2. Match Police Station (P.S., P.S, PS, Police Station prefix)
+            if (preg_match('/(?:^|[\s,])(?:P\.?S\.?|POLICE\s+STATION)[\s:\.\-]*([^,]+)/i', $addressStr, $matches)) {
+                $policeStation = trim($matches[1]);
+            }
+
+            // 3. Match Post Office (P.O., P.O, PO, Post Office prefix)
+            if (preg_match('/(?:^|[\s,])(?:P\.?O\.?|POST\s+OFFICE)[\s:\.\-]*([^,]+)/i', $addressStr, $matches)) {
+                $postOffice = trim($matches[1]);
+            }
+
+            // 4. Extract base address (house details + village town city) by splitting at the first marker
+            $baseAddressParts = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:\.\-]|P\.?S\.?[\s:\.\-]|POST\s+OFFICE[\s:\.\-]|POLICE\s+STATION[\s:\.\-]|PIN[\s:\.\-])/i', $addressStr);
+            $baseAddress = $baseAddressParts[0] ?? $addressStr;
+            $baseAddress = trim(rtrim(trim($baseAddress), ','));
+
+            if (! empty($baseAddress)) {
+                $commaPos = strpos($baseAddress, ',');
+                if ($commaPos !== false) {
+                    $houseNo = trim(substr($baseAddress, 0, $commaPos));
+                    $villageTown = trim(substr($baseAddress, $commaPos + 1));
+                } else {
+                    $houseNo = '';
+                    $villageTown = $baseAddress;
+                }
+            }
+
+            // 5. Clean up overlapping keywords captured in policeStation or postOffice
+            $policeStation = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:\.\-]|POST\s+OFFICE[\s:\.\-]|PIN[\s:\.\-])/i', $policeStation)[0];
+            $postOffice = preg_split('/(?:^|[\s,])(?:P\.?S\.?[\s:\.\-]|POLICE\s+STATION[\s:\.\-]|PIN[\s:\.\-])/i', $postOffice)[0];
+
+            $policeStation = trim(rtrim(trim($policeStation), ','));
+            $postOffice = trim(rtrim(trim($postOffice), ','));
+        }
+
+        return [
+            'police_station' => $policeStation,
+            'post_office' => $postOffice,
+            'village_town' => $villageTown,
+            'house_no' => $houseNo,
+            'pincode' => $pincode,
+        ];
+    }
 }
+

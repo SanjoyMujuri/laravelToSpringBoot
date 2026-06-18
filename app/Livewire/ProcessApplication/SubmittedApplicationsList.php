@@ -342,45 +342,7 @@ class SubmittedApplicationsList extends Component
 
     private function parseAddress($addressStr)
     {
-        $houseNo = '';
-        $villageTown = '';
-        $postOffice = '';
-        $policeStation = '';
-        $pincode = '';
-
-        if (preg_match('/PIN\s*([0-9]{6})/i', $addressStr, $matches)) {
-            $pincode = $matches[1];
-        }
-        if (preg_match('/P\.S\.\s*([^,]+)/i', $addressStr, $matches)) {
-            $policeStation = trim($matches[1]);
-        }
-        if (preg_match('/P\.O\.\s*([^,]+)/i', $addressStr, $matches)) {
-            $postOffice = trim($matches[1]);
-        }
-
-        $beforePo = $addressStr;
-        if (stripos($addressStr, 'P.O.') !== false) {
-            $beforePo = substr($addressStr, 0, stripos($addressStr, 'P.O.'));
-        }
-        $beforePo = trim(rtrim(trim($beforePo), ','));
-
-        if (! empty($beforePo)) {
-            $commaPos = strpos($beforePo, ',');
-            if ($commaPos !== false) {
-                $houseNo = trim(substr($beforePo, 0, $commaPos));
-                $villageTown = trim(substr($beforePo, $commaPos + 1));
-            } else {
-                $villageTown = $beforePo;
-            }
-        }
-
-        return [
-            'police_station' => $policeStation,
-            'post_office' => $postOffice,
-            'village_town' => $villageTown,
-            'house_no' => $houseNo,
-            'pincode' => $pincode,
-        ];
+        return \App\Helpers\PdfReceiptHelper::parseAddress($addressStr);
     }
 
     private function mapHofData($hof, $family)

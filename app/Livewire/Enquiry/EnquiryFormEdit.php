@@ -233,51 +233,12 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             ];
 
             // Address Parsing Logic
-            $addressStr = $family->address ?? '';
-            $houseNo = '';
-            $villageTown = '';
-            $postOffice = '';
-            $policeStation = '';
-            $pincode = '';
-
-            if (preg_match('/(?:^|[\s,])PIN[\s:\.\-]*([0-9]{6})/i', $addressStr, $matches)) {
-                $pincode = $matches[1];
-            }
-            if (preg_match('/(?:^|[\s,])P\.?S\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
-                $policeStation = trim($matches[1]);
-            }
-            if (preg_match('/(?:^|[\s,])P\.?O\.?[\s:]*([^,]+)/i', $addressStr, $matches)) {
-                $postOffice = trim($matches[1]);
-            }
-
-            // Extract the base address by stripping from P.O., P.S., or PIN onwards
-            $baseAddressParts = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:]|P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $addressStr);
-            $baseAddress = $baseAddressParts[0] ?? $addressStr;
-            $baseAddress = trim(rtrim(trim($baseAddress), ','));
-
-            if (! empty($baseAddress)) {
-                $commaPos = strpos($baseAddress, ',');
-                if ($commaPos !== false) {
-                    $houseNo = trim(substr($baseAddress, 0, $commaPos));
-                    $villageTown = trim(substr($baseAddress, $commaPos + 1));
-                } else {
-                    $houseNo = '';
-                    $villageTown = $baseAddress;
-                }
-            }
-
-            // Clean up policeStation and postOffice in case they captured other markers
-            $policeStation = preg_split('/(?:^|[\s,])(?:P\.?O\.?[\s:]|PIN[\s:\.\-])/i', $policeStation)[0];
-            $postOffice = preg_split('/(?:^|[\s,])(?:P\.?S\.?[\s:]|PIN[\s:\.\-])/i', $postOffice)[0];
-            
-            $policeStation = trim(rtrim(trim($policeStation), ','));
-            $postOffice = trim(rtrim(trim($postOffice), ','));
-
-            $formData['police_station'] = $policeStation;
-            $formData['post_office'] = $postOffice;
-            $formData['village_town'] = $villageTown;
-            $formData['house_no'] = $houseNo;
-            $formData['pincode'] = $pincode;
+            $addressData = \App\Helpers\PdfReceiptHelper::parseAddress($family->address ?? '');
+            $formData['police_station'] = $addressData['police_station'];
+            $formData['post_office'] = $addressData['post_office'];
+            $formData['village_town'] = $addressData['village_town'];
+            $formData['house_no'] = $addressData['house_no'];
+            $formData['pincode'] = $addressData['pincode'];
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
