@@ -384,6 +384,7 @@ class EnquiryApplicationsList extends Component
             ->select([
                 'id',
                 'tmp_application_id',
+                'create_mode',
                 'total_annual_family_income',
                 'address',
                 'lgd_district_code',
@@ -470,7 +471,8 @@ class EnquiryApplicationsList extends Component
                         ->select([
                             'name_as_per_aadhaar',
                             'gender_as_per_aadhaar',
-                            'date_of_birth_as_per_aadhaar'
+                            'date_of_birth_as_per_aadhaar',
+                            'data_status'
                         ])
                         ->first();
                     if ($ekycData) {
@@ -478,6 +480,7 @@ class EnquiryApplicationsList extends Component
                             'name_as_aadhar' => $ekycData->name_as_per_aadhaar,
                             'gender_as_aadhar' => $ekycData->gender_as_per_aadhaar,
                             'dob_as_aadhar' => $ekycData->date_of_birth_as_per_aadhaar,
+                            'data_status' => $ekycData->data_status,
                         ];
                     }
                 } catch (\Exception $e) {
@@ -492,6 +495,7 @@ class EnquiryApplicationsList extends Component
             $formData['name_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['name_as_aadhar'] ?? null;
             $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
             $formData['dob_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['dob_as_aadhar'] ?? null;
+            $formData['ekyc_data_status'] = $ekycDataMap[$hof->aadhaar_no]['data_status'] ?? null;
         }
 
         $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap);
@@ -565,6 +569,7 @@ class EnquiryApplicationsList extends Component
                 'name_as_aadhar' => $data['formData']['name_as_aadhar'] ?? null,
                 'gender_as_aadhar' => $data['formData']['gender_as_aadhar'] ?? null,
                 'dob_as_aadhar' => $data['formData']['dob_as_aadhar'] ?? null,
+                'ekyc_data_status' => $data['formData']['ekyc_data_status'] ?? null,
             ]);
 
             return response()->streamDownload(function () use ($pdf) {
@@ -739,6 +744,7 @@ class EnquiryApplicationsList extends Component
                 'name_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['name_as_aadhar'] ?? null,
                 'gender_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['gender_as_aadhar'] ?? null,
                 'dob_as_aadhar' => $ekycDataMap[$m->aadhaar_no]['dob_as_aadhar'] ?? null,
+                'ekyc_data_status' => $ekycDataMap[$m->aadhaar_no]['data_status'] ?? null,
                 'relation' => $blankToNull($m->relation_with_head_of_family ?? null),
                 'dob' => $blankToNull($m->date_of_birth ?? null),
                 'gender' => $blankToNull($m->gender ?? null),
