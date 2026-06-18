@@ -177,10 +177,12 @@ class AnnapurnaYojanaVerificationController extends Controller
                 $m->name_as_per_aadhaar = $data->name_as_per_aadhaar ?? null;
                 $m->gender_as_per_aadhaar = $data->gender_as_per_aadhaar ?? null;
                 $m->date_of_birth_as_per_aadhaar = $data->date_of_birth_as_per_aadhaar ?? null;
+                $m->data_status = $data->data_status ?? null;
             } else {
                 $m->name_as_per_aadhaar = null;
                 $m->gender_as_per_aadhaar = null;
                 $m->date_of_birth_as_per_aadhaar = null;
+                $m->data_status = null;
             }
         });
 
@@ -1839,7 +1841,7 @@ class AnnapurnaYojanaVerificationController extends Controller
     public function getAadharDetails($aadhar_no = NULL)
     {
 
-        $get_data = DB::connection($this->conn)->table('cross_check.rc_ekyc_data_for_apy')->where('aadhaar', $aadhar_no)->first(['name_as_per_aadhaar', 'gender_as_per_aadhaar', 'date_of_birth_as_per_aadhaar']);
+        $get_data = DB::connection($this->conn)->table('cross_check.rc_ekyc_data_for_apy')->where('aadhaar', $aadhar_no)->first(['name_as_per_aadhaar', 'gender_as_per_aadhaar', 'date_of_birth_as_per_aadhaar', 'data_status']);
         return response()->json($get_data);
     }
 }
