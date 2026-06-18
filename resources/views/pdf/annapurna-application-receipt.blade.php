@@ -191,10 +191,9 @@
     </table>
 
     <div class="section-title">Head of Family Details</div>
-    {!! $hofHtml !!}
     @if(!empty($name_as_aadhar) || !empty($gender_as_aadhar) || !empty($dob_as_aadhar))
         <div class="ekyc-highlight-box" style="page-break-inside: avoid;">
-            <div class="ekyc-title">✔ Aadhaar E-KYC Verified Details</div>
+            <div class="ekyc-title">✔ Aadhaar {{ $ekyc_data_status ?? '' }} Details</div>
             <table class="ekyc-grid">
                 <tr>
                     <td width="33%">
@@ -229,6 +228,7 @@
             </table>
         </div>
     @endif
+    {!! $hofHtml !!}
 
     <div class="section-title">Address Details</div>
     {!! $addressHtml !!}
@@ -242,47 +242,47 @@
         @foreach ($members as $index => $member)
             <div style="page-break-inside: avoid; margin-bottom: 15px;">
                 <div
-                    style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
-                    Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
+                style="background:#f3f4f6; padding: 5px; margin-bottom: 5px; font-weight: bold; border-left: 3px solid #b45309;">
+                Member {{ $index + 1 }}: {{ $member['name'] ?? '—' }} ({{ $member['relation'] ?? '—' }})
+            </div>
+            @if(!empty($member['name_as_aadhar']) || !empty($member['gender_as_aadhar']) || !empty($member['dob_as_aadhar']))
+                <div class="ekyc-highlight-box" style="page-break-inside: avoid;">
+                    <div class="ekyc-title">✔ Aadhaar{{ $member['ekyc_data_status'] ?? '' }} Details</div>
+                    <table class="ekyc-grid">
+                        <tr>
+                            <td width="33%">
+                                <div class="ekyc-label">Name as per Aadhaar</div>
+                                <div class="ekyc-value">{{ $member['name_as_aadhar'] ?? '—' }}</div>
+                            </td>
+                            <td width="33%">
+                                <div class="ekyc-label">Gender as per Aadhaar</div>
+                                <div class="ekyc-value">
+                                    @php
+                                        $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+                                        $genderText = $genderMap[strtoupper($member['gender_as_aadhar'] ?? '')] ?? ($member['gender_as_aadhar'] ?? '—');
+                                    @endphp
+                                    {{ $genderText }}
+                                </div>
+                            </td>
+                            <td width="34%">
+                                <div class="ekyc-label">DOB as per Aadhaar</div>
+                                <div class="ekyc-value">
+                                    @php
+                                        $dobText = $member['dob_as_aadhar'] ?? '';
+                                        if (!empty($dobText)) {
+                                            try {
+                                                $dobText = \Carbon\Carbon::parse($dobText)->format('d-M-Y');
+                                            } catch (\Exception $e) {}
+                                        }
+                                    @endphp
+                                    {{ $dobText ?: '—' }}
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
                 </div>
+            @endif
                 {!! $member['html'] !!}
-                @if(!empty($member['name_as_aadhar']) || !empty($member['gender_as_aadhar']) || !empty($member['dob_as_aadhar']))
-                    <div class="ekyc-highlight-box" style="page-break-inside: avoid;">
-                        <div class="ekyc-title">✔ Aadhaar E-KYC Verified Details</div>
-                        <table class="ekyc-grid">
-                            <tr>
-                                <td width="33%">
-                                    <div class="ekyc-label">Name as per Aadhaar</div>
-                                    <div class="ekyc-value">{{ $member['name_as_aadhar'] ?? '—' }}</div>
-                                </td>
-                                <td width="33%">
-                                    <div class="ekyc-label">Gender as per Aadhaar</div>
-                                    <div class="ekyc-value">
-                                        @php
-                                            $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
-                                            $genderText = $genderMap[strtoupper($member['gender_as_aadhar'] ?? '')] ?? ($member['gender_as_aadhar'] ?? '—');
-                                        @endphp
-                                        {{ $genderText }}
-                                    </div>
-                                </td>
-                                <td width="34%">
-                                    <div class="ekyc-label">DOB as per Aadhaar</div>
-                                    <div class="ekyc-value">
-                                        @php
-                                            $dobText = $member['dob_as_aadhar'] ?? '';
-                                            if (!empty($dobText)) {
-                                                try {
-                                                    $dobText = \Carbon\Carbon::parse($dobText)->format('d-M-Y');
-                                                } catch (\Exception $e) {}
-                                            }
-                                        @endphp
-                                        {{ $dobText ?: '—' }}
-                                    </div>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-                @endif
             </div>
         @endforeach
     @endif
