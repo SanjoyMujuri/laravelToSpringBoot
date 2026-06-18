@@ -826,6 +826,23 @@ class EnquiryApplicationsList extends Component
 
     public function openProcessModal($familyId)
     {
+        $family = DB::connection($this->conn)->table('dbt_apy.families')
+            ->where('lgd_district_code', $this->filterDistrict)
+            ->where('id', $familyId)
+            ->select(['create_mode', 'next_level_role_id'])
+            ->first();
+
+        if (! $family) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+            return;
+        }
+
+        $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+        if ($family->next_level_role_id != $expectedRoleId) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+            return;
+        }
+
         $this->processFamilyId = $familyId;
         $this->revertFamilyId = $familyId; // Link to existing revert logic
         $this->processAction = 'send_to_verifier';
@@ -875,6 +892,13 @@ class EnquiryApplicationsList extends Component
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
+                return;
+            }
+
+            $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            if ($family->next_level_role_id != $expectedRoleId) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->processModalOpen = false;
                 return;
             }
 
@@ -955,12 +979,19 @@ class EnquiryApplicationsList extends Component
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $familyId)
-                ->select(['tmp_application_id', 'lgd_district_code'])
+                ->select(['tmp_application_id', 'lgd_district_code', 'create_mode', 'next_level_role_id'])
                 ->first();
 
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
+                return;
+            }
+
+            $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            if ($family->next_level_role_id != $expectedRoleId) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->processModalOpen = false;
                 return;
             }
 
@@ -1021,6 +1052,14 @@ class EnquiryApplicationsList extends Component
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
+                return;
+            }
+
+            $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            if ($family->next_level_role_id != $expectedRoleId) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->revertModalOpen = false;
+                $this->processModalOpen = false;
                 return;
             }
 
