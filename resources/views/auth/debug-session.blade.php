@@ -125,6 +125,17 @@
                                 <strong>Redis Connection Error:</strong> {{ $inspection['redis_error'] }}
                             </div>
                         @else
+                            @if(!empty($inspection['details']))
+                                <div class="bg-amber-950/30 border border-amber-800/40 rounded-xl p-4 text-sm text-amber-300 mb-6">
+                                    <strong class="block mb-1">Diagnostic Warnings:</strong>
+                                    <ul class="list-disc list-inside space-y-1 font-mono text-xs">
+                                        @foreach($inspection['details'] as $warn)
+                                            <li>{{ $warn }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
                             <!-- Key Details -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-4">
@@ -213,7 +224,7 @@
                                         @foreach($inspection['all_user_session_keys'] as $k)
                                             <div class="flex items-center justify-between">
                                                 <span>{{ $k }}</span>
-                                                @if(str_ends_with($k, ':' . $userId))
+                                                @if(\Illuminate\Support\Str::endsWith((string)$k, ':' . $userId))
                                                     <span class="text-xs text-emerald-400 font-bold">(Currently Inspected)</span>
                                                 @endif
                                             </div>

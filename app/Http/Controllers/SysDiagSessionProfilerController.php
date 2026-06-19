@@ -37,14 +37,16 @@ class SysDiagSessionProfilerController extends Controller
                 'cache_keys' => [],
                 'all_user_session_keys' => [],
                 'store_name' => config('session.store') ?: 'redis',
+                'details' => [],
             ];
 
             if (config('session.driver') === 'redis') {
+                // 1. Session Redis Connection Test & Tracker retrieval
                 try {
                     $connectionName = config('session.connection') ?: 'default';
                     $redisConnection = Redis::connection($connectionName);
                     
-                    // 1. Test Write/Read
+                    // Test Write/Read
                     $redisConnection->setex('diagnostic_test_key', 60, 'Working!');
                     $testVal = $redisConnection->get('diagnostic_test_key');
                     if ($testVal === 'Working!') {
@@ -53,33 +55,47 @@ class SysDiagSessionProfilerController extends Controller
 
                     // Get tracker values
                     $oldSessionId = $redisConnection->get($inspection['tracker_key']);
-                    $inspection['old_session_id'] = $oldSessionId;
+                    $inspection['old_session_id'] = is_string($oldSessionId) ? $oldSessionId : null;
                     
                     // Scan for matching keys
-                    $inspection['all_user_session_keys'] = $redisConnection->keys('*user_session*');
-                    
-                    if ($oldSessionId) {
-                        // Check existence on default connection (DB 0)
-                        $defaultRedis = Redis::connection('default');
-                        $inspection['exists_in_default'] = $defaultRedis->exists($oldSessionId) || $defaultRedis->exists('session:' . $oldSessionId);
-                        $inspection['default_keys'] = $defaultRedis->keys('*' . $oldSessionId . '*');
-                        
-                        // Check existence on cache connection (DB 1)
-                        $cacheRedis = Redis::connection('cache');
-                        $inspection['exists_in_cache_conn'] = $cacheRedis->exists($oldSessionId) || $cacheRedis->exists('session:' . $oldSessionId);
-                        $inspection['cache_keys'] = $cacheRedis->keys('*' . $oldSessionId . '*');
-                        
-                        // Check via Cache store
-                        $cache = clone Cache::store($inspection['store_name']);
-                        $store = $cache->getStore();
-                        $connection = config('session.connection');
-                        if (method_exists($store, 'setConnection')) {
-                            $store->setConnection($connection);
-                        }
-                        $inspection['exists_in_cache_store'] = $cache->has($oldSessionId);
-                    }
+                    $keys = $redisConnection->keys('*user_session*');
+                    $inspection['all_user_session_keys'] = is_array($keys) ? $keys : [];
                 } catch (\Throwable $e) {
-                    $inspection['redis_error'] = $e->getMessage();
+                    $inspection['redis_error'] = 'Session connection error: ' . $e->getMessage();
+                }
+
+                // 2. Check existence on default connection (DB 0)
+                if (!empty($inspection['old_session_id'])) {
+                    try {
+                        $defaultRedis = Redis::connection('default');
+                        $inspection['exists_in_default'] = $defaultRedis->exists($inspection['old_session_id']) || $defaultRedis->exists('session:' . $inspection['old_session_id']);
+                        $defaultKeys = $defaultRedis->keys('*' . $inspection['old_session_id'] . '*');
+                        $inspection['default_keys'] = is_array($defaultKeys) ? $defaultKeys : [];
+                    } catch (\Throwable $e) {
+                        $inspection['details'][] = 'Default connection (DB 0) error: ' . $e->getMessage();
+                    }
+                }
+
+                // 3. Check existence on cache connection (DB 1)
+                if (!empty($inspection['old_session_id'])) {
+                    try {
+                        $cacheRedis = Redis::connection('cache');
+                        $inspection['exists_in_cache_conn'] = $cacheRedis->exists($inspection['old_session_id']) || $cacheRedis->exists('session:' . $inspection['old_session_id']);
+                        $cacheKeys = $cacheRedis->keys('*' . $inspection['old_session_id'] . '*');
+                        $inspection['cache_keys'] = is_array($cacheKeys) ? $cacheKeys : [];
+                    } catch (\Throwable $e) {
+                        $inspection['details'][] = 'Cache connection (DB 1) error: ' . $e->getMessage();
+                    }
+                }
+
+                // 4. Check via Cache store
+                if (!empty($inspection['old_session_id'])) {
+                    try {
+                        $cache = Cache::store($inspection['store_name']);
+                        $inspection['exists_in_cache_store'] = $cache->has($inspection['old_session_id']);
+                    } catch (\Throwable $e) {
+                        $inspection['details'][] = 'Cache store check error: ' . $e->getMessage();
+                    }
                 }
             } else if (config('session.driver') === 'database') {
                 try {
@@ -88,10 +104,10 @@ class SysDiagSessionProfilerController extends Controller
                         ->get();
                     
                     $inspection['connection_test'] = 'SUCCESS'; // DB driver is active
-                    $inspection['default_keys'] = $sessions->toArray(); // reuse default_keys for DB session listings
-                    $inspection['exists_in_default'] = $sessions->count() > 0;
+                    $inspection['default_keys'] = $sessions->pluck('id')->toArray(); // pluck only string IDs
+                    $inspection['exists_in_default'] = count($inspection['default_keys']) > 0;
                 } catch (\Throwable $e) {
-                    $inspection['redis_error'] = $e->getMessage();
+                    $inspection['redis_error'] = 'Database driver error: ' . $e->getMessage();
                 }
             }
         }
