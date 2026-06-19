@@ -78,7 +78,7 @@ class SysDiagSessionProfilerController extends Controller
                         }
                         $inspection['exists_in_cache_store'] = $cache->has($oldSessionId);
                     }
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
                     $inspection['redis_error'] = $e->getMessage();
                 }
             } else if (config('session.driver') === 'database') {
@@ -90,7 +90,7 @@ class SysDiagSessionProfilerController extends Controller
                     $inspection['connection_test'] = 'SUCCESS'; // DB driver is active
                     $inspection['default_keys'] = $sessions->toArray(); // reuse default_keys for DB session listings
                     $inspection['exists_in_default'] = $sessions->count() > 0;
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
                     $inspection['redis_error'] = $e->getMessage();
                 }
             }

@@ -78,8 +78,8 @@ Route::controller(AuthenticationController::class)->group(function () {
     Route::post('/resetPasswordPost', 'resetPasswordPost')->middleware('2fa')->name('resetPasswordPost');
     Route::post('/logout', 'logout')->name('logout');
 
-    
-Route::get('/already-logged-in', 'alreadyLoggedIn')->name('already-logged-in');
+
+    Route::get('/already-logged-in', 'alreadyLoggedIn')->name('already-logged-in');
     Route::post('/continue-login', 'continueLogin')->name('continueLogin');
     Route::post('/cancel-login', 'cancelLogin')->name('cancelLogin');
 });
@@ -264,5 +264,3 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
-
-
