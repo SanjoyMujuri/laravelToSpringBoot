@@ -655,21 +655,6 @@
                                 </span>
                             </div>
 
-                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
-                                <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">EKYC Status</span>
-                                <span class="font-extrabold text-sm block">
-                                    @php $ekycStatus = $m->data_status ?? null; @endphp
-                                    @if($ekycStatus === 'EKYC')
-                                    <span class="inline-flex items-center gap-1.5 text-emerald-500">
-                                        <i class="fas fa-check-circle"></i> {{ $m->data_status }}
-                                    </span>
-                                    @else
-                                    <span class="inline-flex items-center gap-1.5 text-rose-500">
-                                        <i class="fas fa-times-circle"></i> N/A
-                                    </span>
-                                    @endif
-                                </span>
-                            </div>
                             <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group md:col-span-2">
                                 <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">Assembly & Part No</span>
                                 <span

@@ -253,6 +253,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
-    Route::get('/sql-runner', SqlRunner::class)->name('sql-runner');
+    Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');

@@ -533,4 +533,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('filter-citizen-entry', $schemeId);
     }
+
+    public static function canSqlRunner($schemeId = null): bool
+    {
+        return self::hasPermission('sql-runner', $schemeId);
+    }
 }

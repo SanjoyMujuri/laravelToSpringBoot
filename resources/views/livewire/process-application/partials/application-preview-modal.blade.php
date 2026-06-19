@@ -1,19 +1,19 @@
 <!-- Preview & Download Modal -->
 <x-modal wire:model="previewModalOpen" maxWidth="4xl">
     <x-slot name="title">
-        <div class="px-6 py-4 flex justify-between items-center w-full" style="background: linear-gradient(135deg, #9a3412, #b45309);">
-            <div class="flex items-center gap-4">
-                <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center border border-white/30 backdrop-blur-sm">
+        <div class="px-4 py-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center w-full gap-4 sm:gap-0" style="background: linear-gradient(135deg, #9a3412, #b45309);">
+            <div class="flex items-center gap-3 sm:gap-4">
+                <div class="w-10 h-10 bg-white/20 rounded-lg shrink-0 flex items-center justify-center border border-white/30 backdrop-blur-sm">
                     <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-xl font-bold text-white tracking-tight">Application Preview</h3>
-                    <p class="text-amber-100 text-xs font-medium mt-0.5">ID: <span class="text-white font-bold">{{ $previewAppSerialDisplay }}</span> &nbsp;|&nbsp; Date: {{ $previewDate }}</p>
+                    <h3 class="text-lg sm:text-xl font-bold text-white tracking-tight leading-tight">Application Preview</h3>
+                    <p class="text-amber-100 text-[11px] sm:text-xs font-medium mt-1">ID: <span class="text-white font-bold">{{ $previewAppSerialDisplay }}</span> &nbsp;|&nbsp; Date: {{ $previewDate }}</p>
                 </div>
             </div>
-            <button wire:click="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-amber-50 text-amber-800 text-sm font-bold rounded-lg shadow hover:shadow-md transition-all disabled:opacity-75 focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-amber-800">
+            <button wire:click="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')" wire:loading.attr="disabled" class="inline-flex justify-center items-center gap-2 w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-amber-50 text-amber-800 text-sm font-bold rounded-lg shadow hover:shadow-md transition-all disabled:opacity-75 focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-amber-800">
                 <svg wire:loading.remove wire:target="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')" class="w-5 h-5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
@@ -27,17 +27,24 @@
         </div>
     </x-slot>
     <x-slot name="body">
-        <div class="p-6 bg-white dark:bg-slate-900 space-y-10 max-h-[70vh] overflow-y-auto custom-scrollbar">
+        <div class="p-4 sm:p-6 bg-white dark:bg-slate-900 space-y-8 sm:space-y-10">
             
             @if(!empty($previewFormData))
             {{-- HOF Details --}}
             <section x-data="{ expanded: true }" class="bg-white dark:bg-slate-800">
                 <button type="button" @click="expanded = !expanded" class="w-full flex items-center justify-between pb-3 bg-white dark:bg-slate-800 transition-colors focus:outline-none border-b-2 border-amber-200 dark:border-amber-700/50">
-                    <div class="flex items-center gap-3">
-                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-md text-white bg-[#d97706] text-sm font-bold">H</span>
-                        <h3 class="text-sm font-bold uppercase tracking-wider text-[#b45309] dark:text-amber-500 m-0">
-                            HOF Details / প্রধানের তথ্য – {{ $previewFormData['hof_name'] ?? 'N/A' }}
-                        </h3>
+                    <div class="flex items-start sm:items-center gap-3 w-full pr-2 text-left">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-md text-white bg-[#d97706] text-sm font-bold shrink-0 mt-0.5 sm:mt-0">H</span>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 flex-1">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-[#b45309] dark:text-amber-500 m-0 leading-tight">
+                                HOF Details / প্রধানের তথ্য – {{ $previewFormData['hof_name'] ?? 'N/A' }}
+                            </h3>
+                            @if(($previewFormData['hof_applying_for_ay'] ?? '') === 'Yes')
+                                <span class="inline-block w-max text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wide bg-green-100 text-green-800 border border-green-300">
+                                    Applying for AY
+                                </span>
+                            @endif
+                        </div>
                     </div>
                     <svg class="w-5 h-5 text-[#b45309] transform transition-transform duration-200" :class="{'rotate-180': expanded}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -210,15 +217,24 @@
             @foreach ($previewMembers as $idx => $member)
             <section x-data="{ expanded: false }" class="bg-white dark:bg-slate-800 mt-6">
                 <button type="button" @click="expanded = !expanded" class="w-full flex items-center justify-between pb-3 bg-white dark:bg-slate-800 transition-colors focus:outline-none border-b-2 border-blue-200 dark:border-blue-700/50">
-                    <div class="flex items-center gap-3">
-                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-md text-white bg-blue-600 text-sm font-bold">{{ $idx + 1 }}</span>
-                        <h3 class="text-sm font-bold uppercase tracking-wider text-blue-800 dark:text-blue-400 m-0">
-                            Member {{ $idx + 1 }} – {{ $member['name'] ?? 'N/A' }}
-                        </h3>
-                        <span class="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wide
-                        {{ ($member['member_type'] ?? 'adult') === 'child' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-blue-50 text-blue-800 border border-blue-200' }}">
-                            {{ ucfirst($member['member_type'] ?? 'adult') }}
-                        </span>
+                    <div class="flex items-start sm:items-center gap-3 w-full pr-2 text-left">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-md text-white bg-blue-600 text-sm font-bold shrink-0 mt-0.5 sm:mt-0">{{ $idx + 1 }}</span>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 flex-1">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-blue-800 dark:text-blue-400 m-0 leading-tight">
+                                Member {{ $idx + 1 }} – {{ $member['name'] ?? 'N/A' }}
+                            </h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wide shrink-0
+                                {{ ($member['member_type'] ?? 'adult') === 'child' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-blue-50 text-blue-800 border border-blue-200' }}">
+                                    {{ ucfirst($member['member_type'] ?? 'adult') }}
+                                </span>
+                                @if(($member['applying_for_ay'] ?? '') === 'Yes')
+                                    <span class="text-[10px] px-2 py-0.5 rounded-md font-bold uppercase tracking-wide bg-green-100 text-green-800 border border-green-300 shrink-0">
+                                        Applying for AY
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
                     </div>
                     <svg class="w-5 h-5 text-blue-700 transform transition-transform duration-200" :class="{'rotate-180': expanded}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />

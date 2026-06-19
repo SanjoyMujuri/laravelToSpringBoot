@@ -110,11 +110,11 @@ class RevertedApplicationsList extends Component
                 ->where('id', $familyId)
                 ->first();
 
-            if (! $family) {
+            if (! $family || $family->next_level_role_id != 7) {
                 $this->dispatch('hideloader');
                 $this->dispatch('toastr', [
                     'type' => 'error',
-                    'message' => 'Draft application not found.',
+                    'message' => 'Application not found.',
                 ]);
 
                 return;

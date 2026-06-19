@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Panchayat;
 use App\Models\Scheme;
 use App\Models\UserRoleSchemeOfficeMapping;
 use Illuminate\Support\Facades\Auth;
@@ -74,7 +75,10 @@ class DashboardController extends Controller
                 }
 
                 if (!is_null($office->panchayat_id)) {
-                    $lgd_session['panchayat_id'] = Crypt::encryptString($office->panchayat_id);
+                    $panchayat = Panchayat::find($office->panchayat_id);
+                    if ($panchayat && !is_null($panchayat->lgd_code)) {
+                        $lgd_session['panchayat_id'] = Crypt::encryptString($panchayat->lgd_code);
+                    }
                 }
 
                 if (!is_null($office->municipalitiy_id)) {

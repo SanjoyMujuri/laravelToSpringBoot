@@ -197,29 +197,31 @@ class EnquiryApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        $filePath = public_path('js/master-data/' . $filename);
-        if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/' . $filename);
+        return \Illuminate\Support\Facades\Cache::rememberForever('master_data_json_' . $filename, function () use ($filename) {
+            $filePath = public_path('js/master-data/' . $filename);
             if (! file_exists($filePath)) {
+                $filePath = base_path('public/js/master-data/' . $filename);
+                if (! file_exists($filePath)) {
+                    return [];
+                }
+            }
+
+            $content = file_get_contents($filePath);
+            $startPos = strpos($content, '[');
+            $endPos = strrpos($content, ']');
+            if ($startPos === false || $endPos === false) {
                 return [];
             }
-        }
+            $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+            $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+            $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+            $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+            $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
 
-        $content = file_get_contents($filePath);
-        $startPos = strpos($content, '[');
-        $endPos = strrpos($content, ']');
-        if ($startPos === false || $endPos === false) {
-            return [];
-        }
-        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
-        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
-        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
-        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
-        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+            $decoded = json_decode($jsonStr, true);
 
-        $decoded = json_decode($jsonStr, true);
-
-        return is_array($decoded) ? $decoded : [];
+            return is_array($decoded) ? $decoded : [];
+        });
     }
 
     protected function loadLocationMaps()
@@ -271,12 +273,13 @@ class EnquiryApplicationsList extends Component
         if ($this->filterGpWard) {
             $whereCon .= ' and f.lgd_gp_ward_code = ' . (int)$this->filterGpWard;
         }
-        
+
 
         // Apply Create Mode Filter
         if (strtolower($this->createMode) === 'o') {
             $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
-            $roleId = 11;
+            // $roleId = 11;
+            $roleId = 10;
         } else {
             $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
             $roleId = 10;
@@ -552,29 +555,46 @@ class EnquiryApplicationsList extends Component
     public function downloadApplication($familyId, $districtCode = null)
     {
         try {
-            $data = $this->getApplicationDataForPdf($familyId, $districtCode);
-            if (! $data) {
-                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
-                return;
+            // Reuse cached preview data if we just opened the preview modal for the same family
+            if ($this->previewFamilyId == $familyId && !empty($this->previewFormData)) {
+                $formData = $this->previewFormData;
+                $mappedMembers = $this->previewMembers;
+                $appSerialDisplay = $this->previewAppSerialDisplay;
+                $hofName = $this->previewHofName;
+                $submittedDate = $this->previewDate;
+                $tmpAppId = $formData['tmp_application_id'] ?? $familyId;
+            } else {
+                $data = $this->getApplicationDataForPdf($familyId, $districtCode);
+                if (! $data) {
+                    $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                    return;
+                }
+                $formData = $data['formData'];
+                $mappedMembers = $data['mappedMembers'];
+                $appSerialDisplay = $data['appSerialDisplay'];
+                $hofName = $data['hof']->member_name ?? 'N/A';
+                $submittedDate = Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+                $tmpAppId = $data['family']->tmp_application_id ?? $familyId;
             }
-            $payload = PdfReceiptHelper::generatePdfPayload($data['formData'], $data['mappedMembers']);
+
+            $payload = PdfReceiptHelper::generatePdfPayload($formData, $mappedMembers);
             $pdf = Pdf::loadView('pdf.annapurna-application-receipt', [
                 'hofHtml' => $payload['hofHtml'],
                 'addressHtml' => $payload['addressHtml'],
                 'otherDetailsHtml' => $payload['otherDetailsHtml'],
                 'members' => $payload['members'],
-                'submittedAppId' => $data['appSerialDisplay'],
-                'submittedHofName' => $data['hof']->member_name ?? 'N/A',
-                'submittedDate' => Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A'),
-                'name_as_aadhar' => $data['formData']['name_as_aadhar'] ?? null,
-                'gender_as_aadhar' => $data['formData']['gender_as_aadhar'] ?? null,
-                'dob_as_aadhar' => $data['formData']['dob_as_aadhar'] ?? null,
-                'ekyc_data_status' => $data['formData']['ekyc_data_status'] ?? null,
+                'submittedAppId' => $appSerialDisplay,
+                'submittedHofName' => $hofName,
+                'submittedDate' => $submittedDate,
+                'name_as_aadhar' => $formData['name_as_aadhar'] ?? null,
+                'gender_as_aadhar' => $formData['gender_as_aadhar'] ?? null,
+                'dob_as_aadhar' => $formData['dob_as_aadhar'] ?? null,
+                'ekyc_data_status' => $formData['ekyc_data_status'] ?? null,
             ]);
 
             return response()->streamDownload(function () use ($pdf) {
                 echo $pdf->output();
-            }, 'Application_Receipt_' . ($data['family']->tmp_application_id ?? $familyId) . '.pdf');
+            }, 'Application_Receipt_' . $tmpAppId . '.pdf');
         } catch (\Exception $e) {
             // dd($e);
             $this->dispatch('toastr', [
@@ -636,7 +656,7 @@ class EnquiryApplicationsList extends Component
         ];
 
         $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-        ->where('lgd_district_code', $family->lgd_district_code)
+            ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
             ->select(
@@ -674,14 +694,27 @@ class EnquiryApplicationsList extends Component
         }
 
         $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-        ->where('lgd_district_code', $family->lgd_district_code)
+            ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', 0)
-            ->pluck('scheme_name')
-            ->toArray();
-        if (! empty($hofSchemes)) {
-            $data['hof_dbt_benefits'] = 'Yes (' . implode(', ', $hofSchemes) . ')';
-            $data['hof_has_dbt_benefits'] = 'Yes';
+            ->select('scheme_name', 'opt_out')
+            ->get();
+        if ($hofSchemes->isNotEmpty()) {
+            $schemesArr = [];
+            foreach ($hofSchemes as $hs) {
+                if (!empty($hs->scheme_name)) {
+                    $optOutStr = (filter_var($hs->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($hs->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
+                    $schemesArr[] = $hs->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                }
+            }
+            if (!empty($schemesArr)) {
+                $numbered = [];
+                foreach ($schemesArr as $idx => $s) {
+                    $numbered[] = ($idx + 1) . '. ' . $s;
+                }
+                $data['hof_dbt_benefits'] = "Yes\n" . implode("\n", $numbered);
+                $data['hof_has_dbt_benefits'] = 'Yes';
+            }
         }
 
         $vehiclesArr = [];
@@ -707,7 +740,7 @@ class EnquiryApplicationsList extends Component
 
         if (! empty($memberIds)) {
             $empQuery = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-            ->where('lgd_district_code', $districtCode);
+                ->where('lgd_district_code', $districtCode);
             $allMemberEmp = $empQuery->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', false)
                 ->select(
@@ -725,10 +758,10 @@ class EnquiryApplicationsList extends Component
                 ->keyBy('family_member_id');
 
             $schemesQuery = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-            ->where('lgd_district_code', $districtCode);
+                ->where('lgd_district_code', $districtCode);
             $allMemberSchemes = $schemesQuery->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', 0)
-                ->select('family_member_id', 'scheme_name')
+                ->select('family_member_id', 'scheme_name', 'opt_out')
                 ->get()
                 ->groupBy('family_member_id');
         }
@@ -803,11 +836,23 @@ class EnquiryApplicationsList extends Component
                 $mStructure['employment_nature'] = implode(', ', $natures);
             }
 
-            // Member Govt schemes / DBT
             $mSchemes = $allMemberSchemes->get($m->id);
             if ($mSchemes && $mSchemes->isNotEmpty()) {
-                $mStructure['dbt_benefits'] = 'Yes (' . $mSchemes->pluck('scheme_name')->filter()->implode(', ') . ')';
-                $mStructure['has_dbt_benefits'] = 'Yes';
+                $schemesArr = [];
+                foreach ($mSchemes as $hs) {
+                    if (!empty($hs->scheme_name)) {
+                        $optOutStr = (filter_var($hs->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($hs->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
+                        $schemesArr[] = $hs->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                    }
+                }
+                if (!empty($schemesArr)) {
+                    $numbered = [];
+                    foreach ($schemesArr as $idx => $s) {
+                        $numbered[] = ($idx + 1) . '. ' . $s;
+                    }
+                    $mStructure['dbt_benefits'] = "Yes\n" . implode("\n", $numbered);
+                    $mStructure['has_dbt_benefits'] = 'Yes';
+                }
             }
 
             $mappedMembers[] = $mStructure;
@@ -826,6 +871,24 @@ class EnquiryApplicationsList extends Component
 
     public function openProcessModal($familyId)
     {
+        $family = DB::connection($this->conn)->table('dbt_apy.families')
+            ->where('lgd_district_code', $this->filterDistrict)
+            ->where('id', $familyId)
+            ->select(['create_mode', 'next_level_role_id'])
+            ->first();
+
+        if (! $family) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+            return;
+        }
+
+        // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+        $expectedRoleId = 10;
+        if ($family->next_level_role_id != $expectedRoleId) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+            return;
+        }
+
         $this->processFamilyId = $familyId;
         $this->revertFamilyId = $familyId; // Link to existing revert logic
         $this->processAction = 'send_to_verifier';
@@ -875,6 +938,14 @@ class EnquiryApplicationsList extends Component
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
+                return;
+            }
+
+            // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            $expectedRoleId = 10;
+            if ($family->next_level_role_id != $expectedRoleId) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->processModalOpen = false;
                 return;
             }
 
@@ -955,12 +1026,20 @@ class EnquiryApplicationsList extends Component
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $familyId)
-                ->select(['tmp_application_id', 'lgd_district_code'])
+                ->select(['tmp_application_id', 'lgd_district_code', 'create_mode', 'next_level_role_id'])
                 ->first();
 
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
+                return;
+            }
+
+            // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            $expectedRoleId = 10;
+            if ($family->next_level_role_id != $expectedRoleId) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->processModalOpen = false;
                 return;
             }
 
@@ -1021,6 +1100,15 @@ class EnquiryApplicationsList extends Component
             if (! $family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
+                return;
+            }
+
+            // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
+            $expectedRoleId = 10;
+            if ($family->next_level_role_id != $expectedRoleId) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->revertModalOpen = false;
+                $this->processModalOpen = false;
                 return;
             }
 
