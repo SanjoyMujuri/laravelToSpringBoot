@@ -29,7 +29,8 @@ class Edit extends Component
     public $userId;
 
     /** @var mixed */
-    public $name, $email, $password, $mobile;
+    public $name, $email, $password, $mobile, $designation;
+    public $isEnquiryOfficer = false;
 
     /** @var mixed */
     public $role, $mapping_level, $office, $selectedMappingLevel, $selectedState, $selectedDistrict;
@@ -60,6 +61,10 @@ class Edit extends Component
             'office' => 'required|exists:office_masters,id',
         ];
 
+        if ($this->isEnquiryOfficer) {
+            $rules['designation'] = 'required|string|max:255';
+        }
+
         if (!empty($this->password)) {
             $rules['password'] = 'min:6';
         }
@@ -85,6 +90,7 @@ class Edit extends Component
         $this->name = $user->name;
         $this->email = $user->email;
         $this->mobile = $user->mobile_no;
+        $this->designation = $user->designation;
 
         $lgd = session('lgd_session');
         $currentRoleId = !empty($lgd['role_id']) ? Crypt::decryptString($lgd['role_id']) : null;
@@ -155,7 +161,9 @@ class Edit extends Component
             $this->office = null;
             $this->offices = [];
             $this->selectedMappingLevel = null;
+            $this->designation = null;
         }
+        $this->isEnquiryOfficer = false;
 
         $lgd = session('lgd_session');
         $fixedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
@@ -163,6 +171,11 @@ class Edit extends Component
         $fixedSubdivision = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
 
         if ($value) {
+            $roleObj = Role::find($value);
+            if ($roleObj && str_contains(strtolower(trim($roleObj->name)), 'enquiry officer')) {
+                $this->isEnquiryOfficer = true;
+            }
+
             $allowedOfficeTypes = [151, 152, 153, 154, 156, 159];
             if ($fixedBlock) {
                 $allowedOfficeTypes = [153, 156];
@@ -265,13 +278,6 @@ class Edit extends Component
         $this->validate();
 
         if ($this->canUpdateRoleScheme) {
-            // $masterDataPath = public_path('js/masterData.json');
-
-            // if (file_exists($masterDataPath)) {
-            //     $masterData = json_decode(file_get_contents($masterDataPath), true);
-            //     $maxUsers = $masterData['maxUserPerRoleOffice'];
-            // }
-
             //user create limit
             $roleObj = Role::find($this->role);
             $officeObj = OfficeMaster::with('district')->find($this->office);
@@ -284,6 +290,8 @@ class Edit extends Component
                     $maxUsers = $officeObj->max_operator ?? $defaultMax;
                 } elseif (str_contains($roleName, 'verifier')) {
                     $maxUsers = $officeObj->max_verifier ?? $defaultMax;
+                } elseif (str_contains($roleName, 'enquiry officer')) {
+                    $maxUsers = $officeObj->max_enquiry_officer ?? $defaultMax;
                 }
             }
             //end user create limit
@@ -314,6 +322,7 @@ class Edit extends Component
             $user->name = $this->name;
             $user->mobile_no = $this->mobile;
             $user->email = $this->email;
+            $user->designation = $this->isEnquiryOfficer ? $this->designation : null;
 
             if (!empty($this->password)) {
                 $user->password = Hash::make($this->password);

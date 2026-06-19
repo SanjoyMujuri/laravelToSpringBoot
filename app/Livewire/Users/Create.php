@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\Crypt;
 class Create extends Component
 {
     /** @var mixed */
-    public $name, $email, $password, $mobile;
+    public $name, $email, $password, $mobile, $designation;
+    public $isEnquiryOfficer = false;
     /** @var mixed */
     public $role, $mapping_level, $selectscheme, $office, $selectedMappingLevel, $selectedState, $selectedDistrict, $Role, $role_id;
     /** @var mixed */
@@ -109,6 +110,8 @@ class Create extends Component
         $this->office = null;
         $this->offices = [];
         $this->selectedMappingLevel = null;
+        $this->isEnquiryOfficer = false;
+        $this->designation = null;
 
         $lgd = session('lgd_session');
         $fixedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
@@ -116,6 +119,11 @@ class Create extends Component
         $fixedSubdivision = !empty($lgd['subdivision_id']) ? Crypt::decryptString($lgd['subdivision_id']) : null;
 
         if ($value) {
+            $roleObj = Role::find($value);
+            if ($roleObj && str_contains(strtolower(trim($roleObj->name)), 'enquiry officer')) {
+                $this->isEnquiryOfficer = true;
+            }
+
             $allowedOfficeTypes = [151, 152, 153, 154, 156, 159];
             if ($fixedBlock) {
                 $allowedOfficeTypes = [153, 156];
@@ -202,23 +210,11 @@ class Create extends Component
             $rules['selectedDistrict'] = 'required|exists:districts,id';
         }
 
-        $this->validate($rules);
+        if ($this->isEnquiryOfficer) {
+            $rules['designation'] = 'required|string|max:255';
+        }
 
-        // $masterDataPath = public_path('js/masterData.json');
-        // if (file_exists($masterDataPath)) {
-        //     $masterData = json_decode(file_get_contents($masterDataPath), true);
-        //     $maxUsers = $masterData['maxUserPerRoleOffice'];
-        // }
-        // //Kolkata KMC Operator - Special case
-        // $roleObj = Role::find($this->role);
-        // $officeObj = OfficeMaster::with('district')->find($this->office);
-        // if (
-        //     $roleObj && strcasecmp(trim($roleObj->name), 'Operator') === 0 &&
-        //     $officeObj && $officeObj->district_id == 315
-        // ) {
-        //     $maxUsers = $masterData['maxUserOperatorKolkataKMC'];
-        // }
-        //Kolkata KMC Operator - Special case End
+        $this->validate($rules);
 
         //user create limit
         $roleObj = Role::find($this->role);
@@ -232,6 +228,8 @@ class Create extends Component
                 $maxUsers = $officeObj->max_operator ?? $defaultMax;
             } elseif (str_contains($roleName, 'verifier')) {
                 $maxUsers = $officeObj->max_verifier ?? $defaultMax;
+            } elseif (str_contains($roleName, 'enquiry officer')) {
+                $maxUsers = $officeObj->max_enquiry_officer ?? $defaultMax;
             }
         }
         //end user create limit
@@ -269,6 +267,7 @@ class Create extends Component
                 'password' => Hash::make($this->password),
                 'password_set_time' => $c_time,
                 'password_expires_at' => $password_expires_at,
+                'designation' => $this->isEnquiryOfficer ? $this->designation : null,
             ]);
 
             UserPersonal::create([
@@ -315,7 +314,6 @@ class Create extends Component
             session()->flash('success', 'User created successfully!');
             return redirect()->route('user-managements');
         } catch (\Exception $e) {
-            dd($e);
             DB::rollBack();
 
             return redirect()->back()->with('error', 'Something went wrong: ' . $e->getMessage())->withInput();
@@ -336,6 +334,8 @@ class Create extends Component
             'selectedMappingLevel',
             'selectedState',
             'scheme',
+            'designation',
+            'isEnquiryOfficer',
         ]);
 
         $lgd = session('lgd_session');
