@@ -23,7 +23,8 @@ class OfficeMaster extends BaseAuditableModel
         'is_active',
         'scheme_id',
         'max_operator',
-        'max_verifier'
+        'max_verifier',
+        'max_enquiry_officer'
     ];
 
     public function officeType()
@@ -55,6 +56,4 @@ class OfficeMaster extends BaseAuditableModel
     {
         return $this->belongsTo(Ward::class, 'ward_id', 'id');
     }
-
-   
 }

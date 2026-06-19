@@ -9,13 +9,13 @@ use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
-use Livewire\Attributes\On;
 
 class EnquiryApplicationsList extends Component
 {
@@ -29,10 +29,15 @@ class EnquiryApplicationsList extends Component
 
     // Filter properties
     public $filterDistrict = null;
+
     public $filterRuralUrban = null;
+
     public $filterSubdivision = null;
+
     public $filterBlockUrban = null;
+
     public $filterGpWard = null;
+
     public $filterEntryBy = 'All';
 
     // Location names mapping
@@ -117,12 +122,16 @@ class EnquiryApplicationsList extends Component
                 $this->conn = ZoneDB::getReadConnection();
             }
         } catch (\Exception $e) {
-            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+            $this->conn = config('zone_database.zones.'.config('zone_database.default_zone', 'zone1').'.zone_read', 'pgsql');
         }
     }
+
     public $revertDocName = '';
+
     public $revertDocMaxSizeStr = '';
+
     public $revertDocExtensionsStr = '';
+
     public function mount()
     {
         $this->loadLocationMaps();
@@ -171,8 +180,8 @@ class EnquiryApplicationsList extends Component
                             $this->revertDocName = $doc['doc_name'] ?? 'Upload Support Document';
                             if (isset($doc['maxSize'])) {
                                 $this->revertDocMaxSizeStr = ($doc['maxSize'] >= 1024)
-                                    ? ($doc['maxSize'] / 1024) . 'MB'
-                                    : $doc['maxSize'] . 'KB';
+                                    ? ($doc['maxSize'] / 1024).'MB'
+                                    : $doc['maxSize'].'KB';
                             }
                             $this->revertDocExtensionsStr = $doc['displayExtensions'] ?? 'JPG, PNG, PDF, JPEG';
                             break;
@@ -181,7 +190,7 @@ class EnquiryApplicationsList extends Component
                 }
             }
         } catch (\Exception $e) {
-            Log::error('Error loading document-master.json: ' . $e->getMessage());
+            Log::error('Error loading document-master.json: '.$e->getMessage());
         }
     }
 
@@ -197,10 +206,10 @@ class EnquiryApplicationsList extends Component
 
     private function getMasterDataArray($filename, $varName)
     {
-        return \Illuminate\Support\Facades\Cache::rememberForever('master_data_json_' . $filename, function () use ($filename) {
-            $filePath = public_path('js/master-data/' . $filename);
+        return Cache::rememberForever('master_data_json_'.$filename, function () use ($filename) {
+            $filePath = public_path('js/master-data/'.$filename);
             if (! file_exists($filePath)) {
-                $filePath = base_path('public/js/master-data/' . $filename);
+                $filePath = base_path('public/js/master-data/'.$filename);
                 if (! file_exists($filePath)) {
                     return [];
                 }
@@ -253,7 +262,7 @@ class EnquiryApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
-            Log::error('Error loading locations map: ' . $e->getMessage());
+            Log::error('Error loading locations map: '.$e->getMessage());
         }
     }
 
@@ -262,18 +271,17 @@ class EnquiryApplicationsList extends Component
         $whereCon = '';
 
         if ($this->filterDistrict) {
-            $whereCon .= ' and f.created_by_dist_code = ' . (int)$this->filterDistrict;
+            $whereCon .= ' and f.created_by_dist_code = '.(int) $this->filterDistrict;
         }
         if ($this->filterSubdivision) {
-            $whereCon .= ' and f.created_by_local_body_code = ' . (int)$this->filterSubdivision;
+            $whereCon .= ' and f.created_by_local_body_code = '.(int) $this->filterSubdivision;
         }
         if ($this->filterBlockUrban) {
-            $whereCon .= ' and f.lgd_block_mc_code = ' . (int)$this->filterBlockUrban;
+            $whereCon .= ' and f.lgd_block_mc_code = '.(int) $this->filterBlockUrban;
         }
         if ($this->filterGpWard) {
-            $whereCon .= ' and f.lgd_gp_ward_code = ' . (int)$this->filterGpWard;
+            $whereCon .= ' and f.lgd_gp_ward_code = '.(int) $this->filterGpWard;
         }
-
 
         // Apply Create Mode Filter
         if (strtolower($this->createMode) === 'o') {
@@ -284,7 +292,7 @@ class EnquiryApplicationsList extends Component
             $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
             $roleId = 10;
         }
-        $whereCon .= " and f.next_level_role_id = " . $roleId . " and fm.next_level_role_id = " . $roleId;
+        $whereCon .= ' and f.next_level_role_id = '.$roleId.' and fm.next_level_role_id = '.$roleId;
         if (! empty(trim($this->search))) {
             $searchValue = trim($this->search);
             $length = strlen($searchValue);
@@ -292,30 +300,30 @@ class EnquiryApplicationsList extends Component
             if (is_numeric($searchValue)) {
                 $numWhere = [];
                 if ($length === 10) {
-                    $numWhere[] = "fm.mobile_no = '" . addslashes($searchValue) . "'";
+                    $numWhere[] = "fm.mobile_no = '".addslashes($searchValue)."'";
                 }
                 if ($length === 12) {
-                    $numWhere[] = "fm.aadhaar_no = '" . addslashes($searchValue) . "'";
+                    $numWhere[] = "fm.aadhaar_no = '".addslashes($searchValue)."'";
                 }
 
                 // Direct numeric matching to utilize indexes
-                $numWhere[] = "f.app_serial = " . (int)$searchValue;
+                $numWhere[] = 'f.app_serial = '.(int) $searchValue;
 
                 // Split search value if it might contain district code + app serial
                 if ($length > 3) {
                     $distCode = (int) substr($searchValue, 0, 3);
                     $serial = (int) substr($searchValue, 3);
-                    $numWhere[] = "(f.created_by_dist_code = " . $distCode . " and f.app_serial = " . $serial . ")";
+                    $numWhere[] = '(f.created_by_dist_code = '.$distCode.' and f.app_serial = '.$serial.')';
                 }
 
-                $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
+                $whereCon .= ' and ('.implode(' OR ', $numWhere).')';
             } else {
                 $searchTerm = strtolower($searchValue);
-                $whereCon .= " and LOWER(fm.member_name) LIKE '%" . addslashes($searchTerm) . "%'";
+                $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
             }
         }
 
-        $districtCond = $this->filterDistrict ? " AND f.lgd_district_code = " . (int)$this->filterDistrict : "";
+        $districtCond = $this->filterDistrict ? ' AND f.lgd_district_code = '.(int) $this->filterDistrict : '';
 
         $baseSql = "SELECT f.id as family_id, 
             f.create_mode,
@@ -333,12 +341,12 @@ class EnquiryApplicationsList extends Component
             CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            WHERE fm.is_hof = true AND fm.is_deleted = false" . $districtCond . $whereCon;
+            WHERE fm.is_hof = true AND fm.is_deleted = false".$districtCond.$whereCon;
 
-        $countSql = "SELECT COUNT(1) as total
+        $countSql = 'SELECT COUNT(1) as total
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            WHERE fm.is_hof = true AND fm.is_deleted = false" . $districtCond . $whereCon;
+            WHERE fm.is_hof = true AND fm.is_deleted = false'.$districtCond.$whereCon;
 
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
@@ -346,7 +354,7 @@ class EnquiryApplicationsList extends Component
         $page = method_exists($this, 'getPage') ? $this->getPage() : ($this->page ?? 1);
         $perPage = $this->perPage;
         $offset = ($page - 1) * $perPage;
-        $sql = $baseSql . " ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
+        $sql = $baseSql." ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
         $items = DB::connection($this->conn)->select($sql);
 
         $submissions = new LengthAwarePaginator(
@@ -363,11 +371,17 @@ class EnquiryApplicationsList extends Component
     }
 
     public $previewModalOpen = false;
+
     public $previewFamilyId = null;
+
     public $previewFormData = [];
+
     public $previewMembers = [];
+
     public $previewAppSerialDisplay = '';
+
     public $previewHofName = '';
+
     public $previewDate = '';
 
     private function getApplicationDataForPdf($familyId, $districtCode = null)
@@ -397,7 +411,7 @@ class EnquiryApplicationsList extends Component
                 'ulb',
                 'app_serial',
                 'created_by_dist_code',
-                'created_at'
+                'created_at',
             ]);
 
         // dd($familyQuery->toSql(), $familyQuery->getBindings());
@@ -451,7 +465,7 @@ class EnquiryApplicationsList extends Component
             'school_grade',
             'school_name',
             'school_type',
-            'vaccination_status'
+            'vaccination_status',
         ])
             ->get();
         $hof = collect($members)->firstWhere('is_hof', true);
@@ -475,7 +489,7 @@ class EnquiryApplicationsList extends Component
                             'name_as_per_aadhaar',
                             'gender_as_per_aadhaar',
                             'date_of_birth_as_per_aadhaar',
-                            'data_status'
+                            'data_status',
                         ])
                         ->first();
                     if ($ekycData) {
@@ -487,8 +501,22 @@ class EnquiryApplicationsList extends Component
                         ];
                     }
                 } catch (\Exception $e) {
-                    Log::error('Error fetching ekyc details: ' . $e->getMessage());
+                    Log::error('Error fetching ekyc details: '.$e->getMessage());
                 }
+            }
+        }
+
+        $allMemberIds = collect($members)->pluck('id')->toArray();
+        $docsMap = [];
+        if (!empty($allMemberIds)) {
+            $docs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                ->where('lgd_district_code', $family->lgd_district_code)
+                ->whereIn('family_member_id', $allMemberIds)
+                ->where('is_deleted', false)
+                ->select(['family_member_id', 'doc_type_id', 'response_id'])
+                ->get();
+            foreach ($docs as $doc) {
+                $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
             }
         }
 
@@ -499,15 +527,19 @@ class EnquiryApplicationsList extends Component
             $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
             $formData['dob_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['dob_as_aadhar'] ?? null;
             $formData['ekyc_data_status'] = $ekycDataMap[$hof->aadhaar_no]['data_status'] ?? null;
+            
+            $formData['aadhaar_doc'] = $docsMap[$hof->id][1050] ?? ($docsMap[$hof->id][101] ?? null);
+            $formData['epic_doc'] = $docsMap[$hof->id][102] ?? null;
+            $formData['disability_doc'] = $docsMap[$hof->id][123] ?? null;
         }
 
-        $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap);
+        $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap, $docsMap);
 
         // Format Application ID
         $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
         if (! empty($family->app_serial)) {
             $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
-            $appSerialDisplay = $distCodePadded . $family->app_serial;
+            $appSerialDisplay = $distCodePadded.$family->app_serial;
         }
 
         // Map IDs to Names
@@ -526,7 +558,7 @@ class EnquiryApplicationsList extends Component
             'hof' => $hof,
             'formData' => $formData,
             'mappedMembers' => $mappedMembers,
-            'appSerialDisplay' => $appSerialDisplay
+            'appSerialDisplay' => $appSerialDisplay,
         ];
     }
 
@@ -536,6 +568,7 @@ class EnquiryApplicationsList extends Component
             $data = $this->getApplicationDataForPdf($familyId, $districtCode);
             if (! $data) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
                 return;
             }
             $this->previewFormData = $data['formData'];
@@ -545,9 +578,31 @@ class EnquiryApplicationsList extends Component
             $this->previewHofName = $data['hof']->member_name ?? 'N/A';
             $this->previewDate = Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
 
+            $this->uploadedDocuments = [];
+            if (!empty($data['formData']['aadhaar_doc'])) {
+                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
+            }
+            if (!empty($data['formData']['epic_doc'])) {
+                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
+            }
+            if (!empty($data['formData']['disability_doc'])) {
+                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
+            }
+            foreach ($data['mappedMembers'] as $idx => $member) {
+                if (!empty($member['aadhaar_doc'])) {
+                    $this->uploadedDocuments['1050_member_'.$idx] = $member['aadhaar_doc'];
+                }
+                if (!empty($member['epic_doc'])) {
+                    $this->uploadedDocuments['102_member_'.$idx] = $member['epic_doc'];
+                }
+                if (!empty($member['disability_doc'])) {
+                    $this->uploadedDocuments['123_member_'.$idx] = $member['disability_doc'];
+                }
+            }
+
             $this->previewModalOpen = true;
         } catch (\Exception $e) {
-            Log::error('Preview error: ' . $e->getMessage());
+            Log::error('Preview error: '.$e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data.']);
         }
     }
@@ -556,7 +611,7 @@ class EnquiryApplicationsList extends Component
     {
         try {
             // Reuse cached preview data if we just opened the preview modal for the same family
-            if ($this->previewFamilyId == $familyId && !empty($this->previewFormData)) {
+            if ($this->previewFamilyId == $familyId && ! empty($this->previewFormData)) {
                 $formData = $this->previewFormData;
                 $mappedMembers = $this->previewMembers;
                 $appSerialDisplay = $this->previewAppSerialDisplay;
@@ -567,6 +622,7 @@ class EnquiryApplicationsList extends Component
                 $data = $this->getApplicationDataForPdf($familyId, $districtCode);
                 if (! $data) {
                     $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
                     return;
                 }
                 $formData = $data['formData'];
@@ -594,7 +650,7 @@ class EnquiryApplicationsList extends Component
 
             return response()->streamDownload(function () use ($pdf) {
                 echo $pdf->output();
-            }, 'Application_Receipt_' . $tmpAppId . '.pdf');
+            }, 'Application_Receipt_'.$tmpAppId.'.pdf');
         } catch (\Exception $e) {
             // dd($e);
             $this->dispatch('toastr', [
@@ -702,17 +758,17 @@ class EnquiryApplicationsList extends Component
         if ($hofSchemes->isNotEmpty()) {
             $schemesArr = [];
             foreach ($hofSchemes as $hs) {
-                if (!empty($hs->scheme_name)) {
+                if (! empty($hs->scheme_name)) {
                     $optOutStr = (filter_var($hs->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($hs->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
-                    $schemesArr[] = $hs->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                    $schemesArr[] = $hs->scheme_name.' (Opt-out: '.$optOutStr.')';
                 }
             }
-            if (!empty($schemesArr)) {
+            if (! empty($schemesArr)) {
                 $numbered = [];
                 foreach ($schemesArr as $idx => $s) {
-                    $numbered[] = ($idx + 1) . '. ' . $s;
+                    $numbered[] = ($idx + 1).'. '.$s;
                 }
-                $data['hof_dbt_benefits'] = "Yes\n" . implode("\n", $numbered);
+                $data['hof_dbt_benefits'] = "Yes\n".implode("\n", $numbered);
                 $data['hof_has_dbt_benefits'] = 'Yes';
             }
         }
@@ -731,7 +787,7 @@ class EnquiryApplicationsList extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [])
+    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [], $docsMap = [])
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
 
@@ -810,6 +866,9 @@ class EnquiryApplicationsList extends Component
                 'vaccination_status' => $blankToNull($m->vaccination_status ?? null),
                 'employment_nature' => '—',
                 'dbt_benefits' => 'No',
+                'aadhaar_doc' => $docsMap[$m->id][1050] ?? ($docsMap[$m->id][101] ?? null),
+                'epic_doc' => $docsMap[$m->id][102] ?? null,
+                'disability_doc' => $docsMap[$m->id][123] ?? null,
             ];
 
             // Member employment nature
@@ -840,17 +899,17 @@ class EnquiryApplicationsList extends Component
             if ($mSchemes && $mSchemes->isNotEmpty()) {
                 $schemesArr = [];
                 foreach ($mSchemes as $hs) {
-                    if (!empty($hs->scheme_name)) {
+                    if (! empty($hs->scheme_name)) {
                         $optOutStr = (filter_var($hs->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($hs->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
-                        $schemesArr[] = $hs->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                        $schemesArr[] = $hs->scheme_name.' (Opt-out: '.$optOutStr.')';
                     }
                 }
-                if (!empty($schemesArr)) {
+                if (! empty($schemesArr)) {
                     $numbered = [];
                     foreach ($schemesArr as $idx => $s) {
-                        $numbered[] = ($idx + 1) . '. ' . $s;
+                        $numbered[] = ($idx + 1).'. '.$s;
                     }
-                    $mStructure['dbt_benefits'] = "Yes\n" . implode("\n", $numbered);
+                    $mStructure['dbt_benefits'] = "Yes\n".implode("\n", $numbered);
                     $mStructure['has_dbt_benefits'] = 'Yes';
                 }
             }
@@ -879,6 +938,7 @@ class EnquiryApplicationsList extends Component
 
         if (! $family) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
             return;
         }
 
@@ -886,6 +946,7 @@ class EnquiryApplicationsList extends Component
         $expectedRoleId = 10;
         if ($family->next_level_role_id != $expectedRoleId) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+
             return;
         }
 
@@ -931,7 +992,7 @@ class EnquiryApplicationsList extends Component
                     'app_serial',
                     'next_level_role_id',
                     'application_status',
-                    'create_mode'
+                    'create_mode',
                 ])
                 ->first();
 
@@ -946,6 +1007,7 @@ class EnquiryApplicationsList extends Component
             if ($family->next_level_role_id != $expectedRoleId) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->processModalOpen = false;
+
                 return;
             }
 
@@ -1016,7 +1078,7 @@ class EnquiryApplicationsList extends Component
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to forward application.']);
-            Log::error('Send to verifier error: ' . $e->getMessage());
+            Log::error('Send to verifier error: '.$e->getMessage());
         }
     }
 
@@ -1040,6 +1102,7 @@ class EnquiryApplicationsList extends Component
             if ($family->next_level_role_id != $expectedRoleId) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->processModalOpen = false;
+
                 return;
             }
 
@@ -1056,7 +1119,7 @@ class EnquiryApplicationsList extends Component
             $appId = $family->tmp_application_id ? $family->tmp_application_id : $familyId;
             $dId = $family->lgd_district_code ?? '';
 
-            return redirect()->to(route('enquiry-form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)) . '&d_id=' . urlencode(Crypt::encryptString($dId)));
+            return redirect()->to(route('enquiry-form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to initiate edit.']);
         }
@@ -1093,7 +1156,7 @@ class EnquiryApplicationsList extends Component
                     'lgd_district_code',
                     'created_by_dist_code',
                     'created_by_local_body_code',
-                    'app_serial'
+                    'app_serial',
                 ])
                 ->first();
 
@@ -1109,6 +1172,7 @@ class EnquiryApplicationsList extends Component
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->revertModalOpen = false;
                 $this->processModalOpen = false;
+
                 return;
             }
 
@@ -1123,7 +1187,7 @@ class EnquiryApplicationsList extends Component
             if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
                 $file = $this->uploadedDocuments['124'];
                 $ext = $file->getClientOriginalExtension();
-                $filename = 'revert_' . $this->revertFamilyId . '_' . time() . '.' . $ext;
+                $filename = 'revert_'.$this->revertFamilyId.'_'.time().'.'.$ext;
                 $docPath = $file->storeAs('revert_documents', $filename, 'public');
 
                 // Insert into family_member_documents
@@ -1236,7 +1300,7 @@ class EnquiryApplicationsList extends Component
         } catch (\Exception $e) {
             DB::rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to revert application.']);
-            Log::error('Revert enquiry error: ' . $e->getMessage());
+            Log::error('Revert enquiry error: '.$e->getMessage());
         }
     }
 
@@ -1288,12 +1352,28 @@ class EnquiryApplicationsList extends Component
 
     public function getSecureDocumentUrl($docId)
     {
-        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof UploadedFile) {
-            return [
-                'success' => true,
-                'data' => $this->uploadedDocuments[$docId]->temporaryUrl(),
-                'type' => $this->uploadedDocuments[$docId]->getMimeType(),
-            ];
+        if (isset($this->uploadedDocuments[$docId])) {
+            if ($this->uploadedDocuments[$docId] instanceof UploadedFile) {
+                return [
+                    'success' => true,
+                    'data' => $this->uploadedDocuments[$docId]->temporaryUrl(),
+                    'type' => $this->uploadedDocuments[$docId]->getMimeType(),
+                ];
+            } elseif (is_string($this->uploadedDocuments[$docId])) {
+                $documentService = app(\App\Services\DocumentService::class);
+                $response = $documentService->downloadDocument($this->uploadedDocuments[$docId]);
+                if ($response->successful()) {
+                    $fileData = $response->body();
+                    $contentType = $response->header('Content-Type');
+                    $base64 = base64_encode($fileData);
+                    $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
+                    return [
+                        'success' => true,
+                        'data' => "data:{$typeString};base64,{$base64}",
+                        'type' => $typeString,
+                    ];
+                }
+            }
         }
 
         return ['success' => false, 'message' => 'Document not found'];
