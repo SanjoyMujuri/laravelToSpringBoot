@@ -263,25 +263,77 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
 Route::get('/debug-session-logs', function () {
-    $logPath = storage_path('logs/laravel.log');
-    if (!file_exists($logPath)) {
-        return "Log file does not exist at: " . $logPath;
-    }
+    $output = "<h2>Session & Redis Diagnostic Page</h2>";
     
-    $file = file($logPath);
-    $lines = array_slice($file, -100);
-    
-    $output = "<h3>Last 100 Lines of Laravel Log:</h3>";
-    $output .= "<pre style='background: #f4f4f4; padding: 10px; border: 1px solid #ccc; overflow: auto; max-height: 80vh;'>";
-    foreach ($lines as $line) {
-        if (str_contains($line, 'SessionTracker')) {
-            $output .= "<span style='color: green; font-weight: bold;'>" . e($line) . "</span>";
-        } else {
-            $output .= e($line);
+    // 1. Config Info
+    $output .= "<h4>Configuration:</h4>";
+    $output .= "<ul>";
+    $output .= "<li><b>Session Driver:</b> " . config('session.driver') . "</li>";
+    $output .= "<li><b>Session Lifetime:</b> " . config('session.lifetime') . " mins</li>";
+    $output .= "<li><b>Session Connection:</b> " . (config('session.connection') ?: 'null (falls back to default/cache connection)') . "</li>";
+    $output .= "<li><b>Session Store:</b> " . (config('session.store') ?: 'null (falls back to redis)') . "</li>";
+    $output .= "<li><b>Redis Prefix (database.php):</b> " . config('database.redis.options.prefix', 'not set') . "</li>";
+    $output .= "<li><b>Cache Prefix (cache.php):</b> " . config('cache.prefix', 'not set') . "</li>";
+    $output .= "</ul>";
+
+    // 2. User Inspector
+    $userId = request('user_id');
+    if ($userId) {
+        $output .= "<h3>Inspection for User ID: " . e($userId) . "</h3>";
+        
+        if (config('session.driver') === 'redis') {
+            try {
+                $connectionName = config('session.connection') ?: config('cache.stores.redis.connection', 'default');
+                $redisConnection = Illuminate\Support\Facades\Redis::connection($connectionName);
+                
+                // Get tracker
+                $trackerKey = 'user_session:' . $userId;
+                // Get raw prefix from connection to see what it uses
+                $connectionPrefix = method_exists($redisConnection, '_prefix') ? $redisConnection->_prefix('') : 'unknown';
+                
+                $oldSessionId = $redisConnection->get($trackerKey);
+                
+                $output .= "<p><b>Resolved Redis Connection:</b> " . $connectionName . "</p>";
+                $output .= "<p><b>Connection Prefix (if any):</b> " . $connectionPrefix . "</p>";
+                $output .= "<p><b>Tracker Key:</b> " . $trackerKey . "</p>";
+                $output .= "<p><b>Tracker Value (Old Session ID):</b> " . ($oldSessionId ? e($oldSessionId) : '<i>Not Found / Empty</i>') . "</p>";
+                
+                if ($oldSessionId) {
+                    $storeName = config('session.store') ?: 'redis';
+                    $cache = clone Illuminate\Support\Facades\Cache::store($storeName);
+                    $store = $cache->getStore();
+                    $connection = config('session.connection');
+                    if ($connection && method_exists($store, 'setConnection')) {
+                        $store->setConnection($connection);
+                    }
+                    
+                    $existsInCache = $cache->has($oldSessionId);
+                    $output .= "<p><b>Session exists in Cache store ('" . $storeName . "')?</b> " . ($existsInCache ? "<span style='color: green; font-weight: bold;'>YES</span>" : "<span style='color: red; font-weight: bold;'>NO</span>") . "</p>";
+                    
+                    $cachePrefix = method_exists($store, 'getPrefix') ? $store->getPrefix() : 'unknown';
+                    $output .= "<p><b>Cache Store Prefix:</b> " . $cachePrefix . "</p>";
+                }
+            } catch (\Exception $e) {
+                $output .= "<p style='color: red;'><b>Redis Error:</b> " . e($e->getMessage()) . "</p>";
+            }
+        } else if (config('session.driver') === 'database') {
+            try {
+                $sessions = Illuminate\Support\Facades\DB::table('sessions')
+                    ->where('user_id', $userId)
+                    ->get();
+                
+                $output .= "<p><b>Active Sessions in Database:</b> " . $sessions->count() . "</p>";
+                foreach ($sessions as $session) {
+                    $output .= "<li>ID: " . $session->id . " (Last Activity: " . date('Y-m-d H:i:s', $session->last_activity) . ")</li>";
+                }
+            } catch (\Exception $e) {
+                $output .= "<p style='color: red;'><b>DB Error:</b> " . e($e->getMessage()) . "</p>";
+            }
         }
+    } else {
+        $output .= "<p><i>Pass <b>?user_id=YOUR_USER_ID</b> in the URL to inspect a specific user's live session status.</i></p>";
     }
-    $output .= "</pre>";
-    
+
     return $output;
 });
 
