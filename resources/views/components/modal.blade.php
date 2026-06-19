@@ -28,7 +28,7 @@ $maxWidth = [
     style="display: none;"
     aria-labelledby="modal-title" role="dialog" aria-modal="true"
 >
-    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
         <!-- Background Overlay -->
         <div x-show="show" class="fixed inset-0 transition-opacity" aria-hidden="true" x-on:click="show = false"
             x-transition:enter="ease-out duration-300"
@@ -37,15 +37,11 @@ $maxWidth = [
             x-transition:leave="ease-in duration-200"
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0">
-            <div class="absolute inset-0 bg-black/50"></div>
+            <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
         </div>
 
-        <!-- This element is to trick the browser into centering the modal contents. -->
-        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
         <!-- Modal Dialog -->
-        <div class="relative inline-flex flex-col align-bottom bg-white rounded-lg text-left shadow-xl transition-all sm:my-8 md:mx-40 sm:align-middle w-full lg:w-1/2 max-h-[90vh] z-10"
-            x-show="show"
+        <div x-show="show" class="relative flex flex-col bg-white rounded-lg text-left shadow-xl transition-all w-full {{ $maxWidth == 'sm:max-w-2xl' ? 'sm:w-11/12 md:w-3/4 lg:w-1/2' : $maxWidth }} max-h-[90vh] z-10"
             x-transition:enter="ease-out duration-300"
             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
