@@ -286,12 +286,24 @@ Route::get('/debug-session-logs', function () {
                 $connectionName = config('session.connection') ?: config('cache.stores.redis.connection', 'default');
                 $redisConnection = Illuminate\Support\Facades\Redis::connection($connectionName);
                 
+                // 1. Test Write/Read
+                $redisConnection->setex('diagnostic_test_key', 60, 'Working!');
+                $testVal = $redisConnection->get('diagnostic_test_key');
+                $output .= "<p><b>Redis Connection Test (write/read):</b> " . ($testVal === 'Working!' ? "<span style='color: green;'>SUCCESS</span>" : "<span style='color: red;'>FAILED</span>") . "</p>";
+
                 // Get tracker
                 $trackerKey = 'user_session:' . $userId;
                 // Get raw prefix from connection to see what it uses
                 $connectionPrefix = method_exists($redisConnection, '_prefix') ? $redisConnection->_prefix('') : 'unknown';
                 
                 $oldSessionId = $redisConnection->get($trackerKey);
+                
+                // 2. Scan for matching keys
+                $allUserSessionKeys = $redisConnection->keys('*user_session*');
+                $allMatchingUserKeys = $redisConnection->keys('*' . $userId . '*');
+                
+                $output .= "<p><b>All 'user_session' keys in Redis:</b> " . (!empty($allUserSessionKeys) ? implode(', ', $allUserSessionKeys) : '<i>None</i>') . "</p>";
+                $output .= "<p><b>All keys containing '" . $userId . "' in Redis:</b> " . (!empty($allMatchingUserKeys) ? implode(', ', $allMatchingUserKeys) : '<i>None</i>') . "</p>";
                 
                 $output .= "<p><b>Resolved Redis Connection:</b> " . $connectionName . "</p>";
                 $output .= "<p><b>Connection Prefix (if any):</b> " . $connectionPrefix . "</p>";
