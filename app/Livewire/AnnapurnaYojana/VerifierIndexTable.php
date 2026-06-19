@@ -29,13 +29,15 @@ class VerifierIndexTable extends Component
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
     public int    $perPage = 15;
-    public int    $verifier_filter = 1; // 1=>Office Pending · 2=>After Enquiry · 3=>After Accepting
+    public int    $verifier_filter = 1; // 1=>After Enquiry · 2=>After Accepting
+    public string $create_mode_filter = ''; // '' => All, 'online' => C, 'office' => O/o
 
     public $conn = null;
 
     protected $queryString = [
-        'search'            => ['except' => ''],
-        'verifier_filter'   => ['except' => 0],
+        'search'              => ['except' => ''],
+        'verifier_filter'     => ['except' => 0],
+        'create_mode_filter'  => ['except' => ''],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -86,45 +88,58 @@ class VerifierIndexTable extends Component
         $this->blockurban         = null;
         $this->gp_ward            = null;
         $this->verifier_filter    = 1;
+        $this->create_mode_filter = '';
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
 
     /**
+     * Reset create_mode_filter and page when verifier_filter tab changes.
+     */
+    public function updatedVerifierFilter(): void
+    {
+        $this->create_mode_filter = '';
+        $this->resetPage();
+    }
+
+    public function updatedCreateModeFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    /**
      * Build shared WHERE clause and bindings for Verifier Queue.
      * Filters on FAMILY level (f.next_level_role_id).
-     * Verifier sees: f.next_level_role_id IN (10, 15, 18)
-     *   - filter 1 = pending queue  (Office entry, role=10)
-     *   - filter 2 = after enquiry  (Citizen entry, role=15)
-     *   - filter 3 = accepted       (role=18)
+     * Verifier sees: f.next_level_role_id IN (15, 18)
+     *   - filter 1 = after enquiry  (role=15)
+     *   - filter 2 = accepted       (role=18)
      */
     private function buildWhere(): array
     {
         $conditions = [];
         $bindings   = [];
 
-        // Verifier filter condition:
+        // Verifier tab filter:
         if ($this->verifier_filter == 1) {
-            // Tab 1: Office Pending for Verification (create_mode O/o, next_level_role_id = 10)
-            $conditions[] = "f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o')";
+            // Tab 1: Pending after Enquiry (next_level_role_id = 15)
+            $conditions[] = "f.next_level_role_id = 15 AND fm.next_level_role_id = 15";
         } elseif ($this->verifier_filter == 2) {
-            // Tab 2: Pending after Enquiry — Citizen (C) OR Office (O/o) that was recommended for enquiry and returned
-            $conditions[] = "(
-                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode = 'C' AND fm.create_mode = 'C')
-                OR
-                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o'))
-            )";
-        } elseif ($this->verifier_filter == 3) {
-            // Tab 3: After Accepting the Application (role=18)
+            // Tab 2: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
-        } else { // 0 => ALL
+        } else {
+            // Default: show both
             $conditions[] = "(
-                (f.next_level_role_id = 10 AND fm.next_level_role_id = 10 AND f.create_mode IN ('O', 'o') AND fm.create_mode IN ('O', 'o'))
-                OR
-                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15 AND (f.create_mode = 'C' OR f.create_mode IN ('O', 'o')) AND (fm.create_mode = 'C' OR fm.create_mode IN ('O', 'o')))
+                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15)
                 OR
                 (f.next_level_role_id = 18 AND fm.next_level_role_id = 18)
             )";
+        }
+
+        // Application Entry Mode filter
+        if ($this->create_mode_filter === 'online') {
+            $conditions[] = "(f.create_mode = 'C' OR f.create_mode = 'c') AND (fm.create_mode = 'C' OR fm.create_mode = 'c')";
+        } elseif ($this->create_mode_filter === 'office') {
+            $conditions[] = "(f.create_mode = 'O' OR f.create_mode = 'o') AND (fm.create_mode = 'O' OR fm.create_mode = 'o')";
         }
 
         if ($this->district_id) {

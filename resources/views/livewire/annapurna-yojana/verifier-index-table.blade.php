@@ -51,7 +51,7 @@ return $parts ? implode(' / ', $parts) : '—';
         {{-- LGD Location Filter --}}
         <livewire:filter-lgd-master :button_show="1" />
 
-        {{-- Search --}}
+        {{-- Search + Application Entry Mode Filter --}}
         <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4">
             <div class="flex-1">
                 <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
@@ -70,10 +70,23 @@ return $parts ? implode(' / ', $parts) : '—';
                                dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                 </div>
             </div>
+
+            {{-- Application Entry Mode filter (always visible) --}}
+            <div class="md:w-56">
+                <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Application Entry Mode</label>
+                <select wire:model.live="create_mode_filter"
+                    class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg
+                           focus:ring-2 focus:ring-violet-500 focus:border-violet-500
+                           dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                    <option value="">All Applications</option>
+                    <option value="online">Online Application</option>
+                    <option value="office">Office Application</option>
+                </select>
+            </div>
         </div>
 
         {{-- Reset --}}
-        @if ($search)
+        @if ($search || $create_mode_filter)
         <div class="flex justify-end">
             <button wire:click="resetFilters"
                 class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
@@ -90,46 +103,25 @@ return $parts ? implode(' / ', $parts) : '—';
     {{-- ── Verification Queue Tabs ──────────────────────────────────────────── --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         <div class="flex border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
-            {{-- Tab 1: Office Pending for Verification --}}
+            {{-- Tab 1: Pending for Verification after Enquiry --}}
             <button wire:click="$set('verifier_filter', 1)"
                 class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $verifier_filter == 1
                         ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
                         : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
-                <i class="fas fa-inbox mr-1.5 text-[10px]"></i>
-                Office Pending
-            </button>
-            {{-- Tab 2: Office Pending after Enquiry --}}
-            <button wire:click="$set('verifier_filter', 2)"
-                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $verifier_filter == 2
-                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
-                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
                 <i class="fas fa-search mr-1.5 text-[10px]"></i>
                 After Enquiry
             </button>
-            {{-- Tab 3: Pending after Accepting the Application --}}
-            <button wire:click="$set('verifier_filter', 3)"
+            {{-- Tab 2: Pending for Verification after Accepting --}}
+            <button wire:click="$set('verifier_filter', 2)"
                 class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $verifier_filter == 3
+                    {{ $verifier_filter == 2
                         ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
                         : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
                 <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
                 After Accepting
             </button>
         </div>
-
-        {{-- Guard: show prompt when no tab selected --}}
-        @if ($verifier_filter == 0)
-        <div class="flex flex-col items-center justify-center py-16 text-gray-400 gap-3">
-            <svg class="w-12 h-12 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
-                       M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-            <p class="text-sm font-semibold text-gray-500">Select a tab above to load applications</p>
-        </div>
-        @else
 
         {{-- Loading bar --}}
         <div wire:loading.delay
@@ -147,6 +139,7 @@ return $parts ? implode(' / ', $parts) : '—';
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Members</th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Location</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Area</th>
+                        <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Entry Mode</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Action</th>
                     </tr>
                 </thead>
@@ -231,6 +224,19 @@ return $parts ? implode(' / ', $parts) : '—';
                             @endif
                         </td>
 
+                        {{-- Entry Mode --}}
+                        <td class="px-4 py-3 text-center align-top">
+                            @php
+                                $entryMode = strtoupper($firstMember->create_mode ?? '');
+                            @endphp
+                            <span class="px-2 py-0.5 text-[10px] font-bold rounded
+                                {{ $entryMode === 'C'
+                                    ? 'bg-cyan-100 text-cyan-700'
+                                    : 'bg-amber-100 text-amber-700' }}">
+                                {{ $entryMode === 'C' ? 'Citizen' : 'Office' }}
+                            </span>
+                        </td>
+
 
                         {{-- Action — View Form only --}}
                         <td class="px-4 py-3 text-center whitespace-nowrap align-top">
@@ -296,7 +302,6 @@ return $parts ? implode(' / ', $parts) : '—';
             </div>
         </div>
 
-        @endif {{-- end verifier_filter != 0 guard --}}
     </div>
 
 </div>
