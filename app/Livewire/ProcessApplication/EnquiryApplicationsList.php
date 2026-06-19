@@ -506,6 +506,20 @@ class EnquiryApplicationsList extends Component
             }
         }
 
+        $allMemberIds = collect($members)->pluck('id')->toArray();
+        $docsMap = [];
+        if (!empty($allMemberIds)) {
+            $docs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                ->where('lgd_district_code', $family->lgd_district_code)
+                ->whereIn('family_member_id', $allMemberIds)
+                ->where('is_deleted', false)
+                ->select(['family_member_id', 'doc_type_id', 'response_id'])
+                ->get();
+            foreach ($docs as $doc) {
+                $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
+            }
+        }
+
         if ($hof) {
             $hofData = $this->mapHofData($hof, $family);
             $formData = array_merge($formData, $hofData);
@@ -513,9 +527,13 @@ class EnquiryApplicationsList extends Component
             $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
             $formData['dob_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['dob_as_aadhar'] ?? null;
             $formData['ekyc_data_status'] = $ekycDataMap[$hof->aadhaar_no]['data_status'] ?? null;
+            
+            $formData['aadhaar_doc'] = $docsMap[$hof->id][1050] ?? ($docsMap[$hof->id][101] ?? null);
+            $formData['epic_doc'] = $docsMap[$hof->id][102] ?? null;
+            $formData['disability_doc'] = $docsMap[$hof->id][123] ?? null;
         }
 
-        $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap);
+        $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap, $docsMap);
 
         // Format Application ID
         $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
@@ -559,6 +577,28 @@ class EnquiryApplicationsList extends Component
             $this->previewAppSerialDisplay = $data['appSerialDisplay'];
             $this->previewHofName = $data['hof']->member_name ?? 'N/A';
             $this->previewDate = Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+
+            $this->uploadedDocuments = [];
+            if (!empty($data['formData']['aadhaar_doc'])) {
+                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
+            }
+            if (!empty($data['formData']['epic_doc'])) {
+                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
+            }
+            if (!empty($data['formData']['disability_doc'])) {
+                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
+            }
+            foreach ($data['mappedMembers'] as $idx => $member) {
+                if (!empty($member['aadhaar_doc'])) {
+                    $this->uploadedDocuments['1050_member_'.$idx] = $member['aadhaar_doc'];
+                }
+                if (!empty($member['epic_doc'])) {
+                    $this->uploadedDocuments['102_member_'.$idx] = $member['epic_doc'];
+                }
+                if (!empty($member['disability_doc'])) {
+                    $this->uploadedDocuments['123_member_'.$idx] = $member['disability_doc'];
+                }
+            }
 
             $this->previewModalOpen = true;
         } catch (\Exception $e) {
@@ -747,7 +787,7 @@ class EnquiryApplicationsList extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [])
+    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [], $docsMap = [])
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
 
@@ -826,6 +866,9 @@ class EnquiryApplicationsList extends Component
                 'vaccination_status' => $blankToNull($m->vaccination_status ?? null),
                 'employment_nature' => '—',
                 'dbt_benefits' => 'No',
+                'aadhaar_doc' => $docsMap[$m->id][1050] ?? ($docsMap[$m->id][101] ?? null),
+                'epic_doc' => $docsMap[$m->id][102] ?? null,
+                'disability_doc' => $docsMap[$m->id][123] ?? null,
             ];
 
             // Member employment nature
@@ -1309,12 +1352,28 @@ class EnquiryApplicationsList extends Component
 
     public function getSecureDocumentUrl($docId)
     {
-        if (isset($this->uploadedDocuments[$docId]) && $this->uploadedDocuments[$docId] instanceof UploadedFile) {
-            return [
-                'success' => true,
-                'data' => $this->uploadedDocuments[$docId]->temporaryUrl(),
-                'type' => $this->uploadedDocuments[$docId]->getMimeType(),
-            ];
+        if (isset($this->uploadedDocuments[$docId])) {
+            if ($this->uploadedDocuments[$docId] instanceof UploadedFile) {
+                return [
+                    'success' => true,
+                    'data' => $this->uploadedDocuments[$docId]->temporaryUrl(),
+                    'type' => $this->uploadedDocuments[$docId]->getMimeType(),
+                ];
+            } elseif (is_string($this->uploadedDocuments[$docId])) {
+                $documentService = app(\App\Services\DocumentService::class);
+                $response = $documentService->downloadDocument($this->uploadedDocuments[$docId]);
+                if ($response->successful()) {
+                    $fileData = $response->body();
+                    $contentType = $response->header('Content-Type');
+                    $base64 = base64_encode($fileData);
+                    $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
+                    return [
+                        'success' => true,
+                        'data' => "data:{$typeString};base64,{$base64}",
+                        'type' => $typeString,
+                    ];
+                }
+            }
         }
 
         return ['success' => false, 'message' => 'Document not found'];
