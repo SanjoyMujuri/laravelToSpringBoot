@@ -283,7 +283,7 @@ Route::get('/debug-session-logs', function () {
         
         if (config('session.driver') === 'redis') {
             try {
-                $connectionName = config('session.connection') ?: config('cache.stores.redis.connection', 'default');
+                $connectionName = config('session.connection') ?: 'default';
                 $redisConnection = Illuminate\Support\Facades\Redis::connection($connectionName);
                 
                 // 1. Test Write/Read
@@ -325,7 +325,7 @@ Route::get('/debug-session-logs', function () {
                     $cache = clone Illuminate\Support\Facades\Cache::store($storeName);
                     $store = $cache->getStore();
                     $connection = config('session.connection');
-                    if ($connection && method_exists($store, 'setConnection')) {
+                    if (method_exists($store, 'setConnection')) {
                         $store->setConnection($connection);
                     }
                     $existsInCacheStore = $cache->has($oldSessionId);

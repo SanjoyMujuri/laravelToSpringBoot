@@ -13,7 +13,7 @@ class SessionTracker
     {
         if (config('session.driver') === 'redis') {
             $ttl = config('session.lifetime') * 60; // convert minutes → seconds
-            $connectionName = config('session.connection') ?: config('cache.stores.redis.connection', 'default');
+            $connectionName = config('session.connection') ?: 'default';
             $trackerKey = self::trackerKey($userId);
             Redis::connection($connectionName)->setex($trackerKey, $ttl, $sessionId);
 
@@ -36,7 +36,7 @@ class SessionTracker
         ]);
 
         if ($driver === 'redis') {
-            $connectionName = config('session.connection') ?: config('cache.stores.redis.connection', 'default');
+            $connectionName = config('session.connection') ?: 'default';
             $redisConnection = Redis::connection($connectionName);
 
             $trackerKey   = self::trackerKey($userId);
@@ -59,7 +59,7 @@ class SessionTracker
             $cache = clone Cache::store($storeName);
             $store = $cache->getStore();
             $connection = config('session.connection');
-            if ($connection && method_exists($store, 'setConnection')) {
+            if (method_exists($store, 'setConnection')) {
                 $store->setConnection($connection);
             }
             
@@ -103,7 +103,7 @@ class SessionTracker
         ]);
 
         if (config('session.driver') === 'redis') {
-            $connectionName = config('session.connection') ?: config('cache.stores.redis.connection', 'default');
+            $connectionName = config('session.connection') ?: 'default';
             $trackerKey = self::trackerKey($userId);
             $deleted = Redis::connection($connectionName)->del($trackerKey);
 
