@@ -390,44 +390,40 @@
                                 'label' => 'If Deleted in SIR 2026, whether case pending in Tribunal ?',
                                 'value' => $previewFormData['hof_sir_tribunal_pending'] ?? '—',
                             ])
+                            @if (!empty($previewFormData['aadhaar_doc']) || !empty($previewFormData['epic_doc']) || !empty($previewFormData['disability_doc']))
                             <div
                                 class="col-span-full bg-blue-50/70 dark:bg-blue-900/20 border border-blue-200/80 dark:border-blue-800/40 rounded-xl p-4 mt-2 shadow-sm">
                                 <span
                                     class="block text-xs uppercase font-bold text-blue-800 dark:text-blue-400 mb-2">Uploaded
                                     Documents</span>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    @if (!empty($previewFormData['aadhaar_doc']))
                                     <div
                                         class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                         <span class="text-xs font-semibold text-gray-600 block mb-1">Aadhaar
                                             Document</span>
-                                        @if (!empty($previewFormData['aadhaar_doc']))
-                                            <x-upload-button doc-id="1050_hof" :readonly="true" />
-                                        @else
-                                            <span class="text-xs text-gray-400 font-medium">Not Uploaded</span>
-                                        @endif
+                                        <x-upload-button doc-id="1050_hof" :readonly="true" />
                                     </div>
+                                    @endif
+                                    @if (!empty($previewFormData['epic_doc']))
                                     <div
                                         class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                         <span class="text-xs font-semibold text-gray-600 block mb-1">Voter ID (EPIC)
                                             Document</span>
-                                        @if (!empty($previewFormData['epic_doc']))
-                                            <x-upload-button doc-id="102_hof" :readonly="true" />
-                                        @else
-                                            <span class="text-xs text-gray-400 font-medium">Not Uploaded</span>
-                                        @endif
+                                        <x-upload-button doc-id="102_hof" :readonly="true" />
                                     </div>
+                                    @endif
+                                    @if (!empty($previewFormData['disability_doc']))
                                     <div
                                         class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                         <span class="text-xs font-semibold text-gray-600 block mb-1">Disability
                                             Document</span>
-                                        @if (!empty($previewFormData['disability_doc']))
-                                            <x-upload-button doc-id="123_hof" :readonly="true" />
-                                        @else
-                                            <span class="text-xs text-gray-400 font-medium">Not Uploaded</span>
-                                        @endif
+                                        <x-upload-button doc-id="123_hof" :readonly="true" />
                                     </div>
+                                    @endif
                                 </div>
                             </div>
+                            @endif
                             @php
                                 $hofDbtBenefits = $previewFormData['hof_has_dbt_benefits'] ?? null;
                                 if (is_array($previewFormData['hof_dbt_benefits'] ?? null)) {
@@ -694,47 +690,43 @@
                                         'value' => $member['school_grade'] ?? '—',
                                     ])
                                 @endif
+                                @if (!empty($member['aadhaar_doc']) || !empty($member['epic_doc']) || !empty($member['disability_doc']))
                                 <div
                                     class="col-span-full bg-blue-50/70 dark:bg-blue-900/20 border border-blue-200/80 dark:border-blue-800/40 rounded-xl p-4 mt-2 shadow-sm">
                                     <span
                                         class="block text-xs uppercase font-bold text-blue-800 dark:text-blue-400 mb-2">Uploaded
                                         Documents</span>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        @if (!empty($member['aadhaar_doc']))
                                         <div
                                             class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                             <span class="text-xs font-semibold text-gray-600 block mb-1">Aadhaar
                                                 Document</span>
-                                            @if (!empty($member['aadhaar_doc']))
-                                                <x-upload-button doc-id="1050_member_{{ $idx }}"
-                                                    :readonly="true" />
-                                            @else
-                                                <span class="text-xs text-gray-400 font-medium">Not Uploaded</span>
-                                            @endif
+                                            <x-upload-button doc-id="1050_member_{{ $idx }}"
+                                                :readonly="true" />
                                         </div>
+                                        @endif
+                                        @if (!empty($member['epic_doc']))
                                         <div
                                             class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                             <span class="text-xs font-semibold text-gray-600 block mb-1">Voter ID
                                                 (EPIC) Document</span>
-                                            @if (!empty($member['epic_doc']))
-                                                <x-upload-button doc-id="102_member_{{ $idx }}"
-                                                    :readonly="true" />
-                                            @else
-                                                <span class="text-xs text-gray-400 font-medium">Not Uploaded</span>
-                                            @endif
+                                            <x-upload-button doc-id="102_member_{{ $idx }}"
+                                                :readonly="true" />
                                         </div>
+                                        @endif
+                                        @if (!empty($member['disability_doc']))
                                         <div
                                             class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                             <span class="text-xs font-semibold text-gray-600 block mb-1">Disability
                                                 Document</span>
-                                            @if (!empty($member['disability_doc']))
-                                                <x-upload-button doc-id="123_member_{{ $idx }}"
-                                                    :readonly="true" />
-                                            @else
-                                                <span class="text-xs text-gray-400 font-medium">Not Uploaded</span>
-                                            @endif
+                                            <x-upload-button doc-id="123_member_{{ $idx }}"
+                                                :readonly="true" />
                                         </div>
+                                        @endif
                                     </div>
                                 </div>
+                                @endif
                             </div>
                         </div>
                     </section>
