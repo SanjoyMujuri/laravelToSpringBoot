@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\SessionTracker;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,10 +44,14 @@ class DetectSessionTimeout
                             'logout_time' => now(),
                         ])
                         ->log("{$user->name} logged out (Session Timeout)");
+
                     Auth::logout();
-                    $UpdateUser = User::where('id', $user->id)->update([
-                        'is_login' => 0,
-                    ]);
+
+                    User::where('id', $user->id)->update(['is_login' => 0]);
+
+                    // Clear session tracker (works for both database and Redis drivers)
+                    SessionTracker::clear($user->id);
+
                     $request->session()->invalidate();
                     $request->session()->regenerateToken();
                     return redirect()->route('session.expired');

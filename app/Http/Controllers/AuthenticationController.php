@@ -10,8 +10,10 @@ use App\Http\Requests\ResetPasswordRequest;
 use App\Http\Requests\ValidateOtpRequest;
 use App\Models\User;
 use App\Models\User_audit_trail;
+use App\Models\UserRoleSchemeOfficeMapping;
 use App\Services\AuthenticationService;
 use App\Services\SendSmsService;
+use App\Services\SessionTracker;
 use App\Services\UserService;
 use App\Services\WbIfmsSmsService;
 use Carbon\Carbon;
@@ -212,6 +214,70 @@ class AuthenticationController extends Controller
         DB::rollback();
 
         return back()->withErrors(['errors' => [__('messages.dbroolback')]]);
+    }
+
+    // ── Already Logged In (Interstitial Page) ─────────────────────────────────
+
+    public function alreadyLoggedIn(Request $request)
+    {
+        $user_id = Crypt::decrypt($request->get('token_id'));
+        $user = User::where('id', $user_id)->where('is_active', 1)->first();
+
+        if (! $user) {
+            return redirect('login')->withErrors(['errors' => [__('messages.invalidSignature')]]);
+        }
+
+        $mapping = UserRoleSchemeOfficeMapping::where('user_id', $user->id)
+            ->select('role_id')
+            ->first();
+
+        $roleName = $mapping ? \Spatie\Permission\Models\Role::find($mapping->role_id)?->name : 'N/A';
+
+        return view('auth.already-logged-in', [
+            'user_name' => $user->name,
+            'user_role' => $roleName,
+            'token_id'  => Crypt::encrypt($user_id),
+        ]);
+    }
+
+    public function continueLogin(Request $request): RedirectResponse
+    {
+        $user_id = Crypt::decrypt($request->input('token_id'));
+        $user = User::where('id', $user_id)->where('is_active', 1)->first();
+
+        if (! $user) {
+            return redirect('login')->withErrors(['errors' => [__('messages.invalidSignature')]]);
+        }
+
+        // Kill the previous session (driver-aware: handles both DB and Redis)
+        SessionTracker::killOldSession($user->id);
+
+        // Reset is_login flag and clear OTP
+        User::where('id', $user->id)->update(['is_login' => 0, 'flag_sent_otp' => 0]);
+
+        $request->session()->flush();
+        Auth::login($user); // LogSuccessfulLogin listener: sets is_login=1 and tracks new session
+
+        // Log the force-logout event
+        activity('auth')
+            ->causedBy($user)
+            ->event('force_logout_all')
+            ->tap(function ($activity) {
+                $activity->session_id = session()->getId();
+            })
+            ->withProperties([
+                'ip_address'  => request()->ip(),
+                'reason'      => 'continue_login_from_interstitial',
+                'logout_time' => now(),
+            ])
+            ->log("{$user->name} force-logged out from all other devices and continued login");
+
+        return redirect('/dashboard');
+    }
+
+    public function cancelLogin(): RedirectResponse
+    {
+        return redirect('login');
     }
 
     // ── Logout ────────────────────────────────────────────────────────────────
