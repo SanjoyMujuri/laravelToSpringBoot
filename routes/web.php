@@ -312,15 +312,33 @@ Route::get('/debug-session-logs', function () {
                 
                 if ($oldSessionId) {
                     $storeName = config('session.store') ?: 'redis';
+                    
+                    // Check existence on default connection
+                    $defaultRedis = Illuminate\Support\Facades\Redis::connection('default');
+                    $existsInDefault = $defaultRedis->exists($oldSessionId) || $defaultRedis->exists('session:' . $oldSessionId);
+                    
+                    // Check existence on cache connection
+                    $cacheRedis = Illuminate\Support\Facades\Redis::connection('cache');
+                    $existsInCacheConn = $cacheRedis->exists($oldSessionId) || $cacheRedis->exists('session:' . $oldSessionId);
+                    
+                    // Also check via Cache store
                     $cache = clone Illuminate\Support\Facades\Cache::store($storeName);
                     $store = $cache->getStore();
                     $connection = config('session.connection');
                     if ($connection && method_exists($store, 'setConnection')) {
                         $store->setConnection($connection);
                     }
+                    $existsInCacheStore = $cache->has($oldSessionId);
                     
-                    $existsInCache = $cache->has($oldSessionId);
-                    $output .= "<p><b>Session exists in Cache store ('" . $storeName . "')?</b> " . ($existsInCache ? "<span style='color: green; font-weight: bold;'>YES</span>" : "<span style='color: red; font-weight: bold;'>NO</span>") . "</p>";
+                    $output .= "<p><b>Session exists in default connection (DB 0)?</b> " . ($existsInDefault ? "<span style='color: green; font-weight: bold;'>YES</span>" : "<span style='color: red; font-weight: bold;'>NO</span>") . "</p>";
+                    $output .= "<p><b>Session exists in cache connection (DB 1)?</b> " . ($existsInCacheConn ? "<span style='color: green; font-weight: bold;'>YES</span>" : "<span style='color: red; font-weight: bold;'>NO</span>") . "</p>";
+                    $output .= "<p><b>Session exists in Cache store ('" . $storeName . "')?</b> " . ($existsInCacheStore ? "<span style='color: green; font-weight: bold;'>YES</span>" : "<span style='color: red; font-weight: bold;'>NO</span>") . "</p>";
+                    
+                    // Let's also check if we prefix with connection prefix
+                    $defaultKeys = $defaultRedis->keys('*' . $oldSessionId . '*');
+                    $cacheKeys = $cacheRedis->keys('*' . $oldSessionId . '*');
+                    $output .= "<p><b>Keys matching Session ID in default connection:</b> " . (!empty($defaultKeys) ? implode(', ', $defaultKeys) : '<i>None</i>') . "</p>";
+                    $output .= "<p><b>Keys matching Session ID in cache connection:</b> " . (!empty($cacheKeys) ? implode(', ', $cacheKeys) : '<i>None</i>') . "</p>";
                     
                     $cachePrefix = method_exists($store, 'getPrefix') ? $store->getPrefix() : 'unknown';
                     $output .= "<p><b>Cache Store Prefix:</b> " . $cachePrefix . "</p>";
