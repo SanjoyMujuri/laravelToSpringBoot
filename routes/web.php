@@ -261,3 +261,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
+
+Route::get('/debug-session-logs', function () {
+    $logPath = storage_path('logs/laravel.log');
+    if (!file_exists($logPath)) {
+        return "Log file does not exist at: " . $logPath;
+    }
+    
+    $file = file($logPath);
+    $lines = array_slice($file, -100);
+    
+    $output = "<h3>Last 100 Lines of Laravel Log:</h3>";
+    $output .= "<pre style='background: #f4f4f4; padding: 10px; border: 1px solid #ccc; overflow: auto; max-height: 80vh;'>";
+    foreach ($lines as $line) {
+        if (str_contains($line, 'SessionTracker')) {
+            $output .= "<span style='color: green; font-weight: bold;'>" . e($line) . "</span>";
+        } else {
+            $output .= e($line);
+        }
+    }
+    $output .= "</pre>";
+    
+    return $output;
+});
+
