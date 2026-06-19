@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Session & Redis Diagnostic Profiler</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Style Css -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         .glass-panel {
             background: rgba(15, 23, 42, 0.65);
@@ -224,7 +224,7 @@
                                         @foreach($inspection['all_user_session_keys'] as $k)
                                             <div class="flex items-center justify-between">
                                                 <span>{{ $k }}</span>
-                                                @if(\Illuminate\Support\Str::endsWith((string)$k, ':' . $userId))
+                                                @if(\Illuminate\Support\Str::endsWith((string)$k, ':' . $inspection['user_id']))
                                                     <span class="text-xs text-emerald-400 font-bold">(Currently Inspected)</span>
                                                 @endif
                                             </div>

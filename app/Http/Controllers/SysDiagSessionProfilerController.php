@@ -112,22 +112,8 @@ class SysDiagSessionProfilerController extends Controller
                     }
                 }
 
-                // Dump successfully gathered information
-                dd([
-                    'status' => 'success_inspection',
-                    'config' => $config,
-                    'inspection' => $inspection,
-                ]);
-
             } catch (\Throwable $e) {
-                // Dump any fatal error/exception that crashed the inspection code
-                dd([
-                    'status' => 'fatal_crashed',
-                    'error_message' => $e->getMessage(),
-                    'error_file' => $e->getFile(),
-                    'error_line' => $e->getLine(),
-                    'trace' => $e->getTraceAsString(),
-                ]);
+                $inspection['redis_error'] = 'General diagnostics error: ' . $e->getMessage();
             }
         }
 
