@@ -27,5 +27,7 @@ return [
     'Passwordminchar' => 'The password must be at least 8 characters.',
     'previousPasswordTaken' => 'Your password is the same as the previous one, please try another.',
     'Passwordhealth' => 'The password must contain at least one uppercase letter, one lowercase letter, one digit, and one special character.',
-    'passwordsucessfullyreset' => 'Password has been updated successfully.',
+    'passwordsucessfullyreset' => 'Password has been updated successfully.',    
+   'alreadyLoggedIn' => 'There is an Already Logged In session from this user.',
+    'forceLogoutSuccess' => 'Other sessions have been logged out. You are now logged in.',
 ];
