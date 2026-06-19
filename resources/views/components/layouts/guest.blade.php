@@ -29,7 +29,6 @@
     <!-- PWA -->
     <meta name="theme-color" content="#e67e22"/>
     <link rel="apple-touch-icon" href="{{ asset('images/default-icon-192x192.png') }}">
-    <link rel="manifest" href="{{ asset('manifest.json') }}">
 </head>
 
 <body class="min-h-screen bg-cover bg-center bg-no-repeat bg-white bg-login-cover">

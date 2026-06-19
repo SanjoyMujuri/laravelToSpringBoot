@@ -200,31 +200,29 @@
                                 <span class="mobile-label">Submission Date</span>
                                 <span>{{ \Carbon\Carbon::parse($sub->updated_at ?? $sub->created_at)->format('d M Y, h:i A') }}</span>
                             </td>
-                            <td class="px-6 py-4 text-center whitespace-nowrap">
+                            <td class="px-6 py-4 text-center flex items-center justify-center gap-2 whitespace-nowrap">
                                 <span class="mobile-label" style="text-align: left;">Action</span>
-                                <div class="flex items-center justify-center gap-2">
-                                    <button wire:click.stop="openProcessModal('{{ $sub->family_id }}')"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                                        </svg>
-                                        Process
-                                    </button>
-                                    @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
-                                    <button wire:click.stop="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
-                                        <svg wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                        </svg>
-                                        <svg wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                        </svg>
-                                        <span wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')">Preview</span>
-                                        <span wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')">Loading...</span>
-                                    </button>
-                                    @endif
-                                </div>
+                                <button wire:click.stop="openProcessModal('{{ $sub->family_id }}')"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                                    </svg>
+                                    Process
+                                </button>
+                                @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
+                                <button wire:click.stop="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75">
+                                    <svg wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')" class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    <span wire:loading.remove wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')">Preview</span>
+                                    <span wire:loading wire:target="openPreviewModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')">Loading...</span>
+                                </button>
+                                @endif
                             </td>
                         </tr>
                         @if ($expandedFamilyId === (string) $sub->family_id)
