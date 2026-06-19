@@ -25,4 +25,18 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-ben-listing');
     }
+    public function districtCountIndex()
+    {
+        return view('mis-report.ay-mis-district-count');
+    }
+
+    public function blockSubdivisionCountIndex()
+    {
+        return view('mis-report.ay-mis-block-subdivision-count');
+    }
+
+    public function gpWardCountIndex()
+    {
+        return view('mis-report.ay-mis-gp-ward-count');
+    }
 }
