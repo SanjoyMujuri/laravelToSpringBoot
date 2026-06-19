@@ -132,6 +132,13 @@ class AuthenticationController extends Controller
         }
 
         if ($source_type == 2) {
+            // Check if user is already logged in from another device/session
+            if ($user->is_login == 1) {
+                return redirect()->route('already-logged-in', [
+                    'token_id' => Crypt::encrypt($user_id),
+                ]);
+            }
+
             $updated = User::where('id', $user_id)->update(['flag_sent_otp' => 0]);
 
             if ($updated) {
