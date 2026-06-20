@@ -92,11 +92,11 @@ class AYMisBlockSubdivisionCount extends Component
                 SELECT 
                     create_mode, 
                     lgd_block_mc_code as created_by_local_body_code, 
-                    SUM(CASE WHEN family_id IS NOT NULL THEN 1 ELSE 0 END) AS done_count,
-                    SUM(CASE WHEN family_id IS NULL THEN 1 ELSE 0 END) AS pending_count
+                    COUNT(1) AS done_count
                 FROM cross_check.lb_data_paid_apy
                 WHERE ben_district_code = ? 
                   AND lgd_block_mc_code IS NOT NULL
+                  AND family_id IS NOT NULL
                 GROUP BY create_mode, lgd_block_mc_code
             ";
 
@@ -138,14 +138,11 @@ class AYMisBlockSubdivisionCount extends Component
             }
 
             $stats[$localBodyCode]['real_total_done'] += (int) $row->done_count;
-            $stats[$localBodyCode]['real_total_pending'] += (int) $row->pending_count;
 
             if ($mode === 'C') {
                 $stats[$localBodyCode]['citizen_done'] += (int) $row->done_count;
-                $stats[$localBodyCode]['citizen_pending'] += (int) $row->pending_count;
             } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
                 $stats[$localBodyCode]['office_done'] += (int) $row->done_count;
-                $stats[$localBodyCode]['office_pending'] += (int) $row->pending_count;
             }
         }
 
@@ -165,28 +162,28 @@ class AYMisBlockSubdivisionCount extends Component
                 ];
 
                 $totalDone = $blockStats['citizen_done'] + $blockStats['office_done'];
-                $realTotalApps = ($blockStats['real_total_done'] ?? 0) + ($blockStats['real_total_pending'] ?? 0);
-                $totalPending = $realTotalApps - $totalDone;
+                $realTotalApps = ($blockStats['real_total_done'] ?? 0);
+                $totalPending = 0;
                 $totalApps = $realTotalApps;
 
                 $this->blocksReport[] = [
                     'local_body_code' => $lgdCode,
                     'local_body_name' => strtoupper($block->name),
                     'citizen_done' => $blockStats['citizen_done'],
-                    'citizen_pending' => $blockStats['citizen_pending'],
+                    'citizen_pending' => 0,
                     'office_done' => $blockStats['office_done'],
-                    'office_pending' => $blockStats['office_pending'],
+                    'office_pending' => 0,
                     'total_done' => $totalDone,
-                    'total_pending' => $totalPending,
+                    'total_pending' => 0,
                     'total_apps' => $totalApps,
                 ];
 
                 $this->blocksTotals['citizen_done'] += $blockStats['citizen_done'];
-                $this->blocksTotals['citizen_pending'] += $blockStats['citizen_pending'];
+                $this->blocksTotals['citizen_pending'] += 0;
                 $this->blocksTotals['office_done'] += $blockStats['office_done'];
-                $this->blocksTotals['office_pending'] += $blockStats['office_pending'];
+                $this->blocksTotals['office_pending'] += 0;
                 $this->blocksTotals['total_done'] += $totalDone;
-                $this->blocksTotals['total_pending'] += $totalPending;
+                $this->blocksTotals['total_pending'] += 0;
                 $this->blocksTotals['total_apps'] += $totalApps;
             }
         }
@@ -207,19 +204,19 @@ class AYMisBlockSubdivisionCount extends Component
                 ];
 
                 $totalDone = $subStats['citizen_done'] + $subStats['office_done'];
-                $realTotalApps = ($subStats['real_total_done'] ?? 0) + ($subStats['real_total_pending'] ?? 0);
-                $totalPending = $realTotalApps - $totalDone;
+                $realTotalApps = ($subStats['real_total_done'] ?? 0);
+                $totalPending = 0;
                 $totalApps = $realTotalApps;
 
                 $this->subdivisionsReport[] = [
                     'local_body_code' => $refCode,
                     'local_body_name' => strtoupper($sub->name),
                     'citizen_done' => $subStats['citizen_done'],
-                    'citizen_pending' => $subStats['citizen_pending'],
+                    'citizen_pending' => 0,
                     'office_done' => $subStats['office_done'],
-                    'office_pending' => $subStats['office_pending'],
+                    'office_pending' => 0,
                     'total_done' => $totalDone,
-                    'total_pending' => $totalPending,
+                    'total_pending' => 0,
                     'total_apps' => $totalApps,
                 ];
 

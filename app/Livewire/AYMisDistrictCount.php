@@ -51,10 +51,10 @@ class AYMisDistrictCount extends Component
                 SELECT 
                     create_mode, 
                     ben_district_code as created_by_dist_code, 
-                    SUM(CASE WHEN family_id IS NOT NULL THEN 1 ELSE 0 END) AS done_count,
-                    SUM(CASE WHEN family_id IS NULL THEN 1 ELSE 0 END) AS pending_count
+                    COUNT(1) AS done_count
                 FROM cross_check.lb_data_paid_apy
                 WHERE ben_district_code IS NOT NULL
+                  AND family_id IS NOT NULL
                 GROUP BY create_mode, ben_district_code
             ";
 
@@ -98,14 +98,11 @@ class AYMisDistrictCount extends Component
                 }
 
                 $stats[$distCode]['real_total_done'] += (int) $row->done_count;
-                $stats[$distCode]['real_total_pending'] += (int) $row->pending_count;
 
                 if ($mode === 'C') {
                     $stats[$distCode]['citizen_done'] += (int) $row->done_count;
-                    $stats[$distCode]['citizen_pending'] += (int) $row->pending_count;
                 } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
                     $stats[$distCode]['office_done'] += (int) $row->done_count;
-                    $stats[$distCode]['office_pending'] += (int) $row->pending_count;
                 }
             }
 
@@ -121,28 +118,28 @@ class AYMisDistrictCount extends Component
                 ];
 
                 $totalDone = $distStats['citizen_done'] + $distStats['office_done'];
-                $realTotalApps = ($distStats['real_total_done'] ?? 0) + ($distStats['real_total_pending'] ?? 0);
-                $totalPending = $realTotalApps - $totalDone;
+                $realTotalApps = ($distStats['real_total_done'] ?? 0);
+                $totalPending = 0;
                 $totalApps = $realTotalApps;
 
                 $mergedReport[] = [
                     'district_name' => strtoupper($district->name),
                     'citizen_done' => $distStats['citizen_done'],
-                    'citizen_pending' => $distStats['citizen_pending'],
+                    'citizen_pending' => 0,
                     'office_done' => $distStats['office_done'],
-                    'office_pending' => $distStats['office_pending'],
+                    'office_pending' => 0,
                     'total_done' => $totalDone,
-                    'total_pending' => $totalPending,
+                    'total_pending' => 0,
                     'total_apps' => $totalApps,
                 ];
 
                 // Accumulate grand totals
                 $totals['citizen_done'] += $distStats['citizen_done'];
-                $totals['citizen_pending'] += $distStats['citizen_pending'];
+                $totals['citizen_pending'] += 0;
                 $totals['office_done'] += $distStats['office_done'];
-                $totals['office_pending'] += $distStats['office_pending'];
+                $totals['office_pending'] += 0;
                 $totals['total_done'] += $totalDone;
-                $totals['total_pending'] += $totalPending;
+                $totals['total_pending'] += 0;
                 $totals['total_apps'] += $totalApps;
             }
 
