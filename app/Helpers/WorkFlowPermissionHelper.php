@@ -538,4 +538,20 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('sql-runner', $schemeId);
     }
+    public static function canViewAnnapurnaAppliedMisReports($schemeId = null): bool
+    {
+        return self::hasPermission('view-annapurna-applied-mis-reports', $schemeId);
+    }
+    public static function canViewAymisDistrictCount($schemeId = null): bool
+    {
+        return self::hasPermission('ay-mis-district-count', $schemeId);
+    }
+    public static function canViewAymisBlockSubdivisionCount($schemeId = null): bool
+    {
+        return self::hasPermission('ay-mis-block-subdivision-count', $schemeId);
+    }
+    public static function canViewAymisGpWardCount($schemeId = null): bool
+    {
+        return self::hasPermission('ay-mis-gp-ward-count', $schemeId);
+    }
 }

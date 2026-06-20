@@ -466,6 +466,9 @@ class EnquiryApplicationsList extends Component
             'school_name',
             'school_type',
             'vaccination_status',
+            'name_as_per_aadhaar',
+            'gender_as_per_aadhaar',
+            'date_of_birth_as_per_aadhaar',
         ])
             ->get();
         $hof = collect($members)->firstWhere('is_hof', true);
@@ -477,32 +480,16 @@ class EnquiryApplicationsList extends Component
         $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
         $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
 
-        // Query e-KYC details for all members
+        // Map e-KYC details for all members directly from the loaded columns
         $ekycDataMap = [];
         foreach ($members as $m) {
             if (! empty($m->aadhaar_no)) {
-                try {
-                    $ekycData = DB::connection($this->conn)
-                        ->table('cross_check.rc_ekyc_data_for_apy')
-                        ->where('aadhaar', $m->aadhaar_no)
-                        ->select([
-                            'name_as_per_aadhaar',
-                            'gender_as_per_aadhaar',
-                            'date_of_birth_as_per_aadhaar',
-                            'data_status',
-                        ])
-                        ->first();
-                    if ($ekycData) {
-                        $ekycDataMap[$m->aadhaar_no] = [
-                            'name_as_aadhar' => $ekycData->name_as_per_aadhaar,
-                            'gender_as_aadhar' => $ekycData->gender_as_per_aadhaar,
-                            'dob_as_aadhar' => $ekycData->date_of_birth_as_per_aadhaar,
-                            'data_status' => $ekycData->data_status,
-                        ];
-                    }
-                } catch (\Exception $e) {
-                    Log::error('Error fetching ekyc details: '.$e->getMessage());
-                }
+                $ekycDataMap[$m->aadhaar_no] = [
+                    'name_as_aadhar' => $m->name_as_per_aadhaar ?? null,
+                    'gender_as_aadhar' => $m->gender_as_per_aadhaar ?? null,
+                    'dob_as_aadhar' => $m->date_of_birth_as_per_aadhaar ?? null,
+                    'data_status' => null,
+                ];
             }
         }
 
@@ -1019,6 +1006,9 @@ class EnquiryApplicationsList extends Component
             $familyUpdate = [
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
+                // 'enquiry_remarks' => $this->processRemarks,
+                // 'enquiry_datetime' => now(),
+                // 'enquiry_conducted_by' => Auth::id(),
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
@@ -1237,6 +1227,9 @@ class EnquiryApplicationsList extends Component
             $familyUpdate = [
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
+                // 'enquiry_remarks' => $this->revertRemark,
+                // 'enquiry_datetime' => now(),
+                // 'enquiry_conducted_by' => Auth::id(),
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),

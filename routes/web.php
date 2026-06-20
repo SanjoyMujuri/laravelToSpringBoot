@@ -256,9 +256,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-mis-block-subdivision', 'blockSubdivisionIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-block-subdivision');
         Route::get('ay-mis-gp-ward', 'gpWardIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-gp-ward');
         Route::get('ay-ben-listing', 'benListingIndex')->middleware('permission.redirect:canAyBenListing')->name('ay-ben-listing');
-        Route::get('ay-mis-district-count', 'districtCountIndex')->name('ay-mis-district-count');
-        Route::get('ay-mis-block-subdivision-count', 'blockSubdivisionCountIndex')->name('ay-mis-block-subdivision-count');
-        Route::get('ay-mis-gp-ward-count', 'gpWardCountIndex')->name('ay-mis-gp-ward-count');
+        Route::get('ay-mis-district-count', 'districtCountIndex')->middleware('permission.redirect:canViewAymisDistrictCount')->name('ay-mis-district-count');
+        Route::get('ay-mis-block-subdivision-count', 'blockSubdivisionCountIndex')->middleware('permission.redirect:canViewAymisBlockSubdivisionCount')->name('ay-mis-block-subdivision-count');
+        Route::get('ay-mis-gp-ward-count', 'gpWardCountIndex')->middleware('permission.redirect:canViewAymisGpWardCount')->name('ay-mis-gp-ward-count');
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
