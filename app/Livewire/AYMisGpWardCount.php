@@ -167,9 +167,25 @@ class AYMisGpWardCount extends Component
                 GROUP BY create_mode, lgd_gp_ward_code
             ";
 
-            $zoneData = DB::connection('zone1_read')->select($sql, $params);
+            try {
+                $zone1Results = DB::connection('zone1_read')->select($sql, $params);
+                if (is_array($zone1Results)) {
+                    $zoneData = array_merge($zoneData, $zone1Results);
+                }
+            } catch (\Exception $e) {
+                Log::error("AYMisGpWardCount: Failed to fetch families from zone1_read: " . $e->getMessage());
+            }
+
+            try {
+                $zone2Results = DB::connection('zone2_read')->select($sql, $params);
+                if (is_array($zone2Results)) {
+                    $zoneData = array_merge($zoneData, $zone2Results);
+                }
+            } catch (\Exception $e) {
+                Log::error("AYMisGpWardCount: Failed to fetch families from zone2_read: " . $e->getMessage());
+            }
         } catch (\Exception $e) {
-            Log::error("AYMisGpWardCount: Failed to fetch families from zone1_read: " . $e->getMessage());
+            Log::error("AYMisGpWardCount: Exception occurred: " . $e->getMessage());
         }
 
         $stats = [];

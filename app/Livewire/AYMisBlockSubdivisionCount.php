@@ -88,8 +88,6 @@ class AYMisBlockSubdivisionCount extends Component
 
         $zoneData = [];
         try {
-            $connName = ZoneDB::getReadConnection((int) $this->selectedDistrictCode);
-
             $sql = "
                 SELECT 
                     create_mode, 
@@ -102,9 +100,25 @@ class AYMisBlockSubdivisionCount extends Component
                 GROUP BY create_mode, lgd_block_mc_code
             ";
 
-            $zoneData = DB::connection('zone1_read')->select($sql, [(int) $this->selectedDistrictCode]);
+            try {
+                $zone1Results = DB::connection('zone1_read')->select($sql, [(int) $this->selectedDistrictCode]);
+                if (is_array($zone1Results)) {
+                    $zoneData = array_merge($zoneData, $zone1Results);
+                }
+            } catch (\Exception $e) {
+                Log::error("AYMisBlockSubdivisionCount: Failed to fetch from zone1_read: " . $e->getMessage());
+            }
+
+            try {
+                $zone2Results = DB::connection('zone2_read')->select($sql, [(int) $this->selectedDistrictCode]);
+                if (is_array($zone2Results)) {
+                    $zoneData = array_merge($zoneData, $zone2Results);
+                }
+            } catch (\Exception $e) {
+                Log::error("AYMisBlockSubdivisionCount: Failed to fetch from zone2_read: " . $e->getMessage());
+            }
         } catch (\Exception $e) {
-            Log::error("AYMisBlockSubdivisionCount: Failed to fetch from zone1_read: " . $e->getMessage());
+            Log::error("AYMisBlockSubdivisionCount: Exception occurred: " . $e->getMessage());
         }
 
         $stats = [];

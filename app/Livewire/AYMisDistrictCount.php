@@ -64,10 +64,20 @@ class AYMisDistrictCount extends Component
             try {
                 $zone1Results = DB::connection('zone1_read')->select($sql);
                 if (is_array($zone1Results)) {
-                    $zoneData = $zone1Results;
+                    $zoneData = array_merge($zoneData, $zone1Results);
                 }
             } catch (\Exception $e) {
                 Log::error("Family_Level_Data_Collection_MIS_District: Failed to fetch from zone1_read: " . $e->getMessage());
+            }
+
+            // Fetch from zone2_read
+            try {
+                $zone2Results = DB::connection('zone2_read')->select($sql);
+                if (is_array($zone2Results)) {
+                    $zoneData = array_merge($zoneData, $zone2Results);
+                }
+            } catch (\Exception $e) {
+                Log::error("Family_Level_Data_Collection_MIS_District: Failed to fetch from zone2_read: " . $e->getMessage());
             }
 
             // 3. Process zone query data into a lookup dictionary
