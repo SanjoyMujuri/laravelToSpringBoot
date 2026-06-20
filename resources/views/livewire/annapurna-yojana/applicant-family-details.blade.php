@@ -16,6 +16,8 @@
     reject_revert_cause_id: '',
     remarksRequired: false,
     remarks: '',
+    notInASDDChecked: false,
+    appealTribunalValue: '',
     revertFamilyCause: '',
     rejectFamilyCause: '',
     memberDecisions: {},
@@ -79,6 +81,8 @@
             this.reject_revert_cause_id = '';
         }
 
+        this.notInASDDChecked = false;
+        this.appealTribunalValue = '';
         this.onActionChanged(this.actionOpType);
         this.showMemberActionModal = true;
     },
@@ -87,7 +91,9 @@
         this.memberDecisions[this.actionMemberId] = {
             op_type: this.actionOpType,
             reject_revert_cause_id: this.reject_revert_cause_id,
-            remarks: this.remarks
+            remarks: this.remarks,
+            not_in_asdd: this.notInASDDChecked ? '1' : '',
+            appeal_tribunal: this.appealTribunalValue,
         };
         this.memberDecisions = { ...this.memberDecisions };
         this.showMemberActionModal = false;
@@ -119,6 +125,8 @@
         this.actionOpType = val;
         this.reject_revert_cause_id = '';
         this.remarks = '';
+        this.notInASDDChecked = false;
+        this.appealTribunalValue = '';
         if (this.actionRole === 'verifier') {
             if (val === 'Verify') {
                 this.actionUrl = '{{ route('annapurna-yojana.verify') }}';
@@ -525,7 +533,7 @@
                 $memberTabs['social_status'] = 'F. Social Status and Dependents';
                 }
                 $memberTabs['benefits'] = 'G. Benefits';
-                $memberTabs['documents'] = 'H. Uploaded Documents';
+                $memberTabs['documents'] = 'Uploaded Documents';
                 @endphp
                 @foreach ($memberTabs as $tabKey => $tabLabel)
                 <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
@@ -654,7 +662,21 @@
                                     @endif
                                 </span>
                             </div>
-
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
+                                <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">EKYC Status</span>
+                                <span class="font-extrabold text-sm block">
+                                    @php $ekycStatus = $m->data_status ?? null; @endphp
+                                    @if($ekycStatus === 'EKYC')
+                                    <span class="inline-flex items-center gap-1.5 text-emerald-500">
+                                        <i class="fas fa-check-circle"></i> {{ $m->data_status }}
+                                    </span>
+                                    @else
+                                    <span class="inline-flex items-center gap-1.5 text-rose-500">
+                                        <i class="fas fa-times-circle"></i> N/A
+                                    </span>
+                                    @endif
+                                </span>
+                            </div>
                             <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group md:col-span-2">
                                 <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">Assembly & Part No</span>
                                 <span
@@ -1147,14 +1169,14 @@
                         Accept the Application
                     </button>
 
-                    {{-- Recommend for Enquiry --}}
+                    <!-- {{-- Recommend for Enquiry --}}
                     <button @click="showRecommendEnquiryModal = true"
                         class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
                                bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl
                                hover:from-violet-600 hover:to-purple-700 shadow-lg shadow-violet-500/20 transition">
                         <i class="fas fa-search-plus text-base"></i>
                         Recommend for Enquiry
-                    </button>
+                    </button> -->
 
                     @if ($canRevertFamily)
                     {{-- Revert (only for Office create_mode O/o) --}}
@@ -1548,6 +1570,50 @@
                             </select>
                         </div>
 
+                        {{-- Verify Member Confirmation Fields (only for verifier + Verify action) --}}
+                        <div x-show="actionRole === 'verifier' && actionOpType === 'Verify'"
+                            class="space-y-3 bg-violet-50/50 dark:bg-violet-900/10 border border-violet-100 dark:border-violet-800/30 rounded-xl p-4">
+                            <p class="text-xs font-bold text-violet-700 dark:text-violet-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <i class="fas fa-clipboard-check"></i> Verification Confirmation
+                            </p>
+
+                            {{-- (a) ASDD Checkbox --}}
+                            <label class="flex items-start gap-3 cursor-pointer group">
+                                <input type="checkbox"
+                                    x-model="notInASDDChecked"
+                                    name="not_in_asdd"
+                                    :value="notInASDDChecked ? '1' : ''"
+                                    class="mt-0.5 h-4 w-4 rounded border-violet-300 text-violet-600 focus:ring-violet-500 shrink-0">
+                                <span class="text-xs text-gray-700 dark:text-gray-300 leading-snug group-hover:text-violet-700 transition-colors">
+                                    I have verified the applicant's status in the Electoral Roll and found that she is not an ASDD beneficiary.
+                                </span>
+                            </label>
+
+                            {{-- (b) Appeal Tribunal Radio --}}
+                            <div class="space-y-1.5">
+                                <p class="text-xs font-semibold text-gray-600 dark:text-gray-300">Whether any appeal is pending before the Tribunal: <span class="text-rose-500">*</span></p>
+                                <div class="flex items-center gap-6">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio"
+                                            name="appeal_tribunal"
+                                            value="Yes"
+                                            x-model="appealTribunalValue"
+                                            class="h-4 w-4 border-violet-300 text-violet-600 focus:ring-violet-500">
+                                        <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Yes</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio"
+                                            name="appeal_tribunal"
+                                            value="No"
+                                            x-model="appealTribunalValue"
+                                            class="h-4 w-4 border-violet-300 text-violet-600 focus:ring-violet-500">
+                                        <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">No</span>
+                                    </label>
+                                </div>
+                                <p x-show="appealTribunalValue === ''" class="text-rose-500 text-[10px] font-medium">Please select an option.</p>
+                            </div>
+                        </div>
+
                         {{-- Remarks Field --}}
                         <div x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
@@ -1576,8 +1642,9 @@
                             class="px-5 py-2 text-xs font-semibold text-gray-500 bg-white border rounded-xl hover:bg-gray-100 transition">
                             Cancel
                         </button>
-                        <button type="submit" :disabled="actionUrl === ''"
-                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition disabled:opacity-50"
+                        <button type="submit"
+                            :disabled="actionUrl === '' || (actionRole === 'verifier' && actionOpType === 'Verify' && (!notInASDDChecked || appealTribunalValue === ''))"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed"
                             :class="actionOpType === 'Verify' || actionOpType === 'Approve' ?
                             'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/10' :
                             (actionOpType === 'Revert' ?

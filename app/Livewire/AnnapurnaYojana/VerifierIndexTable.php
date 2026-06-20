@@ -218,7 +218,7 @@ class VerifierIndexTable extends Component
                    ON fm.family_id = f.id
             LEFT JOIN dbt_apy.family_members hof
                    ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
-            WHERE  {$where} AND fm.is_deleted = false
+            WHERE  {$where} AND fm.is_deleted = false AND (fm.gender='F' and fm.applying_for_annapurna_bhandar = true  and  (fm.next_level_role_id = 15 or fm.next_level_role_id = 18))
             ORDER  BY f.created_at DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
