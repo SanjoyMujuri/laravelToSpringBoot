@@ -46,6 +46,10 @@
                         @endforeach
                     </x-form.select>
 
+                    @if ($isEnquiryOfficer)
+                        <x-form.input id="designation" name="designation" label="Designation" required wire:model="designation" />
+                    @endif
+
                     <x-form.select name="mapping_level" label="Office Type" required
                         wire:model.live="selectedMappingLevel" required :disabled="!$canUpdateRoleScheme">
                         <option value="">-- Select Office Type --</option>

@@ -60,8 +60,8 @@ class OfficeRoleLimits extends Component
     public function mount()
     {
         $this->districts = District::orderBy('name', 'asc')->get();
-        // Only fetch office types that have Operator or Verifier roles (Block & Subdivision)
-        $this->officeTypes = Codemaster::whereIn('code', [153, 154])->get();
+        // Only fetch office types that have Operator, Verifier, or Enquiry roles (Block, Subdivision, Panchayat, Ward)
+        $this->officeTypes = Codemaster::whereIn('code', [153, 154, 156, 159])->get();
     }
 
     public function save()
@@ -69,52 +69,42 @@ class OfficeRoleLimits extends Component
         $this->validate([
             'limits.*.max_operator' => 'nullable|integer|min:0',
             'limits.*.max_verifier' => 'nullable|integer|min:0',
+            'limits.*.max_enquiry_officer' => 'nullable|integer|min:0',
         ], [
             'limits.*.max_operator.min' => 'Must be at least 0.',
             'limits.*.max_operator.integer' => 'Must be a valid number.',
             'limits.*.max_verifier.min' => 'Must be at least 0.',
             'limits.*.max_verifier.integer' => 'Must be a valid number.',
+            'limits.*.max_enquiry_officer.min' => 'Must be at least 0.',
+            'limits.*.max_enquiry_officer.integer' => 'Must be a valid number.',
         ]);
 
         $officeIds = array_keys($this->limits);
+        $offices = OfficeMaster::whereIn('id', $officeIds)->get()->keyBy('id');
 
-        // Re-fetch current active user counts for validation
-        $counts = UserRoleSchemeOfficeMapping::select('office_id', 'role_id', DB::raw('count(distinct user_id) as user_count'))
-            ->whereIn('office_id', $officeIds)
-            ->where('is_active', 1)
-            ->whereHas('User', function ($query) {
-                $query->where('is_active', 1);
-            })
-            ->groupBy('office_id', 'role_id')
-            ->get();
-
-        $roles = Role::all();
-        $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
-        $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
-
-        $userCounts = [];
-        foreach ($officeIds as $id) {
-            $userCounts[$id] = ['operator' => 0, 'verifier' => 0];
-        }
-
-        foreach ($counts as $count) {
-            $oId = $count->office_id;
-            $rId = $count->role_id;
-            $c = $count->user_count;
-
-            if (in_array($rId, $operatorRoles)) $userCounts[$oId]['operator'] += $c;
-            if (in_array($rId, $verifierRoles)) $userCounts[$oId]['verifier'] += $c;
-        }
+        $userCounts = $this->getUserCountsForOffices($officeIds);
 
         $hasErrors = false;
         foreach ($this->limits as $id => $limit) {
-            if (isset($limit['max_operator']) && $limit['max_operator'] < $userCounts[$id]['operator']) {
-                $this->addError("limits.{$id}.max_operator", "Cannot be less than present ({$userCounts[$id]['operator']})");
-                $hasErrors = true;
+            $office = $offices[$id] ?? null;
+            if (!$office) continue;
+
+            if (in_array($office->office_type_id, [153, 154])) {
+                if (isset($limit['max_operator']) && $limit['max_operator'] < $userCounts[$id]['operator']) {
+                    $this->addError("limits.{$id}.max_operator", "Cannot be less than present ({$userCounts[$id]['operator']})");
+                    $hasErrors = true;
+                }
+                if (isset($limit['max_verifier']) && $limit['max_verifier'] < $userCounts[$id]['verifier']) {
+                    $this->addError("limits.{$id}.max_verifier", "Cannot be less than present ({$userCounts[$id]['verifier']})");
+                    $hasErrors = true;
+                }
             }
-            if (isset($limit['max_verifier']) && $limit['max_verifier'] < $userCounts[$id]['verifier']) {
-                $this->addError("limits.{$id}.max_verifier", "Cannot be less than present ({$userCounts[$id]['verifier']})");
-                $hasErrors = true;
+
+            if (in_array($office->office_type_id, [156, 159])) {
+                if (isset($limit['max_enquiry_officer']) && $limit['max_enquiry_officer'] < $userCounts[$id]['enquiry']) {
+                    $this->addError("limits.{$id}.max_enquiry_officer", "Cannot be less than present ({$userCounts[$id]['enquiry']})");
+                    $hasErrors = true;
+                }
             }
         }
 
@@ -126,23 +116,38 @@ class OfficeRoleLimits extends Component
         $defaultMax = $this->getDefaultLimit();
 
         foreach ($this->limits as $id => $limit) {
+            $office = $offices[$id] ?? null;
+            if (!$office) continue;
+
             $updateData = [];
 
-            // If the input is left blank (null, '', or 0), fall back to present user count or default max
-            if (array_key_exists('max_operator', $limit)) {
-                $val = $limit['max_operator'];
-                if (empty($val)) {
-                    $updateData['max_operator'] = max($userCounts[$id]['operator'], $defaultMax);
-                } else {
-                    $updateData['max_operator'] = $val;
+            if (in_array($office->office_type_id, [153, 154])) {
+                if (array_key_exists('max_operator', $limit)) {
+                    $val = $limit['max_operator'];
+                    if (empty($val)) {
+                        $updateData['max_operator'] = max($userCounts[$id]['operator'], $defaultMax);
+                    } else {
+                        $updateData['max_operator'] = $val;
+                    }
+                }
+                if (array_key_exists('max_verifier', $limit)) {
+                    $val = $limit['max_verifier'];
+                    if (empty($val)) {
+                        $updateData['max_verifier'] = max($userCounts[$id]['verifier'], $defaultMax);
+                    } else {
+                        $updateData['max_verifier'] = $val;
+                    }
                 }
             }
-            if (array_key_exists('max_verifier', $limit)) {
-                $val = $limit['max_verifier'];
-                if (empty($val)) {
-                    $updateData['max_verifier'] = max($userCounts[$id]['verifier'], $defaultMax);
-                } else {
-                    $updateData['max_verifier'] = $val;
+
+            if (in_array($office->office_type_id, [156, 159])) {
+                if (array_key_exists('max_enquiry_officer', $limit)) {
+                    $val = $limit['max_enquiry_officer'];
+                    if (empty($val)) {
+                        $updateData['max_enquiry_officer'] = max($userCounts[$id]['enquiry'], $defaultMax);
+                    } else {
+                        $updateData['max_enquiry_officer'] = $val;
+                    }
                 }
             }
 
@@ -160,8 +165,8 @@ class OfficeRoleLimits extends Component
             'district:id,name',
             'officeType:code,name'
         ])
-        ->select('id', 'name', 'district_id', 'office_type_id', 'max_operator', 'max_verifier')
-        ->whereIn('office_type_id', [153, 154]);
+            ->select('id', 'name', 'district_id', 'office_type_id', 'max_operator', 'max_verifier', 'max_enquiry_officer')
+            ->whereIn('office_type_id', [153, 154, 156, 159]);
 
         if (!empty($this->selectedDistrict)) {
             $query->where('district_id', $this->selectedDistrict);
@@ -184,45 +189,24 @@ class OfficeRoleLimits extends Component
 
         $officeIds = $offices->pluck('id')->toArray();
 
-        // Get counts
-        $counts = UserRoleSchemeOfficeMapping::select('office_id', 'role_id', DB::raw('count(distinct user_id) as user_count'))
-            ->whereIn('office_id', $officeIds)
-            ->where('is_active', 1)
-            ->whereHas('User', function ($query) {
-                $query->where('is_active', 1);
-            })
-            ->groupBy('office_id', 'role_id')
-            ->get();
-
-        $roles = Role::select('id', 'name')->get();
-        $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
-        $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
-
-        $userCounts = [];
-        foreach ($officeIds as $id) {
-            $userCounts[$id] = ['operator' => 0, 'verifier' => 0];
-        }
-
-        foreach ($counts as $count) {
-            $oId = $count->office_id;
-            $rId = $count->role_id;
-            $c = $count->user_count;
-
-            if (in_array($rId, $operatorRoles)) $userCounts[$oId]['operator'] += $c;
-            if (in_array($rId, $verifierRoles)) $userCounts[$oId]['verifier'] += $c;
-        }
+        $userCounts = $this->getUserCountsForOffices($officeIds);
 
         $defaultMax = $this->getDefaultLimit();
 
         foreach ($offices as $office) {
             if (!isset($this->limits[$office->id])) {
-                $maxOp = empty($office->max_operator) ? max($userCounts[$office->id]['operator'], $defaultMax) : $office->max_operator;
-                $maxVer = empty($office->max_verifier) ? max($userCounts[$office->id]['verifier'], $defaultMax) : $office->max_verifier;
+                $limitData = [];
 
-                $this->limits[$office->id] = [
-                    'max_operator' => $maxOp,
-                    'max_verifier' => $maxVer,
-                ];
+                if (in_array($office->office_type_id, [153, 154])) {
+                    $limitData['max_operator'] = empty($office->max_operator) ? max($userCounts[$office->id]['operator'], $defaultMax) : $office->max_operator;
+                    $limitData['max_verifier'] = empty($office->max_verifier) ? max($userCounts[$office->id]['verifier'], $defaultMax) : $office->max_verifier;
+                }
+
+                if (in_array($office->office_type_id, [156, 159])) {
+                    $limitData['max_enquiry_officer'] = empty($office->max_enquiry_officer) ? max($userCounts[$office->id]['enquiry'], $defaultMax) : $office->max_enquiry_officer;
+                }
+
+                $this->limits[$office->id] = $limitData;
             }
         }
 
@@ -239,5 +223,43 @@ class OfficeRoleLimits extends Component
             $masterData = json_decode(file_get_contents($masterDataPath), true);
             return $masterData['maxUserPerRoleOffice'];
         }
+    }
+
+    private function getUserCountsForOffices($officeIds)
+    {
+        if (empty($officeIds)) {
+            return [];
+        }
+
+        $counts = UserRoleSchemeOfficeMapping::select('office_id', 'role_id', DB::raw('count(distinct user_id) as user_count'))
+            ->whereIn('office_id', $officeIds)
+            ->where('is_active', 1)
+            ->whereHas('User', function ($query) {
+                $query->where('is_active', 1);
+            })
+            ->groupBy('office_id', 'role_id')
+            ->get();
+
+        $roles = Role::select('id', 'name')->get();
+        $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
+        $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
+        $enquiryRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'enquiry officer'))->pluck('id')->toArray();
+
+        $userCounts = [];
+        foreach ($officeIds as $id) {
+            $userCounts[$id] = ['operator' => 0, 'verifier' => 0, 'enquiry' => 0];
+        }
+
+        foreach ($counts as $count) {
+            $oId = $count->office_id;
+            $rId = $count->role_id;
+            $c = $count->user_count;
+
+            if (in_array($rId, $operatorRoles)) $userCounts[$oId]['operator'] += $c;
+            if (in_array($rId, $verifierRoles)) $userCounts[$oId]['verifier'] += $c;
+            if (in_array($rId, $enquiryRoles)) $userCounts[$oId]['enquiry'] += $c;
+        }
+
+        return $userCounts;
     }
 }

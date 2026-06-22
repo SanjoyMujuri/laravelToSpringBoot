@@ -43,6 +43,7 @@ use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\DraftApplicationView;
 use App\Livewire\ProcessApplication\EditApplicationsList;
 use App\Livewire\ProcessApplication\EnquiryApplicationsList;
+use App\Livewire\ProcessApplication\ExportExcelSubmittedLists;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
 use App\Livewire\RoleOfficeTypeMappings\Create;
@@ -56,6 +57,7 @@ use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
 use App\Http\Controllers\AuthVerifyController;
 use App\Livewire\SqlRunner;
+use App\Http\Controllers\SysDiagSessionProfilerController;
 // Guest Routes
 Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
@@ -77,8 +79,8 @@ Route::controller(AuthenticationController::class)->group(function () {
     Route::post('/resetPasswordPost', 'resetPasswordPost')->middleware('2fa')->name('resetPasswordPost');
     Route::post('/logout', 'logout')->name('logout');
 
-    
-Route::get('/already-logged-in', 'alreadyLoggedIn')->name('already-logged-in');
+
+    Route::get('/already-logged-in', 'alreadyLoggedIn')->name('already-logged-in');
     Route::post('/continue-login', 'continueLogin')->name('continueLogin');
     Route::post('/cancel-login', 'cancelLogin')->name('cancelLogin');
 });
@@ -192,6 +194,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/draft-applications', DraftApplicationsList::class)->middleware('permission.redirect:canDraftApplications')->name('draft-applications');
     Route::get('/reverted-applications', RevertedApplicationsList::class)->middleware('permission.redirect:canRevertedApplications')->name('reverted-applications');
     Route::get('/submitted-applications', SubmittedApplicationsList::class)->middleware('permission.redirect:canSubmittedApplications')->name('submitted-applications');
+    Route::get('/export-excel-submitted-lists', ExportExcelSubmittedLists::class)->middleware('permission.redirect:canSubmittedApplications')->name('export-excel-submitted-lists');
     Route::get('/edit-applications', EditApplicationsList::class)->middleware('permission.redirect:canEditApplication')->name('edit-applications');
     Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
 
@@ -255,9 +258,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-mis-block-subdivision', 'blockSubdivisionIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-block-subdivision');
         Route::get('ay-mis-gp-ward', 'gpWardIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-gp-ward');
         Route::get('ay-ben-listing', 'benListingIndex')->middleware('permission.redirect:canAyBenListing')->name('ay-ben-listing');
+        Route::get('ay-mis-district-count', 'districtCountIndex')->middleware('permission.redirect:canViewAymisDistrictCount')->name('ay-mis-district-count');
+        Route::get('ay-mis-block-subdivision-count', 'blockSubdivisionCountIndex')->middleware('permission.redirect:canViewAymisBlockSubdivisionCount')->name('ay-mis-block-subdivision-count');
+        Route::get('ay-mis-gp-ward-count', 'gpWardCountIndex')->middleware('permission.redirect:canViewAymisGpWardCount')->name('ay-mis-gp-ward-count');
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
+
+Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');

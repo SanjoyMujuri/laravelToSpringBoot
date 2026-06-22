@@ -120,7 +120,7 @@ class AYMisGpWard extends Component
                 FROM dbt_apy.families
                 WHERE next_level_role_id = 10 
                   AND created_by_dist_code = ? 
-                  AND lgd_gp_ward_code IS NOT NULL
+                  AND lgd_gp_ward_code IS NOT NULL AND is_deleted = false
                 GROUP BY create_mode, lgd_gp_ward_code
             ";
 
@@ -141,7 +141,7 @@ class AYMisGpWard extends Component
                     WHERE applying_for_annapurna_bhandar = true
                       AND next_level_role_id = 10 
                       AND created_by_dist_code = ? 
-                      AND lgd_gp_ward_code IS NOT NULL
+                      AND lgd_gp_ward_code IS NOT NULL AND is_deleted = false
                     GROUP BY create_mode, lgd_gp_ward_code
                 ";
                 $apyZoneData = DB::connection($connName)->select($apySql, [(int) $this->selectedDistrictCode]);
@@ -261,7 +261,7 @@ class AYMisGpWard extends Component
                 $this->gpsTotals['total_members'] += $totalMembers;
                 $this->gpsTotals['total_applied_apy'] += $totalAppliedApy;
             }
-            
+
             // Sort by Block Name then GP Name
             usort($this->gpsReport, function ($a, $b) {
                 $blockCmp = strcmp($a['parent_name'], $b['parent_name']);
@@ -280,7 +280,7 @@ class AYMisGpWard extends Component
             }
             $subdivisions = $subQuery->get();
             $subdivisionIds = $subdivisions->pluck('id')->toArray();
-            
+
             $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
             $muniIds = $municipalities->pluck('id')->toArray();
             $muniMap = $municipalities->keyBy('id');
@@ -332,7 +332,7 @@ class AYMisGpWard extends Component
                 $this->wardsTotals['total_members'] += $totalMembers;
                 $this->wardsTotals['total_applied_apy'] += $totalAppliedApy;
             }
-            
+
             // Sort by Municipality Name then Ward Name
             usort($this->wardsReport, function ($a, $b) {
                 $muniCmp = strcmp($a['parent_name'], $b['parent_name']);
