@@ -1,25 +1,25 @@
 @php
 /**
- * Helpers (available inside this blade only)
- */
+* Helpers (available inside this blade only)
+*/
 
 /** Mask Aadhaar — show only last 4 digits */
 $maskAadhaar = fn(?string $no): string =>
-    $no ? str_repeat('×', max(0, strlen(trim($no)) - 4)) . substr(trim($no), -4) : '—';
+$no ? str_repeat('×', max(0, strlen(trim($no)) - 4)) . substr(trim($no), -4) : '—';
 
 /** Build readable address from family row */
 $buildAddress = function ($row): string {
-    $parts = [];
-    if (strtoupper($row->area_type ?? '') === 'RURAL') {
-        if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-        if ($row->block ?? null)    $parts[] = 'Block: ' . $row->block;
-        if ($row->gp ?? null)       $parts[] = 'GP: ' . $row->gp;
-    } else {
-        if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-        if ($row->ulb ?? null)      $parts[] = 'ULB: ' . $row->ulb;
-        if ($row->ward ?? null)     $parts[] = 'Ward: ' . $row->ward;
-    }
-    return $parts ? implode(' / ', $parts) : '—';
+$parts = [];
+if (strtoupper($row->area_type ?? '') === 'RURAL') {
+if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
+if ($row->block ?? null) $parts[] = 'Block: ' . $row->block;
+if ($row->gp ?? null) $parts[] = 'GP: ' . $row->gp;
+} else {
+if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
+if ($row->ulb ?? null) $parts[] = 'ULB: ' . $row->ulb;
+if ($row->ward ?? null) $parts[] = 'Ward: ' . $row->ward;
+}
+return $parts ? implode(' / ', $parts) : '—';
 };
 @endphp
 
@@ -132,8 +132,8 @@ $buildAddress = function ($row): string {
                     $rowBg = $loop->even ? 'bg-white dark:bg-gray-800' : 'bg-emerald-50/30 dark:bg-gray-750';
                     $totalCount = count($members);
                     $verifiedCount = $members->filter(function($m) {
-                        return $m->member_role_id == 20
-                            && !empty($m->applying_for_annapurna_bhandar);
+                    return $m->member_role_id == 20
+                    && !empty($m->applying_for_annapurna_bhandar);
                     })->count();
                     @endphp
                     <tr class="{{ $rowBg }} hover:bg-emerald-50/60 dark:hover:bg-gray-700 transition-colors">
@@ -146,12 +146,9 @@ $buildAddress = function ($row): string {
                             <div class="flex flex-col gap-0.5">
                                 @if($firstMember->app_serial)
                                 <span class="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 w-fit">
-                                    #{{ $firstMember->app_serial }}
+                                    {{ $firstMember->created_by_dist_code . $firstMember->app_serial }}
                                 </span>
                                 @endif
-                                <span class="font-mono text-[10px] text-gray-400">
-                                    {{ substr($firstMember->application_id ?? $firstMember->family_id, 0, 12) }}…
-                                </span>
                             </div>
                         </td>
 

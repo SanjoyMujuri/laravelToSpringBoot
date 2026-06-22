@@ -9,6 +9,7 @@ use App\Models\DbtApy\AcceptRejectInfoAY;
 use App\Models\District;
 use App\Models\Municipality;
 use App\Models\Panchayat;
+use App\Models\User;
 use App\Models\Ward;
 use App\Services\DocumentService;
 use Carbon\Carbon;
@@ -94,7 +95,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode FROM dbt_apy.families WHERE id = ?::uuid';
+        $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by, create_mode FROM dbt_apy.families WHERE id = ?::uuid AND is_deleted = false';
         $familyParams = [$family_id];
         if ($distCode) {
             $familyQuery .= ' AND created_by_dist_code = ?';
@@ -221,7 +222,8 @@ class AnnapurnaYojanaVerificationController extends Controller
             ! $isApprover && in_array($familyRoleId, [10, 15]) && ! $familyRejected && ! $familyIsReverted && ! $familyAccepted;
         // Revert to Operator at family level — only allowed for Office-created applications (create_mode O/o)
         $familyCreateMode = strtoupper($family->create_mode ?? '');
-        $canRevertFamily = $canAcceptRejectFamily && ($familyCreateMode === 'O');
+        // $canRevertFamily = $canAcceptRejectFamily && ($familyCreateMode === 'O');
+        $canRevertFamily = TRUE;
         // For verifier: show Process Action for eligible members only if the family has been accepted (role=18)
         $canProcessMembersVerifier = ! $isApprover && $familyAccepted;
         // For approver: can process members that have next_level_role_id=20
@@ -495,6 +497,14 @@ class AnnapurnaYojanaVerificationController extends Controller
         $family->has_three_pucca_rooms = collect($members)->some(fn($m) => ! empty($m->has_three_pucca_rooms));
         $family->has_four_wheeler = collect($members)->some(fn($m) => ! empty($m->has_four_wheeler));
 
+        if (!empty($family->enquiry_conducted_by)) {
+            $enquiry_offier_name = User::find($family->enquiry_conducted_by)->name;
+            $enquiry_offier_designation = User::find($family->enquiry_conducted_by)->designation;
+        } else {
+            $enquiry_offier_name = 'N/A';
+            $enquiry_offier_designation = 'N/A';
+        }
+
         return view('livewire.annapurna-yojana.details-page', [
             'family_id' => $family_id,
             'familyId' => $family_id,
@@ -512,6 +522,8 @@ class AnnapurnaYojanaVerificationController extends Controller
             'familyIsReverted' => $familyIsReverted,
             'familyRoleId' => $familyRoleId,
             'eligibleMembersMap' => $eligibleMembersMap,
+            'enquiry_offier_name' => $enquiry_offier_name,
+            'enquiry_offier_designation' => $enquiry_offier_designation,
         ]);
     }
 
@@ -750,10 +762,14 @@ class AnnapurnaYojanaVerificationController extends Controller
             return back()->with('error', 'No eligible members found in the submitted decisions.');
         }
 
-        // Validate op_type for every decision key
+        // Validate op_type and reject_revert_cause_id for every decision key
         foreach ($eligibleIds as $eid) {
-            if (! in_array($decisions[$eid]['op_type'] ?? '', ['Verify', 'Reject', 'Revert'])) {
+            $opType = $decisions[$eid]['op_type'] ?? '';
+            if (! in_array($opType, ['Verify', 'Reject', 'Revert'])) {
                 return back()->with('error', 'Invalid operation type provided for one or more members.');
+            }
+            if (in_array($opType, ['Reject', 'Revert']) && empty($decisions[$eid]['reject_revert_cause_id'])) {
+                return back()->with('error', 'Reject/Revert cause is required for the selected operation.');
             }
         }
 
@@ -1542,9 +1558,40 @@ class AnnapurnaYojanaVerificationController extends Controller
                     ]);
             }
 
+            $affectedMembersQuery = DB::connection($this->conn)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false);
+            if ($distCode) {
+                $affectedMembersQuery->where('created_by_dist_code', $distCode);
+            }
+            $affectedMembers = $affectedMembersQuery
+                ->select('id', 'family_serial', 'lgd_district_code')
+                ->get();
+
+            foreach ($affectedMembers as $affectedMember) {
+                AcceptRejectInfoAY::create([
+                    'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
+                    'lgd_district_code' => $affectedMember->lgd_district_code ?? $family_data['family']['lgd_district_code'] ?? null,
+                    'created_by_dist_code' => $distCode,
+                    'created_by_local_body_code' => $localBodyCode,
+                    'op_type' => 'REVERT',
+                    'user_id' => Auth::id(),
+                    'new_data' => json_encode($new_data),
+                    'old_data' => json_encode($old_data),
+                    'reject_revert_cause_id' => $rejectRevertCauseId,
+                    'remarks' => $remarks,
+                    'ip_address' => $request->ip(),
+                    'app_serial' => $family_data['family']['app_serial'] ?? null,
+                    'family_serial' => $affectedMember->family_serial,
+                    'family_id' => $familyId,
+                    'member_id' => $affectedMember->id,
+                ]);
+            }
+
             $is_logSaved = AcceptRejectInfoAY::create([
                 'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
-                'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? null,
+                'lgd_district_code' => $family_data['family']['lgd_district_code'] ?? null,
                 'created_by_dist_code' => $distCode,
                 'created_by_local_body_code' => $localBodyCode,
                 'op_type' => 'REVERT',
@@ -1555,9 +1602,9 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'remarks' => $remarks,
                 'ip_address' => $request->ip(),
                 'app_serial' => $family_data['family']['app_serial'] ?? null,
-                'family_serial' => $family_data['member']['family_serial'] ?? null,
+                'family_serial' => null,
                 'family_id' => $familyId,
-                'member_id' => $memberId,
+                'member_id' => null,
             ]);
 
             if ($is_saved && $is_logSaved) {

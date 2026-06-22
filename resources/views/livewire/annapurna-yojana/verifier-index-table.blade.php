@@ -140,6 +140,7 @@ return $parts ? implode(' / ', $parts) : '—';
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Location</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Area</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Entry Mode</th>
+                        <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Enquiry Details</th>
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Action</th>
                     </tr>
                 </thead>
@@ -160,12 +161,9 @@ return $parts ? implode(' / ', $parts) : '—';
                             <div class="flex flex-col gap-0.5">
                                 @if($firstMember->app_serial)
                                 <span class="font-mono text-xs font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded border border-violet-100 w-fit">
-                                    #{{ $firstMember->app_serial }}
+                                    {{ $firstMember->created_by_dist_code . $firstMember->app_serial }}
                                 </span>
                                 @endif
-                                <span class="font-mono text-[10px] text-gray-400">
-                                    {{ substr($firstMember->application_id ?? $firstMember->family_id, 0, 12) }}…
-                                </span>
                             </div>
                         </td>
 
@@ -227,7 +225,7 @@ return $parts ? implode(' / ', $parts) : '—';
                         {{-- Entry Mode --}}
                         <td class="px-4 py-3 text-center align-top">
                             @php
-                                $entryMode = strtoupper($firstMember->create_mode ?? '');
+                            $entryMode = strtoupper($firstMember->create_mode ?? '');
                             @endphp
                             <span class="px-2 py-0.5 text-[10px] font-bold rounded
                                 {{ $entryMode === 'C'
@@ -237,6 +235,19 @@ return $parts ? implode(' / ', $parts) : '—';
                             </span>
                         </td>
 
+                        <td class="px-4 py-3 align-top text-xs w-64">
+                            <div class="flex flex-col gap-2">
+                                {{-- Remarks & Date --}}
+                                <div class="pl-1">
+                                    <div class="mb-1.5">
+                                        <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Enquiry Remarks:</span>
+                                        <p class="text-gray-600 dark:text-gray-300 leading-snug line-clamp-2 text-[11px]" title="{{ $firstMember->enquiry_remarks ?? 'N/A' }}">
+                                            {{ $firstMember->enquiry_remarks ?? 'N/A' }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
 
                         {{-- Action — View Form only --}}
                         <td class="px-4 py-3 text-center whitespace-nowrap align-top">

@@ -269,7 +269,8 @@ class VerifierIndexTable extends Component
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
                 fm.family_serial,
-                fm.lgd_district_code               AS member_lgd_district_code
+                fm.lgd_district_code               AS member_lgd_district_code,
+                f.enquiry_remarks
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
             WHERE  f.id IN ({$placeholders}) AND fm.is_deleted = false AND f.is_deleted = false
