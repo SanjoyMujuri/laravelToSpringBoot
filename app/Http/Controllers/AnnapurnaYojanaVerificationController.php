@@ -63,6 +63,9 @@ class AnnapurnaYojanaVerificationController extends Controller
         }
 
         $lgd_session = Session::get('lgd_session');
+        if (!$lgd_session || !isset($lgd_session['role_id'])) {
+            return redirect()->route('login')->with('error', 'Session expired.');
+        }
         $role_id = Crypt::decryptString($lgd_session['role_id']);
 
         $typeView = $request->query('type');
@@ -150,6 +153,9 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         // Auto-resolve isApprover when not explicitly set by route wrapper
         $lgd_session = Session::get('lgd_session');
+        if (!$lgd_session || !isset($lgd_session['role_id'])) {
+            return redirect()->route('login')->with('error', 'Session expired.');
+        }
         $role_id = Crypt::decryptString($lgd_session['role_id']);
         if ($isApprover === null) {
             $isApprover = $request->has('type')
@@ -631,7 +637,8 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
             $memberQuery = DB::connection($this->conn)
                 ->table('dbt_apy.family_members')
-                ->where('family_id', $familyId);
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false);
             if ($distCode) {
                 $memberQuery->where('created_by_dist_code', $distCode);
             }
@@ -794,6 +801,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 DB::connection($this->conn)
                     ->table('dbt_apy.family_members')
                     ->where('family_id', $familyId)
+                    ->where('is_deleted', false)
                     ->update($memberUpdate);
 
                 // Log all members
@@ -889,9 +897,10 @@ class AnnapurnaYojanaVerificationController extends Controller
                     ];
 
                     if ($opType === 'Verify') {
-                        $notInAsdd = ($mDecision['not_in_asdd'] ?? '') === '1';
+                        $notInAsdd = filter_var($mDecision['not_in_asdd'] ?? false, FILTER_VALIDATE_BOOLEAN);
                         $appealTribunal = $mDecision['appeal_tribunal'] ?? null;
                         if ($notInAsdd == TRUE && empty($appealTribunal)) {
+                            DB::connection($this->conn)->rollBack();
                             return back()->with('error', 'Verification Confirmation is Required to Proceed Verification')->withInput();
                         }
 
