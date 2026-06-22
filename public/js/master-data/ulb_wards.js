@@ -1592,11 +1592,6 @@ window.masterDataV2.ulb_wards = [
         text: "Raiganj (M) - Ward No.27",
     },
     {
-        urban_body_code: 249983,
-        id: 9999404,
-        text: "Raiganj (M) - Ward No.27",
-    },
-    {
         urban_body_code: 249984,
         id: 66501,
         text: "Kaliaganj (M) - Ward No.1",
@@ -2987,11 +2982,6 @@ window.masterDataV2.ulb_wards = [
         text: "Rampurhat (M) - Ward No.18",
     },
     {
-        urban_body_code: 250024,
-        id: 9999407,
-        text: "Rampurhat (M) - Ward No.18",
-    },
-    {
         urban_body_code: 250025,
         id: 14494,
         text: "Sainthia (M) - Ward No.1",
@@ -3164,11 +3154,6 @@ window.masterDataV2.ulb_wards = [
     {
         urban_body_code: 250026,
         id: 9999412,
-        text: "Suri (M) - Ward No.19",
-    },
-    {
-        urban_body_code: 250026,
-        id: 9999413,
         text: "Suri (M) - Ward No.19",
     },
     {
@@ -5565,11 +5550,6 @@ window.masterDataV2.ulb_wards = [
         urban_body_code: 250099,
         id: 14905,
         text: "Santipur (M) - Ward No.23",
-    },
-    {
-        urban_body_code: 250099,
-        id: 9999408,
-        text: "Santipur (M) - Ward No.24",
     },
     {
         urban_body_code: 250099,
@@ -10798,11 +10778,6 @@ window.masterDataV2.ulb_wards = [
     },
     {
         urban_body_code: 250176,
-        id: 9999409,
-        text: "Serampore (M) - Ward No.26",
-    },
-    {
-        urban_body_code: 250176,
         id: 9999375,
         text: "Serampore (M) - Ward No.26",
     },
@@ -10813,23 +10788,8 @@ window.masterDataV2.ulb_wards = [
     },
     {
         urban_body_code: 250176,
-        id: 9999410,
-        text: "Serampore (M) - Ward No.27",
-    },
-    {
-        urban_body_code: 250176,
-        id: 9999411,
-        text: "Serampore (M) - Ward No.28",
-    },
-    {
-        urban_body_code: 250176,
         id: 9999377,
         text: "Serampore (M) - Ward No.28",
-    },
-    {
-        urban_body_code: 250176,
-        id: 9999412,
-        text: "Serampore (M) - Ward No.29",
     },
     {
         urban_body_code: 250176,
@@ -11707,11 +11667,6 @@ window.masterDataV2.ulb_wards = [
         text: "Puruliya (M) - Ward No.23",
     },
     {
-        urban_body_code: 250215,
-        id: 9999403,
-        text: "Puruliya (M) - Ward No.23",
-    },
-    {
         urban_body_code: 250225,
         id: 68287,
         text: "Ramjibanpur (M) - Ward No.1",
@@ -12499,11 +12454,6 @@ window.masterDataV2.ulb_wards = [
     {
         urban_body_code: 250233,
         id: 9999414,
-        text: "Tamluk (M) - Ward No.20",
-    },
-    {
-        urban_body_code: 250233,
-        id: 9999413,
         text: "Tamluk (M) - Ward No.20",
     },
     {
@@ -14718,17 +14668,7 @@ window.masterDataV2.ulb_wards = [
     },
     {
         urban_body_code: 250303,
-        id: 9999405,
-        text: "Rajpur Sonarpur (M) - Ward No.34",
-    },
-    {
-        urban_body_code: 250303,
         id: 9999372,
-        text: "Rajpur Sonarpur (M) - Ward No.35",
-    },
-    {
-        urban_body_code: 250303,
-        id: 9999406,
         text: "Rajpur Sonarpur (M) - Ward No.35",
     },
     {
