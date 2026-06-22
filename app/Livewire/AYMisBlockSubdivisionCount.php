@@ -252,7 +252,7 @@ class AYMisBlockSubdivisionCount extends Component
         $unmapped_citizen_done = 0;
         $unmapped_office_done = 0;
         $unmapped_real_total_done = 0;
-        
+
         foreach ($stats as $code => $stat) {
             if (!in_array($code, $consumedCodes)) {
                 $unmapped_citizen_done += $stat['citizen_done'] ?? 0;
@@ -379,7 +379,7 @@ class AYMisBlockSubdivisionCount extends Component
             ]);
         }
 
-        $filename = 'Block_Subdivision_Done_Pending_Report_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'Block_Subdivision_Done_Report_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),

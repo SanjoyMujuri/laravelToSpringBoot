@@ -2,15 +2,19 @@
     <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-gradient-to-br from-orange-100 to-orange-50 rounded-full blur-2xl opacity-60 pointer-events-none"></div>
 
     <div class="flex justify-between items-center mb-6 relative z-10">
-        <h2 class="text-xl font-bold text-gray-800 tracking-tight">Block/Subdivision Wise Applications (Done/Pending)</h2>
+        <h2 class="text-xl font-bold text-gray-800 tracking-tight">Block/Subdivision Wise Applications (Done)</h2>
         <div class="flex items-center space-x-3">
             <button wire:click="reload" wire:loading.attr="disabled" class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium py-2.5 px-5 rounded-xl shadow-md hover:shadow-lg flex items-center transition-all duration-300">
-                <svg wire:loading.remove wire:target="reload" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89M9 11l3-3 3 3m-3-3v12"></path></svg>
+                <svg wire:loading.remove wire:target="reload" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89M9 11l3-3 3 3m-3-3v12"></path>
+                </svg>
                 <span wire:loading.remove wire:target="reload">Reload</span>
                 <span wire:loading wire:target="reload">Reloading...</span>
             </button>
             <button wire:click="exportExcel" wire:loading.attr="disabled" class="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white font-medium py-2.5 px-5 rounded-xl shadow-md hover:shadow-lg flex items-center transition-all duration-300">
-                <svg wire:loading.remove wire:target="exportExcel" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <svg wire:loading.remove wire:target="exportExcel" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
                 <span wire:loading.remove wire:target="exportExcel">Export Excel</span>
                 <span wire:loading wire:target="exportExcel">Exporting...</span>
             </button>
@@ -23,10 +27,10 @@
             <label for="district" class="block text-sm font-bold text-gray-700">District <span class="text-red-500">*</span></label>
             <select wire:model.live="selectedDistrictCode" id="district" class="block w-full rounded-xl border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 text-sm font-medium transition-colors" {{ $distCode ? 'disabled' : '' }}>
                 @if(!$distCode)
-                    <option value="">-- Select District --</option>
+                <option value="">-- Select District --</option>
                 @endif
                 @foreach($districts as $district)
-                    <option value="{{ $district['lgd_code'] }}">{{ strtoupper($district['name']) }}</option>
+                <option value="{{ $district['lgd_code'] }}">{{ strtoupper($district['name']) }}</option>
                 @endforeach
             </select>
         </div>
@@ -60,59 +64,59 @@
             </thead>
             <tbody class="divide-y divide-gray-100 bg-white">
                 @if(empty($blocksReport) && empty($subdivisionsReport))
-                    <tr>
-                        <td colspan="6" class="px-5 py-12 text-center text-gray-500 bg-gray-50/50">
-                            No data available.
-                        </td>
-                    </tr>
+                <tr>
+                    <td colspan="6" class="px-5 py-12 text-center text-gray-500 bg-gray-50/50">
+                        No data available.
+                    </td>
+                </tr>
                 @endif
-                
+
                 @if(count($blocksReport) > 0)
-                    <tr>
-                        <td colspan="6" class="px-5 py-2 text-sm font-bold text-white bg-blue-600/80 uppercase tracking-wider">Rural (Blocks)</td>
-                    </tr>
-                    @foreach($blocksReport as $row)
-                        <tr class="hover:bg-orange-50/40 transition-colors duration-200 even:bg-gray-50/50">
-                            <td class="px-5 py-3.5 text-sm font-semibold text-gray-800 border-r border-gray-100">{{ $row['local_body_name'] }}</td>
-                            <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['citizen_done']) }}</td>
-                            <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['office_done']) }}</td>
-                            <td class="px-5 py-3.5 text-sm font-bold text-green-700 text-right bg-orange-50/30">{{ number_format($row['total_done']) }}</td>
-                            <!-- <td class="px-5 py-3.5 text-sm font-bold text-red-600 text-right bg-orange-50/30">{{ number_format($row['total_pending']) }}</td>
+                <tr>
+                    <td colspan="6" class="px-5 py-2 text-sm font-bold text-white bg-blue-600/80 uppercase tracking-wider">Rural (Blocks)</td>
+                </tr>
+                @foreach($blocksReport as $row)
+                <tr class="hover:bg-orange-50/40 transition-colors duration-200 even:bg-gray-50/50">
+                    <td class="px-5 py-3.5 text-sm font-semibold text-gray-800 border-r border-gray-100">{{ $row['local_body_name'] }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['citizen_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['office_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm font-bold text-green-700 text-right bg-orange-50/30">{{ number_format($row['total_done']) }}</td>
+                    <!-- <td class="px-5 py-3.5 text-sm font-bold text-red-600 text-right bg-orange-50/30">{{ number_format($row['total_pending']) }}</td>
                             <td class="px-5 py-3.5 text-sm font-black text-orange-700 text-right bg-orange-50/50">{{ number_format($row['total_apps']) }}</td> -->
-                        </tr>
-                    @endforeach
-                    <tr class="bg-blue-50/50 font-bold border-t-2 border-blue-200">
-                        <td class="px-5 py-3.5 text-sm tracking-wide text-blue-800 border-r border-blue-100">BLOCKS TOTAL:</td>
-                        <td class="px-5 py-3.5 text-sm text-right text-blue-700 border-r border-blue-100">{{ number_format($blocksTotals['citizen_done']) }}</td>
-                        <td class="px-5 py-3.5 text-sm text-right text-blue-700 border-r border-blue-100">{{ number_format($blocksTotals['office_done']) }}</td>
-                        <td class="px-5 py-3.5 text-sm text-right text-green-700 bg-orange-100/30">{{ number_format($blocksTotals['total_done']) }}</td>
-                        <!-- <td class="px-5 py-3.5 text-sm text-right text-red-600 bg-orange-100/30">{{ number_format($blocksTotals['total_pending']) }}</td>
+                </tr>
+                @endforeach
+                <tr class="bg-blue-50/50 font-bold border-t-2 border-blue-200">
+                    <td class="px-5 py-3.5 text-sm tracking-wide text-blue-800 border-r border-blue-100">BLOCKS TOTAL:</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-blue-700 border-r border-blue-100">{{ number_format($blocksTotals['citizen_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-blue-700 border-r border-blue-100">{{ number_format($blocksTotals['office_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-green-700 bg-orange-100/30">{{ number_format($blocksTotals['total_done']) }}</td>
+                    <!-- <td class="px-5 py-3.5 text-sm text-right text-red-600 bg-orange-100/30">{{ number_format($blocksTotals['total_pending']) }}</td>
                         <td class="px-5 py-3.5 text-sm text-right text-orange-800 bg-orange-100/50">{{ number_format($blocksTotals['total_apps']) }}</td> -->
-                    </tr>
+                </tr>
                 @endif
-                
+
                 @if(count($subdivisionsReport) > 0)
-                    <tr>
-                        <td colspan="6" class="px-5 py-2 text-sm font-bold text-white bg-indigo-600/80 uppercase tracking-wider">Urban (Subdivisions)</td>
-                    </tr>
-                    @foreach($subdivisionsReport as $row)
-                        <tr class="hover:bg-orange-50/40 transition-colors duration-200 even:bg-gray-50/50">
-                            <td class="px-5 py-3.5 text-sm font-semibold text-gray-800 border-r border-gray-100">{{ $row['local_body_name'] }}</td>
-                            <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['citizen_done']) }}</td>
-                            <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['office_done']) }}</td>
-                            <td class="px-5 py-3.5 text-sm font-bold text-green-700 text-right bg-orange-50/30">{{ number_format($row['total_done']) }}</td>
-                            <!-- <td class="px-5 py-3.5 text-sm font-bold text-red-600 text-right bg-orange-50/30">{{ number_format($row['total_pending']) }}</td>
+                <tr>
+                    <td colspan="6" class="px-5 py-2 text-sm font-bold text-white bg-indigo-600/80 uppercase tracking-wider">Urban (Subdivisions)</td>
+                </tr>
+                @foreach($subdivisionsReport as $row)
+                <tr class="hover:bg-orange-50/40 transition-colors duration-200 even:bg-gray-50/50">
+                    <td class="px-5 py-3.5 text-sm font-semibold text-gray-800 border-r border-gray-100">{{ $row['local_body_name'] }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['citizen_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm font-medium text-green-600 text-right border-r border-gray-100">{{ number_format($row['office_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm font-bold text-green-700 text-right bg-orange-50/30">{{ number_format($row['total_done']) }}</td>
+                    <!-- <td class="px-5 py-3.5 text-sm font-bold text-red-600 text-right bg-orange-50/30">{{ number_format($row['total_pending']) }}</td>
                             <td class="px-5 py-3.5 text-sm font-black text-orange-700 text-right bg-orange-50/50">{{ number_format($row['total_apps']) }}</td> -->
-                        </tr>
-                    @endforeach
-                    <tr class="bg-indigo-50/50 font-bold border-t-2 border-indigo-200">
-                        <td class="px-5 py-3.5 text-sm tracking-wide text-indigo-800 border-r border-indigo-100">SUBDIVISIONS TOTAL:</td>
-                        <td class="px-5 py-3.5 text-sm text-right text-indigo-700 border-r border-indigo-100">{{ number_format($subdivisionsTotals['citizen_done']) }}</td>
-                        <td class="px-5 py-3.5 text-sm text-right text-indigo-700 border-r border-indigo-100">{{ number_format($subdivisionsTotals['office_done']) }}</td>
-                        <td class="px-5 py-3.5 text-sm text-right text-green-700 bg-orange-100/30">{{ number_format($subdivisionsTotals['total_done']) }}</td>
-                        <!-- <td class="px-5 py-3.5 text-sm text-right text-red-600 bg-orange-100/30">{{ number_format($subdivisionsTotals['total_pending']) }}</td>
+                </tr>
+                @endforeach
+                <tr class="bg-indigo-50/50 font-bold border-t-2 border-indigo-200">
+                    <td class="px-5 py-3.5 text-sm tracking-wide text-indigo-800 border-r border-indigo-100">SUBDIVISIONS TOTAL:</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-indigo-700 border-r border-indigo-100">{{ number_format($subdivisionsTotals['citizen_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-indigo-700 border-r border-indigo-100">{{ number_format($subdivisionsTotals['office_done']) }}</td>
+                    <td class="px-5 py-3.5 text-sm text-right text-green-700 bg-orange-100/30">{{ number_format($subdivisionsTotals['total_done']) }}</td>
+                    <!-- <td class="px-5 py-3.5 text-sm text-right text-red-600 bg-orange-100/30">{{ number_format($subdivisionsTotals['total_pending']) }}</td>
                         <td class="px-5 py-3.5 text-sm text-right text-orange-800 bg-orange-100/50">{{ number_format($subdivisionsTotals['total_apps']) }}</td> -->
-                    </tr>
+                </tr>
                 @endif
             </tbody>
             @if(count($blocksReport) > 0 && count($subdivisionsReport) > 0 && $ruralUrban === 'both')

@@ -22,7 +22,7 @@ class AYMisGpWardCount extends Component
     public $ruralUrban = 'both'; // 'both', 'rural', 'urban'
     public $selectedBlockCode = null;
     public $selectedSubdivisionCode = null;
-    
+
     public $distCode = null;
     public $blockCode = null;
     public $subdivisionCode = null;
@@ -30,7 +30,7 @@ class AYMisGpWardCount extends Component
     public array $districts = [];
     public array $blocks = [];
     public array $subdivisions = [];
-    
+
     public array $gpsReport = [];
     public array $gpsTotals = [];
     public array $wardsReport = [];
@@ -125,16 +125,24 @@ class AYMisGpWardCount extends Component
     {
         $this->gpsReport = [];
         $this->gpsTotals = [
-            'citizen_done' => 0, 'citizen_pending' => 0,
-            'office_done' => 0, 'office_pending' => 0,
-            'total_done' => 0, 'total_pending' => 0, 'total_apps' => 0,
+            'citizen_done' => 0,
+            'citizen_pending' => 0,
+            'office_done' => 0,
+            'office_pending' => 0,
+            'total_done' => 0,
+            'total_pending' => 0,
+            'total_apps' => 0,
         ];
 
         $this->wardsReport = [];
         $this->wardsTotals = [
-            'citizen_done' => 0, 'citizen_pending' => 0,
-            'office_done' => 0, 'office_pending' => 0,
-            'total_done' => 0, 'total_pending' => 0, 'total_apps' => 0,
+            'citizen_done' => 0,
+            'citizen_pending' => 0,
+            'office_done' => 0,
+            'office_pending' => 0,
+            'total_done' => 0,
+            'total_pending' => 0,
+            'total_apps' => 0,
         ];
 
         if (empty($this->selectedDistrictCode)) {
@@ -208,9 +216,12 @@ class AYMisGpWardCount extends Component
 
             if (!isset($stats[$gpCode])) {
                 $stats[$gpCode] = [
-                    'citizen_done' => 0, 'citizen_pending' => 0,
-                    'office_done' => 0, 'office_pending' => 0,
-                    'real_total_done' => 0, 'real_total_pending' => 0,
+                    'citizen_done' => 0,
+                    'citizen_pending' => 0,
+                    'office_done' => 0,
+                    'office_pending' => 0,
+                    'real_total_done' => 0,
+                    'real_total_pending' => 0,
                 ];
             }
 
@@ -276,7 +287,7 @@ class AYMisGpWardCount extends Component
             }
             $subdivisionsData = $subQuery->get();
             $subdivisionIds = $subdivisionsData->pluck('id')->toArray();
-            
+
             $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
             $muniIds = $municipalities->pluck('id')->toArray();
 
@@ -320,7 +331,7 @@ class AYMisGpWardCount extends Component
         $unmapped_citizen_done = 0;
         $unmapped_office_done = 0;
         $unmapped_real_total_done = 0;
-        
+
         foreach ($stats as $code => $stat) {
             if (!in_array($code, $consumedCodes)) {
                 $unmapped_citizen_done += $stat['citizen_done'] ?? 0;
@@ -444,7 +455,7 @@ class AYMisGpWardCount extends Component
             ]);
         }
 
-        $filename = 'GP_Ward_Done_Pending_Report_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'GP_Ward_Done_Report_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),
