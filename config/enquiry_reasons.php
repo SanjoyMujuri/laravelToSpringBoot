@@ -2,7 +2,7 @@
 
 return [
     'revert' => [
-        'RE1' => 'Non editable fields(for enquiry officer) have been filled as wrong',
+        'RE1' => 'Name/ Gender/ DOB Not matched with Aadhaar Data',
         'RE2' => 'Member has not been included in the form',
         'REO' => 'Others'
     ],
