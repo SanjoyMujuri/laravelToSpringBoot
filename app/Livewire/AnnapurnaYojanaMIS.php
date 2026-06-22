@@ -352,14 +352,14 @@ class AnnapurnaYojanaMIS extends Component
             SELECT create_mode, created_by_dist_code AS group_code, COUNT(1) AS count, 
             SUM(total_family_members) AS total_members
             FROM dbt_apy.families
-            WHERE next_level_role_id = 10
+            WHERE next_level_role_id = 10 AND is_deleted = false
             GROUP BY create_mode, created_by_dist_code
         ";
 
         // Query 2: APY applicant counts from dbt_apy.family_members
         $apySql = " SELECT create_mode, created_by_dist_code AS group_code, 
                 COUNT(1) AS applied_apy_count FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true AND next_level_role_id = 10 
+            WHERE applying_for_annapurna_bhandar = true AND next_level_role_id = 10 AND is_deleted = false
             GROUP BY create_mode, created_by_dist_code
         ";
 
@@ -414,14 +414,15 @@ class AnnapurnaYojanaMIS extends Component
             FROM dbt_apy.families
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
-              AND created_by_local_body_code IS NOT NULL
+              AND created_by_local_body_code IS NOT NULL 
+              AND is_deleted = false
             GROUP BY create_mode, created_by_local_body_code
         ";
 
         // Query 2: APY applicant counts from dbt_apy.family_members
         $apySql = " SELECT create_mode, created_by_local_body_code AS group_code, 
                 COUNT(1) AS applied_apy_count FROM dbt_apy.family_members
-            WHERE applying_for_annapurna_bhandar = true AND next_level_role_id = 10
+            WHERE applying_for_annapurna_bhandar = true AND next_level_role_id = 10 AND is_deleted = false
               AND created_by_dist_code = ?
             GROUP BY create_mode, created_by_local_body_code
         ";
@@ -475,6 +476,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
+              AND is_deleted = false
             GROUP BY create_mode, created_by_local_body_code
         ";
 
@@ -488,6 +490,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE applying_for_annapurna_bhandar = true
               AND next_level_role_id = 10
               AND created_by_dist_code = ?
+              AND is_deleted = false
             GROUP BY create_mode, created_by_local_body_code
         ";
 
@@ -528,6 +531,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE next_level_role_id = 10
               AND created_by_dist_code = ?
               AND created_by_local_body_code IS NOT NULL
+              AND is_deleted = false
             GROUP BY create_mode, created_by_local_body_code
         ";
 
@@ -541,6 +545,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE applying_for_annapurna_bhandar = true
               AND next_level_role_id = 10
               AND created_by_dist_code = ?
+              AND is_deleted = false
             GROUP BY create_mode, created_by_local_body_code
         ";
 
@@ -581,7 +586,8 @@ class AnnapurnaYojanaMIS extends Component
             FROM dbt_apy.families
             WHERE next_level_role_id = 10
               AND lgd_district_code = ?
-              AND lgd_block_mc_code IS NOT NULL
+              AND lgd_block_mc_code IS NOT NULL 
+              AND is_deleted = false
             GROUP BY create_mode, lgd_block_mc_code
         ";
 
@@ -594,7 +600,8 @@ class AnnapurnaYojanaMIS extends Component
             FROM dbt_apy.family_members
             WHERE applying_for_annapurna_bhandar = true
               AND next_level_role_id = 10
-              AND lgd_district_code = ?
+              AND lgd_district_code = ? 
+              AND is_deleted = false
             GROUP BY create_mode, lgd_block_mc_code
         ";
 
@@ -641,7 +648,8 @@ class AnnapurnaYojanaMIS extends Component
             FROM dbt_apy.families
             WHERE next_level_role_id = 10
               AND lgd_district_code = ?
-              AND lgd_gp_ward_code IS NOT NULL
+              AND lgd_gp_ward_code IS NOT NULL 
+              AND is_deleted = false
             GROUP BY create_mode, lgd_gp_ward_code
         ";
 
@@ -654,7 +662,8 @@ class AnnapurnaYojanaMIS extends Component
             FROM dbt_apy.family_members
             WHERE applying_for_annapurna_bhandar = true
               AND next_level_role_id = 10
-              AND lgd_district_code = ?
+              AND lgd_district_code = ? 
+              AND is_deleted = false
             GROUP BY create_mode, lgd_gp_ward_code
         ";
 
@@ -701,7 +710,8 @@ class AnnapurnaYojanaMIS extends Component
             FROM dbt_apy.families
             WHERE next_level_role_id = 10
               AND lgd_district_code = ?
-              AND lgd_gp_ward_code IS NOT NULL
+              AND lgd_gp_ward_code IS NOT NULL 
+              AND is_deleted = false
             GROUP BY create_mode, lgd_gp_ward_code
         ";
 
@@ -715,6 +725,7 @@ class AnnapurnaYojanaMIS extends Component
             WHERE applying_for_annapurna_bhandar = true
               AND next_level_role_id = 10
               AND lgd_district_code = ?
+              AND is_deleted = false
             GROUP BY create_mode, lgd_gp_ward_code
         ";
 

@@ -13,6 +13,7 @@ use App\Models\User_audit_trail;
 use App\Models\UserRoleSchemeOfficeMapping;
 use App\Services\AuthenticationService;
 use App\Services\SendSmsService;
+use App\Services\SessionTracker;
 use App\Services\UserService;
 use App\Services\WbIfmsSmsService;
 use Carbon\Carbon;
@@ -132,7 +133,7 @@ class AuthenticationController extends Controller
         }
 
         if ($source_type == 2) {
-            // Check if user is already logged in from another device
+            // Check if user is already logged in from another device/session
             if ($user->is_login == 1) {
                 return redirect()->route('already-logged-in', [
                     'token_id' => Crypt::encrypt($user_id),
@@ -256,39 +257,14 @@ class AuthenticationController extends Controller
             return redirect('login')->withErrors(['errors' => [__('messages.invalidSignature')]]);
         }
 
-        // Find active session IDs from activity log (login events without matching logout)
-        $loginSessionIds = Activity::where('causer_id', $user->id)
-            ->where('causer_type', User::class)
-            ->where('log_name', 'auth')
-            ->where('event', 'login')
-            ->whereNotNull('session_id')
-            ->pluck('session_id');
+        // Kill the previous session (driver-aware: handles both DB and Redis)
+        SessionTracker::killOldSession($user->id);
 
-        $logoutSessionIds = Activity::where('causer_id', $user->id)
-            ->where('causer_type', User::class)
-            ->where('log_name', 'auth')
-            ->whereIn('event', ['logout', 'force_logout_all'])
-            ->whereNotNull('session_id')
-            ->pluck('session_id');
-
-        $activeSessionIds = $loginSessionIds->diff($logoutSessionIds)->unique();
-
-        // Destroy each via session handler (works for both database and Redis)
-        $handler = session()->getHandler();
-        foreach ($activeSessionIds as $sid) {
-            $handler->destroy($sid);
-        }
-
-        // Belt-and-suspenders: also delete from sessions table for database driver
-        if (config('session.driver') === 'database') {
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-        }
-
-        // Reset flag, clear OTP, then login
+        // Reset is_login flag and clear OTP
         User::where('id', $user->id)->update(['is_login' => 0, 'flag_sent_otp' => 0]);
 
         $request->session()->flush();
-        Auth::login($user); // Listener sets is_login = 1
+        Auth::login($user); // LogSuccessfulLogin listener: sets is_login=1 and tracks new session
 
         // Log the force-logout event
         activity('auth')
@@ -298,8 +274,8 @@ class AuthenticationController extends Controller
                 $activity->session_id = session()->getId();
             })
             ->withProperties([
-                'ip_address' => request()->ip(),
-                'reason'     => 'continue_login_from_interstitial',
+                'ip_address'  => request()->ip(),
+                'reason'      => 'continue_login_from_interstitial',
                 'logout_time' => now(),
             ])
             ->log("{$user->name} force-logged out from all other devices and continued login");

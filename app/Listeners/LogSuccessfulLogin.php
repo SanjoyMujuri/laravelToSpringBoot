@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Services\SessionTracker;
 use Illuminate\Auth\Events\Login;
 use App\Models\User;
 use App\Models\UserRoleSchemeOfficeMapping;
@@ -64,9 +65,11 @@ class LogSuccessfulLogin
                         ],
                     ])
                     ->log("{$user->name} logged in");
-                $UpdateUser = User::where('id', $user->id)->update([
-                    'is_login' => 1,
-                ]);
+
+                User::where('id', $user->id)->update(['is_login' => 1]);
+
+                // Track session ID — works for both database (local) and Redis (live)
+                SessionTracker::store($user->id, $sessionId);
             });
         } catch (\Exception $e) {
         }

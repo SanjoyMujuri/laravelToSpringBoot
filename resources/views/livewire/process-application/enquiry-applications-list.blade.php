@@ -202,7 +202,7 @@
                             </td>
                             <td class="px-6 py-4 text-center flex items-center justify-center gap-2 whitespace-nowrap">
                                 <span class="mobile-label" style="text-align: left;">Action</span>
-                                <button wire:click.stop="openProcessModal('{{ $sub->family_id }}')"
+                                <button wire:click.stop="openProcessModal('{{ $sub->family_id }}', '{{ addslashes($sub->hof_name) }}', '{{ $sub->application_id }}', '{{ $sub->hof_aadhaar }}', '{{ $sub->contact_no }}')"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
@@ -357,6 +357,59 @@
 
         <x-slot name="body">
             <div class="space-y-6 px-2 sm:px-4 pb-2">
+                <!-- Premium Applicant Details Card -->
+                @if(!empty($processFamilyId))
+                <div class="bg-gradient-to-br from-white to-orange-50/10 dark:from-slate-900 dark:to-slate-950 border border-orange-100/60 dark:border-gray-850 rounded-2xl p-5 sm:p-6 shadow-sm shadow-orange-500/5 relative overflow-hidden transition-all duration-300">
+                    <!-- Top orange accent glow line -->
+                    <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-orange-400 to-transparent"></div>
+                    
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+                        <!-- Left Part: HOF Profile Details -->
+                        <div class="flex items-center gap-4">
+                            <!-- Avatar with Gradient -->
+                            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center font-extrabold text-xl shadow-md shadow-orange-500/20 shrink-0">
+                                {{ substr($processHofName, 0, 1) }}
+                            </div>
+                            <div class="space-y-1">
+                                <h4 class="text-xl font-black text-slate-800 dark:text-white tracking-tight leading-tight">
+                                    {{ $processHofName }}
+                                </h4>
+                                <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold block">
+                                    আবেদন আইডি / Application ID: <span class="font-mono text-slate-600 dark:text-slate-300 font-bold">{{ $processApplicationId }}</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Right Part: Aadhaar & Mobile Credentials (capsule style) -->
+                        <div class="flex flex-col sm:flex-row items-stretch gap-4 w-full md:w-auto md:min-w-[450px]">
+                            <!-- Aadhaar Capsule -->
+                            <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-850 rounded-2xl p-4 flex items-center justify-between gap-4 flex-1 shadow-sm transition-all hover:border-orange-200/50">
+                                <div class="space-y-1 min-w-0">
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block whitespace-nowrap">AADHAAR / আধার নম্বর</span>
+                                    <span class="font-mono text-sm font-extrabold text-slate-800 dark:text-slate-200 tracking-wider whitespace-nowrap block truncate">
+                                        {{ $processHofAadhaar }}
+                                    </span>
+                                </div>
+                                <span class="text-[9px] font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100/30 px-2 py-0.5 rounded-md shrink-0">
+                                    LINKED
+                                </span>
+                            </div>
+
+                            <!-- Mobile Capsule -->
+                            <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-850 rounded-2xl p-4 flex items-center justify-between gap-4 flex-1 shadow-sm transition-all hover:border-orange-200/50">
+                                <div class="space-y-1 min-w-0">
+                                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block whitespace-nowrap">MOBILE / মোবাইল নম্বর</span>
+                                    <span class="font-mono text-sm font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap block truncate">
+                                        {{ $processContactNo }}
+                                    </span>
+                                </div>
+                               
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
                 <!-- Action Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- Send to Verifier -->

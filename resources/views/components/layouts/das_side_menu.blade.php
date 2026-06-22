@@ -174,6 +174,29 @@
             'route' => 'ay-ben-listing',
             'permission' => 'canAyBenListing',
         ],
+        [
+            'label' => 'Annapurna Applied MIS Reports',
+            'key' => 'AnnapurnaAppliedMISReports',
+            'icon' => $icons['default'] . $icons['dashboard_smile'],
+            'permission' => 'canViewAnnapurnaAppliedMisReports',
+            'children' => [
+                [
+                    'label' => 'AY-Ben District Wise MIS Report',
+                    'route' => 'ay-mis-district-count',
+                    'permission' => 'canViewAymisDistrictCount',
+                ],
+                [
+                    'label' => 'AY-Ben Block/Subdivision Wise MIS Report',
+                    'route' => 'ay-mis-block-subdivision-count',
+                    'permission' => 'canViewAymisBlockSubdivisionCount',
+                ],
+                [
+                    'label' => 'AY-Ben Ward/GP MIS Report',
+                    'route' => 'ay-mis-gp-ward-count',
+                    'permission' => 'canViewAymisGpWardCount',
+                ],
+            ],
+        ],
     ];
 
     // Helper to check if any child is active

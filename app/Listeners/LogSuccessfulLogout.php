@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Services\SessionTracker;
 use Illuminate\Auth\Events\Logout;
 use App\Models\User;
 use Spatie\Activitylog\Models\Activity;
@@ -46,8 +47,10 @@ class LogSuccessfulLogout
                 'logout_time' => now(),
             ])
             ->log("{$user->name} logged out");
-        $UpdateUser = User::where('id', $user->id)->update([
-            'is_login' => 0,
-        ]);
+
+        User::where('id', $user->id)->update(['is_login' => 0]);
+
+        // Clear session tracker (works for both database and Redis drivers)
+        SessionTracker::clear($user->id);
     }
 }
