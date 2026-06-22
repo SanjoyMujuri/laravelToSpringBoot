@@ -5,7 +5,7 @@
             <x-form.select name="district_id" label="District" wire:model.live="selectedDistrict">
                 <option value="">--Select District--</option>
                 @foreach ($districts as $district)
-                    <option value="{{ $district->lgd_code }}">{{ $district->name }}</option>
+                    <option value="{{ $district->id }}">{{ $district->name }}</option>
                 @endforeach
             </x-form.select>
         @endif
@@ -23,7 +23,7 @@
             <x-form.select name="subdivision_id" label="Subdivision" wire:model.live="selectedSubdivision">
                 <option value="">--Select--</option>
                 @foreach ($subdivisions as $subdivision)
-                    <option value="{{ $subdivision->lgd_code }}">{{ $subdivision->name }}</option>
+                    <option value="{{ $subdivision->id }}">{{ $subdivision->name }}</option>
                 @endforeach
             </x-form.select>
         @endif
@@ -35,11 +35,11 @@
                 <option value="">--Select--</option>
                 @if ($selectedRuralurban == 2)
                     @foreach ($blocks as $block)
-                        <option value="{{ $block->lgd_code }}">{{ $block->name }}</option>
+                        <option value="{{ $block->id }}">{{ $block->name }}</option>
                     @endforeach
                 @elseif ($selectedRuralurban == 1)
                     @foreach ($urbanbodys as $urban)
-                        <option value="{{ $urban->lgd_code }}">{{ $urban->name }}</option>
+                        <option value="{{ $urban->id }}">{{ $urban->name }}</option>
                     @endforeach
                 @endif
             </x-form.select>
@@ -54,7 +54,7 @@
                     <option value="{{ $gp->lgd_code }}">{{ $gp->name }}</option>
                 @endforeach
                 @foreach ($wards as $ward)
-                    <option value="{{ $ward->lgd_code }}">{{ $ward->name }}</option>
+                    <option value="{{ $ward->id }}">{{ $ward->name }}</option>
                 @endforeach
             </x-form.select>
         @endif
