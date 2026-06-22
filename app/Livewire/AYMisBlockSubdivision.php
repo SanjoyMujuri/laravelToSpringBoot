@@ -108,6 +108,7 @@ class AYMisBlockSubdivision extends Component
                 WHERE next_level_role_id = 10 
                   AND created_by_dist_code = ? 
                   AND created_by_local_body_code IS NOT NULL
+                  AND is_deleted = false
                 GROUP BY create_mode, created_by_local_body_code
             ";
 
@@ -128,7 +129,7 @@ class AYMisBlockSubdivision extends Component
                     WHERE applying_for_annapurna_bhandar = true
                       AND next_level_role_id = 10 
                       AND created_by_dist_code = ? 
-                      AND created_by_local_body_code IS NOT NULL
+                      AND created_by_local_body_code IS NOT NULL AND is_deleted = false
                     GROUP BY create_mode, created_by_local_body_code
                 ";
                 $apyZoneData = DB::connection($connName)->select($apySql, [(int) $this->selectedDistrictCode]);
