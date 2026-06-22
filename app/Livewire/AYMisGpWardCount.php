@@ -158,18 +158,34 @@ class AYMisGpWardCount extends Component
                 SELECT 
                     create_mode, 
                     lgd_gp_ward_code as created_by_gp_ward_code, 
-                    SUM(CASE WHEN family_id IS NOT NULL THEN 1 ELSE 0 END) AS done_count,
-                    SUM(CASE WHEN family_id IS NULL THEN 1 ELSE 0 END) AS pending_count
+                    COUNT(1) AS done_count
                 FROM cross_check.lb_data_paid_apy
                 WHERE ben_district_code = ? 
                   AND lgd_gp_ward_code IS NOT NULL
+                  AND family_id IS NOT NULL
                   {$cond}
                 GROUP BY create_mode, lgd_gp_ward_code
             ";
 
-            $zoneData = DB::connection('zone1_read')->select($sql, $params);
+            try {
+                $zone1Results = DB::connection('zone1_read')->select($sql, $params);
+                if (is_array($zone1Results)) {
+                    $zoneData = array_merge($zoneData, $zone1Results);
+                }
+            } catch (\Exception $e) {
+                Log::error("AYMisGpWardCount: Failed to fetch families from zone1_read: " . $e->getMessage());
+            }
+
+            try {
+                $zone2Results = DB::connection('zone2_read')->select($sql, $params);
+                if (is_array($zone2Results)) {
+                    $zoneData = array_merge($zoneData, $zone2Results);
+                }
+            } catch (\Exception $e) {
+                Log::error("AYMisGpWardCount: Failed to fetch families from zone2_read: " . $e->getMessage());
+            }
         } catch (\Exception $e) {
-            Log::error("AYMisGpWardCount: Failed to fetch families from zone1_read: " . $e->getMessage());
+            Log::error("AYMisGpWardCount: Exception occurred: " . $e->getMessage());
         }
 
         $stats = [];
@@ -186,14 +202,11 @@ class AYMisGpWardCount extends Component
             }
 
             $stats[$gpCode]['real_total_done'] += (int) $row->done_count;
-            $stats[$gpCode]['real_total_pending'] += (int) $row->pending_count;
 
             if ($mode === 'C') {
                 $stats[$gpCode]['citizen_done'] += (int) $row->done_count;
-                $stats[$gpCode]['citizen_pending'] += (int) $row->pending_count;
             } elseif ($mode === 'O' || $mode === '0' || $mode === 'o') {
                 $stats[$gpCode]['office_done'] += (int) $row->done_count;
-                $stats[$gpCode]['office_pending'] += (int) $row->pending_count;
             }
         }
 
@@ -213,28 +226,28 @@ class AYMisGpWardCount extends Component
                 $gpStats = $stats[$lgdCode] ?? ['citizen_done' => 0, 'citizen_pending' => 0, 'office_done' => 0, 'office_pending' => 0];
 
                 $totalDone = $gpStats['citizen_done'] + $gpStats['office_done'];
-                $realTotalApps = ($gpStats['real_total_done'] ?? 0) + ($gpStats['real_total_pending'] ?? 0);
-                $totalPending = $realTotalApps - $totalDone;
+                $realTotalApps = ($gpStats['real_total_done'] ?? 0);
+                $totalPending = 0;
                 $totalApps = $realTotalApps;
 
                 $this->gpsReport[] = [
                     'gp_ward_code' => $lgdCode,
                     'gp_ward_name' => strtoupper($gp->name),
                     'citizen_done' => $gpStats['citizen_done'],
-                    'citizen_pending' => $gpStats['citizen_pending'],
+                    'citizen_pending' => 0,
                     'office_done' => $gpStats['office_done'],
-                    'office_pending' => $gpStats['office_pending'],
+                    'office_pending' => 0,
                     'total_done' => $totalDone,
-                    'total_pending' => $totalPending,
+                    'total_pending' => 0,
                     'total_apps' => $totalApps,
                 ];
 
                 $this->gpsTotals['citizen_done'] += $gpStats['citizen_done'];
-                $this->gpsTotals['citizen_pending'] += $gpStats['citizen_pending'];
+                $this->gpsTotals['citizen_pending'] += 0;
                 $this->gpsTotals['office_done'] += $gpStats['office_done'];
-                $this->gpsTotals['office_pending'] += $gpStats['office_pending'];
+                $this->gpsTotals['office_pending'] += 0;
                 $this->gpsTotals['total_done'] += $totalDone;
-                $this->gpsTotals['total_pending'] += $totalPending;
+                $this->gpsTotals['total_pending'] += 0;
                 $this->gpsTotals['total_apps'] += $totalApps;
             }
         }
@@ -260,28 +273,28 @@ class AYMisGpWardCount extends Component
                 $wardStats = $stats[$wardCode] ?? ['citizen_done' => 0, 'citizen_pending' => 0, 'office_done' => 0, 'office_pending' => 0];
 
                 $totalDone = $wardStats['citizen_done'] + $wardStats['office_done'];
-                $realTotalApps = ($wardStats['real_total_done'] ?? 0) + ($wardStats['real_total_pending'] ?? 0);
-                $totalPending = $realTotalApps - $totalDone;
+                $realTotalApps = ($wardStats['real_total_done'] ?? 0);
+                $totalPending = 0;
                 $totalApps = $realTotalApps;
 
                 $this->wardsReport[] = [
                     'gp_ward_code' => $wardCode,
                     'gp_ward_name' => strtoupper($ward->name),
                     'citizen_done' => $wardStats['citizen_done'],
-                    'citizen_pending' => $wardStats['citizen_pending'],
+                    'citizen_pending' => 0,
                     'office_done' => $wardStats['office_done'],
-                    'office_pending' => $wardStats['office_pending'],
+                    'office_pending' => 0,
                     'total_done' => $totalDone,
-                    'total_pending' => $totalPending,
+                    'total_pending' => 0,
                     'total_apps' => $totalApps,
                 ];
 
                 $this->wardsTotals['citizen_done'] += $wardStats['citizen_done'];
-                $this->wardsTotals['citizen_pending'] += $wardStats['citizen_pending'];
+                $this->wardsTotals['citizen_pending'] += 0;
                 $this->wardsTotals['office_done'] += $wardStats['office_done'];
-                $this->wardsTotals['office_pending'] += $wardStats['office_pending'];
+                $this->wardsTotals['office_pending'] += 0;
                 $this->wardsTotals['total_done'] += $totalDone;
-                $this->wardsTotals['total_pending'] += $totalPending;
+                $this->wardsTotals['total_pending'] += 0;
                 $this->wardsTotals['total_apps'] += $totalApps;
             }
         }
