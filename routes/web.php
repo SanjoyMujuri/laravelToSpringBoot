@@ -43,6 +43,7 @@ use App\Livewire\ProcessApplication\DraftApplicationsList;
 use App\Livewire\ProcessApplication\DraftApplicationView;
 use App\Livewire\ProcessApplication\EditApplicationsList;
 use App\Livewire\ProcessApplication\EnquiryApplicationsList;
+use App\Livewire\ProcessApplication\ExportExcelSubmittedLists;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
 use App\Livewire\RoleOfficeTypeMappings\Create;
@@ -193,6 +194,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/draft-applications', DraftApplicationsList::class)->middleware('permission.redirect:canDraftApplications')->name('draft-applications');
     Route::get('/reverted-applications', RevertedApplicationsList::class)->middleware('permission.redirect:canRevertedApplications')->name('reverted-applications');
     Route::get('/submitted-applications', SubmittedApplicationsList::class)->middleware('permission.redirect:canSubmittedApplications')->name('submitted-applications');
+    Route::get('/export-excel-submitted-lists', ExportExcelSubmittedLists::class)->middleware('permission.redirect:canSubmittedApplications')->name('export-excel-submitted-lists');
     Route::get('/edit-applications', EditApplicationsList::class)->middleware('permission.redirect:canEditApplication')->name('edit-applications');
     Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
 
