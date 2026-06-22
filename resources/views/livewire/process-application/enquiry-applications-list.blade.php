@@ -73,7 +73,7 @@
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
                                 <option value="o">Office (O)</option>
                                 <option value="c">Citizen (C)</option>
-                                <option value="ay">Applied for AY (Annapurna)</option>
+                                <option value="ay">Disbursed AY in June2026 (Any Member)</option>
                             </select>
                             <div
                                 class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-amber-600 dark:text-amber-500">
