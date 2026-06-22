@@ -269,6 +269,7 @@ class EnquiryApplicationsList extends Component
     public function render()
     {
         $whereCon = '';
+        $joinSql = '';
 
         if ($this->filterDistrict) {
             $whereCon .= ' and f.created_by_dist_code = ' . (int) $this->filterDistrict;
@@ -286,10 +287,15 @@ class EnquiryApplicationsList extends Component
         // Apply Create Mode Filter
         if (strtolower($this->createMode) === 'o') {
             $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
-            // $roleId = 11;
+            $roleId = 10;
+        } elseif (strtolower($this->createMode) === 'c') {
+            $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
+            $roleId = 10;
+        } elseif (strtolower($this->createMode) === 'ay') {
+            $ccDistrictFilter = $this->filterDistrict ? ' AND cc.lgd_district_code = ' . (int) $this->filterDistrict : '';
+            $whereCon .= " AND EXISTS (SELECT 1 FROM cross_check.lb_data_paid_apy as cc WHERE cc.family_id = f.id AND cc.lgd_district_code = f.lgd_district_code" . $ccDistrictFilter . ")";
             $roleId = 10;
         } else {
-            $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
             $roleId = 10;
         }
         $whereCon .= ' and f.next_level_role_id = ' . $roleId . ' and fm.next_level_role_id = ' . $roleId;
@@ -323,7 +329,11 @@ class EnquiryApplicationsList extends Component
             }
         }
 
-        $districtCond = $this->filterDistrict ? ' AND f.lgd_district_code = ' . (int) $this->filterDistrict : '';
+        $districtCond = '';
+        if ($this->filterDistrict) {
+            $districtCond = ' AND f.lgd_district_code = ' . (int) $this->filterDistrict 
+                          . ' AND fm.lgd_district_code = ' . (int) $this->filterDistrict;
+        }
 
         $baseSql = "SELECT f.id as family_id, 
             f.create_mode,
@@ -341,11 +351,13 @@ class EnquiryApplicationsList extends Component
             CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            " . $joinSql . "
             WHERE fm.is_hof = true AND fm.is_deleted = false" . $districtCond . $whereCon;
 
         $countSql = 'SELECT COUNT(1) as total
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            ' . $joinSql . '
             WHERE fm.is_hof = true AND fm.is_deleted = false' . $districtCond . $whereCon;
 
         $totalResult = DB::connection($this->conn)->select($countSql);
