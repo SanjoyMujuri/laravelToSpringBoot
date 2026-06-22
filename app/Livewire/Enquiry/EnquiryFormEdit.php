@@ -760,18 +760,55 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                 ->where('id', $familyId)
                 ->update($familyUpdate);
 
+            $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false)
+                ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
+                ->get();
+
+            $memberUpdate = [
+                'application_status' => 'ENQUIRY_PROCESSED',
+                'next_level_role_id' => 15,
+                'updated_at' => now(),
+                'updated_by' => Auth::id(),
+            ];
+
             DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
-                ->update([
-                    'application_status' => 'ENQUIRY_PROCESSED',
-                    'next_level_role_id' => 15,
-                    'updated_at' => now(),
-                    'updated_by' => Auth::id(),
-                ]);
+                ->update($memberUpdate);
 
             // Insert audit record into accept_reject_info
             if ($family) {
-                DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
+                $insertData = [];
+                foreach ($affectedMembers as $affectedMember) {
+                    $memberOldData = [
+                        'next_level_role_id' => $affectedMember->next_level_role_id,
+                        'application_status' => $affectedMember->application_status,
+                    ];
+
+                    $insertData[] = [
+                        'tmp_application_id' => $family->tmp_application_id ?? null,
+                        'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
+                        'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                        'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                        'create_mode' => $family->create_mode ?? null,
+                        'op_type' => 'ENQUIRY_PROCESSED',
+                        'user_id' => Auth::id(),
+                        'new_data' => json_encode($memberUpdate),
+                        'old_data' => json_encode($memberOldData),
+                        'remarks' => json_encode(['remark' => 'Application edited by Enquiry Officer']),
+                        'ip_address' => request()->ip(),
+                        'app_serial' => $family->app_serial ?? null,
+                        'family_serial' => $affectedMember->family_serial ?? null,
+                        'family_id' => $familyId,
+                        'member_id' => $affectedMember->id,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'reject_revert_cause_id' => null,
+                    ];
+                }
+
+                $insertData[] = [
                     'tmp_application_id' => $family->tmp_application_id ?? null,
                     'lgd_district_code' => $family->lgd_district_code ?? null,
                     'created_by_dist_code' => $family->created_by_dist_code ?? null,
@@ -790,7 +827,11 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     'created_at' => now(),
                     'updated_at' => now(),
                     'reject_revert_cause_id' => null,
-                ]);
+                ];
+
+                if (! empty($insertData)) {
+                    DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+                }
             }
         }
 

@@ -1011,17 +1011,13 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
-            $remarkData = [
-                'remark' => $this->processRemarks,
-            ];
-            $jsonRemark = json_encode($remarkData);
 
             $familyUpdate = [
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
-                // 'enquiry_remarks' => $this->processRemarks,
-                // 'enquiry_datetime' => now(),
-                // 'enquiry_conducted_by' => Auth::id(),
+                'enquiry_remarks' => $this->processRemarks,
+                'enquiry_datetime' => now(),
+                'enquiry_conducted_by' => Auth::id(),
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
@@ -1031,6 +1027,13 @@ class EnquiryApplicationsList extends Component
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->processFamilyId)
                 ->update($familyUpdate);
+
+            $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->filterDistrict)
+                ->where('family_id', $this->processFamilyId)
+                ->where('is_deleted', false)
+                ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
+                ->get();
 
             $memberUpdate = [
                 'next_level_role_id' => 15,
@@ -1050,7 +1053,36 @@ class EnquiryApplicationsList extends Component
                 'application_status' => $family->application_status,
             ];
 
-            DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
+            $insertData = [];
+            foreach ($affectedMembers as $affectedMember) {
+                $memberOldData = [
+                    'next_level_role_id' => $affectedMember->next_level_role_id,
+                    'application_status' => $affectedMember->application_status,
+                ];
+
+                $insertData[] = [
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
+                    'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
+                    'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'create_mode' => $family->create_mode ?? null,
+                    'op_type' => 'ENQUIRY_PROCESSED',
+                    'user_id' => Auth::id(),
+                    'new_data' => json_encode($memberUpdate),
+                    'old_data' => json_encode($memberOldData),
+                    'remarks' => $this->processRemarks,
+                    'ip_address' => request()->ip(),
+                    'app_serial' => $family->app_serial ?? null,
+                    'family_serial' => $affectedMember->family_serial ?? null,
+                    'family_id' => $this->processFamilyId,
+                    'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'reject_revert_cause_id' => null,
+                ];
+            }
+
+            $insertData[] = [
                 'tmp_application_id' => $family->tmp_application_id ?? null,
                 'lgd_district_code' => $family->lgd_district_code ?? null,
                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
@@ -1060,7 +1092,7 @@ class EnquiryApplicationsList extends Component
                 'user_id' => Auth::id(),
                 'new_data' => json_encode($familyUpdate),
                 'old_data' => json_encode($old_data),
-                'remarks' => $jsonRemark,
+                'remarks' => $this->processRemarks,
                 'ip_address' => request()->ip(),
                 'app_serial' => $family->app_serial ?? null,
                 'family_serial' => null,
@@ -1069,7 +1101,11 @@ class EnquiryApplicationsList extends Component
                 'created_at' => now(),
                 'updated_at' => now(),
                 'reject_revert_cause_id' => null,
-            ]);
+            ];
+
+            if (! empty($insertData)) {
+                DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+            }
 
             DB::commit();
 
@@ -1240,9 +1276,9 @@ class EnquiryApplicationsList extends Component
             $familyUpdate = [
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
-                // 'enquiry_remarks' => $this->revertRemark,
-                // 'enquiry_datetime' => now(),
-                // 'enquiry_conducted_by' => Auth::id(),
+                'enquiry_remarks' => $this->revertRemark,
+                'enquiry_datetime' => now(),
+                'enquiry_conducted_by' => Auth::id(),
                 'updated_at' => now(),
                 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
@@ -1252,6 +1288,13 @@ class EnquiryApplicationsList extends Component
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->revertFamilyId)
                 ->update($familyUpdate);
+
+            $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->filterDistrict)
+                ->where('family_id', $this->revertFamilyId)
+                ->where('is_deleted', false)
+                ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
+                ->get();
 
             $memberUpdate = [
                 'next_level_role_id' => $nextLevelRoleId,
@@ -1273,7 +1316,36 @@ class EnquiryApplicationsList extends Component
 
             $remarksValue = $this->revertReasonId === 'REO' ? $this->revertRemark : ($this->reasons[$this->revertReasonId] ?? $this->revertRemark);
 
-            DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert([
+            $insertData = [];
+            foreach ($affectedMembers as $affectedMember) {
+                $memberOldData = [
+                    'next_level_role_id' => $affectedMember->next_level_role_id,
+                    'application_status' => $affectedMember->application_status,
+                ];
+
+                $insertData[] = [
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
+                    'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
+                    'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'create_mode' => $family->create_mode ?? null,
+                    'op_type' => 'ENQUIRY_REVERTED',
+                    'user_id' => Auth::id(),
+                    'new_data' => json_encode($memberUpdate),
+                    'old_data' => json_encode($memberOldData),
+                    'remarks' => $remarksValue,
+                    'ip_address' => request()->ip(),
+                    'app_serial' => $family->app_serial ?? null,
+                    'family_serial' => $affectedMember->family_serial ?? null,
+                    'family_id' => $this->revertFamilyId,
+                    'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'reject_revert_cause_id' => $this->revertReasonId,
+                ];
+            }
+
+            $insertData[] = [
                 'tmp_application_id' => $family->tmp_application_id ?? null,
                 'lgd_district_code' => $family->lgd_district_code ?? null,
                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
@@ -1292,7 +1364,11 @@ class EnquiryApplicationsList extends Component
                 'created_at' => now(),
                 'updated_at' => now(),
                 'reject_revert_cause_id' => $this->revertReasonId,
-            ]);
+            ];
+
+            if (! empty($insertData)) {
+                DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+            }
 
             DB::commit();
 
