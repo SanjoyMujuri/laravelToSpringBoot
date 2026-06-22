@@ -1226,15 +1226,25 @@ class EnquiryApplicationsList extends Component
             if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
                 $file = $this->uploadedDocuments['124'];
                 $ext = $file->getClientOriginalExtension();
-                $filename = 'revert_' . $this->revertFamilyId . '_' . time() . '.' . $ext;
+                $filename = $this->revertFamilyId;
                 $docPath = $file->storeAs('revert_documents', $filename, 'public');
 
                 // Insert into family_member_documents
                 $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $this->filterDistrict)
                     ->where('family_id', $this->revertFamilyId)
-                    ->orderBy('id', 'asc') // Get HOF
+                    ->where('is_deleted', false)
+                    ->where('is_hof', true)
                     ->first();
+
+                if (! $hofMember) {
+                    $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $this->filterDistrict)
+                        ->where('family_id', $this->revertFamilyId)
+                        ->where('is_deleted', false)
+                        ->orderBy('id', 'asc') // Get HOF
+                        ->first();
+                }
 
                 if ($hofMember) {
                     // Mark any old revert document as deleted
@@ -1250,7 +1260,7 @@ class EnquiryApplicationsList extends Component
                         'family_member_id' => $hofMember->id,
                         'lgd_district_code' => $family->lgd_district_code ?? null,
                         'doc_type_id' => 124,
-                        'response_id' => $docPath,
+                        'response_id' => $filename,
                         'is_deleted' => 0,
                         'deleted_by' => null,
                         'created_at' => now(),
