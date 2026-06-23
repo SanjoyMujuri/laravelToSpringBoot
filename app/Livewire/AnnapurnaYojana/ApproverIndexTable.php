@@ -82,6 +82,23 @@ class ApproverIndexTable extends Component
         $this->subdivision_id    = null;
         $this->blockurban        = null;
         $this->gp_ward           = null;
+
+        $select_lgd = session('lgd_session');
+
+        if (!empty($select_lgd['district_id'])) {
+            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+        }
+
+        if (!empty($select_lgd['block_id'])) {
+            $this->blockurban  = (int) Crypt::decryptString($select_lgd['block_id']);
+            $this->rural_urban = 2;
+        }
+
+        if (!empty($select_lgd['subdivision_id'])) {
+            $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+            $this->rural_urban    = 1;
+        }
+
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
