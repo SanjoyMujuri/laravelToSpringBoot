@@ -58,6 +58,8 @@ use App\Livewire\SmsTest;
 use App\Http\Controllers\AuthVerifyController;
 use App\Livewire\SqlRunner;
 use App\Http\Controllers\SysDiagSessionProfilerController;
+use App\Livewire\MisReport\AnnapurnaYojanaConsolidatedMIS;
+
 // Guest Routes
 Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
@@ -265,6 +267,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
+    Route::get('ay-mis-consolidate', AnnapurnaYojanaConsolidatedMIS::class)->name('ay-mis-consolidate');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
