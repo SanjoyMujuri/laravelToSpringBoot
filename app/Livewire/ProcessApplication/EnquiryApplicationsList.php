@@ -1413,7 +1413,7 @@ class EnquiryApplicationsList extends Component
         $this->currentDocId = $docTypeId;
         $this->resetErrorBag('singleDocument');
         $this->currentDocMinSize = '10 KB';
-        $this->currentDocMaxSize = '2048 KB';
+        $this->currentDocMaxSize = '200 KB';
         $this->currentDocExtensions = 'JPG, PNG, PDF, JPEG';
     }
 
