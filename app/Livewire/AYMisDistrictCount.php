@@ -193,7 +193,7 @@ class AYMisDistrictCount extends Component
             // 'Total Applications',
         ];
 
-        $filename = 'District_Wise_Done_Pending_Report_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'District_Wise_Done_Report_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),

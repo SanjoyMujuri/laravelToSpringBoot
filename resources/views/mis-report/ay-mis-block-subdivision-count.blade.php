@@ -6,7 +6,7 @@
             style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
             <div>
                 <h1 class="text-xl font-black text-white tracking-wide uppercase">
-                    {{ config('jblbConf.headLine') }} — Block/Subdivision Applications Done/Pending Report
+                    {{ config('jblbConf.headLine') }} — Block/Subdivision Applications Done Report
                 </h1>
                 <p class="text-orange-100 text-xs mt-1">
                     Detailed count of applications

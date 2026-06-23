@@ -6,7 +6,7 @@
             style="background: linear-gradient(135deg, #166534 0%, #15803d 50%, #22c55e 100%);">
             <div>
                 <h1 class="text-xl font-black text-white tracking-wide uppercase">
-                    {{ config('jblbConf.headLine') }} — GP/Ward Applications Done/Pending Report
+                    {{ config('jblbConf.headLine') }} — GP/Ward Applications Done Report
                 </h1>
                 <p class="text-green-100 text-xs mt-1">
                     Detailed count of applications

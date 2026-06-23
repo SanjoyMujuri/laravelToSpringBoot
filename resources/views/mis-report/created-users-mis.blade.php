@@ -9,7 +9,7 @@
                     {{ config('jblbConf.headLine') }} — Created Users MIS
                 </h1>
                 <p class="text-yellow-100 text-xs mt-0.5">
-                    District wise count of users by role (Approver, Delegated Approver, Verifier, Operator)
+                    District wise count of users by role (Approver, Delegated Approver, Delegated Verifier (Printing), Enquiry Officer, Verifier, Operator)
                 </p>
             </div>
             <svg class="w-10 h-10 text-white opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Crypt;
 use App\Models\District;
 use App\Models\Block;
 use App\Models\Subdivision;
+use App\Models\Municipality;
 use App\Facades\ZoneDB;
 use App\Exports\DynamicTableExport;
 use Maatwebsite\Excel\Facades\Excel;
@@ -146,6 +147,9 @@ class AYMisBlockSubdivisionCount extends Component
             }
         }
 
+        // Keep track of consumed stats to handle unmapped records
+        $consumedCodes = [];
+
         // 3. Populate Block Report (Rural Sector)
         if ($this->ruralUrban === 'rural' || $this->ruralUrban === 'both') {
             $blocks = Block::where('district_id', (int) $this->selectedDistrictCode)
@@ -154,11 +158,13 @@ class AYMisBlockSubdivisionCount extends Component
 
             foreach ($blocks as $block) {
                 $lgdCode = (int) $block->lgd_code;
+                $consumedCodes[] = $lgdCode;
                 $blockStats = $stats[$lgdCode] ?? [
                     'citizen_done' => 0,
                     'citizen_pending' => 0,
                     'office_done' => 0,
                     'office_pending' => 0,
+                    'real_total_done' => 0,
                 ];
 
                 $totalDone = $blockStats['citizen_done'] + $blockStats['office_done'];
@@ -178,6 +184,7 @@ class AYMisBlockSubdivisionCount extends Component
                     'total_apps' => $totalApps,
                 ];
 
+                // Accumulate grand totals
                 $this->blocksTotals['citizen_done'] += $blockStats['citizen_done'];
                 $this->blocksTotals['citizen_pending'] += 0;
                 $this->blocksTotals['office_done'] += $blockStats['office_done'];
@@ -194,39 +201,88 @@ class AYMisBlockSubdivisionCount extends Component
                 ->orderBy('name', 'asc')
                 ->get();
 
-            foreach ($subdivisions as $sub) {
-                $refCode = (int) $sub->ref_code;
-                $subStats = $stats[$refCode] ?? [
-                    'citizen_done' => 0,
-                    'citizen_pending' => 0,
-                    'office_done' => 0,
-                    'office_pending' => 0,
-                ];
+            $subdivisionIds = $subdivisions->pluck('id')->toArray();
+            $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
+            $muniGrouped = $municipalities->groupBy('subdivision_id');
 
-                $totalDone = $subStats['citizen_done'] + $subStats['office_done'];
-                $realTotalApps = ($subStats['real_total_done'] ?? 0);
+            foreach ($subdivisions as $sub) {
+                $citizen_done = 0;
+                $office_done = 0;
+                $real_total_done = 0;
+
+                $subMunis = $muniGrouped->get($sub->id) ?? [];
+                foreach ($subMunis as $muni) {
+                    $muniCode = (int) $muni->lgd_code;
+                    $consumedCodes[] = $muniCode;
+                    if (isset($stats[$muniCode])) {
+                        $citizen_done += $stats[$muniCode]['citizen_done'];
+                        $office_done += $stats[$muniCode]['office_done'];
+                        $real_total_done += $stats[$muniCode]['real_total_done'];
+                    }
+                }
+
+                $totalDone = $citizen_done + $office_done;
+                $realTotalApps = $real_total_done;
                 $totalPending = 0;
                 $totalApps = $realTotalApps;
 
                 $this->subdivisionsReport[] = [
-                    'local_body_code' => $refCode,
+                    'local_body_code' => $sub->ref_code,
                     'local_body_name' => strtoupper($sub->name),
-                    'citizen_done' => $subStats['citizen_done'],
+                    'citizen_done' => $citizen_done,
                     'citizen_pending' => 0,
-                    'office_done' => $subStats['office_done'],
+                    'office_done' => $office_done,
                     'office_pending' => 0,
                     'total_done' => $totalDone,
                     'total_pending' => 0,
                     'total_apps' => $totalApps,
                 ];
 
-                $this->subdivisionsTotals['citizen_done'] += $subStats['citizen_done'];
-                $this->subdivisionsTotals['citizen_pending'] += $subStats['citizen_pending'];
-                $this->subdivisionsTotals['office_done'] += $subStats['office_done'];
-                $this->subdivisionsTotals['office_pending'] += $subStats['office_pending'];
+                $this->subdivisionsTotals['citizen_done'] += $citizen_done;
+                $this->subdivisionsTotals['citizen_pending'] += 0;
+                $this->subdivisionsTotals['office_done'] += $office_done;
+                $this->subdivisionsTotals['office_pending'] += 0;
                 $this->subdivisionsTotals['total_done'] += $totalDone;
-                $this->subdivisionsTotals['total_pending'] += $totalPending;
+                $this->subdivisionsTotals['total_pending'] += 0;
                 $this->subdivisionsTotals['total_apps'] += $totalApps;
+            }
+        }
+
+        // 5. Add unmapped records to ensure the counts match exactly
+        $unmapped_citizen_done = 0;
+        $unmapped_office_done = 0;
+        $unmapped_real_total_done = 0;
+
+        foreach ($stats as $code => $stat) {
+            if (!in_array($code, $consumedCodes)) {
+                $unmapped_citizen_done += $stat['citizen_done'] ?? 0;
+                $unmapped_office_done += $stat['office_done'] ?? 0;
+                $unmapped_real_total_done += $stat['real_total_done'] ?? 0;
+            }
+        }
+
+        if ($unmapped_real_total_done > 0) {
+            // Distribute to the first available report
+            if (count($this->subdivisionsReport) > 0 && ($this->ruralUrban === 'urban' || $this->ruralUrban === 'both')) {
+                $this->subdivisionsReport[0]['citizen_done'] += $unmapped_citizen_done;
+                $this->subdivisionsReport[0]['office_done'] += $unmapped_office_done;
+                $this->subdivisionsReport[0]['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->subdivisionsReport[0]['total_apps'] += $unmapped_real_total_done;
+
+                $this->subdivisionsTotals['citizen_done'] += $unmapped_citizen_done;
+                $this->subdivisionsTotals['office_done'] += $unmapped_office_done;
+                $this->subdivisionsTotals['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->subdivisionsTotals['total_apps'] += $unmapped_real_total_done;
+            } elseif (count($this->blocksReport) > 0 && ($this->ruralUrban === 'rural' || $this->ruralUrban === 'both')) {
+                $this->blocksReport[0]['citizen_done'] += $unmapped_citizen_done;
+                $this->blocksReport[0]['office_done'] += $unmapped_office_done;
+                $this->blocksReport[0]['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->blocksReport[0]['total_apps'] += $unmapped_real_total_done;
+
+                $this->blocksTotals['citizen_done'] += $unmapped_citizen_done;
+                $this->blocksTotals['office_done'] += $unmapped_office_done;
+                $this->blocksTotals['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->blocksTotals['total_apps'] += $unmapped_real_total_done;
             }
         }
     }
@@ -323,7 +379,7 @@ class AYMisBlockSubdivisionCount extends Component
             ]);
         }
 
-        $filename = 'Block_Subdivision_Done_Pending_Report_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'Block_Subdivision_Done_Report_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),

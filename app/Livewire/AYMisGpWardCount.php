@@ -22,7 +22,7 @@ class AYMisGpWardCount extends Component
     public $ruralUrban = 'both'; // 'both', 'rural', 'urban'
     public $selectedBlockCode = null;
     public $selectedSubdivisionCode = null;
-    
+
     public $distCode = null;
     public $blockCode = null;
     public $subdivisionCode = null;
@@ -30,7 +30,7 @@ class AYMisGpWardCount extends Component
     public array $districts = [];
     public array $blocks = [];
     public array $subdivisions = [];
-    
+
     public array $gpsReport = [];
     public array $gpsTotals = [];
     public array $wardsReport = [];
@@ -125,16 +125,24 @@ class AYMisGpWardCount extends Component
     {
         $this->gpsReport = [];
         $this->gpsTotals = [
-            'citizen_done' => 0, 'citizen_pending' => 0,
-            'office_done' => 0, 'office_pending' => 0,
-            'total_done' => 0, 'total_pending' => 0, 'total_apps' => 0,
+            'citizen_done' => 0,
+            'citizen_pending' => 0,
+            'office_done' => 0,
+            'office_pending' => 0,
+            'total_done' => 0,
+            'total_pending' => 0,
+            'total_apps' => 0,
         ];
 
         $this->wardsReport = [];
         $this->wardsTotals = [
-            'citizen_done' => 0, 'citizen_pending' => 0,
-            'office_done' => 0, 'office_pending' => 0,
-            'total_done' => 0, 'total_pending' => 0, 'total_apps' => 0,
+            'citizen_done' => 0,
+            'citizen_pending' => 0,
+            'office_done' => 0,
+            'office_pending' => 0,
+            'total_done' => 0,
+            'total_pending' => 0,
+            'total_apps' => 0,
         ];
 
         if (empty($this->selectedDistrictCode)) {
@@ -150,8 +158,21 @@ class AYMisGpWardCount extends Component
                 $cond = " AND lgd_block_mc_code = ? ";
                 $params[] = (int) $this->selectedBlockCode;
             } elseif ($this->ruralUrban === 'urban' && !empty($this->selectedSubdivisionCode)) {
-                $cond = " AND lgd_block_mc_code = ? ";
-                $params[] = (int) $this->selectedSubdivisionCode;
+                $subdivision = Subdivision::where('ref_code', $this->selectedSubdivisionCode)->first();
+                if ($subdivision) {
+                    $muniLgdCodes = Municipality::where('subdivision_id', $subdivision->id)->pluck('lgd_code')->toArray();
+                    if (!empty($muniLgdCodes)) {
+                        $placeholders = implode(',', array_fill(0, count($muniLgdCodes), '?'));
+                        $cond = " AND lgd_block_mc_code IN ($placeholders) ";
+                        foreach ($muniLgdCodes as $mCode) {
+                            $params[] = (int) $mCode;
+                        }
+                    } else {
+                        $cond = " AND lgd_block_mc_code = -1 ";
+                    }
+                } else {
+                    $cond = " AND lgd_block_mc_code = -1 ";
+                }
             }
 
             $sql = "
@@ -195,9 +216,12 @@ class AYMisGpWardCount extends Component
 
             if (!isset($stats[$gpCode])) {
                 $stats[$gpCode] = [
-                    'citizen_done' => 0, 'citizen_pending' => 0,
-                    'office_done' => 0, 'office_pending' => 0,
-                    'real_total_done' => 0, 'real_total_pending' => 0,
+                    'citizen_done' => 0,
+                    'citizen_pending' => 0,
+                    'office_done' => 0,
+                    'office_pending' => 0,
+                    'real_total_done' => 0,
+                    'real_total_pending' => 0,
                 ];
             }
 
@@ -209,6 +233,8 @@ class AYMisGpWardCount extends Component
                 $stats[$gpCode]['office_done'] += (int) $row->done_count;
             }
         }
+
+        $consumedCodes = [];
 
         // 3. Populate GP Report (Rural)
         if ($this->ruralUrban === 'rural' || $this->ruralUrban === 'both') {
@@ -223,6 +249,7 @@ class AYMisGpWardCount extends Component
 
             foreach ($gps as $gp) {
                 $lgdCode = (int) $gp->lgd_code;
+                $consumedCodes[] = $lgdCode;
                 $gpStats = $stats[$lgdCode] ?? ['citizen_done' => 0, 'citizen_pending' => 0, 'office_done' => 0, 'office_pending' => 0];
 
                 $totalDone = $gpStats['citizen_done'] + $gpStats['office_done'];
@@ -260,7 +287,7 @@ class AYMisGpWardCount extends Component
             }
             $subdivisionsData = $subQuery->get();
             $subdivisionIds = $subdivisionsData->pluck('id')->toArray();
-            
+
             $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
             $muniIds = $municipalities->pluck('id')->toArray();
 
@@ -270,6 +297,7 @@ class AYMisGpWardCount extends Component
 
             foreach ($wards as $ward) {
                 $wardCode = (int) $ward->lgd_code;
+                $consumedCodes[] = $wardCode;
                 $wardStats = $stats[$wardCode] ?? ['citizen_done' => 0, 'citizen_pending' => 0, 'office_done' => 0, 'office_pending' => 0];
 
                 $totalDone = $wardStats['citizen_done'] + $wardStats['office_done'];
@@ -296,6 +324,44 @@ class AYMisGpWardCount extends Component
                 $this->wardsTotals['total_done'] += $totalDone;
                 $this->wardsTotals['total_pending'] += 0;
                 $this->wardsTotals['total_apps'] += $totalApps;
+            }
+        }
+
+        // 5. Add unmapped records to ensure the counts match exactly
+        $unmapped_citizen_done = 0;
+        $unmapped_office_done = 0;
+        $unmapped_real_total_done = 0;
+
+        foreach ($stats as $code => $stat) {
+            if (!in_array($code, $consumedCodes)) {
+                $unmapped_citizen_done += $stat['citizen_done'] ?? 0;
+                $unmapped_office_done += $stat['office_done'] ?? 0;
+                $unmapped_real_total_done += $stat['real_total_done'] ?? 0;
+            }
+        }
+
+        if ($unmapped_real_total_done > 0) {
+            // Distribute to the first available report
+            if (count($this->wardsReport) > 0 && ($this->ruralUrban === 'urban' || $this->ruralUrban === 'both')) {
+                $this->wardsReport[0]['citizen_done'] += $unmapped_citizen_done;
+                $this->wardsReport[0]['office_done'] += $unmapped_office_done;
+                $this->wardsReport[0]['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->wardsReport[0]['total_apps'] += $unmapped_real_total_done;
+
+                $this->wardsTotals['citizen_done'] += $unmapped_citizen_done;
+                $this->wardsTotals['office_done'] += $unmapped_office_done;
+                $this->wardsTotals['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->wardsTotals['total_apps'] += $unmapped_real_total_done;
+            } elseif (count($this->gpsReport) > 0 && ($this->ruralUrban === 'rural' || $this->ruralUrban === 'both')) {
+                $this->gpsReport[0]['citizen_done'] += $unmapped_citizen_done;
+                $this->gpsReport[0]['office_done'] += $unmapped_office_done;
+                $this->gpsReport[0]['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->gpsReport[0]['total_apps'] += $unmapped_real_total_done;
+
+                $this->gpsTotals['citizen_done'] += $unmapped_citizen_done;
+                $this->gpsTotals['office_done'] += $unmapped_office_done;
+                $this->gpsTotals['total_done'] += ($unmapped_citizen_done + $unmapped_office_done);
+                $this->gpsTotals['total_apps'] += $unmapped_real_total_done;
             }
         }
     }
@@ -389,7 +455,7 @@ class AYMisGpWardCount extends Component
             ]);
         }
 
-        $filename = 'GP_Ward_Done_Pending_Report_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'GP_Ward_Done_Report_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),

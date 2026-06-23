@@ -16,6 +16,8 @@ class CreatedUsersMis extends Component
                 d.name AS district_name,
                 COUNT(CASE WHEN r.name = 'Approver' THEN ur.user_id END) AS approver_count,
                 COUNT(CASE WHEN r.name = 'Delegated Approver' THEN ur.user_id END) AS delegated_approver_count,
+                COUNT(CASE WHEN r.name = 'Delegated Verifier(Printing)' THEN ur.user_id END) AS delegated_verifier_printing_count,
+                COUNT(CASE WHEN r.name = 'Enquiry Officer' THEN ur.user_id END) AS enquiry_officer_count,
                 COUNT(CASE WHEN r.name = 'Verifier' THEN ur.user_id END) AS verifier_count,
                 COUNT(CASE WHEN r.name = 'Operator' THEN ur.user_id END) AS operator_count
             FROM 
@@ -49,6 +51,8 @@ class CreatedUsersMis extends Component
                 'District Name' => $row->district_name,
                 'Approver' => (int) $row->approver_count,
                 'Delegated Approver' => (int) $row->delegated_approver_count,
+                'Delegated Verifier (Printing)' => (int) $row->delegated_verifier_printing_count,
+                'Enquiry Officer' => (int) $row->enquiry_officer_count,
                 'Verifier' => (int) $row->verifier_count,
                 'Operator' => (int) $row->operator_count,
             ];
@@ -60,6 +64,8 @@ class CreatedUsersMis extends Component
             'District Name' => 'Grand Total:',
             'Approver' => (int) $reportData->sum('approver_count'),
             'Delegated Approver' => (int) $reportData->sum('delegated_approver_count'),
+            'Delegated Verifier (Printing)' => (int) $reportData->sum('delegated_verifier_printing_count'),
+            'Enquiry Officer' => (int) $reportData->sum('enquiry_officer_count'),
             'Verifier' => (int) $reportData->sum('verifier_count'),
             'Operator' => (int) $reportData->sum('operator_count'),
         ]);
@@ -69,6 +75,8 @@ class CreatedUsersMis extends Component
             'District Name',
             'Approver',
             'Delegated Approver',
+            'Delegated Verifier (Printing)',
+            'Enquiry Officer',
             'Verifier',
             'Operator',
         ];

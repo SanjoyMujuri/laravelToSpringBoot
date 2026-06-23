@@ -16,6 +16,8 @@
     reject_revert_cause_id: '',
     remarksRequired: false,
     remarks: '',
+    notInASDDChecked: false,
+    appealTribunalValue: '',
     revertFamilyCause: '',
     rejectFamilyCause: '',
     memberDecisions: {},
@@ -79,6 +81,8 @@
             this.reject_revert_cause_id = '';
         }
 
+        this.notInASDDChecked = false;
+        this.appealTribunalValue = '';
         this.onActionChanged(this.actionOpType);
         this.showMemberActionModal = true;
     },
@@ -87,7 +91,9 @@
         this.memberDecisions[this.actionMemberId] = {
             op_type: this.actionOpType,
             reject_revert_cause_id: this.reject_revert_cause_id,
-            remarks: this.remarks
+            remarks: this.remarks,
+            not_in_asdd: this.notInASDDChecked ? '1' : '',
+            appeal_tribunal: this.appealTribunalValue,
         };
         this.memberDecisions = { ...this.memberDecisions };
         this.showMemberActionModal = false;
@@ -119,6 +125,8 @@
         this.actionOpType = val;
         this.reject_revert_cause_id = '';
         this.remarks = '';
+        this.notInASDDChecked = false;
+        this.appealTribunalValue = '';
         if (this.actionRole === 'verifier') {
             if (val === 'Verify') {
                 this.actionUrl = '{{ route('annapurna-yojana.verify') }}';
@@ -179,106 +187,110 @@
         </button>
     </div>
 
-    {{-- ── WORKFLOW STATUS CARD ── --}}
+    {{-- ── WORKFLOW STATUS CARD (COMPACT) ── --}}
     <div
-        class="bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-900 shadow-sm border border-gray-200 dark:border-gray-700 rounded-2xl p-6 relative overflow-hidden">
-        <!-- decorative background element -->
-        <div class="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
-            <i class="fas fa-file-signature text-9xl"></i>
-        </div>
+        class="bg-white dark:bg-gray-900 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl p-4 relative overflow-hidden">
 
-        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
-            <div class="w-full md:w-auto flex-1">
-                <div class="flex items-center gap-3 mb-1">
-                    <span
-                        class="px-2.5 py-1 text-[10px] font-extrabold tracking-widest uppercase bg-indigo-100 text-indigo-700 rounded border border-indigo-200">
+        <!-- Top Row: Title, Badges, and Action Button -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3 border-b border-gray-100 dark:border-gray-800 pb-3">
+            <div class="flex items-center gap-3 flex-wrap">
+                <h2 class="text-xl font-black text-gray-900 dark:text-white flex items-center gap-1.5">
+                    <i class="fas fa-hashtag text-gray-400 text-lg"></i> Family ID : {{ $cons_Family_id }}
+                </h2>
+                <div class="h-4 w-px bg-gray-300 dark:bg-gray-700 hidden sm:block"></div>
+                <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 text-[10px] font-extrabold tracking-widest uppercase bg-indigo-50 text-indigo-700 rounded border border-indigo-200">
                         Process Application
                     </span>
-                    <span
-                        class="px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest border rounded-full {{ $statusColor($verificationStatus) }}">
+                    <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest border rounded-full {{ $statusColor($verificationStatus) }}">
                         {{ $verificationStatus }}
                     </span>
-
-                </div>
-
-                <h2 class="text-3xl font-black text-gray-900 dark:text-white flex items-center gap-2 mt-2">
-                    <i class="fas fa-hashtag text-gray-300 text-xl"></i> Family ID: {{ $cons_Family_id }}
-                </h2>
-
-                <div
-                    class="flex flex-wrap items-center gap-4 mt-4 text-xs font-semibold text-gray-600 dark:text-gray-300">
-                    <div
-                        class="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm">
-                        <i class="fas fa-map-marker-alt text-rose-500"></i>
-                        <span class="text-gray-400 uppercase text-[9px] tracking-wider">District:</span>
-                        <span class="text-gray-800 dark:text-gray-200">{{ $family->district ?? '—' }}</span>
-                    </div>
-
-                    <div
-                        class="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm">
-                        <i class="fas fa-building text-blue-500"></i>
-                        <span
-                            class="text-gray-400 uppercase text-[9px] tracking-wider">{{ ($family->rural_urban_id ?? 1) == 1 ? 'Block:' : 'Municipality:' }}</span>
-                        <span
-                            class="text-gray-800 dark:text-gray-200">{{ ($family->rural_urban_id ?? 1) == 1 ? $family->block ?? '—' : $family->ulb ?? '—' }}</span>
-                    </div>
-
-                    <div
-                        class="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm">
-                        <i class="fas fa-home text-emerald-500"></i>
-                        <span
-                            class="text-gray-400 uppercase text-[9px] tracking-wider">{{ ($family->rural_urban_id ?? 1) == 1 ? 'GP:' : 'Ward:' }}</span>
-                        <span
-                            class="text-gray-800 dark:text-gray-200">{{ ($family->rural_urban_id ?? 1) == 1 ? $family->gp ?? '—' : $family->ward ?? '—' }}</span>
-                    </div>
-
-                    <div
-                        class="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm">
-                        <i class="fas fa-keyboard text-violet-500"></i>
-                        <span class="text-gray-400 uppercase text-[9px] tracking-wider">Entry By:</span>
-                        @if(isset($family->create_mode))
-                        @if(strtoupper($family->create_mode) === 'C')
-                        <span class="text-indigo-600 dark:text-indigo-400 font-bold">Citizen</span>
-                        @elseif(strtoupper($family->create_mode) === 'O')
-                        <span class="text-slate-600 dark:text-slate-400 font-bold">Office</span>
-                        @else
-                        <span class="text-gray-800 dark:text-gray-200 font-bold">{{ $family->create_mode }}</span>
-                        @endif
-                        @else
-                        <span class="text-gray-800 dark:text-gray-200 font-bold">—</span>
-                        @endif
-                    </div>
-                </div>
-
-                <div
-                    class="flex flex-wrap items-center gap-4 mt-3 text-xs font-semibold text-gray-600 dark:text-gray-300">
-                    <div
-                        class="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm">
-                        <i class="fas fa-map text-amber-500"></i>
-                        <span class="text-gray-400 uppercase text-[9px] tracking-wider">Address:</span>
-                        <span class="text-gray-800 dark:text-gray-200">{{ $family->address ?? '—' }}</span>
-                    </div>
-
-                    <div
-                        class="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm">
-                        <i class="fas fa-users text-teal-500"></i>
-                        <span class="text-gray-400 uppercase text-[9px] tracking-wider">Total Members:</span>
-                        <span class="text-gray-800 dark:text-gray-200">{{ $family->total_family_members ?? '—' }}</span>
-                    </div>
-
-
-
-
-
                 </div>
             </div>
 
-            <div class="shrink-0">
-                <a href="{{ $isApprover ? route('annapurna-yojana-approval') : route('annapurna-yojana-verification') }}"
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-gray-700 bg-white border-2 border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm focus:ring-2 focus:ring-offset-2 focus:ring-gray-200">
-                    <i class="fas fa-arrow-left"></i>
-                    Back to List
-                </a>
+            <a href="{{ $isApprover ? route('annapurna-yojana-approval') : route('annapurna-yojana-verification') }}"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-gray-900 transition-all shadow-sm focus:ring-2 focus:ring-offset-2 focus:ring-gray-200">
+                <i class="fas fa-arrow-left"></i>
+                Back to List
+            </a>
+        </div>
+
+        <!-- Middle Row: Family Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2 mb-3 text-[11px]">
+            <div class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                <i class="fas fa-map-marker-alt text-rose-500 w-3 text-center"></i>
+                <span class="text-gray-400 font-semibold uppercase tracking-wider">Dist:</span>
+                <span class="font-bold text-gray-800 dark:text-gray-200">{{ $family->district ?? '—' }}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                <i class="fas fa-building text-blue-500 w-3 text-center"></i>
+                <span class="text-gray-400 font-semibold uppercase tracking-wider">{{ ($family->rural_urban_id ?? 1) == 1 ? 'Block:' : 'Muni:' }}</span>
+                <span class="font-bold text-gray-800 dark:text-gray-200">{{ ($family->rural_urban_id ?? 1) == 1 ? $family->block ?? '—' : $family->ulb ?? '—' }}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                <i class="fas fa-home text-emerald-500 w-3 text-center"></i>
+                <span class="text-gray-400 font-semibold uppercase tracking-wider">{{ ($family->rural_urban_id ?? 1) == 1 ? 'GP:' : 'Ward:' }}</span>
+                <span class="font-bold text-gray-800 dark:text-gray-200">{{ ($family->rural_urban_id ?? 1) == 1 ? $family->gp ?? '—' : $family->ward ?? '—' }}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                <i class="fas fa-users text-teal-500 w-3 text-center"></i>
+                <span class="text-gray-400 font-semibold uppercase tracking-wider">Total Members:</span>
+                <span class="font-bold text-gray-800 dark:text-gray-200">{{ $family->total_family_members ?? '—' }}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300 lg:col-span-3">
+                <i class="fas fa-map text-amber-500 w-3 text-center"></i>
+                <span class="text-gray-400 font-semibold uppercase tracking-wider">Address:</span>
+                <span class="font-bold text-gray-800 dark:text-gray-200 truncate">{{ $family->address ?? '—' }}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-gray-600 dark:text-gray-300">
+                <i class="fas fa-keyboard text-violet-500 w-3 text-center"></i>
+                <span class="text-gray-400 font-semibold uppercase tracking-wider">Entry By:</span>
+                @if(isset($family->create_mode))
+                @if(strtoupper($family->create_mode) === 'C')
+                <span class="text-indigo-600 dark:text-indigo-400 font-bold">Citizen</span>
+                @elseif(strtoupper($family->create_mode) === 'O')
+                <span class="text-slate-600 dark:text-slate-400 font-bold">Office</span>
+                @else
+                <span class="text-gray-800 dark:text-gray-200 font-bold">{{ $family->create_mode }}</span>
+                @endif
+                @else
+                <span class="text-gray-800 dark:text-gray-200 font-bold">—</span>
+                @endif
+            </div>
+        </div>
+
+        {{-- Bottom Row: Enquiry Details --}}
+        <div class="bg-gray-50/80 dark:bg-gray-800/80 rounded-lg p-3 border border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-start sm:items-center gap-x-4 gap-y-2 text-[11px]">
+            <div class="flex items-center gap-1.5 shrink-0 border-b sm:border-b-0 sm:border-r border-gray-200 dark:border-gray-700 pb-2 sm:pb-0 sm:pr-4 w-full sm:w-auto">
+                <i class="fas fa-clipboard-check text-violet-500"></i>
+                <span class="text-gray-500 uppercase font-bold tracking-wider">Enquiry Details</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 flex-1">
+                <div class="flex items-center gap-1">
+                    <span class="text-gray-400 uppercase tracking-wider">Officer:</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $enquiry_offier_name ?? 'N/A' }}</span>
+                </div>
+                <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
+                <div class="flex items-center gap-1">
+                    <span class="text-gray-400 uppercase tracking-wider">Designation:</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $enquiry_offier_designation ?? 'N/A' }}</span>
+                </div>
+                <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
+                <div class="flex items-center gap-1">
+                    <span class="text-gray-400 uppercase tracking-wider">Conducted On:</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $family->enquiry_datetime ? \Carbon\Carbon::parse($family->enquiry_datetime)->format('d M Y, h:i A') : 'N/A' }}</span>
+                </div>
+                <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
+                <div class="flex items-center gap-1 flex-1">
+                    <span class="text-gray-400 uppercase tracking-wider">Remarks:</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200 italic line-clamp-1" title="{{ $family->enquiry_remarks ?? 'N/A' }}">"{{ $family->enquiry_remarks ?? 'N/A' }}"</span>
+                </div>
             </div>
         </div>
     </div>
@@ -525,7 +537,7 @@
                 $memberTabs['social_status'] = 'F. Social Status and Dependents';
                 }
                 $memberTabs['benefits'] = 'G. Benefits';
-                $memberTabs['documents'] = 'H. Uploaded Documents';
+                $memberTabs['documents'] = 'Uploaded Documents';
                 @endphp
                 @foreach ($memberTabs as $tabKey => $tabLabel)
                 <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
@@ -654,7 +666,21 @@
                                     @endif
                                 </span>
                             </div>
-
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
+                                <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">EKYC Status</span>
+                                <span class="font-extrabold text-sm block">
+                                    @php $ekycStatus = $m->data_status ?? null; @endphp
+                                    @if($ekycStatus === 'EKYC')
+                                    <span class="inline-flex items-center gap-1.5 text-emerald-500">
+                                        <i class="fas fa-check-circle"></i> {{ $m->data_status }}
+                                    </span>
+                                    @else
+                                    <span class="inline-flex items-center gap-1.5 text-rose-500">
+                                        <i class="fas fa-times-circle"></i> N/A
+                                    </span>
+                                    @endif
+                                </span>
+                            </div>
                             <div class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group md:col-span-2">
                                 <span class="text-gray-400 block mb-1 text-[10px] font-bold uppercase tracking-wider group-hover:text-violet-500 transition-colors">Assembly & Part No</span>
                                 <span
@@ -1147,14 +1173,14 @@
                         Accept the Application
                     </button>
 
-                    {{-- Recommend for Enquiry --}}
+                    <!-- {{-- Recommend for Enquiry --}}
                     <button @click="showRecommendEnquiryModal = true"
                         class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
                                bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl
                                hover:from-violet-600 hover:to-purple-700 shadow-lg shadow-violet-500/20 transition">
                         <i class="fas fa-search-plus text-base"></i>
                         Recommend for Enquiry
-                    </button>
+                    </button> -->
 
                     @if ($canRevertFamily)
                     {{-- Revert (only for Office create_mode O/o) --}}
@@ -1548,6 +1574,50 @@
                             </select>
                         </div>
 
+                        {{-- Verify Member Confirmation Fields (only for verifier + Verify action) --}}
+                        <div x-show="actionRole === 'verifier' && actionOpType === 'Verify'"
+                            class="space-y-3 bg-violet-50/50 dark:bg-violet-900/10 border border-violet-100 dark:border-violet-800/30 rounded-xl p-4">
+                            <p class="text-xs font-bold text-violet-700 dark:text-violet-300 uppercase tracking-wide flex items-center gap-1.5">
+                                <i class="fas fa-clipboard-check"></i> Verification Confirmation
+                            </p>
+
+                            {{-- (a) ASDD Checkbox --}}
+                            <label class="flex items-start gap-3 cursor-pointer group">
+                                <input type="checkbox"
+                                    x-model="notInASDDChecked"
+                                    name="not_in_asdd"
+                                    :value="notInASDDChecked ? '1' : ''"
+                                    class="mt-0.5 h-4 w-4 rounded border-violet-300 text-violet-600 focus:ring-violet-500 shrink-0">
+                                <span class="text-xs text-gray-700 dark:text-gray-300 leading-snug group-hover:text-violet-700 transition-colors">
+                                    I have verified the applicant's status in the Electoral Roll and found that she is not an ASDD beneficiary.
+                                </span>
+                            </label>
+
+                            {{-- (b) Appeal Tribunal Radio --}}
+                            <div class="space-y-1.5">
+                                <p class="text-xs font-semibold text-gray-600 dark:text-gray-300">Whether any appeal is pending before the Tribunal: <span class="text-rose-500">*</span></p>
+                                <div class="flex items-center gap-6">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio"
+                                            name="appeal_tribunal"
+                                            value="Yes"
+                                            x-model="appealTribunalValue"
+                                            class="h-4 w-4 border-violet-300 text-violet-600 focus:ring-violet-500">
+                                        <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Yes</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio"
+                                            name="appeal_tribunal"
+                                            value="No"
+                                            x-model="appealTribunalValue"
+                                            class="h-4 w-4 border-violet-300 text-violet-600 focus:ring-violet-500">
+                                        <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">No</span>
+                                    </label>
+                                </div>
+                                <p x-show="appealTribunalValue === ''" class="text-rose-500 text-[10px] font-medium">Please select an option.</p>
+                            </div>
+                        </div>
+
                         {{-- Remarks Field --}}
                         <div x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
@@ -1576,8 +1646,9 @@
                             class="px-5 py-2 text-xs font-semibold text-gray-500 bg-white border rounded-xl hover:bg-gray-100 transition">
                             Cancel
                         </button>
-                        <button type="submit" :disabled="actionUrl === ''"
-                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition disabled:opacity-50"
+                        <button type="submit"
+                            :disabled="actionUrl === '' || (actionRole === 'verifier' && actionOpType === 'Verify' && (!notInASDDChecked || appealTribunalValue === ''))"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed"
                             :class="actionOpType === 'Verify' || actionOpType === 'Approve' ?
                             'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/10' :
                             (actionOpType === 'Revert' ?
