@@ -82,13 +82,32 @@ class VerifierIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search             = '';
-        $this->district_id        = null;
-        $this->rural_urban        = null;
-        $this->subdivision_id     = null;
-        $this->blockurban         = null;
-        $this->gp_ward            = null;
         $this->verifier_filter    = 1;
         $this->create_mode_filter = '';
+
+        // Restore session-based LGD defaults (do NOT wipe them)
+        $select_lgd = session('lgd_session');
+
+        $this->district_id    = null;
+        $this->rural_urban    = null;
+        $this->subdivision_id = null;
+        $this->blockurban     = null;
+        $this->gp_ward        = null;
+
+        if (!empty($select_lgd['district_id'])) {
+            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+        }
+
+        if (!empty($select_lgd['block_id'])) {
+            $this->blockurban  = (int) Crypt::decryptString($select_lgd['block_id']);
+            $this->rural_urban = 2;
+        }
+
+        if (!empty($select_lgd['subdivision_id'])) {
+            $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+            $this->rural_urban    = 1;
+        }
+
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
