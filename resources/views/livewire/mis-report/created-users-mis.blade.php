@@ -24,6 +24,8 @@
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider">District Name</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-center">Approver</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-center">Delegated Approver</th>
+                    <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-center">Delegated Verifier (Printing)</th>
+                    <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-center">Enquiry Officer</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-center">Verifier</th>
                     <th class="px-5 py-4 text-sm font-bold text-gray-800 border-b border-gray-200 uppercase tracking-wider text-center">Operator</th>
                 </tr>
@@ -34,12 +36,14 @@
                         <td class="px-5 py-3.5 text-sm font-semibold text-gray-800 whitespace-nowrap">{{ $row->district_name }}</td>
                         <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-center">{{ number_format($row->approver_count) }}</td>
                         <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-center">{{ number_format($row->delegated_approver_count) }}</td>
+                        <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-center">{{ number_format($row->delegated_verifier_printing_count) }}</td>
+                        <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-center">{{ number_format($row->enquiry_officer_count) }}</td>
                         <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-center">{{ number_format($row->verifier_count) }}</td>
                         <td class="px-5 py-3.5 text-sm font-medium text-gray-600 text-center">{{ number_format($row->operator_count) }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-5 py-12 text-center text-gray-500 bg-gray-50/50">
+                        <td colspan="7" class="px-5 py-12 text-center text-gray-500 bg-gray-50/50">
                             <div class="flex flex-col items-center justify-center space-y-3">
                                 <div class="p-3 rounded-full bg-white shadow-sm border border-gray-100">
                                     <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -58,6 +62,8 @@
                         <td class="px-5 py-4 text-sm font-bold text-right tracking-wide rounded-bl-lg">Grand Total:</td>
                         <td class="px-5 py-4 text-sm font-bold text-center">{{ number_format($reportData->sum('approver_count')) }}</td>
                         <td class="px-5 py-4 text-sm font-bold text-center">{{ number_format($reportData->sum('delegated_approver_count')) }}</td>
+                        <td class="px-5 py-4 text-sm font-bold text-center">{{ number_format($reportData->sum('delegated_verifier_printing_count')) }}</td>
+                        <td class="px-5 py-4 text-sm font-bold text-center">{{ number_format($reportData->sum('enquiry_officer_count')) }}</td>
                         <td class="px-5 py-4 text-sm font-bold text-center">{{ number_format($reportData->sum('verifier_count')) }}</td>
                         <td class="px-5 py-4 text-sm font-bold text-center">{{ number_format($reportData->sum('operator_count')) }}</td>
                     </tr>

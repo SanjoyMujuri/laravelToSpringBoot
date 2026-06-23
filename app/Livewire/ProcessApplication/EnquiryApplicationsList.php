@@ -331,8 +331,8 @@ class EnquiryApplicationsList extends Component
 
         $districtCond = '';
         if ($this->filterDistrict) {
-            $districtCond = ' AND f.lgd_district_code = ' . (int) $this->filterDistrict 
-                          . ' AND fm.lgd_district_code = ' . (int) $this->filterDistrict;
+            $districtCond = ' AND f.lgd_district_code = ' . (int) $this->filterDistrict
+                . ' AND fm.lgd_district_code = ' . (int) $this->filterDistrict;
         }
 
         $baseSql = "SELECT f.id as family_id, 
@@ -1413,7 +1413,7 @@ class EnquiryApplicationsList extends Component
         $this->currentDocId = $docTypeId;
         $this->resetErrorBag('singleDocument');
         $this->currentDocMinSize = '10 KB';
-        $this->currentDocMaxSize = '2048 KB';
+        $this->currentDocMaxSize = '200 KB';
         $this->currentDocExtensions = 'JPG, PNG, PDF, JPEG';
     }
 
@@ -1431,7 +1431,7 @@ class EnquiryApplicationsList extends Component
         }
 
         $this->validate([
-            'singleDocument' => 'required|file|min:10|max:2048|mimes:jpg,jpeg,png,pdf',
+            'singleDocument' => 'required|file|min:10|max:200|mimes:jpg,jpeg,png,pdf',
         ]);
 
         try {
