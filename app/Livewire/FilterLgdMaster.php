@@ -304,13 +304,15 @@ class FilterLgdMaster extends Component
 
         $this->entry_by = 'All';
 
+        // Dispatch with session-restored values so child tables keep the session-based
+        // location filter (district / block / subdivision) after a reset.
         $this->dispatch('filtersApplied', [
-            'district_id' => null,
-            'rural_urban' => null,
-            'subdivision_id' => null,
-            'blockurban'  => null,
-            'gp_ward'     => null,
-            'entry_by'    => 'All',
+            'district_id'    => $this->selectedDistrict    ?? null,
+            'rural_urban'    => $this->selectedRuralurban  ?? null,
+            'subdivision_id' => $this->selectedSubdivision ?? null,
+            'blockurban'     => $this->selectedBlockurban  ?? null,
+            'gp_ward'        => null,
+            'entry_by'       => 'All',
         ]);
     }
 

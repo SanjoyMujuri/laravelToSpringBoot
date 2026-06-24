@@ -82,11 +82,6 @@ class VerifierIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search             = '';
-        $this->district_id        = null;
-        $this->rural_urban        = null;
-        $this->subdivision_id     = null;
-        $this->blockurban         = null;
-        $this->gp_ward            = null;
         $this->verifier_filter    = 1;
         $this->create_mode_filter = '';
         $this->resetPage();

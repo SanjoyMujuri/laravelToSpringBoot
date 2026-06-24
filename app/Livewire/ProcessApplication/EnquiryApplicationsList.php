@@ -77,6 +77,7 @@ class EnquiryApplicationsList extends Component
     public $uploadedDocuments = [];
 
     protected $conn;
+    protected $connWrite;
 
     public function toggleFamilyMembers($familyId)
     {
@@ -118,11 +119,14 @@ class EnquiryApplicationsList extends Component
 
             if ($districtId) {
                 $this->conn = ZoneDB::getReadConnection($districtId);
+                $this->connWrite = ZoneDB::getWriteConnection($districtId);
             } else {
                 $this->conn = ZoneDB::getReadConnection();
+                $this->connWrite = ZoneDB::getWriteConnection();
             }
         } catch (\Exception $e) {
             $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+            $this->connWrite = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_write', 'pgsql');
         }
     }
 
@@ -991,7 +995,7 @@ class EnquiryApplicationsList extends Component
         ]);
 
         try {
-            DB::beginTransaction();
+            DB::connection($this->connWrite)->beginTransaction();
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $this->filterDistrict)
@@ -1035,7 +1039,7 @@ class EnquiryApplicationsList extends Component
                 'ip_address' => request()->ip(),
             ];
 
-            DB::connection($this->conn)->table('dbt_apy.families')
+            DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->processFamilyId)
                 ->update($familyUpdate);
@@ -1055,7 +1059,7 @@ class EnquiryApplicationsList extends Component
                 'ip_address' => request()->ip(),
             ];
 
-            DB::connection($this->conn)->table('dbt_apy.family_members')
+            DB::connection($this->connWrite)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('family_id', $this->processFamilyId)
                 ->update($memberUpdate);
@@ -1116,10 +1120,10 @@ class EnquiryApplicationsList extends Component
             ];
 
             if (! empty($insertData)) {
-                DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+                DB::connection($this->connWrite)->table('dbt_apy.accept_reject_info')->insert($insertData);
             }
 
-            DB::commit();
+            DB::connection($this->connWrite)->commit();
 
             $this->processModalOpen = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Application forwarded to verifier successfully.']);
@@ -1127,7 +1131,7 @@ class EnquiryApplicationsList extends Component
             $this->processFamilyId = null;
             $this->processRemarks = '';
         } catch (\Exception $e) {
-            DB::rollBack();
+            DB::connection($this->connWrite)->rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to forward application.']);
             Log::error('Send to verifier error: ' . $e->getMessage());
         }
@@ -1194,7 +1198,7 @@ class EnquiryApplicationsList extends Component
         ]);
 
         try {
-            DB::beginTransaction();
+            DB::connection($this->connWrite)->beginTransaction();
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $this->filterDistrict)
@@ -1260,7 +1264,7 @@ class EnquiryApplicationsList extends Component
 
                 if ($hofMember) {
                     // Mark any old revert document as deleted
-                    DB::connection($this->conn)->table('dbt_apy.family_member_documents')
+                    DB::connection($this->connWrite)->table('dbt_apy.family_member_documents')
                         ->where('lgd_district_code', $this->filterDistrict)
                         ->where('family_member_id', $hofMember->id)
                         ->where('doc_type_id', 124)
@@ -1268,7 +1272,7 @@ class EnquiryApplicationsList extends Component
                         ->update(['is_deleted' => 1, 'updated_by' => Auth::id(), 'deleted_by' => Auth::id()]);
 
                     // Insert new document record
-                    DB::connection($this->conn)->table('dbt_apy.family_member_documents')->insert([
+                    DB::connection($this->connWrite)->table('dbt_apy.family_member_documents')->insert([
                         'family_member_id' => $hofMember->id,
                         'lgd_district_code' => $family->lgd_district_code ?? null,
                         'doc_type_id' => 124,
@@ -1306,7 +1310,7 @@ class EnquiryApplicationsList extends Component
                 'ip_address' => request()->ip(),
             ];
 
-            DB::connection($this->conn)->table('dbt_apy.families')
+            DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('id', $this->revertFamilyId)
                 ->update($familyUpdate);
@@ -1326,7 +1330,7 @@ class EnquiryApplicationsList extends Component
                 'ip_address' => request()->ip(),
             ];
 
-            DB::connection($this->conn)->table('dbt_apy.family_members')
+            DB::connection($this->connWrite)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $this->filterDistrict)
                 ->where('family_id', $this->revertFamilyId)
                 ->update($memberUpdate);
@@ -1389,10 +1393,10 @@ class EnquiryApplicationsList extends Component
             ];
 
             if (! empty($insertData)) {
-                DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+                DB::connection($this->connWrite)->table('dbt_apy.accept_reject_info')->insert($insertData);
             }
 
-            DB::commit();
+            DB::connection($this->connWrite)->commit();
 
             $this->revertModalOpen = false;
             $this->processModalOpen = false;
@@ -1402,7 +1406,7 @@ class EnquiryApplicationsList extends Component
             $this->revertRemark = '';
             $this->revertReasonId = '';
         } catch (\Exception $e) {
-            DB::rollBack();
+            DB::connection($this->connWrite)->rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to revert application.']);
             Log::error('Revert enquiry error: ' . $e->getMessage());
         }
