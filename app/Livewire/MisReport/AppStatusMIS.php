@@ -42,6 +42,7 @@ class AppStatusMIS extends Component
     #[On('filtersApplied')]
     public function filtersApplied(array $filters): void
     {
+        $this->dispatch('showLoader');
         try {
             $this->district_id    = $filters['district_id']    ?? null;
             $this->rural_urban    = $filters['rural_urban']    ?? null;
@@ -120,7 +121,6 @@ class AppStatusMIS extends Component
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
 
         $prefix = config('jblbConf.headLine') . ' Application Status MIS';
-
         switch ($this->reportLevel) {
             case 'state':
                 $this->reportHeading = "{$prefix} — District Wise Report";
@@ -191,6 +191,7 @@ class AppStatusMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
+                COUNT(id) FILTER (WHERE next_level_role_id = 15 AND applying_for_annapurna_bhandar = true) AS enq_done_for_ay,
                 COUNT(id) FILTER (WHERE next_level_role_id = 20) AS ver_done_app_pending,
                 COUNT(id) FILTER (WHERE next_level_role_id = 30) AS approved
             FROM dbt_apy.family_members
@@ -260,6 +261,7 @@ class AppStatusMIS extends Component
             if (! isset($stats[$code])) {
                 $stats[$code] = $this->emptyStats();
             }
+            $stats[$code]['enq_done_for_ay']      += (int) ($row->enq_done_for_ay      ?? 0);
             $stats[$code]['ver_done_app_pending'] += (int) ($row->ver_done_app_pending ?? 0);
             $stats[$code]['approved']             += (int) ($row->approved             ?? 0);
         }
@@ -270,10 +272,11 @@ class AppStatusMIS extends Component
     private function emptyStats(): array
     {
         return [
-            'enq_pending'         => 0,
+            'enq_pending'          => 0,
             'enq_done_ver_pending' => 0,
+            'enq_done_for_ay'      => 0,
             'ver_done_app_pending' => 0,
-            'approved'            => 0,
+            'approved'             => 0,
         ];
     }
 
@@ -439,7 +442,7 @@ class AppStatusMIS extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys   = ['enq_pending', 'enq_done_ver_pending', 'ver_done_app_pending', 'approved'];
+        $keys   = ['enq_pending', 'enq_done_ver_pending', 'enq_done_for_ay', 'ver_done_app_pending', 'approved'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -479,6 +482,7 @@ class AppStatusMIS extends Component
             $loc,
             'Enquiry Pending',
             'Enquiry Done but Verification Pending',
+            'Enquiry Done for AY',
             'Verification Done but Approval Pending',
             'Approved',
         ];
@@ -489,6 +493,7 @@ class AppStatusMIS extends Component
                 $loc                                     => $row['location_name'],
                 'Enquiry Pending'                        => (int) $row['enq_pending'],
                 'Enquiry Done but Verification Pending'  => (int) $row['enq_done_ver_pending'],
+                'Enquiry Done for AY'                    => (int) $row['enq_done_for_ay'],
                 'Verification Done but Approval Pending' => (int) $row['ver_done_app_pending'],
                 'Approved'                               => (int) $row['approved'],
             ];
@@ -501,6 +506,7 @@ class AppStatusMIS extends Component
                 $loc                                     => 'Grand Total',
                 'Enquiry Pending'                        => (int) $t['enq_pending'],
                 'Enquiry Done but Verification Pending'  => (int) $t['enq_done_ver_pending'],
+                'Enquiry Done for AY'                    => (int) $t['enq_done_for_ay'],
                 'Verification Done but Approval Pending' => (int) $t['ver_done_app_pending'],
                 'Approved'                               => (int) $t['approved'],
             ]);

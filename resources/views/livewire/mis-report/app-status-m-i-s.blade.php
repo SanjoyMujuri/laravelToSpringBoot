@@ -4,6 +4,9 @@
         class="h-1 w-full bg-gradient-to-r from-[#b34700] via-[#e06b00] to-[#f5a623]
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
+
+    @livewire('loader')
+
     @livewire('filter-lgd-master', ['button_show' => 1])
     @if ($showReport && !empty($reportData))
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4">
@@ -76,6 +79,17 @@
                             </div>
                         </th>
 
+                        {{-- Enquiry Done for AY --}}
+                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                            style="background-color:#d97706 !important; color:#fef3c7 !important; min-width:145px; border-color:#b45309;">
+                            <div class="flex flex-col items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                </svg>
+                                Enquiry Done<br><span class="font-normal opacity-90 text-[11px]">for AY</span>
+                            </div>
+                        </th>
+
                         {{-- ③ Verification Done but Approval Pending (NLR = 20) --}}
                         <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                             style="background-color:#e06b00 !important; color:#ffffff !important; min-width:155px; border-color:#c05e00;">
@@ -126,6 +140,12 @@
                             {{ number_format($row['enq_done_ver_pending']) }}
                         </td>
 
+                        {{-- Enquiry Done for AY --}}
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                            style="color:#d97706;">
+                            {{ number_format($row['enq_done_for_ay']) }}
+                        </td>
+
                         {{-- ③ Verification Done but Approval Pending --}}
                         <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
                             style="color:#c05e00;">
@@ -163,6 +183,12 @@
                         <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200"
                             style="color:#78350f; background-color:#fef9c3;">
                             {{ number_format($totals['enq_done_ver_pending']) }}
+                        </td>
+
+                        {{-- Enquiry Done for AY total --}}
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200"
+                            style="color:#b45309; background-color:#fef3c7;">
+                            {{ number_format($totals['enq_done_for_ay']) }}
                         </td>
 
                         {{-- ③ total --}}
