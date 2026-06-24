@@ -241,9 +241,38 @@ return $parts ? implode(' / ', $parts) : '—';
                                 <div class="pl-1">
                                     <div class="mb-1.5">
                                         <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Enquiry Remarks:</span>
-                                        <p class="text-gray-600 dark:text-gray-300 leading-snug line-clamp-2 text-[11px]" title="{{ $firstMember->enquiry_remarks ?? 'N/A' }}">
-                                            {{ $firstMember->enquiry_remarks ?? 'N/A' }}
+                                        @php
+                                        $remark = trim($firstMember->enquiry_remarks ?? '');
+                                        @endphp
+
+                                        @if($remark !== '' && strtoupper($remark) !== 'N/A')
+                                        <div x-data="{ tooltip: false }"
+                                            @mouseenter="tooltip = true"
+                                            @mouseleave="tooltip = false"
+                                            @click.outside="tooltip = false"
+                                            class="relative flex items-center gap-1">
+
+                                            <span class="text-gray-600 dark:text-gray-300 leading-snug text-[11px] cursor-default">
+                                                {{ \Illuminate\Support\Str::limit($remark, 20) }}
+                                            </span>
+
+                                            <button @click="tooltip = !tooltip" type="button" class="text-violet-500 hover:text-violet-700 focus:outline-none shrink-0">
+                                                <i class="fa-solid fa-circle-info fas fa-info-circle text-[12px]"></i>
+                                            </button>
+
+                                            {{-- Floating Tooltip --}}
+                                            <div x-show="tooltip"
+                                                x-transition
+                                                style="display: none;"
+                                                class="absolute z-[100] w-56 p-2.5 mt-1 text-[11px] leading-relaxed text-white bg-gray-800 dark:bg-gray-700 rounded-lg shadow-xl whitespace-normal break-words top-full right-0 sm:left-0 border border-gray-600">
+                                                {{ $remark }}
+                                            </div>
+                                        </div>
+                                        @else
+                                        <p class="text-gray-600 dark:text-gray-300 leading-snug text-[11px]">
+                                            N/A
                                         </p>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

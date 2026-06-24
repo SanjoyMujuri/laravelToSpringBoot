@@ -287,9 +287,19 @@
                     <span class="font-bold text-gray-800 dark:text-gray-200">{{ $family->enquiry_datetime ? \Carbon\Carbon::parse($family->enquiry_datetime)->format('d M Y, h:i A') : 'N/A' }}</span>
                 </div>
                 <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
-                <div class="flex items-center gap-1 flex-1">
-                    <span class="text-gray-400 uppercase tracking-wider">Remarks:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200 italic line-clamp-1" title="{{ $family->enquiry_remarks ?? 'N/A' }}">"{{ $family->enquiry_remarks ?? 'N/A' }}"</span>
+                <div class="flex items-start gap-1 flex-1 min-w-0" x-data="{ expanded: false }">
+                    <span class="text-gray-400 uppercase tracking-wider mt-0.5 whitespace-nowrap">Remarks:</span>
+                    <div class="flex-1 min-w-0">
+                        <span class="font-bold text-gray-800 dark:text-gray-200 italic break-all" :class="expanded ? '' : 'line-clamp-1'">
+                            "{{ $family->enquiry_remarks ?? 'N/A' }}"
+                        </span>
+                        @if(!empty($family->enquiry_remarks) && strlen($family->enquiry_remarks) > 60)
+                            <button type="button" @click="expanded = !expanded" class="text-violet-600 hover:text-violet-800 font-bold text-[10px] uppercase tracking-wider mt-0.5 focus:outline-none">
+                                <span x-show="!expanded"><i class="fas fa-chevron-down mr-1"></i>Show Full</span>
+                                <span x-show="expanded"><i class="fas fa-chevron-up mr-1"></i>Show Minimized</span>
+                            </button>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
