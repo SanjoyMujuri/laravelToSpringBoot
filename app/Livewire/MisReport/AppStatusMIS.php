@@ -177,8 +177,8 @@ class AppStatusMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
-                COUNT(id) FILTER (WHERE next_level_role_id = 10) AS enq_pending,
-                COUNT(id) FILTER (WHERE next_level_role_id = 15) AS enq_done_ver_pending
+                COUNT(1) FILTER (WHERE next_level_role_id = 10) AS enq_pending,
+                COUNT(1) FILTER (WHERE next_level_role_id = 15) AS enq_done_ver_pending
             FROM dbt_apy.families
             WHERE is_deleted = false {$where}
             GROUP BY {$groupCol}
@@ -191,9 +191,9 @@ class AppStatusMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
-                COUNT(id) FILTER (WHERE next_level_role_id = 15 AND applying_for_annapurna_bhandar = true) AS enq_done_for_ay,
-                COUNT(id) FILTER (WHERE next_level_role_id = 20) AS ver_done_app_pending,
-                COUNT(id) FILTER (WHERE next_level_role_id = 30) AS approved
+                COUNT(1) FILTER (WHERE next_level_role_id = 15 AND applying_for_annapurna_bhandar = true) AS enq_done_for_ay,
+                COUNT(1) FILTER (WHERE next_level_role_id = 20) AS ver_done_app_pending,
+                COUNT(1) FILTER (WHERE next_level_role_id = 30) AS approved
             FROM dbt_apy.family_members
             WHERE is_deleted = false {$where}
             GROUP BY {$groupCol}
@@ -205,6 +205,12 @@ class AppStatusMIS extends Component
         $results = [];
         foreach ($connections as $conn) {
             try {
+                // dump([
+                //     'connection' => $conn,
+                //     'sql' => $sql,
+                //     'bindings' => $bindings
+                // ]);
+                // Log::info("AppStatusMIS Query Run [{$conn}]: " . $sql . " with bindings: " . json_encode($bindings));
                 $rows = DB::connection($conn)->select($sql, $bindings);
                 if (is_array($rows)) {
                     $results = array_merge($results, $rows);
@@ -219,6 +225,12 @@ class AppStatusMIS extends Component
     private function runOnConnection(string $conn, string $sql, array $bindings): array
     {
         try {
+            // dump([
+            //     'connection' => $conn,
+            //     'sql' => $sql,
+            //     'bindings' => $bindings
+            // ]);
+            // Log::info("AppStatusMIS Query Run [{$conn}]: " . $sql . " with bindings: " . json_encode($bindings));
             return DB::connection($conn)->select($sql, $bindings) ?: [];
         } catch (\Exception $e) {
             Log::error("AppStatusMIS [{$conn}]: " . $e->getMessage());
@@ -398,8 +410,8 @@ class AppStatusMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'lgd_district_code = ? AND lgd_gp_ward_code IS NOT NULL',
-            [$districtId]
+            'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_gp_ward_code IS NOT NULL',
+            [$districtId, $blockId]
         );
 
         $locations = [];
@@ -422,8 +434,8 @@ class AppStatusMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'lgd_district_code = ? AND lgd_gp_ward_code IS NOT NULL',
-            [$districtId]
+            'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL',
+            [$districtId, $municipalityId]
         );
 
         $locations = [];
