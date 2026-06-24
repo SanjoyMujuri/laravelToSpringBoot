@@ -696,9 +696,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
 
-        DB::connection($this->conn)->beginTransaction();
-        try {
-            // Fetch old data for audit BEFORE parent updates it
+        // Fetch old data for audit BEFORE parent updates it
         $oldFamilyForAudit = null;
         $oldMembersForAudit = [];
         if ($familyIdBefore) {
@@ -824,20 +822,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             }
         }
         $this->updateLiteracyCountsInDb();
-        DB::connection($this->conn)->commit();
 
         $this->dispatch('toastr', [
             'type' => 'success',
             'message' => 'Reverted Application updated successfully.'
         ]);
-        } catch (\Exception $e) {
-            DB::connection($this->conn)->rollBack();
-            \Illuminate\Support\Facades\Log::error('Error saving reverted application in Edit Mode: ' . $e->getMessage());
-            $this->dispatch('toastr', [
-                'type' => 'error',
-                'message' => 'An error occurred while saving the application: ' . $e->getMessage()
-            ]);
-        }
     }
 
     protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
@@ -1141,6 +1130,28 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     $rules[$key] = $ruleSet;
                 }
             }
+
+            // Intercept and replace Aadhaar validations to use edit-mode global uniqueness check
+            if ($key === 'formData.hof_aadhaar' || preg_match('/^members\.\d+\.aadhaar$/', $key)) {
+                if (is_array($ruleSet)) {
+                    foreach ($ruleSet as $index => $rule) {
+                        if ($rule instanceof \Closure) {
+                            $ruleSet[$index] = function ($attribute, $value, $fail) {
+                                if (! \App\Helpers\AadhaarHelper::validate($value)) {
+                                    $fail('The Aadhaar number is invalid (checksum validation failed).');
+                                }
+                                if ($this->checkAadhaarLocalCountEditMode($value) > 1) {
+                                    $fail('Duplicate Aadhaar number detected within this family.');
+                                }
+                                if (! $this->checkAadhaarUniqueGloballyEditMode($value)) {
+                                    $fail($this->aadhaarDuplicateMessage ?: 'This Aadhaar number is already registered in the system.');
+                                }
+                            };
+                        }
+                    }
+                    $rules[$key] = $ruleSet;
+                }
+            }
         }
 
         return $rules;
@@ -1178,14 +1189,28 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         return $normalizedInputName === $normalizedDbName;
     }
 
-    private function checkAadhaarUniqueGlobally($aadhaar)
+    public function checkAadhaarLocalCountEditMode($aadhaar)
+    {
+        $count = 0;
+        if (! empty($this->formData['hof_aadhaar']) && $this->formData['hof_aadhaar'] === $aadhaar) {
+            $count++;
+        }
+        foreach ($this->members as $member) {
+            if (! empty($member['aadhaar']) && $member['aadhaar'] === $aadhaar) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    public function checkAadhaarUniqueGloballyEditMode($aadhaar)
     {
         if (app()->environment('local') || app()->environment('testing')) {
             $this->aadhaarDuplicateMessage = '';
             return true;
         }
 
-        $result = AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
+        $result = \App\Helpers\AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
         
         if (! $result['status']) {
             if (!empty($result['duplicate_ids']) && $this->familyId) {
