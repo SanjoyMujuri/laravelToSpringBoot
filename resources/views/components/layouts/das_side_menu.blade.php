@@ -197,6 +197,20 @@
                 ],
             ],
         ],
+        [
+            'label' => 'Annapurna Processed MIS Reports',
+            'key' => 'AnnapurnaProcessedMISReports',
+            'icon' => $icons['default'] . $icons['dashboard_smile'],
+            'permission' => 'canViewAppStatusMis',
+            'children' => [
+                [
+                    'label' => 'Application Status MIS Report',
+                    'route' => 'app-status-mis',
+                    'permission' => 'canViewAppStatusMis',
+                ],
+               
+            ],
+        ],
     ];
 
     // Helper to check if any child is active

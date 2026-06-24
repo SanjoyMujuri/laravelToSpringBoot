@@ -92,7 +92,7 @@
         </script>
     @endif
     @stack('scripts')
-    <script>
+    {{-- <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
                 navigator.serviceWorker.register("{{ asset('serviceworker.js') }}").then(function(registration) {
@@ -102,7 +102,7 @@
                 });
             });
         }
-    </script>
+    </script> --}}
 </body>
 
 </html>
