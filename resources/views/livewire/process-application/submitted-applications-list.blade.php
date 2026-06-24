@@ -95,6 +95,7 @@
                                @if (\App\Helpers\WorkFlowPermissionHelper::canFilterCitizenEntry())
                                     <option value="c">Citizen (C)</option>
                                 @endif
+                                {{-- <option value="ay">Disbursed AY in June2026 (Any Member)</option> --}}
                             </select>
                             <div
                                 class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-amber-600 dark:text-amber-500">
