@@ -1940,7 +1940,7 @@ class AnnapurnaYojanaForm extends Component
         $this->addError('singleDocument', 'Download failed.');
     }
 
-    protected function checkAadhaarUniqueGlobally($aadhaar)
+    private function checkAadhaarUniqueGlobally($aadhaar)
     {
         if (app()->environment('local') || app()->environment('testing')) {
             $this->aadhaarDuplicateMessage = '';
