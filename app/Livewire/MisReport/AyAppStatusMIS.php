@@ -177,7 +177,7 @@ class AyAppStatusMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
-                COUNT(1) FILTER (WHERE next_level_role_id > 0) AS total_submitted,
+                COUNT(1) FILTER (WHERE next_level_role_id >= 10) AS total_submitted,
                 COUNT(1) FILTER (WHERE next_level_role_id = 15) AS enq_completed,
                 COUNT(1) FILTER (WHERE next_level_role_id = 20) AS ver_completed,
                 COUNT(1) FILTER (WHERE next_level_role_id = 30) AS approved
