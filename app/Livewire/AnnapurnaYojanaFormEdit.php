@@ -1167,7 +1167,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         return $normalizedInputName === $normalizedDbName;
     }
 
-    private function checkAadhaarUniqueGlobally($aadhaar)
+    protected function checkAadhaarUniqueGlobally($aadhaar)
     {
         if (app()->environment('local') || app()->environment('testing')) {
             $this->aadhaarDuplicateMessage = '';
