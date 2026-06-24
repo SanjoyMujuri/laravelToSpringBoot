@@ -234,6 +234,9 @@ class SubmittedApplicationsList extends Component
 
         if (strtolower($this->createMode) === 'c') {
             $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
+        } elseif (strtolower($this->createMode) === 'ay') {
+            $ccDistrictFilter = $this->filterDistrict ? ' AND cc.lgd_district_code = ' . (int)$this->filterDistrict : '';
+            $whereCon .= " AND EXISTS (SELECT 1 FROM cross_check.lb_data_paid_apy as cc WHERE cc.family_id = f.id AND cc.lgd_district_code = f.lgd_district_code" . $ccDistrictFilter . ")";
         } else {
             $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
         }
