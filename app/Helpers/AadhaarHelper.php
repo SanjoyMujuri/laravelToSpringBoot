@@ -88,4 +88,58 @@ class AadhaarHelper
             'message' => ''
         ];
     }
+    public static function checkRevertedDuplicateGlobally($aadhaar)
+    {
+        $curl = curl_init();
+        curl_setopt_array($curl, [
+            CURLOPT_URL => "http://172.25.157.68/dupcheck/api/check-duplicate",
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => "",
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => "POST",
+            CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $aadhaar]),
+            CURLOPT_HTTPHEADER => [
+                "Content-Type: application/json",
+                "x-api-key: c6e1c4b2-4f3f-4d2e-b3fb-7c9f0c8f6a51"
+            ],
+        ]);
+        $response = curl_exec($curl);
+
+        if (curl_errno($curl)) {
+            $error_msg = curl_error($curl);
+            \Illuminate\Support\Facades\Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
+            curl_close($curl);
+            return [
+                'status' => false,
+                'message' => 'The Aadhaar verification server is currently unreachable. Please try again later. (আধার যাচাই করার সার্ভারের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন)'
+            ];
+        }
+        curl_close($curl);
+
+        $response = json_decode($response, true);
+        if (!empty($response['is_duplicate'])) {
+            $duplicateIds = [];
+            if (!empty($response['matches']) && is_array($response['matches'])) {
+                foreach ($response['matches'] as $match) {
+                    if (!empty($match['data']['id'])) {
+                        $duplicateIds[] = $match['data']['id'];
+                    }
+                }
+            }
+            
+            return [
+                'status' => false,
+                'message' => 'This Aadhaar number is already registered.',
+                'duplicate_ids' => $duplicateIds
+            ];
+        }
+
+        return [
+            'status' => true,
+            'message' => ''
+        ];
+    }
+    
 }

@@ -696,6 +696,31 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
 
+        // Fetch old data for audit BEFORE parent updates it
+        $oldFamilyForAudit = null;
+        $oldMembersForAudit = [];
+        if ($familyIdBefore) {
+            $oldFamilyForAudit = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $familyIdBefore)
+                ->select([
+                    'tmp_application_id',
+                    'lgd_district_code',
+                    'created_by_dist_code',
+                    'created_by_local_body_code',
+                    'app_serial',
+                    'next_level_role_id',
+                    'application_status',
+                    'create_mode'
+                ])
+                ->first();                
+                
+            $oldMembersForAudit = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $familyIdBefore)
+                ->where('is_deleted', false)
+                ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
+                ->get();                
+        }
+
         parent::save();
 
         $familyId = $familyIdBefore ?: $this->familyId;
@@ -720,37 +745,88 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         'updated_at' => now(),
                         'updated_by' => Auth::id()
                     ]);
-
-                // Keep the session for subsequent steps or clear it when leaving? 
-                // We'll leave it as is, the user can submit multiple steps. 
-                // But the form submission usually goes through steps. Is `save()` only called at final submit?
-                // Actually `save()` is final submit. `saveDraft()` is for steps.
             } else {
-                // Force update status to SUBMITTED and role to 10 if it was reverted
-                DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->where(function ($q) {
-                        $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
-                    })
-                    ->update([
+                $family = $oldFamilyForAudit;
+                $affectedMembers = $oldMembersForAudit;
+
+                if ($family) {
+                    $old_data = $family;
+
+                    // Force update status to SUBMITTED and role to 10 if it was reverted
+                    DB::connection($this->conn)->table('dbt_apy.families')
+                        ->where('id', $familyId)
+                        ->where(function ($q) {
+                            $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                        })
+                        ->update([
+                            'application_status' => 'SUBMITTED',
+                            'next_level_role_id' => 10,
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id()
+                        ]);
+
+                    DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('family_id', $familyId)
+                        ->where(function ($q) {
+                            $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                        })
+                        ->update([
+                            'application_status' => 'SUBMITTED',
+                            'next_level_role_id' => 10,
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id()
+                        ]);
+
+
+                    $memberUpdate = [
                         'application_status' => 'SUBMITTED',
                         'next_level_role_id' => 10,
-                        'updated_at' => now()
-                    ]);
+                        'updated_at' => now(),
+                        'updated_by' => Auth::id(),
+                        'ip_address' => request()->ip(),
+                    ];
 
-                DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->where(function ($q) {
-                        $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
-                    })
-                    ->update([
-                        'application_status' => 'SUBMITTED',
-                        'next_level_role_id' => 10
-                    ]);
+                    $insertData = [];
+                    foreach ($affectedMembers as $affectedMember) {
+                        $memberOldData = $affectedMember;
+
+                        $insertData[] = [
+                            'tmp_application_id' => $family->tmp_application_id ?? null,
+                            'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
+                            'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                            'create_mode' => $family->create_mode ?? null,
+                            'op_type' => 'SUBMITTED',
+                            'user_id' => Auth::id(),
+                            'new_data' => json_encode($memberUpdate),
+                            'old_data' => json_encode($memberOldData),
+                            'remarks' => json_encode(['remark' => 'Application edited by Enquiry Officer']),
+                            'ip_address' => request()->ip(),
+                            'app_serial' => $family->app_serial ?? null,
+                            'family_serial' => $affectedMember->family_serial ?? null,
+                            'family_id' => $familyId,
+                            'member_id' => $affectedMember->id,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id(),
+                            'reject_revert_cause_id' => null,
+                        ];
+                    }
+
+
+
+                    if (! empty($insertData)) {
+                        DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+                    }
+                }
             }
         }
-
         $this->updateLiteracyCountsInDb();
+
+        $this->dispatch('toastr', [
+            'type' => 'success',
+            'message' => 'Reverted Application updated successfully.'
+        ]);
     }
 
     protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
@@ -1091,6 +1167,38 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         return $normalizedInputName === $normalizedDbName;
     }
 
+    private function checkAadhaarUniqueGlobally($aadhaar)
+    {
+        if (app()->environment('local') || app()->environment('testing')) {
+            $this->aadhaarDuplicateMessage = '';
+            return true;
+        }
+
+        $result = AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
+        
+        if (! $result['status']) {
+            if (!empty($result['duplicate_ids']) && $this->familyId) {
+                // If the returned duplicate ID matches a member within the CURRENT family being edited, ignore the error
+                $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->whereIn('id', $result['duplicate_ids'])
+                    ->where('family_id', $this->familyId)
+                    ->where('is_deleted', 0)
+                    ->exists();
+
+                if ($existsInCurrentFamily) {
+                    $this->aadhaarDuplicateMessage = '';
+                    return true;
+                }
+            }
+            
+            $this->aadhaarDuplicateMessage = $result['message'];
+            return false;
+        }
+        
+        $this->aadhaarDuplicateMessage = '';
+        return true;
+    }
+
     public function closeSuccessModal()
     {
         if ($this->submittedAppId) {
@@ -1101,7 +1209,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $this->submittedHofName = null;
         $this->submittedDate = null;
 
-        return redirect()->route('submitted-applications');
+        return redirect()->route('reverted-applications');
     }
 
     public function render()
