@@ -1,4 +1,4 @@
-<div class="bg-white dark:bg-gray-800 px-8 py-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 border border-amber-100 dark:border-gray-700">
+<div class="bg-white dark:bg-gray-800 px-8 py-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 border border-amber-100 dark:border-gray-700 transform scale-100 animate-pulse-fast">
     <div class="relative flex items-center justify-center">
         <!-- Outer spinning ring -->
         <svg class="animate-spin h-14 w-14 text-amber-500/30" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

@@ -173,9 +173,17 @@ class VerifierIndexTable extends Component
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
                               OR hof.member_name ILIKE ?
                               OR hof.mobile_no   ILIKE ?)';
-            $term         = '%' . $this->search . '%';
+            
+            $term = '%' . $this->search . '%';
+            $appSerialTerm = $term;
+
+            // Extract the last 9 digits if search is a 12-digit number
+            if (preg_match('/^\d{12}$/', $this->search)) {
+                $appSerialTerm = '%' . substr($this->search, -9) . '%';
+            }
+
             $bindings[]   = $term;
-            $bindings[]   = $term;
+            $bindings[]   = $appSerialTerm;
             $bindings[]   = $term;
             $bindings[]   = $term;
         }
