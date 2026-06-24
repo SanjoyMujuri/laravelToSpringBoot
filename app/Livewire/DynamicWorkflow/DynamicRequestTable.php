@@ -7,7 +7,7 @@ use App\Models\DynamicWorkflowModule;
 use App\Models\DynamicWorkflowRequest;
 use App\Models\DynamicWorkflowSchemeModule;
 use App\Models\UserRoleSchemeOfficeMapping;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -148,7 +148,7 @@ class DynamicRequestTable extends DataTableComponent
     }
     public function builder(): Builder
     {
-        $assignedLabelIds = workflowstepRolemapping::where('role_id', $this->userRoleId)
+        $assignedLabelIds = WorkflowsteproleMapping::where('role_id', $this->userRoleId)
             ->where('module_id', $this->schemeModuleId)
             ->where('scheme_id', $this->schemeId)
             ->pluck('workflow_step_id')

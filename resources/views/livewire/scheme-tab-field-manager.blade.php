@@ -476,7 +476,7 @@
                     </div>
                     @endif
                     @elseif($activeTabCode == 105)
-                    <livewire:add-self-declerationfield
+                    <livewire:add-self-decleration-field
                         :scheme_id="$schemeId"
                         :tab_code="$activeTabCode" />
                     @else

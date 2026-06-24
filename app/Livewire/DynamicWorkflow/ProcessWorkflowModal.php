@@ -3,7 +3,7 @@
 namespace App\Livewire\DynamicWorkflow;
 
 use App\Models\DynamicWorkflowRequest;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use App\Models\DynamicWorkflowModule;
 use App\Models\Scheme;
 use App\Services\DynamicWorkflowService;
@@ -34,7 +34,7 @@ class ProcessWorkflowModal extends Component
             ]);
             return;
         }
-        $step = workflowstepRolemapping::where('rank', $this->selectedRequest->current_rank)
+        $step = WorkflowsteproleMapping::where('rank', $this->selectedRequest->current_rank)
             ->where('module_id', $this->selectedRequest->module_id)
             ->where('scheme_id', $this->selectedRequest->scheme_id)
             ->first();

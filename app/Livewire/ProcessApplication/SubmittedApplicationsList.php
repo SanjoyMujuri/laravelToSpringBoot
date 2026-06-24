@@ -215,17 +215,21 @@ class SubmittedApplicationsList extends Component
             $length = strlen($searchValue);
 
             if (is_numeric($searchValue)) {
-                $numWhere = [];
                 if ($length === 10) {
-                    $numWhere[] = "fm.mobile_no = '".addslashes($searchValue)."'";
+                    $firstChar = substr($searchValue, 0, 1);
+                    if (in_array($firstChar, ['6', '7', '8', '9'])) {
+                        $whereCon .= " and fm.mobile_no = '" . addslashes($searchValue) . "'";
+                    } else {
+                        // Starts with 3 or other digits, treat as application ID (district code + serial)
+                        $distCode = (int) substr($searchValue, 0, 3);
+                        $serial = (int) substr($searchValue, 3);
+                        $whereCon .= " and f.created_by_dist_code = " . $distCode . " and f.app_serial = " . $serial;
+                    }
+                } elseif ($length === 12) {
+                    $whereCon .= " and fm.aadhaar_no = '" . addslashes($searchValue) . "'";
+                } else {
+                    $whereCon .= " and f.app_serial = " . (int)$searchValue;
                 }
-                if ($length === 12) {
-                    $numWhere[] = "fm.aadhaar_no = '".addslashes($searchValue)."'";
-                }
-                $numWhere[] = "CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) = '".addslashes($searchValue)."'";
-                $numWhere[] = "f.app_serial::text = '".addslashes($searchValue)."'";
-                
-                $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
             } else {
                 $searchTerm = strtolower($searchValue);
                 $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
@@ -235,8 +239,20 @@ class SubmittedApplicationsList extends Component
         if (strtolower($this->createMode) === 'c') {
             $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
         } elseif (strtolower($this->createMode) === 'ay') {
-            $ccDistrictFilter = $this->filterDistrict ? ' AND cc.lgd_district_code = ' . (int)$this->filterDistrict : '';
-            $whereCon .= " AND EXISTS (SELECT 1 FROM cross_check.lb_data_paid_apy as cc WHERE cc.family_id = f.id AND cc.lgd_district_code = f.lgd_district_code" . $ccDistrictFilter . ")";
+            $districtId = $this->filterDistrict;
+            if (empty($districtId)) {
+                $selectLgd = session('lgd_session');
+                if (! empty($selectLgd['district_id'])) {
+                    try {
+                        $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+                    } catch (\Exception $e) {}
+                }
+            }
+            if ($districtId) {
+                $whereCon .= " AND EXISTS (SELECT 1 FROM cross_check.lb_data_paid_apy as cc WHERE cc.family_id = f.id AND cc.lgd_district_code = " . (int)$districtId . ")";
+            } else {
+                $whereCon .= " AND EXISTS (SELECT 1 FROM cross_check.lb_data_paid_apy as cc WHERE cc.family_id = f.id)";
+            }
         } else {
             $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
         }

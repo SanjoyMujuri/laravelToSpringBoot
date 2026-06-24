@@ -6,7 +6,7 @@ use App\Models\DynamicWorkflowLabel;
 use App\Models\DynamicWorkflowModule;
 use App\Models\DynamicWorkflowSchemeModule;
 use App\Models\UserRoleSchemeOfficeMapping;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Attributes\On;
