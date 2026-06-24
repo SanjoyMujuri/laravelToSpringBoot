@@ -39,4 +39,9 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-mis-gp-ward-count');
     }
+
+    public function appStatusMisIndex()
+    {
+        return view('mis-report.app-status-mis');
+    }
 }
