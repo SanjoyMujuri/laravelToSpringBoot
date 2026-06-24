@@ -95,7 +95,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by, create_mode FROM dbt_apy.families WHERE id = ?::uuid AND is_deleted = false';
+        $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE id = ?::uuid AND is_deleted = false';
         $familyParams = [$family_id];
         if ($distCode) {
             $familyQuery .= ' AND created_by_dist_code = ?';
@@ -352,8 +352,8 @@ class AnnapurnaYojanaVerificationController extends Controller
             } elseif ($m->mRoleId < 0) {
                 $m->mBadgeLabel = 'Rejected';
                 $m->mBadgeColor = 'bg-red-100 text-red-800 border-red-200';
-            } elseif ($m->mRoleId === 7) {
-                $m->mBadgeLabel = 'Reverted to Operator';
+            } elseif ($m->mRoleId === 7 || $m->mRoleId === 8 || $m->mRoleId === 9) {
+                $m->mBadgeLabel = 'Reverted';
                 $m->mBadgeColor = 'bg-orange-100 text-orange-800 border-orange-200';
             } elseif ($m->mRoleId === 15) {
                 $m->mBadgeLabel = 'Submitted After Enquiry';
@@ -564,7 +564,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery = 'SELECT id, tmp_application_id, app_serial, created_by_dist_code, created_by_local_body_code, next_level_role_id, application_status, lgd_district_code FROM dbt_apy.families WHERE id = ?::uuid and is_deleted = false';
+        $familyQuery = 'SELECT id, tmp_application_id, app_serial, created_by_dist_code, created_by_local_body_code, next_level_role_id, application_status, lgd_district_code,create_mode FROM dbt_apy.families WHERE id = ?::uuid and is_deleted = false';
         $familyParams = [$familyId];
 
         if ($distCode) {
@@ -575,7 +575,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         $member = null;
         if ($memberId) {
-            $memberQuery = 'SELECT id, family_id, family_serial, next_level_role_id, application_status, created_by_dist_code, lgd_district_code, lgd_block_mc_code, lgd_gp_ward_code FROM dbt_apy.family_members WHERE id = ?::uuid and is_deleted = false';
+            $memberQuery = 'SELECT id, family_id, family_serial, next_level_role_id, application_status, created_by_dist_code, lgd_district_code, lgd_block_mc_code, lgd_gp_ward_code,create_mode FROM dbt_apy.family_members WHERE id = ?::uuid and is_deleted = false';
             $memberParams = [$memberId];
             if ($distCode) {
                 $memberQuery .= ' AND created_by_dist_code = ?';
@@ -806,7 +806,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         try {
             if ($hasRevert) {
                 $createMode = strtolower($family_data['family']['create_mode'] ?? '');
-                $revertRoleId = ($createMode === 'c') ? 5 : 7;
+                $revertRoleId = ($createMode === 'c') ? 6 : 8;
 
                 // Revert all members
                 $memberUpdate = [
@@ -1150,7 +1150,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $createMode = strtolower($family_data['family']['create_mode'] ?? '');
-            $revertRoleId = ($createMode === 'c') ? 5 : 7;
+            $revertRoleId = ($createMode === 'c') ? 6 : 8;
 
             $familyUpdate = [
                 'next_level_role_id' => $revertRoleId,
@@ -1497,19 +1497,19 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $createMode = strtolower($family_data['family']['create_mode'] ?? '');
-            $revertRoleId = ($createMode === 'c') ? 5 : 7;
 
             // Approver revert: member role 20 → revert whole family+members back to operator/citizen
             // Verifier revert: member back to operator/citizen
             if ($currentRoleId === 20) {
                 // Approver reverting a verified member back to operator/citizen
+                $revertRoleId = ($createMode === 'c') ? 4 : 9;
                 $new_data = [
                     'next_level_role_id' => $revertRoleId,
                     'application_status' => 'REVERTED',
                     'approval_datetime' => now(),
                 ];
                 $successRoute = 'annapurna-yojana-approval';
-                $successMsg = 'Member and Family reverted to Operator. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
+                $successMsg = 'Member and Family reverted. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
 
                 // Revert all members
                 DB::connection($this->conn)
@@ -1531,13 +1531,14 @@ class AnnapurnaYojanaVerificationController extends Controller
                 $is_saved = true;
             } else {
                 // Verifier reverting member back to operator/citizen
+                $revertRoleId = ($createMode === 'c') ? 6 : 8;
                 $new_data = [
                     'next_level_role_id' => $revertRoleId,
                     'application_status' => 'REVERTED',
                     'verification_datetime' => now(),
                 ];
                 $successRoute = 'annapurna-yojana-verification';
-                $successMsg = 'Member and Family reverted to Operator. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
+                $successMsg = 'Member and Family reverted. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
 
                 // Update all members
                 DB::connection($this->conn)
