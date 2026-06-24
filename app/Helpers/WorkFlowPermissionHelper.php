@@ -554,4 +554,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-mis-gp-ward-count', $schemeId);
     }
+    public static function canViewAppStatusMis($schemeId = null): bool
+    {
+        return self::hasPermission('app-status-mis', $schemeId);
+    }
 }
