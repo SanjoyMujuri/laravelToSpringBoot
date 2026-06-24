@@ -9,7 +9,7 @@ use App\Models\Codemaster;
 use App\Models\DynamicWorkflowLabel;
 use App\Models\DynamicWorkflowRequest;
 use App\Models\SchemeTabFormField;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 // use App\Helpers\DuplicateChecker;
@@ -34,7 +34,7 @@ class DynamicWorkflowService
         $roleId = $this->getCurrentUserRoleId();
         DB::beginTransaction();
         try {
-            $firstStep = workflowstepRolemapping::where([
+            $firstStep = WorkflowsteproleMapping::where([
                 'module_id' => $moduleId,
                 'scheme_id' => $schemeId,
                 'role_id' => $roleId,
@@ -94,7 +94,7 @@ class DynamicWorkflowService
         $roleId = $this->getCurrentUserRoleId();
         try {
             $request = DynamicWorkflowRequest::findOrFail($requestId);
-            $currentStep = workflowstepRolemapping::where('module_id', $request->module_id)
+            $currentStep = WorkflowsteproleMapping::where('module_id', $request->module_id)
                 ->where('rank', $request->current_rank)
                 ->where('role_id', $roleId)
                 ->where('scheme_id', $request->scheme_id)
@@ -196,7 +196,7 @@ class DynamicWorkflowService
         DB::beginTransaction();
         try {
             $request = DynamicWorkflowRequest::findOrFail($requestId);
-            $currentStep = workflowstepRolemapping::where('module_id', $request->module_id)
+            $currentStep = WorkflowsteproleMapping::where('module_id', $request->module_id)
                 ->where('rank', $request->current_rank)
                 ->first();
             $beneficiary_id = BeneficiaryPersonalDetail::where('application_id', $request->ref_id)->value('beneficiary_id');
@@ -321,12 +321,12 @@ class DynamicWorkflowService
             );
         }
     }
-    protected function getStepForRank(int $moduleId, ?int $rank, ?string $errorMessage = null): workflowstepRolemapping
+    protected function getStepForRank(int $moduleId, ?int $rank, ?string $errorMessage = null): WorkflowsteproleMapping
     {
         if ($rank === null) {
             throw new \Exception($errorMessage ?? 'Workflow rank configuration missing.');
         }
-        $step = workflowstepRolemapping::where('module_id', $moduleId)
+        $step = WorkflowsteproleMapping::where('module_id', $moduleId)
             ->where('rank', $rank)
             ->orderBy('id', 'asc')
             ->first();

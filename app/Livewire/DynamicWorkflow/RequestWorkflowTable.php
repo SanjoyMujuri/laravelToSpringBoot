@@ -6,7 +6,7 @@ use App\Models\DynamicWorkflowModule;
 use App\Models\DynamicWorkflowRequest;
 use App\Models\DynamicWorkflowSchemeModule;
 use App\Models\UserRoleSchemeOfficeMapping;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -171,7 +171,7 @@ class RequestWorkflowTable extends DataTableComponent
             return DynamicWorkflowRequest::query()->whereRaw('1=0');
         }
 
-        $userRanks = workflowstepRolemapping::where('role_id', $userRoleId)
+        $userRanks = WorkflowsteproleMapping::where('role_id', $userRoleId)
             ->where('module_id', $module->id)
             ->where('scheme_id', $this->scheme_id)
             ->pluck('rank')

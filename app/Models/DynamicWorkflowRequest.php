@@ -33,7 +33,7 @@ class DynamicWorkflowRequest extends BaseAuditableModel
     public function step()
     {
         return $this->belongsTo(
-            workflowstepRolemapping::class,
+            WorkflowsteproleMapping::class,
             'current_step_id',     // FK in request table
             'workflow_step_id'     // column in mapping table
         );

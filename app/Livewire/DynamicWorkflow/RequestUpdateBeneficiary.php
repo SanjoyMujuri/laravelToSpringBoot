@@ -10,7 +10,7 @@ use App\Models\DynamicWorkflowSchemeModule;
 use App\Models\Ifsccodemaster;
 use App\Models\Scheme;
 use App\Models\UserRoleSchemeOfficeMapping;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use App\Services\DynamicWorkflowService;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
@@ -110,7 +110,7 @@ class RequestUpdateBeneficiary extends Component
             ]);
             return;
         }
-        $firstStep = workflowstepRolemapping::where([
+        $firstStep = WorkflowsteproleMapping::where([
             'module_id' => $module->id,
             'scheme_id' => $this->moduleSchemeId,
             'role_id' => $this->RoleId,
@@ -417,7 +417,7 @@ class RequestUpdateBeneficiary extends Component
 
         abort_if(!$module, 404, 'Workflow module not found.');
 
-        $canAccess = workflowstepRolemapping::where('module_id', $module->id)
+        $canAccess = WorkflowsteproleMapping::where('module_id', $module->id)
             ->when($this->currentRoleId, fn($query) => $query->where('role_id', $this->currentRoleId))
             ->exists();
 

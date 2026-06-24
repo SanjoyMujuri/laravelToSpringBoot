@@ -3,7 +3,7 @@
 namespace App\Livewire\DynamicWorkflow;
 
 use App\Models\DynamicWorkflowRequest;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use App\Models\DynamicWorkflowLog;
 use App\Models\BeneficiaryPersonalDetail;
 use App\Models\DynamicWorkflowModule;
@@ -49,7 +49,7 @@ class ProcessWorkflow extends Component
                 ->where('is_active', 1)
                 ->value('role_id') ?? 0;
         }
-        $userRanks = workflowstepRolemapping::where('role_id', $userRoleId)
+        $userRanks = WorkflowsteproleMapping::where('role_id', $userRoleId)
             ->where('module_id', $this->module_id)
             ->pluck('rank')
             ->toArray();
@@ -68,7 +68,7 @@ class ProcessWorkflow extends Component
         //     ->where('scheme_id', $this->module_scheme_id)
         //     ->get()
         //     ->map(function ($req) {
-        //         $req->step = workflowstepRolemapping::where('rank', $req->current_rank)
+        //         $req->step = WorkflowsteproleMapping::where('rank', $req->current_rank)
         //             ->where('module_id', $req->module_id)
         //             ->where('scheme_id', $req->scheme_id)
         //             ->first();
@@ -85,7 +85,7 @@ class ProcessWorkflow extends Component
             return;
         }
 
-        $step = workflowstepRolemapping::where('rank', $this->selectedRequest->current_rank)
+        $step = WorkflowsteproleMapping::where('rank', $this->selectedRequest->current_rank)
             ->where('module_id', $this->selectedRequest->module_id)
             ->where('scheme_id', $this->selectedRequest->scheme_id)
             ->first();

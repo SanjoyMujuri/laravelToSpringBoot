@@ -6,7 +6,7 @@ use App\Models\DynamicWorkflowModule;
 use App\Models\DynamicWorkflowSchemeModule;
 use App\Models\Scheme;
 use App\Models\UserRoleSchemeOfficeMapping;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Component;
@@ -80,7 +80,7 @@ class DynamicProcessPage extends Component
                     ->pluck('id')
                     ->toArray();
 
-                $schemeIds = workflowstepRolemapping::where('role_id', $roleId)
+                $schemeIds = WorkflowsteproleMapping::where('role_id', $roleId)
                     ->whereIn('module_id', $smIds)
                     ->distinct()
                     ->pluck('scheme_id')
@@ -140,7 +140,7 @@ class DynamicProcessPage extends Component
         }
 
         // Standard mode: list all modules the role can access in this scheme
-        $mappedSmIds = workflowstepRolemapping::where('role_id', $roleId)
+        $mappedSmIds = WorkflowsteproleMapping::where('role_id', $roleId)
             ->where('scheme_id', $value)
             ->distinct()
             ->pluck('module_id')

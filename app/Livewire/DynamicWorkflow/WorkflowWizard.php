@@ -11,7 +11,7 @@ use App\Models\Role;
 use App\Models\Scheme;
 use App\Models\User;
 use App\Models\UserRoleSchemeOfficeMapping;
-use App\Models\workflowstepRolemapping;
+use App\Models\WorkflowsteproleMapping;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -156,7 +156,7 @@ class WorkflowWizard extends Component
                 ->first();
 
             if ($schemeModule) {
-                $existingMappings = workflowstepRolemapping::where('module_id', $schemeModule->id)->where('scheme_id', $this->selectedScheme)
+                $existingMappings = WorkflowsteproleMapping::where('module_id', $schemeModule->id)->where('scheme_id', $this->selectedScheme)
                     ->orderBy('rank', 'asc')
                     ->get()
                     ->groupBy('rank');
@@ -229,7 +229,7 @@ class WorkflowWizard extends Component
                     ]
                 );
             }
-            workflowstepRolemapping::where('module_id', $schemeModule->id)->where('scheme_id', $this->selectedScheme)->delete();
+            WorkflowsteproleMapping::where('module_id', $schemeModule->id)->where('scheme_id', $this->selectedScheme)->delete();
             DynamicWorkflowLabel::where('module_id', $schemeModule->id)->where('scheme_id', $this->selectedScheme)->delete();
             foreach ($this->finalSteps as $index => $stepData) {
                 $rank = ($index + 1) * 10;
@@ -269,7 +269,7 @@ class WorkflowWizard extends Component
                 ]);
                 $savedPermissionIds = [];
                 foreach ($stepData['role_ids'] as $roleId) {
-                    workflowstepRolemapping::create([
+                    WorkflowsteproleMapping::create([
                         'scheme_id' => $this->selectedScheme,
                         'module_id' => $schemeModule->id,
                         'workflow_step_id' => $label->id,

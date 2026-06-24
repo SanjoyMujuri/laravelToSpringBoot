@@ -250,6 +250,6 @@ class AddSelfDeclerationField extends Component
 
     public function render()
     {
-        return view('livewire.add-self-declerationfield');
+        return view('livewire.add-self-decleration-field');
     }
 }
