@@ -777,13 +777,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             'updated_by' => Auth::id()
                         ]);
 
-                    $familyUpdate = [
-                        'application_status' => 'SUBMITTED',
-                        'next_level_role_id' => 10,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id(),
-                        'ip_address' => request()->ip(),
-                    ];
 
                     $memberUpdate = [
                         'application_status' => 'SUBMITTED',
