@@ -208,6 +208,11 @@
                     'route' => 'app-status-mis',
                     'permission' => 'canViewAppStatusMis',
                 ],
+                [
+                    'label' => 'AY Application Status MIS Report',
+                    'route' => 'ay-app-status-mis',
+                    'permission' => 'canViewAYAppStatusMis',
+                ],
                
             ],
         ],
