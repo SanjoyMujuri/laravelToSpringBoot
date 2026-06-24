@@ -751,6 +751,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         }
 
         $this->updateLiteracyCountsInDb();
+
+        $this->dispatch('toastr', [
+            'type' => 'success',
+            'message' => 'Reverted Application updated successfully.'
+        ]);
     }
 
     protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
@@ -1091,6 +1096,38 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         return $normalizedInputName === $normalizedDbName;
     }
 
+    private function checkAadhaarUniqueGlobally($aadhaar)
+    {
+        if (app()->environment('local') || app()->environment('testing')) {
+            $this->aadhaarDuplicateMessage = '';
+            return true;
+        }
+
+        $result = AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
+        
+        if (! $result['status']) {
+            if (!empty($result['duplicate_ids']) && $this->familyId) {
+                // If the returned duplicate ID matches a member within the CURRENT family being edited, ignore the error
+                $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->whereIn('id', $result['duplicate_ids'])
+                    ->where('family_id', $this->familyId)
+                    ->where('is_deleted', 0)
+                    ->exists();
+
+                if ($existsInCurrentFamily) {
+                    $this->aadhaarDuplicateMessage = '';
+                    return true;
+                }
+            }
+            
+            $this->aadhaarDuplicateMessage = $result['message'];
+            return false;
+        }
+        
+        $this->aadhaarDuplicateMessage = '';
+        return true;
+    }
+
     public function closeSuccessModal()
     {
         if ($this->submittedAppId) {
@@ -1101,7 +1138,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $this->submittedHofName = null;
         $this->submittedDate = null;
 
-        return redirect()->route('submitted-applications');
+        return redirect()->route('reverted-applications');
     }
 
     public function render()
