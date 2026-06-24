@@ -226,7 +226,7 @@ class SubmittedApplicationsList extends Component
                         $whereCon .= " and f.created_by_dist_code = " . $distCode . " and f.app_serial = " . $serial;
                     }
                 } elseif ($length === 12) {
-                    $whereCon .= " and fm.aadhaar_no = '" . addslashes($searchValue) . "'";
+                    $whereCon .= " and trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'";          
                 } else {
                     $whereCon .= " and f.app_serial = " . (int)$searchValue;
                 }

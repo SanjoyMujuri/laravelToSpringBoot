@@ -227,7 +227,8 @@ class EditApplicationsList extends Component
                     $numWhere[] = "fm.mobile_no = '".addslashes($searchValue)."'";
                 }
                 if ($length === 12) {
-                    $numWhere[] = "fm.aadhaar_no = '".addslashes($searchValue)."'";
+                    // $numWhere[] = "fm.aadhaar_no = '".addslashes($searchValue)."'";
+                    $numWhere[] = "trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'";
                 }
                 $numWhere[] = "CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) = '".addslashes($searchValue)."'";
                 $numWhere[] = "f.app_serial::text = '".addslashes($searchValue)."'";
