@@ -43,8 +43,8 @@
         <x-form.back-button :url="route('dashboard')" />
     </div>
 
-    <!-- Filter Component -->
-    <livewire:filter-lgd-master :button_show="1" />
+    <!-- Filter Component -->  
+    <livewire:filter-lgd-master-old :button_show="1" />  
 
     <!-- Table Card -->
     <div
