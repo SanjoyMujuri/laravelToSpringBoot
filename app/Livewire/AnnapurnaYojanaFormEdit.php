@@ -696,7 +696,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
 
-        // Fetch old data for audit BEFORE parent updates it
+        DB::connection($this->conn)->beginTransaction();
+        try {
+            // Fetch old data for audit BEFORE parent updates it
         $oldFamilyForAudit = null;
         $oldMembersForAudit = [];
         if ($familyIdBefore) {
@@ -822,11 +824,20 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             }
         }
         $this->updateLiteracyCountsInDb();
+        DB::connection($this->conn)->commit();
 
         $this->dispatch('toastr', [
             'type' => 'success',
             'message' => 'Reverted Application updated successfully.'
         ]);
+        } catch (\Exception $e) {
+            DB::connection($this->conn)->rollBack();
+            \Illuminate\Support\Facades\Log::error('Error saving reverted application in Edit Mode: ' . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'An error occurred while saving the application: ' . $e->getMessage()
+            ]);
+        }
     }
 
     protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
