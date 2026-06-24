@@ -233,8 +233,8 @@ class AYBenListing extends Component
             $searchTerm = strtolower($searchValue);
             $numWhere = [];
 
-            $numWhere[] = "LOWER(t.ben_name) LIKE '%" . addslashes($searchTerm) . "%'";
-            $numWhere[] = "t.aadhaar_no LIKE '%" . addslashes($searchTerm) . "%'";
+            $numWhere[] = "LOWER(t.ben_name) ILIKE '%" . addslashes(trim($searchTerm)) . "%'";
+            $numWhere[] = "trim(t.aadhaar_no) = '" . addslashes(trim($searchTerm)) . "'";
 
             $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
         }

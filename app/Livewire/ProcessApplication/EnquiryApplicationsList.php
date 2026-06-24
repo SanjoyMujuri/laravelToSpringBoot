@@ -313,7 +313,8 @@ class EnquiryApplicationsList extends Component
                     $numWhere[] = "fm.mobile_no = '" . addslashes($searchValue) . "'";
                 }
                 if ($length === 12) {
-                    $numWhere[] = "fm.aadhaar_no = '" . addslashes($searchValue) . "'";
+                    // $numWhere[] = "fm.aadhaar_no = '" . addslashes($searchValue) . "'";
+                    $numWhere[] = "trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'";
                 }
 
                 // Direct numeric matching to utilize indexes

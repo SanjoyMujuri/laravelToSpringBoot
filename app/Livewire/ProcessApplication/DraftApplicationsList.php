@@ -852,7 +852,7 @@ class DraftApplicationsList extends Component
             if ($length === 10 && is_numeric($searchValue)) {
                 $whereCon .= " and fm.mobile_no = '" . addslashes($searchValue) . "'";
             } elseif ($length === 12 && is_numeric($searchValue)) {
-                $whereCon .= " and fm.aadhaar_no = '" . addslashes($searchValue) . "'";
+                $whereCon .= " and trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'"; 
             } else {
                 $searchTerm = strtolower($searchValue);
                 $whereCon .= " and LOWER(fm.member_name) LIKE '%" . addslashes($searchTerm) . "%'";

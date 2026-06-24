@@ -105,7 +105,7 @@ class AYMisBlockSubdivision extends Component
                     COUNT(1) AS count, 
                     SUM(total_family_members) AS total_members
                 FROM dbt_apy.families
-                WHERE next_level_role_id = 10 
+                WHERE next_level_role_id > 0 
                   AND created_by_dist_code = ? 
                   AND created_by_local_body_code IS NOT NULL
                   AND is_deleted = false
@@ -127,7 +127,7 @@ class AYMisBlockSubdivision extends Component
                         COUNT(1) AS applied_apy_count
                     FROM dbt_apy.family_members
                     WHERE applying_for_annapurna_bhandar = true
-                      AND next_level_role_id = 10 
+                      AND next_level_role_id > 0 
                       AND created_by_dist_code = ? 
                       AND created_by_local_body_code IS NOT NULL AND is_deleted = false
                     GROUP BY create_mode, created_by_local_body_code
