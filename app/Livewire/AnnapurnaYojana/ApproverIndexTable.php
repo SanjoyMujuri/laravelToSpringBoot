@@ -119,11 +119,16 @@ class ApproverIndexTable extends Component
                 f.lgd_block_mc_code,
                 f.lgd_gp_ward_code,
                 f.create_mode,
-                hof.member_name,
-                hof.mobile_no
+                fm.family_serial AS member_serial,
+                fm.member_name,
+                fm.mobile_no,
+                COALESCE(
+                    hof.member_name,
+                    (SELECT m2.member_name FROM dbt_apy.family_members m2 WHERE m2.family_id = f.id AND m2.is_deleted = false ORDER BY m2.id ASC LIMIT 1)
+                ) as hof_name
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
-            LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
+            LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true AND hof.is_deleted = false
             WHERE  {$where} 
               AND fm.is_deleted = false 
               AND f.is_deleted = false
@@ -141,7 +146,10 @@ class ApproverIndexTable extends Component
         $exportData = [];
         foreach ($rows as $row) {
             $appId = $row->app_serial ? $row->created_by_dist_code . $row->app_serial : '';
+            $memberId = $row->member_serial ? $row->created_by_dist_code . $row->member_serial : '';
 
+
+            $location_name = '';
             $parts = [];
             if (strtoupper($row->area_type ?? '') === 'RURAL') {
                 if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
@@ -158,6 +166,8 @@ class ApproverIndexTable extends Component
 
             $exportData[] = [
                 $appId,
+                $memberId,
+                $row->hof_name ?? '',
                 $row->member_name ?? '',
                 $row->mobile_no ?? '',
                 $address,
@@ -165,7 +175,8 @@ class ApproverIndexTable extends Component
             ];
         }
 
-        $filename = 'Approver_Data_' . date('Ymd_His') . '.xlsx';
+        $location_name = District::where('lgd_code', $this->district_id)->value('name');
+        $filename = $location_name . '_AY_Verified_Data_' . date('Ymd_His') . '.xlsx';
         return Excel::download(new VerifierDataExport($exportData), $filename);
     }
 
@@ -217,7 +228,7 @@ class ApproverIndexTable extends Component
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
                               OR hof.member_name ILIKE ?
                               OR hof.mobile_no   ILIKE ?)';
-            
+
             $term = '%' . $this->search . '%';
             $appSerialTerm = $term;
 
@@ -307,6 +318,8 @@ class ApproverIndexTable extends Component
                 f.verification_datetime,
                 f.create_mode,
                 CAST(f.tmp_application_id AS TEXT) AS application_id,
+                hof.member_name                    AS hof_name,
+                hof.mobile_no                      AS hof_mobile,
                 fm.id                              AS member_id,
                 fm.member_name,
                 fm.is_hof,
@@ -320,6 +333,7 @@ class ApproverIndexTable extends Component
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm ON fm.family_id = f.id AND fm.applying_for_annapurna_bhandar = true AND fm.next_level_role_id = 20
+            LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true AND hof.is_deleted = false
             WHERE  f.id IN ({$placeholders}) AND fm.is_deleted = false AND f.is_deleted = false
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";

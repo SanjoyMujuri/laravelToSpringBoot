@@ -233,8 +233,11 @@ class AYBenListing extends Component
             $searchTerm = strtolower($searchValue);
             $numWhere = [];
 
-            $numWhere[] = "LOWER(t.ben_name) ILIKE '%" . addslashes(trim($searchTerm)) . "%'";
-            $numWhere[] = "trim(t.aadhaar_no) = '" . addslashes(trim($searchTerm)) . "'";
+            if (preg_match('/^\d+$/', $searchTerm)) {
+                $numWhere[] = "trim(t.aadhaar_no) = '" . addslashes(trim($searchTerm)) . "'";
+            } else {
+                $numWhere[] = "LOWER(t.ben_name) ILIKE '%" . addslashes(trim($searchTerm)) . "%'";
+            }
 
             $whereCon .= " and (" . implode(' OR ', $numWhere) . ")";
         }
@@ -246,7 +249,6 @@ class AYBenListing extends Component
             t.lgd_district_code, t.ben_district_code
             FROM cross_check.lb_data_paid_apy AS t
             WHERE t.aadhaar_no IS NOT NULL AND " . $whereCon;
-
         $countSql = "SELECT COUNT(1) as total FROM cross_check.lb_data_paid_apy AS t WHERE t.aadhaar_no IS NOT NULL AND " . $whereCon;
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
@@ -288,7 +290,7 @@ class AYBenListing extends Component
 
             $addressData = $this->parseAddress($family->address ?? '');
             $formData = array_merge($formData, $addressData);
-            
+
             $formData['district_id'] = $family->lgd_district_code ?? null;
             $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
             $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
@@ -332,8 +334,7 @@ class AYBenListing extends Component
 
             return response()->streamDownload(function () use ($pdf) {
                 echo $pdf->output();
-            }, 'Application_Receipt_'.($family->tmp_application_id ?? $familyId).'.pdf');
-
+            }, 'Application_Receipt_' . ($family->tmp_application_id ?? $familyId) . '.pdf');
         } catch (\Exception $e) {
             $this->dispatch('toastr', [
                 'type' => 'error',
@@ -349,7 +350,7 @@ class AYBenListing extends Component
 
     private function mapHofData($hof, $family)
     {
-        $blankToNull = function($val) {
+        $blankToNull = function ($val) {
             return ($val === '' || $val === null) ? null : $val;
         };
 
@@ -468,10 +469,10 @@ class AYBenListing extends Component
     private function mapMembersData($otherMembers)
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
-        
+
         $allMemberEmp = collect();
         $allMemberSchemes = collect();
-        
+
         if (!empty($memberIds)) {
             $allMemberEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                 ->whereIn('family_member_id', $memberIds)
@@ -498,7 +499,7 @@ class AYBenListing extends Component
                 ->groupBy('family_member_id');
         }
 
-        $blankToNull = function($val) {
+        $blankToNull = function ($val) {
             return ($val === '' || $val === null) ? null : $val;
         };
 
