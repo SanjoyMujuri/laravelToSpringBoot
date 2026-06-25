@@ -232,7 +232,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('annapurna-yojana-verification', 'verifierIndex')->middleware('permission.redirect:canProcessVerifyApplication')->name('annapurna-yojana-verification');
         Route::get('annapurna-yojana-approval', 'approverIndex')->middleware('permission.redirect:canProcessApproveApplication')->name('annapurna-yojana-approval');
         Route::get('annapurna-yojana-details/{family_id}', 'details')->name('annapurna-yojana.details');
-        Route::get('annapurna-yojana-verification/document/{documentId}', 'viewDocument')->name('annapurna-yojana.document');
+        Route::get('annapurna-yojana-verification/document/{documentId}/{lgd_district_code}', 'viewDocument')->name('annapurna-yojana.document');
+
 
         // Workflow action POST routes
         Route::post('annapurna-yojana-verification/verify', 'verify')->name('annapurna-yojana.verify');
@@ -265,6 +266,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-mis-gp-ward-count', 'gpWardCountIndex')->middleware('permission.redirect:canViewAymisGpWardCount')->name('ay-mis-gp-ward-count');
         Route::get('app-status-mis', 'appStatusMisIndex')->middleware('permission.redirect:canViewAppStatusMis')->name('app-status-mis');
         Route::get('ay-app-status-mis', 'ayAppStatusMisIndex')->middleware('permission.redirect:canViewAppStatusMis')->name('ay-app-status-mis');
+        Route::get('summarised-report-mis', 'summarisedReportMisIndex')->middleware('permission.redirect:canSummarisedReportMis')->name('summarised-report-mis');
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');

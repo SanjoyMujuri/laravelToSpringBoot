@@ -9,7 +9,24 @@
         <div class="px-6 py-4 border-b border-gray-150 dark:border-gray-750 bg-amber-50/20 dark:bg-gray-900/20">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <!-- Search Input -->
-                <div class="relative w-full md:w-96">
+                <div class="relative w-full md:w-96"
+                    x-data="{
+                        localSearch: '{{ str_replace('\'', '\\\\\'', $search) }}',
+                        checkSearch() {
+                            let input = this.localSearch.trim();
+                            if (input === '') {
+                                $wire.set('search', input);
+                            } else if (isNaN(input)) {
+                                if (input.length >= 3) {
+                                    $wire.set('search', input);
+                                }
+                            } else {
+                                if (input.length === 10 || input.length === 12) {
+                                    $wire.set('search', input);
+                                }
+                            }
+                        }
+                    }">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <svg class="h-4 w-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
@@ -17,7 +34,7 @@
                                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <input type="text" wire:model.live.debounce.500ms="search"
+                    <input type="text" x-model="localSearch" @input.debounce.500ms="checkSearch"
                         class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
                         placeholder="Search by App ID or Name..." />
                 </div>
@@ -69,6 +86,9 @@
                             Address
                         </th>
                         <th scope="col" class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold uppercase tracking-wider text-xs">
+                            Mobile No
+                        </th>
+                        <th scope="col" class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold uppercase tracking-wider text-xs">
                             Mode
                         </th>
                         @if (\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
@@ -84,7 +104,7 @@
                             <!-- Name -->
                             <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium">
                                 <div class="flex items-center gap-3">
-                                    <div x-on:click="Livewire.dispatch('showLoader')" wire:click="toggleFamilyMembers('{{ $ben->family_id }}')"
+                                    <div x-on:click="Livewire.dispatch('showLoader')" wire:click="toggleFamilyMembers('{{ $ben->family_id }}', '{{ $ben->lgd_district_code }}')"
                                         class="cursor-pointer flex-shrink-0 w-8 h-8 rounded-full bg-orange-50 dark:bg-gray-700 flex items-center justify-center text-orange-500 dark:text-orange-400 border border-orange-100 dark:border-gray-600 transition-all duration-200 {{ $expandedFamilyId === (string) $ben->family_id ? 'rotate-90 bg-orange-100 shadow-sm dark:bg-gray-600' : 'hover:bg-orange-100 dark:hover:bg-gray-600' }}">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
@@ -118,6 +138,9 @@
                                     $fullAddress = implode(', ', $addressParts);
                                 @endphp
                                 {{ $fullAddress ?: 'N/A' }}
+                            </td>
+                            <td class="py-2.5 px-4 font-mono">                              
+                                <span>{{ !empty($ben->mobile_no) ? $ben->mobile_no : 'N/A' }}</span>
                             </td>
                             <!-- Mode -->
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-bold text-xs">

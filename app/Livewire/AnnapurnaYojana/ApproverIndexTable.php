@@ -109,75 +109,17 @@ class ApproverIndexTable extends Component
     {
         [$where, $bindings] = $this->buildWhere();
 
-        $sql = "
-            SELECT DISTINCT 
-                f.id AS family_id,
-                f.app_serial,
-                f.created_by_dist_code,
-                f.area_type,
-                f.lgd_district_code AS family_lgd_district_code,
-                f.lgd_block_mc_code,
-                f.lgd_gp_ward_code,
-                f.create_mode,
-                fm.family_serial AS member_serial,
-                fm.member_name,
-                fm.mobile_no,
-                COALESCE(
-                    hof.member_name,
-                    (SELECT m2.member_name FROM dbt_apy.family_members m2 WHERE m2.family_id = f.id AND m2.is_deleted = false ORDER BY m2.id ASC LIMIT 1)
-                ) as hof_name
-            FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
-            LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true AND hof.is_deleted = false
-            WHERE  {$where} 
-              AND fm.is_deleted = false 
-              AND f.is_deleted = false
-        ";
-
-        $rows = DB::connection($this->conn)->select($sql, $bindings);
-
-        if (empty($rows)) {
-            session()->flash('error', 'No data found to export.');
+        try {
+            return app(\App\Services\ApplicationExportService::class)->exportData(
+                $where,
+                $bindings,
+                $this->district_id,
+                '_AY_Approver_Data'
+            );
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
             return;
         }
-
-        $this->resolveLocationNames($rows);
-
-        $exportData = [];
-        foreach ($rows as $row) {
-            $appId = $row->app_serial ? $row->created_by_dist_code . $row->app_serial : '';
-            $memberId = $row->member_serial ? $row->created_by_dist_code . $row->member_serial : '';
-
-
-            $location_name = '';
-            $parts = [];
-            if (strtoupper($row->area_type ?? '') === 'RURAL') {
-                if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-                if ($row->block ?? null) $parts[] = 'Block: ' . $row->block;
-                if ($row->gp ?? null) $parts[] = 'GP: ' . $row->gp;
-            } else {
-                if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-                if ($row->ulb ?? null) $parts[] = 'ULB: ' . $row->ulb;
-                if ($row->ward ?? null) $parts[] = 'Ward: ' . $row->ward;
-            }
-            $address = $parts ? implode(' / ', $parts) : '';
-
-            $entryMode = strtoupper($row->create_mode ?? '') === 'C' ? 'Citizen' : 'Office';
-
-            $exportData[] = [
-                $appId,
-                $memberId,
-                $row->hof_name ?? '',
-                $row->member_name ?? '',
-                $row->mobile_no ?? '',
-                $address,
-                $entryMode
-            ];
-        }
-
-        $location_name = District::where('lgd_code', $this->district_id)->value('name');
-        $filename = $location_name . '_AY_Verified_Data_' . date('Ymd_His') . '.xlsx';
-        return Excel::download(new VerifierDataExport($exportData), $filename);
     }
 
     /**

@@ -120,14 +120,11 @@ class VerifierIndexTable extends Component
                 hof.member_name,
                 hof.mobile_no
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm 
-                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            LEFT JOIN dbt_apy.family_members hof 
-                   ON hof.family_id = f.id AND hof.lgd_district_code = f.lgd_district_code AND COALESCE(hof.is_hof, false) = true
+            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
+            LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where} 
-              AND  fm.is_deleted = false 
-              AND  f.is_deleted = false
-              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+              AND fm.is_deleted = false 
+              AND (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
         ";
 
         $rows = DB::connection($this->conn)->select($sql, $bindings);

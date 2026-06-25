@@ -49,4 +49,8 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-app-status-mis');
     }
+    public function summarisedReportMisIndex()
+    {
+        return view('mis-report.ay-enquiry-report-mis');
+    }
 }
