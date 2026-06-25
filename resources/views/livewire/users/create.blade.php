@@ -1,4 +1,5 @@
 <div class="bg-gray-100 p-4 rounded shadow mb-4">
+    <x-full-page-loader />
     @if (session()->has('success'))
         <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
             {{ session('success') }}
