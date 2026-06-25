@@ -69,6 +69,9 @@
                             Address
                         </th>
                         <th scope="col" class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold uppercase tracking-wider text-xs">
+                            Mobile No
+                        </th>
+                        <th scope="col" class="px-6 py-4 text-left bg-[#9a3412] dark:bg-amber-900 text-white font-bold uppercase tracking-wider text-xs">
                             Mode
                         </th>
                         @if (\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
@@ -118,6 +121,9 @@
                                     $fullAddress = implode(', ', $addressParts);
                                 @endphp
                                 {{ $fullAddress ?: 'N/A' }}
+                            </td>
+                            <td class="py-2.5 px-4 font-mono">                              
+                                <span>{{ !empty($ben->mobile_no) ? $ben->mobile_no : 'N/A' }}</span>
                             </td>
                             <!-- Mode -->
                             <td class="px-6 py-4 text-gray-700 dark:text-gray-300 font-bold text-xs">
