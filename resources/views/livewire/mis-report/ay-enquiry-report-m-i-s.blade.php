@@ -57,12 +57,12 @@
                             {{ $locationLabel }}
                         </th>
 
-                        <th colspan="5" class="px-4 py-3 text-center whitespace-nowrap border text-sm font-bold tracking-wider"
+                        <th colspan="7" class="px-4 py-3 text-center whitespace-nowrap border text-sm font-bold tracking-wider"
                             style="background-color:#0269a4 !important; color:#ffffff !important; border-color:#02588a;">
                             ONLINE
                         </th>
                         
-                        <th colspan="5" class="px-4 py-3 text-center whitespace-nowrap border text-sm font-bold tracking-wider"
+                        <th colspan="7" class="px-4 py-3 text-center whitespace-nowrap border text-sm font-bold tracking-wider"
                             style="background-color:#b45309 !important; color:#ffffff !important; border-color:#92400e;">
                             OFFLINE
                         </th>
@@ -74,6 +74,8 @@
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>enquired by enquiry officer</th>
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>verified by verified</th>
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>finally approved</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>reverted</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>rejected</th>
 
                         {{-- OFFLINE (5 columns) --}}
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of offline<br>applications digitised</th>
@@ -81,6 +83,8 @@
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>enquired by enquiry officer</th>
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>verified by verified</th>
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>finally approved</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>reverted</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>rejected</th>
                     </tr>
                 </thead>
 
@@ -112,6 +116,12 @@
                         <td class="px-3 py-2 text-center text-sm font-extrabold border border-gray-200 bg-sky-50/30" style="color:#0284c7;">
                             {{ number_format($row['online_approved']) }}
                         </td>
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200" style="color:#ea580c;">
+                            {{ number_format($row['online_revert']) }}
+                        </td>
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200" style="color:#dc2626;">
+                            {{ number_format($row['online_reject']) }}
+                        </td>
 
                         {{-- Offline --}}
                         <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200" style="color:#b45309;">
@@ -128,6 +138,12 @@
                         </td>
                         <td class="px-3 py-2 text-center text-sm font-extrabold border border-gray-200 bg-orange-50/30" style="color:#d97706;">
                             {{ number_format($row['offline_approved']) }}
+                        </td>
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200" style="color:#ea580c;">
+                            {{ number_format($row['offline_revert']) }}
+                        </td>
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200" style="color:#dc2626;">
+                            {{ number_format($row['offline_reject']) }}
                         </td>
 
                     </tr>
@@ -158,6 +174,12 @@
                         <td class="px-3 py-2.5 text-center text-sm font-black border border-orange-200 bg-sky-100" style="color:#0284c7;">
                             {{ number_format($totals['online_approved']) }}
                         </td>
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200" style="color:#ea580c; background-color:#e0f2fe;">
+                            {{ number_format($totals['online_revert']) }}
+                        </td>
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200" style="color:#dc2626; background-color:#e0f2fe;">
+                            {{ number_format($totals['online_reject']) }}
+                        </td>
 
                         {{-- Offline --}}
                         <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200" style="color:#b45309; background-color:#fef3c7;">
@@ -174,6 +196,12 @@
                         </td>
                         <td class="px-3 py-2.5 text-center text-sm font-black border border-orange-200 bg-orange-100" style="color:#d97706;">
                             {{ number_format($totals['offline_approved']) }}
+                        </td>
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200" style="color:#ea580c; background-color:#fef3c7;">
+                            {{ number_format($totals['offline_revert']) }}
+                        </td>
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200" style="color:#dc2626; background-color:#fef3c7;">
+                            {{ number_format($totals['offline_reject']) }}
                         </td>
                     </tr>
                 </tfoot>

@@ -216,7 +216,23 @@ class AyEnquiryReportMIS extends Component
 
                 COUNT(fm.family_id) FILTER (
                     WHERE f.create_mode IN ('O','o') AND fm.next_level_role_id = 30
-                ) AS offline_approved
+                ) AS offline_approved,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode = 'C' AND fm.next_level_role_id > 0 AND fm.next_level_role_id < 10
+                ) AS online_revert,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode = 'C' AND fm.next_level_role_id < 0
+                ) AS online_reject,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode IN ('O','o') AND fm.next_level_role_id > 0 AND fm.next_level_role_id < 10
+                ) AS offline_revert,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode IN ('O','o') AND fm.next_level_role_id < 0
+                ) AS offline_reject
 
             FROM dbt_apy.families f
             LEFT JOIN dbt_apy.family_members fm
@@ -284,6 +300,10 @@ class AyEnquiryReportMIS extends Component
             $stats[$code]['offline_enq_completed'] += (int) ($row->offline_enq_completed ?? 0);
             $stats[$code]['offline_ver_completed'] += (int) ($row->offline_ver_completed ?? 0);
             $stats[$code]['offline_approved']      += (int) ($row->offline_approved      ?? 0);
+            $stats[$code]['online_revert']         += (int) ($row->online_revert         ?? 0);
+            $stats[$code]['online_reject']         += (int) ($row->online_reject         ?? 0);
+            $stats[$code]['offline_revert']        += (int) ($row->offline_revert        ?? 0);
+            $stats[$code]['offline_reject']        += (int) ($row->offline_reject        ?? 0);
         }
 
         return $stats;
@@ -302,6 +322,10 @@ class AyEnquiryReportMIS extends Component
             'offline_enq_completed' => 0,
             'offline_ver_completed' => 0,
             'offline_approved'      => 0,
+            'online_revert'         => 0,
+            'online_reject'         => 0,
+            'offline_revert'        => 0,
+            'offline_reject'        => 0,
         ];
     }
 
@@ -472,7 +496,11 @@ class AyEnquiryReportMIS extends Component
             'online_approved',
             'offline_enq_completed',
             'offline_ver_completed',
-            'offline_approved'
+            'offline_approved',
+            'online_revert',
+            'online_reject',
+            'offline_revert',
+            'offline_reject'
         ];
         $totals = array_fill_keys($keys, 0);
 
@@ -516,11 +544,15 @@ class AyEnquiryReportMIS extends Component
             'Number of applications enquired by enquiry officer (Online)',
             'Number of applications verified by verified (Online)',
             'Number of applications finally approved (Online)',
+            'Number of applications reverted (Online)',
+            'Number of applications rejected (Online)',
             'Number of offline applications digitised',
             'Number of Annapurna Yojana applications (Offline)',
             'Number of applications enquired by enquiry officer (Offline)',
             'Number of applications verified by verified (Offline)',
             'Number of applications finally approved (Offline)',
+            'Number of applications reverted (Offline)',
+            'Number of applications rejected (Offline)',
         ];
 
         $exportData = collect($this->reportData)->map(function ($row, $i) use ($loc) {
@@ -532,11 +564,15 @@ class AyEnquiryReportMIS extends Component
                 'Number of applications enquired by enquiry officer (Online)'   => (int) $row['online_enq_completed'],
                 'Number of applications verified by verified (Online)'          => (int) $row['online_ver_completed'],
                 'Number of applications finally approved (Online)'              => (int) $row['online_approved'],
+                'Number of applications reverted (Online)'                      => (int) $row['online_revert'],
+                'Number of applications rejected (Online)'                      => (int) $row['online_reject'],
                 'Number of offline applications digitised'                      => (int) $row['offline_apps'],
                 'Number of Annapurna Yojana applications (Offline)'             => (int) $row['offline_ay_apps'],
                 'Number of applications enquired by enquiry officer (Offline)'  => (int) $row['offline_enq_completed'],
                 'Number of applications verified by verified (Offline)'         => (int) $row['offline_ver_completed'],
                 'Number of applications finally approved (Offline)'             => (int) $row['offline_approved'],
+                'Number of applications reverted (Offline)'                     => (int) $row['offline_revert'],
+                'Number of applications rejected (Offline)'                     => (int) $row['offline_reject'],
             ];
         });
 
@@ -550,11 +586,15 @@ class AyEnquiryReportMIS extends Component
                 'Number of applications enquired by enquiry officer (Online)'   => (int) $t['online_enq_completed'],
                 'Number of applications verified by verified (Online)'          => (int) $t['online_ver_completed'],
                 'Number of applications finally approved (Online)'              => (int) $t['online_approved'],
+                'Number of applications reverted (Online)'                      => (int) $t['online_revert'],
+                'Number of applications rejected (Online)'                      => (int) $t['online_reject'],
                 'Number of offline applications digitised'                      => (int) $t['offline_apps'],
                 'Number of Annapurna Yojana applications (Offline)'             => (int) $t['offline_ay_apps'],
                 'Number of applications enquired by enquiry officer (Offline)'  => (int) $t['offline_enq_completed'],
                 'Number of applications verified by verified (Offline)'         => (int) $t['offline_ver_completed'],
                 'Number of applications finally approved (Offline)'             => (int) $t['offline_approved'],
+                'Number of applications reverted (Offline)'                     => (int) $t['offline_revert'],
+                'Number of applications rejected (Offline)'                     => (int) $t['offline_reject'],
             ]);
         }
 
