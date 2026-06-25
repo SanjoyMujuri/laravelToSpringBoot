@@ -49,7 +49,24 @@
         <div class="px-6 py-4 border-b border-gray-150 dark:border-gray-750 bg-amber-50/20 dark:bg-gray-900/20">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">              
                 <!-- Search Input -->
-                <div class="relative w-full md:w-96">
+                <div class="relative w-full md:w-96"
+                    x-data="{
+                        localSearch: '{{ str_replace('\'', '\\\\\'', $search) }}',
+                        checkSearch() {
+                            let input = this.localSearch.trim();
+                            if (input === '') {
+                                $wire.set('search', input);
+                            } else if (isNaN(input)) {
+                                if (input.length >= 3) {
+                                    $wire.set('search', input);
+                                }
+                            } else {
+                                if (input.length === 10 || input.length === 12) {
+                                    $wire.set('search', input);
+                                }
+                            }
+                        }
+                    }">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <svg class="h-4 w-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
@@ -57,11 +74,9 @@
                                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <div>
-                        <input wire:model.live.debounce.300ms="search" type="text"
-                            class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
-                            placeholder="Search by Name, Aadhaar or Mobile..." />
-                    </div>
+                    <input x-model="localSearch" @input.debounce.300ms="checkSearch" type="text"
+                        class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
+                        placeholder="Search by Name, Aadhaar or Mobile..." />
                 </div>
 
                 <!-- Rows Per Page & Showing Counts -->

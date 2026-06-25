@@ -66,14 +66,14 @@
                             let input = this.localSearch.trim();
                             if (input === '') {
                                 $wire.set('search', input);
-                                return;
-                            }
-                            if (/^\d+$/.test(input)) {
-                                if (input.length === 10 || input.length === 12) {
+                            } else if (isNaN(input)) {
+                                if (input.length >= 3) {
                                     $wire.set('search', input);
                                 }
                             } else {
-                                $wire.set('search', input);
+                                if (input.length === 10 || input.length === 12) {
+                                    $wire.set('search', input);
+                                }
                             }
                         }
                     }">

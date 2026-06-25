@@ -55,14 +55,31 @@ return $parts ? implode(' / ', $parts) : '—';
         <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4">
             <div class="flex-1">
                 <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
-                <div class="relative">
+                <div class="relative"
+                    x-data="{
+                        localSearch: '{{ str_replace('\'', '\\\\\'', $search) }}',
+                        checkSearch() {
+                            let input = this.localSearch.trim();
+                            if (input === '') {
+                                $wire.set('search', input);
+                            } else if (isNaN(input)) {
+                                if (input.length >= 3) {
+                                    $wire.set('search', input);
+                                }
+                            } else {
+                                if (input.length === 10 || input.length === 12) {
+                                    $wire.set('search', input);
+                                }
+                            }
+                        }
+                    }">
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
                         </svg>
                     </span>
-                    <input wire:model.live.debounce.500ms="search"
+                    <input x-model="localSearch" @input.debounce.500ms="checkSearch"
                         type="text"
                         placeholder="App ID / HoF Name / Mobile No"
                         class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg

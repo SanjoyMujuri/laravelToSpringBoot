@@ -665,12 +665,10 @@ class SubmittedApplicationsList extends Component
                 ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'lifting_monthly_ration', 'next_level_role_id')
                 ->first();
 
-            if (! $family || $family->next_level_role_id != 10) {
+            if (!$family || $family->next_level_role_id != 10) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
-
                 return;
             }
-
             // Explicitly clear editing flags to force AnnapurnaYojanaFormEdit to load fresh from the DB
             session()->forget('annapurna_is_draft_editing');
             session()->forget('annapurna_is_enquiry_editing');

@@ -166,10 +166,8 @@ class Helper
         if (empty($search)) {
             return '';
         }
-
         $length = strlen($search);
         $escapedSearch = addslashes($search);
-
         if (is_numeric($search)) {
             $numWhere = [];
             if ($length === 10) {
