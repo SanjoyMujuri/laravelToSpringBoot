@@ -342,7 +342,7 @@ class AyEnquiryReportMIS extends Component
     private function getDistrictReport(): array
     {
         $stats     = $this->fetchAndMerge(
-            ['zone1_read', 'zone2_read'],
+            $this->resolveConnections(),
             'created_by_dist_code'
         );
         $districts = District::where('is_active', 1)->orderBy('name', 'asc')->get(['lgd_code', 'name']);
