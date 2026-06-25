@@ -243,13 +243,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
                     'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
-                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card'
+                    'has_pan_card', 'pan_no', 'pan_name'
                 )
                 ->first();
 
@@ -267,9 +267,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $formData['hof_physical_disability'] = $hof->is_disabled ? 'Yes' : 'No';
                 $formData['hof_physical_disability_percentage'] = $hof->disability_percentage;
                 $formData['hof_physical_disability_cert_no'] = $hof->disability_cert_no;
-                $formData['hof_bank_name'] = $hof->bank_name;
-                $formData['hof_acc_no'] = $hof->bank_account_no;
-                $formData['hof_ifsc'] = $hof->ifsc_code;
+                $formData['hof_bank_name'] = isset($hof->bank_name) ? $hof->bank_name : '';
+                $formData['hof_acc_no'] = isset($hof->bank_account_no) ? $hof->bank_account_no : '';
+                $formData['hof_ifsc'] = isset($hof->ifsc_code) ? $hof->ifsc_code : '';
                 $formData['hof_epic_no'] = $hof->epic_no;
                 $formData['hof_assembly_constituency'] = $hof->assembly_constituency_no;
                 $formData['hof_part_no'] = $hof->part_no;
@@ -427,13 +427,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
                     'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
-                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                     'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'relation_with_hof'
+                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -449,10 +449,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'aadhaar' => $dbm->aadhaar_no,
                     'religion' => $dbm->religion,
                     'contact_no' => $dbm->mobile_no ?? '',
-                    'applying_for_ay' => $dbm->applying_for_annapurna_bhandar ? 'Yes' : 'No',
-                    'bank_name' => $dbm->bank_name,
-                    'acc_no' => $dbm->bank_account_no,
-                    'ifsc' => $dbm->ifsc_code,
+                    'applying_for_ay' => $dbm->applying_for_annapurna_bhandar ? 'Yes' : 'No',                   
                     'epic_no' => $dbm->epic_no,
                     'assembly_constituency' => $dbm->assembly_constituency_no,
                     'part_no' => $dbm->part_no,

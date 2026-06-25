@@ -1032,6 +1032,7 @@ class EnquiryApplicationsList extends Component
                 ->first();
 
             if (! $family) {
+                DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
                 return;
@@ -1040,6 +1041,7 @@ class EnquiryApplicationsList extends Component
             // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
             $expectedRoleId = 10;
             if ($family->next_level_role_id != $expectedRoleId) {
+                DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->processModalOpen = false;
 
@@ -1246,6 +1248,7 @@ class EnquiryApplicationsList extends Component
                 ->first();
 
             if (! $family) {
+                DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
                 return;
@@ -1254,6 +1257,7 @@ class EnquiryApplicationsList extends Component
             // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
             $expectedRoleId = 10;
             if ($family->next_level_role_id != $expectedRoleId) {
+                DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 $this->revertModalOpen = false;
                 $this->processModalOpen = false;
@@ -1262,6 +1266,7 @@ class EnquiryApplicationsList extends Component
             }
 
             if (empty($this->uploadedDocuments['124'])) {
+                DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Revert Document is required.']);
 
                 return;
