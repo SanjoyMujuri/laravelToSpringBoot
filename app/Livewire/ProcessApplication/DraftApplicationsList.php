@@ -300,17 +300,7 @@ class DraftApplicationsList extends Component
                     }
                 })
                 ->where('is_deleted', false)
-                ->select(
-                    'family_member_id',
-                    'government_sector',
-                    'private_sector',
-                    'formal_self_employed',
-                    'part_time',
-                    'informal_self_employed',
-                    'migrant_labourer',
-                    'unemployed',
-                    'others'
-                )
+                ->select('family_member_id')                   
                 ->get()->keyBy('family_member_id');
 
             $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
