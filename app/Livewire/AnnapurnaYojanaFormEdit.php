@@ -235,9 +235,22 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
+                ->select(
+                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
+                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
+                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
+                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
+                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
+                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
+                    'has_pan_card'
+                )
                 ->first();
 
             if ($hof) {
@@ -403,9 +416,22 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             // Query and load members details
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
+                ->select(
+                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
+                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
+                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
+                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
+                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
+                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
+                    'has_pan_card', 'relation_with_hof'
+                )
                 ->orderBy('id', 'asc')
                 ->get();
 
@@ -842,9 +868,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         // 1. Save HOF credit cards
         $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+            ->where('lgd_district_code', $this->createdByDistCode)
             ->where('family_id', $familyId)
             ->where('is_hof', true)
             ->where('is_deleted', 0)
+            ->select('id')
             ->first();
 
         if ($hof) {
