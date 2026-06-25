@@ -330,6 +330,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
@@ -364,6 +365,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($hofSchemes->count() > 0) {
                     $formData['hof_has_dbt_benefits'] = 'Yes';
@@ -383,6 +385,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($hofOtherIds->count() > 0) {
                     $cards = [];
@@ -512,6 +515,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
                     ->first();
                 if ($mEmp) {
                     $natures = [];
@@ -546,6 +550,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
@@ -565,6 +570,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($mKccs->count() > 0) {
                     $mCards = [];

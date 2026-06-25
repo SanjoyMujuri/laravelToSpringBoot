@@ -110,6 +110,7 @@ class DraftApplicationsList extends Component
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $districtId)
                 ->where('id', $familyId)
+                ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'has_digital_ration_card', 'ration_card_household_id', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'application_status', 'created_by_dist_code', 'pin_code', 'swasthya_sathi_urn', 'is_swasthya_sathi_urn_of_hof', 'kanyashree_id', 'has_any_member_received_lb_benefit', 'monthly_avg_family_income', 'updated_at', 'updated_by', 'created_by_local_body_code')
                 ->first();
 
             if (! $family) {
@@ -424,6 +425,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
@@ -459,6 +461,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($hofSchemes->count() > 0) {
                     $formData['hof_has_dbt_benefits'] = 'Yes';
@@ -479,6 +482,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($hofOtherIds->count() > 0) {
                     $cards = [];
@@ -597,6 +601,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
                     ->first();
                 if ($mEmp) {
                     $natures = [];
@@ -632,6 +637,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
@@ -652,6 +658,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($mKccs->count() > 0) {
                     $mCards = [];
