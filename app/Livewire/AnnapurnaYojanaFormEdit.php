@@ -249,7 +249,14 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name'
+                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof', 'relation_with_head_of_family',
+                    'bank_name', 'bank_account_no', 'ifsc_code',
+                    'is_govt_pensioner', 'govt_pensioner_member_no',
+                    'holds_constitutional_post', 'constitutional_post_member_no',
+                    'is_registered_gst', 'gstin',
+                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
+                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
+                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
                 )
                 ->first();
 
@@ -425,13 +432,20 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
                     'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
-                     'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof'
+                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof', 'relation_with_head_of_family',
+                    'bank_name', 'bank_account_no', 'ifsc_code',
+                    'is_govt_pensioner', 'govt_pensioner_member_no',
+                    'holds_constitutional_post', 'constitutional_post_member_no',
+                    'is_registered_gst', 'gstin',
+                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
+                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
+                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
