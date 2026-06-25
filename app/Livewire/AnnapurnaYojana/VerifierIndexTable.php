@@ -269,7 +269,6 @@ class VerifierIndexTable extends Component
                        AND hof.lgd_district_code = f.lgd_district_code 
                        AND COALESCE(hof.is_hof, false) = true";
         }
-        // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
             FROM   dbt_apy.families f
