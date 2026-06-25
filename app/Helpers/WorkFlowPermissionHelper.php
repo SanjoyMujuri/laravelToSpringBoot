@@ -562,4 +562,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-app-status-mis', $schemeId);
     }
+    public static function canSummarisedReportMis($schemeId = null): bool
+    {
+        return self::hasPermission('summarised-report-mis', $schemeId);
+    }
 }

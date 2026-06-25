@@ -49,7 +49,7 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-app-status-mis');
     }
-    public function ayEnquiryReportMisIndex()
+    public function summarisedReportMisIndex()
     {
         return view('mis-report.ay-enquiry-report-mis');
     }

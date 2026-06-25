@@ -266,7 +266,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-mis-gp-ward-count', 'gpWardCountIndex')->middleware('permission.redirect:canViewAymisGpWardCount')->name('ay-mis-gp-ward-count');
         Route::get('app-status-mis', 'appStatusMisIndex')->middleware('permission.redirect:canViewAppStatusMis')->name('app-status-mis');
         Route::get('ay-app-status-mis', 'ayAppStatusMisIndex')->middleware('permission.redirect:canViewAppStatusMis')->name('ay-app-status-mis');
-        Route::get('ay-enquiry-report-mis', 'ayEnquiryReportMisIndex')->name('ay-enquiry-report-mis');
+        Route::get('summarised-report-mis', 'summarisedReportMisIndex')->middleware('permission.redirect:canSummarisedReportMis')->name('summarised-report-mis');
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
