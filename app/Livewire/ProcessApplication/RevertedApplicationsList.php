@@ -249,7 +249,7 @@ class RevertedApplicationsList extends Component
                 ->select(
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
-                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'social_category', 'religion', 'has_physical_disability as is_disabled', 'physical_disability_certificate_no as disability_cert_no', 
                     'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
@@ -370,9 +370,9 @@ class RevertedApplicationsList extends Component
                 $formData['owns_4_wheeler'] = $hof->has_four_wheeler ? 'Yes' : 'No';
                 $formData['num_vehicles'] = $hof->vehicle_count;
 
-                if ($hof->vehicle_registration_no && $hof->vehicle_model) {
-                    $regs = json_decode($hof->vehicle_registration_no, true) ?: [];
-                    $models = json_decode($hof->vehicle_model, true) ?: [];
+                if (($hof->vehicle_registration_no ?? null) && ($hof->vehicle_model ?? null)) {
+                    $regs = json_decode($hof->vehicle_registration_no ?? '[]', true) ?: [];
+                    $models = json_decode($hof->vehicle_model ?? '[]', true) ?: [];
                     $vehicles = [];
                     for ($v = 0; $v < count($regs); $v++) {
                         $vehicles[] = [
@@ -383,13 +383,13 @@ class RevertedApplicationsList extends Component
                     $formData['vehicles'] = $vehicles;
                 }
 
-                $formData['has_health_insurance'] = ($hof->has_health_insurance && ! empty($hof->health_insurance_type)) ? 'Yes' : 'No';
-                $formData['health_insurance_type'] = $hof->health_insurance_type ?: '';
-                $formData['health_insurance_sum_assured'] = $hof->health_insurance_sum_assured;
-                $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium;
-                $formData['swasthya_sathi_urn'] = $hof->insurance_no ?: '';
+                $formData['has_health_insurance'] = (($hof->has_health_insurance ?? false) && ! empty($hof->health_insurance_type ?? null)) ? 'Yes' : 'No';
+                $formData['health_insurance_type'] = $hof->health_insurance_type ?? '';
+                $formData['health_insurance_sum_assured'] = $hof->health_insurance_sum_assured ?? '';
+                $formData['health_insurance_premium'] = $hof->health_insurance_annual_premium ?? '';
+                $formData['swasthya_sathi_urn'] = $hof->insurance_no ?? '';
 
-                $formData['hof_literate_status'] = ($hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status) ?? '';
+                $formData['hof_literate_status'] = (($hof->literacy_status ?? '') === 'Literate' ? ($hof->highest_educational_qualifications ?? '') : ($hof->literacy_status ?? '')) ?? '';
                 $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications ?? '';
                 $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax ?? null) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
                 $formData['has_pan_card'] = is_null($hof->has_pan_card ?? null) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
@@ -511,14 +511,14 @@ class RevertedApplicationsList extends Component
                 ->select(
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
-                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'social_category', 'religion', 'has_physical_disability as is_disabled', 'physical_disability_certificate_no as disability_cert_no', 
                     'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof'
+                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -526,23 +526,23 @@ class RevertedApplicationsList extends Component
             $members = [];
             foreach ($dbMembers as $index => $dbm) {
                 $mStructure = [
-                    'id' => $dbm->id,
-                    'name' => $dbm->member_name,
-                    'dob' => $dbm->date_of_birth,
-                    'gender' => $dbm->gender,
-                    'relation' => $dbm->relation_with_head_of_family,
-                    'aadhaar' => $dbm->aadhaar_no,
-                    'religion' => $dbm->religion,
+                    'id' => $dbm->id ?? null,
+                    'name' => $dbm->member_name ?? '',
+                    'dob' => $dbm->date_of_birth ?? '',
+                    'gender' => $dbm->gender ?? '',
+                    'relation' => $dbm->relation_with_head_of_family ?? $dbm->relation_with_hof ?? '',
+                    'aadhaar' => $dbm->aadhaar_no ?? '',
+                    'religion' => $dbm->religion ?? '',
                     'contact_no' => $dbm->mobile_no ?? '',
-                    'applying_for_ay' => $dbm->applying_for_annapurna_bhandar ? 'Yes' : 'No',                    
-                    'epic_no' => $dbm->epic_no,
-                    'assembly_constituency' => $dbm->assembly_constituency_no,
-                    'part_no' => $dbm->part_no,
-                    'physical_disability' => $dbm->is_disabled ? 'Yes' : 'No',
-                    'physical_disability_percentage' => $dbm->disability_percentage,
-                    'physical_disability_cert_no' => $dbm->disability_cert_no,
+                    'applying_for_ay' => ($dbm->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',                    
+                    'epic_no' => $dbm->epic_no ?? '',
+                    'assembly_constituency' => $dbm->assembly_constituency_no ?? '',
+                    'part_no' => $dbm->part_no ?? '',
+                    'physical_disability' => ($dbm->is_disabled ?? false) ? 'Yes' : 'No',
+                    'physical_disability_percentage' => $dbm->disability_percentage ?? '',
+                    'physical_disability_cert_no' => $dbm->disability_cert_no ?? '',
 
-                    'member_type' => $dbm->is_child ? 'child' : 'adult',
+                    'member_type' => ($dbm->is_child ?? false) ? 'child' : 'adult',
                     'school_grade' => $dbm->school_grade ?? '',
                     'school_name' => $dbm->school_name ?? '',
                     'school_type' => $dbm->school_type ?? '',
@@ -552,38 +552,38 @@ class RevertedApplicationsList extends Component
                     'vaccination_skip_reason_or_date' => $dbm->vaccination_skip_reason_or_date ?? '',
 
                     // Section B
-                    'has_digital_ration_card' => ($dbm->has_digital_ration_card || ! empty($dbm->digital_ration_card_no)) ? 'Yes' : 'No',
-                    'ration_card_no' => $dbm->digital_ration_card_no,
-                    'ration_card_type' => $dbm->digital_ration_card_type,
-                    'is_lifting_ration' => $dbm->lifting_monthly_ration ? 'Yes' : 'No',
+                    'has_digital_ration_card' => (($dbm->has_digital_ration_card ?? false) || ! empty($dbm->digital_ration_card_no ?? null)) ? 'Yes' : 'No',
+                    'ration_card_no' => $dbm->digital_ration_card_no ?? '',
+                    'ration_card_type' => $dbm->digital_ration_card_type ?? '',
+                    'is_lifting_ration' => ($dbm->lifting_monthly_ration ?? false) ? 'Yes' : 'No',
 
                     // Section C
-                    'has_health_insurance' => ($dbm->has_health_insurance && ! empty($dbm->health_insurance_type)) ? 'Yes' : 'No',
-                    'health_insurance_type' => $dbm->health_insurance_type ?: '',
-                    'health_insurance_premium' => $dbm->health_insurance_annual_premium,
-                    'health_insurance_sum_assured' => $dbm->health_insurance_sum_assured,
-                    'swasthya_sathi_urn' => $dbm->insurance_no ?: '',
+                    'has_health_insurance' => (($dbm->has_health_insurance ?? false) && ! empty($dbm->health_insurance_type ?? null)) ? 'Yes' : 'No',
+                    'health_insurance_type' => $dbm->health_insurance_type ?? '',
+                    'health_insurance_premium' => $dbm->health_insurance_annual_premium ?? '',
+                    'health_insurance_sum_assured' => $dbm->health_insurance_sum_assured ?? '',
+                    'swasthya_sathi_urn' => $dbm->insurance_no ?? '',
 
                     // Section D
-                    'has_pan_card' => is_null($dbm->has_pan_card) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
+                    'has_pan_card' => is_null($dbm->has_pan_card ?? null) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
                     'pan_name' => $dbm->pan_name ?? '',
                     'pan_no' => $dbm->pan_no ?? '',
                     'employment_nature' => '',
-                    'literate_status' => ($dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status) ?? '',
+                    'literate_status' => (($dbm->literacy_status ?? '') === 'Literate' ? ($dbm->highest_educational_qualifications ?? '') : ($dbm->literacy_status ?? '')) ?? '',
                     'highest_qualification' => $dbm->highest_educational_qualifications ?? '',
 
                     // Section E — Other docs (new UI field names)
-                    'caa_applied' => (! empty($dbm->caa_application_status) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
-                    'sir_tribunal_pending' => in_array($dbm->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $dbm->sir2026tribunal_status : '',
+                    'caa_applied' => (! empty($dbm->caa_application_status ?? null) && $dbm->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+                    'sir_tribunal_pending' => in_array($dbm->sir2026tribunal_status ?? null, ['Yes', 'No', 'Not Applicable']) ? $dbm->sir2026tribunal_status : '',
                     // Legacy
-                    'caa_status' => $dbm->caa_application_status ?: 'Not Applicable',
-                    'caa_app_no' => $dbm->caa_application_no,
-                    'caa_cert_no' => $dbm->caa_certificate_no,
+                    'caa_status' => $dbm->caa_application_status ?? 'Not Applicable',
+                    'caa_app_no' => $dbm->caa_application_no ?? '',
+                    'caa_cert_no' => $dbm->caa_certificate_no ?? '',
                     'kcc_cards' => [
                         ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
                     ],
-                    'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
-                    'sir_case_details' => $dbm->sir2026case_details,
+                    'sir_status' => $dbm->sir2026tribunal_status ?? 'Not Applicable',
+                    'sir_case_details' => $dbm->sir2026case_details ?? '',
 
                     // Section G
                     'has_dbt_benefits' => '',
@@ -794,8 +794,8 @@ class RevertedApplicationsList extends Component
             $dId = $formData['district_id'] ?? '';
             return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
-            $this->dispatch('hideloader');
-            Log::error('Error loading draft details inside DraftApplicationsList: '.$e->getMessage());
+            dd($e);
+            $this->dispatch('hideloader');        
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
