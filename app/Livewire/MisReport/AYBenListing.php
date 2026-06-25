@@ -70,19 +70,23 @@ class AYBenListing extends Component
         $this->dispatch('hideLoader');
     }
 
-    public function toggleFamilyMembers($familyId)
+    public function toggleFamilyMembers($familyId, $lgdDistrictCode = null)
     {
         if ($this->expandedFamilyId === $familyId) {
             $this->expandedFamilyId = null;
             $this->familyMembers = [];
         } else {
             $this->expandedFamilyId = $familyId;
-            $this->familyMembers = json_decode(json_encode(DB::connection($this->conn)
-                ->table('dbt_apy.family_members as fm')->join('dbt_apy.families as fd', function ($join) {
-                    $join->on('fm.family_id', '=', 'fd.id');
-                })
-                ->where('fm.family_id', $familyId)
-                ->where('fm.is_deleted', false)
+            $query = DB::connection($this->conn)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false);
+
+            if (!empty($lgdDistrictCode)) {
+                $query->where('lgd_district_code', $lgdDistrictCode);
+            }
+
+            $this->familyMembers = json_decode(json_encode($query
                 ->select('fm.id', 'fm.member_name', 'fm.relation_with_head_of_family', 'fm.aadhaar_no', 'fm.mobile_no', 'fd.created_by_dist_code', 'fm.family_serial', 'fd.app_serial')
                 ->get()), true);
         }

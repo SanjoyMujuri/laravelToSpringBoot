@@ -80,6 +80,41 @@ class EnquiryApplicationsList extends Component
 
     protected $conn;
     protected $connWrite;
+    public $revertDocName = '';
+
+    public $revertDocMaxSizeStr = '';
+
+    public $revertDocExtensionsStr = '';
+
+     public $previewModalOpen = false;
+
+    public $previewFamilyId = null;
+
+    public $previewFormData = [];
+
+    public $previewMembers = [];
+
+    public $previewAppSerialDisplay = '';
+
+    public $previewHofName = '';
+
+    public $previewDate = '';
+
+     public $processModalOpen = false;
+
+    public $processFamilyId = null;
+
+    public $processAction = 'send_to_verifier';
+
+    public $processRemarks = '';
+
+    public $processHofName = '';
+
+    public $processApplicationId = '';
+
+    public $processHofAadhaar = '';
+
+    public $processContactNo = '';
 
     public function toggleFamilyMembers($familyId, $districtId = null)
     {
@@ -132,13 +167,7 @@ class EnquiryApplicationsList extends Component
             $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
             $this->connWrite = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_write', 'pgsql');
         }
-    }
-
-    public $revertDocName = '';
-
-    public $revertDocMaxSizeStr = '';
-
-    public $revertDocExtensionsStr = '';
+    }   
 
     public function mount()
     {
@@ -361,20 +390,6 @@ class EnquiryApplicationsList extends Component
             'submissions' => $submissions,
         ]);
     }
-
-    public $previewModalOpen = false;
-
-    public $previewFamilyId = null;
-
-    public $previewFormData = [];
-
-    public $previewMembers = [];
-
-    public $previewAppSerialDisplay = '';
-
-    public $previewHofName = '';
-
-    public $previewDate = '';
 
     private function getApplicationDataForPdf($familyId, $districtCode = null)
     {
@@ -927,23 +942,7 @@ class EnquiryApplicationsList extends Component
         }
 
         return $mappedMembers;
-    }
-
-    public $processModalOpen = false;
-
-    public $processFamilyId = null;
-
-    public $processAction = 'send_to_verifier';
-
-    public $processRemarks = '';
-
-    public $processHofName = '';
-
-    public $processApplicationId = '';
-
-    public $processHofAadhaar = '';
-
-    public $processContactNo = '';
+    }   
 
     public function openProcessModal($familyId, $districtId = null, $hofName = '', $applicationId = '', $hofAadhaar = '', $contactNo = '')
     {

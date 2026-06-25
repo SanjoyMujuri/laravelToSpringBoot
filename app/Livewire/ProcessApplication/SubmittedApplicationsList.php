@@ -65,18 +65,24 @@ class SubmittedApplicationsList extends Component
         $this->resetPage();
     }
 
-    public function toggleFamilyMembers($familyId)
+    public function toggleFamilyMembers($familyId, $lgdDistrictCode = null)
     {
         if ($this->expandedFamilyId === $familyId) {
             $this->expandedFamilyId = null;
             $this->familyMembers = [];
         } else {
             $this->expandedFamilyId = $familyId;
-            $this->familyMembers = json_decode(json_encode(DB::connection($this->conn)
+            $query = DB::connection($this->conn)
                 ->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_deleted', false)
-                ->where('is_hof', false)
+                ->where('is_hof', false);
+
+            if (!empty($lgdDistrictCode)) {
+                $query->where('lgd_district_code', $lgdDistrictCode);
+            }
+
+            $this->familyMembers = json_decode(json_encode($query
                 ->select('member_name', 'relation_with_head_of_family', 'aadhaar_no', 'mobile_no')
                 ->get()), true);
         }
