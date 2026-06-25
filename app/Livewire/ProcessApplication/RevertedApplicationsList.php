@@ -249,7 +249,7 @@ class RevertedApplicationsList extends Component
                 ->select(
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
-                    'social_category', 'religion', 'has_physical_disability as is_disabled', 'physical_disability_certificate_no as disability_cert_no', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
                     'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
@@ -261,8 +261,8 @@ class RevertedApplicationsList extends Component
                 ->first();
 
             // Bulk load all members first to optimize queries
-            $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->createdByDistCode)
+            $dbMembers = \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $districtId)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -287,7 +287,7 @@ class RevertedApplicationsList extends Component
             }
 
             $allEmpNatures = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -304,7 +304,7 @@ class RevertedApplicationsList extends Component
                 ->get()->keyBy('family_member_id');
 
             $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -321,7 +321,7 @@ class RevertedApplicationsList extends Component
                 ->get()->groupBy('family_member_id');
 
             $allOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -511,7 +511,7 @@ class RevertedApplicationsList extends Component
                 ->select(
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
-                    'social_category', 'religion', 'has_physical_disability as is_disabled', 'physical_disability_certificate_no as disability_cert_no', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
                     'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
