@@ -1278,9 +1278,24 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $result = \App\Helpers\AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
         
         if (! $result['status']) {
+            // First check if this exact Aadhaar is already recorded under the current family locally.
+            // This handles cases where the API flags a duplicate but doesn't return duplicate_ids.
+            if ($this->familyId) {
+                $existsInCurrentFamilyLocally = \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('aadhaar_no', $aadhaar)
+                    ->where('family_id', $this->familyId)
+                    ->where('is_deleted', 0)
+                    ->exists();
+                    
+                if ($existsInCurrentFamilyLocally) {
+                    $this->aadhaarDuplicateMessage = '';
+                    return true;
+                }
+            }
+
             if (!empty($result['duplicate_ids']) && $this->familyId) {
                 // If the returned duplicate ID matches a member within the CURRENT family being edited, ignore the error
-                $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
+                $existsInCurrentFamily = \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where(function ($q) use ($result) {
                         $first = true;
                         foreach ($result['duplicate_ids'] as $id) {
