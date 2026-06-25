@@ -193,6 +193,8 @@ class ApproverIndexTable extends Component
         $conditions[] = 'fm.next_level_role_id = 20';
         $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         if ($this->district_id) {
+            $conditions[] = 'f.lgd_district_code = ?';
+            $bindings[]   = $this->district_id;
             $conditions[] = 'f.created_by_dist_code = ?';
             $bindings[]   = $this->district_id;
         }
@@ -200,7 +202,6 @@ class ApproverIndexTable extends Component
         if ($this->subdivision_id) {
             $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
         }
-
         if ($this->rural_urban == 1) {
             // Urban
             if ($this->blockurban) {
@@ -250,14 +251,21 @@ class ApproverIndexTable extends Component
     {
         [$where, $bindings] = $this->buildWhere();
 
+        $joinHof = "";
+        if ($this->search !== '') {
+            $joinHof = "LEFT JOIN dbt_apy.family_members hof 
+                        ON hof.family_id = f.id 
+                       AND hof.lgd_district_code = f.lgd_district_code 
+                       AND COALESCE(hof.is_hof, false) = true";
+        }
+
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm
-                   ON fm.family_id = f.id
-            LEFT JOIN dbt_apy.family_members hof
-                   ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
+            JOIN   dbt_apy.family_members fm 
+                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            {$joinHof}
             WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false
         ";
 
@@ -272,10 +280,9 @@ class ApproverIndexTable extends Component
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.verification_datetime
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm
-                   ON fm.family_id = f.id
-            LEFT JOIN dbt_apy.family_members hof
-                   ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
+            JOIN   dbt_apy.family_members fm 
+                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            {$joinHof}
             WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false
             ORDER  BY f.verification_datetime DESC, f.id ASC
             LIMIT  ? OFFSET ?
@@ -302,6 +309,14 @@ class ApproverIndexTable extends Component
 
         // ── 3. Fetch family + all members for those families ─────────────────
         $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
+
+        $districtFilter = "";
+        $memberBindings = $familyIds;
+        if ($this->district_id) {
+            $districtFilter = "AND f.lgd_district_code = ? AND fm.lgd_district_code = ?";
+            $memberBindings[] = $this->district_id;
+            $memberBindings[] = $this->district_id;
+        }
 
         $membersSql = "
             SELECT
@@ -332,13 +347,24 @@ class ApproverIndexTable extends Component
                 fm.family_serial,
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id AND fm.applying_for_annapurna_bhandar = true AND fm.next_level_role_id = 20
-            LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true AND hof.is_deleted = false
-            WHERE  f.id IN ({$placeholders}) AND fm.is_deleted = false AND f.is_deleted = false
+            JOIN   dbt_apy.family_members fm 
+                   ON fm.family_id = f.id 
+                  AND fm.lgd_district_code = f.lgd_district_code 
+                  AND fm.applying_for_annapurna_bhandar = true 
+                  AND fm.next_level_role_id = 20
+            LEFT JOIN dbt_apy.family_members hof 
+                   ON hof.family_id = f.id 
+                  AND hof.lgd_district_code = f.lgd_district_code 
+                  AND COALESCE(hof.is_hof, false) = true 
+                  AND hof.is_deleted = false
+            WHERE  f.id IN ({$placeholders}) 
+              {$districtFilter}
+              AND fm.is_deleted = false 
+              AND f.is_deleted = false
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
 
-        $rows = DB::connection($this->conn)->select($membersSql, $familyIds);
+        $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
         // ── 4. Resolve location names ────────────────────────────────────────
         $this->resolveLocationNames($rows);

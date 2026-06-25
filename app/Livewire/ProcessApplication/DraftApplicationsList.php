@@ -706,16 +706,21 @@ class DraftApplicationsList extends Component
         }
         $familyId = $this->deletingFamilyId;
         try {
-            $writeConn = ZoneDB::getWriteConnection();
-            DB::connection($writeConn)->beginTransaction();
-
-            $family = DB::connection($writeConn)->table('dbt_apy.families')
+            // First, find the family using the read connection to retrieve its district code
+            $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('id', $familyId)
                 ->where('application_status', 'DRAFT')
                 ->where(DB::raw('COALESCE(next_level_role_id, 0)'), '=', 0)
                 ->first();
 
             if ($family) {
+                $districtId = $family->lgd_district_code;
+                
+                // Get the write connection for this specific district zone
+                $writeConn = ZoneDB::getWriteConnection($districtId);
+                
+                DB::connection($writeConn)->beginTransaction();
+
                 // Soft delete related structures
                 $memberIds = DB::connection($writeConn)->table('dbt_apy.family_members')
                     ->where('family_id', $familyId)
@@ -746,6 +751,7 @@ class DraftApplicationsList extends Component
 
                 // Soft delete the family
                 DB::connection($writeConn)->table('dbt_apy.families')
+                    ->where('lgd_district_code', $districtId)
                     ->where('id', $familyId)
                     ->update([
                         'application_status' => 'DELETED',
@@ -761,7 +767,9 @@ class DraftApplicationsList extends Component
             }
             $this->cancelDelete();
         } catch (\Exception $e) {
-            DB::connection($writeConn)->rollBack();
+            if (isset($writeConn)) {
+                DB::connection($writeConn)->rollBack();
+            }
             Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',

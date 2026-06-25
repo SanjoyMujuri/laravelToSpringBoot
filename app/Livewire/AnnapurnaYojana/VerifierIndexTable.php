@@ -14,6 +14,8 @@ use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\VerifierDataExport;
 
 class VerifierIndexTable extends Component
 {
@@ -78,7 +80,6 @@ class VerifierIndexTable extends Component
             $this->rural_urban    = 1;
         }
     }
-
     public function resetFilters(): void
     {
         $this->search             = '';
@@ -100,6 +101,73 @@ class VerifierIndexTable extends Component
     public function updatedCreateModeFilter(): void
     {
         $this->resetPage();
+    }
+
+    public function exportExcel()
+    {
+        [$where, $bindings] = $this->buildWhere();
+
+        $sql = "
+            SELECT DISTINCT 
+                f.id AS family_id,
+                f.app_serial,
+                f.created_by_dist_code,
+                f.area_type,
+                f.lgd_district_code AS family_lgd_district_code,
+                f.lgd_block_mc_code,
+                f.lgd_gp_ward_code,
+                f.create_mode,
+                hof.member_name,
+                hof.mobile_no
+            FROM   dbt_apy.families f
+            JOIN   dbt_apy.family_members fm 
+                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            LEFT JOIN dbt_apy.family_members hof 
+                   ON hof.family_id = f.id AND hof.lgd_district_code = f.lgd_district_code AND COALESCE(hof.is_hof, false) = true
+            WHERE  {$where} 
+              AND  fm.is_deleted = false 
+              AND  f.is_deleted = false
+              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+        ";
+
+        $rows = DB::connection($this->conn)->select($sql, $bindings);
+
+        if (empty($rows)) {
+            session()->flash('error', 'No data found to export.');
+            return;
+        }
+
+        $this->resolveLocationNames($rows);
+
+        $exportData = [];
+        foreach ($rows as $row) {
+            $appId = $row->app_serial ? $row->created_by_dist_code . $row->app_serial : '';
+
+            $parts = [];
+            if (strtoupper($row->area_type ?? '') === 'RURAL') {
+                if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
+                if ($row->block ?? null) $parts[] = 'Block: ' . $row->block;
+                if ($row->gp ?? null) $parts[] = 'GP: ' . $row->gp;
+            } else {
+                if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
+                if ($row->ulb ?? null) $parts[] = 'ULB: ' . $row->ulb;
+                if ($row->ward ?? null) $parts[] = 'Ward: ' . $row->ward;
+            }
+            $address = $parts ? implode(' / ', $parts) : '';
+
+            $entryMode = strtoupper($row->create_mode ?? '') === 'C' ? 'Citizen' : 'Office';
+
+            $exportData[] = [
+                $appId,
+                $row->member_name ?? '',
+                $row->mobile_no ?? '',
+                $address,
+                $entryMode
+            ];
+        }
+
+        $filename = 'Verifier_Data_' . date('Ymd_His') . '.xlsx';
+        return Excel::download(new VerifierDataExport($exportData), $filename);
     }
 
     /**
@@ -138,6 +206,8 @@ class VerifierIndexTable extends Component
         }
 
         if ($this->district_id) {
+            $conditions[] = 'f.lgd_district_code = ?';
+            $bindings[]   = $this->district_id;
             $conditions[] = 'f.created_by_dist_code = ?';
             $bindings[]   = $this->district_id;
         }
@@ -195,15 +265,24 @@ class VerifierIndexTable extends Component
     {
         [$where, $bindings] = $this->buildWhere();
 
+        $joinHof = "";
+        if ($this->search !== '') {
+            $joinHof = "LEFT JOIN dbt_apy.family_members hof 
+                        ON hof.family_id = f.id 
+                       AND hof.lgd_district_code = f.lgd_district_code 
+                       AND COALESCE(hof.is_hof, false) = true";
+        }
         // ── 1. Count distinct families ───────────────────────────────────────
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm
-                   ON fm.family_id = f.id
-            LEFT JOIN dbt_apy.family_members hof
-                   ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
-            WHERE  {$where} AND fm.is_deleted = false
+            JOIN   dbt_apy.family_members fm 
+                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            {$joinHof}
+            WHERE  {$where} 
+              AND  fm.is_deleted = false 
+              AND  f.is_deleted = false 
+              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
         ";
 
         $total = (int) DB::connection($this->conn)
@@ -217,11 +296,13 @@ class VerifierIndexTable extends Component
         $familyIdsSql = "
             SELECT DISTINCT f.id AS family_id, f.created_at
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm
-                   ON fm.family_id = f.id
-            LEFT JOIN dbt_apy.family_members hof
-                   ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
-            WHERE  {$where} AND fm.is_deleted = false AND (fm.gender='F' and fm.applying_for_annapurna_bhandar = true  and  (fm.next_level_role_id = 15 or fm.next_level_role_id = 18))
+            JOIN   dbt_apy.family_members fm 
+                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            {$joinHof}
+            WHERE  {$where} 
+              AND  fm.is_deleted = false 
+              AND  f.is_deleted = false 
+              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
             ORDER  BY f.created_at DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
@@ -247,6 +328,14 @@ class VerifierIndexTable extends Component
 
         // ── 3. Fetch family + all members for those families ─────────────────
         $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
+
+        $districtFilter = "";
+        $memberBindings = $familyIds;
+        if ($this->district_id) {
+            $districtFilter = "AND f.lgd_district_code = ? AND fm.lgd_district_code = ?";
+            $memberBindings[] = $this->district_id;
+            $memberBindings[] = $this->district_id;
+        }
 
         $membersSql = "
             SELECT
@@ -275,12 +364,16 @@ class VerifierIndexTable extends Component
                 fm.lgd_district_code               AS member_lgd_district_code,
                 f.enquiry_remarks
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
-            WHERE  f.id IN ({$placeholders}) AND fm.is_deleted = false AND f.is_deleted = false
+            JOIN   dbt_apy.family_members fm 
+                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+            WHERE  f.id IN ({$placeholders}) 
+              {$districtFilter}
+              AND fm.is_deleted = false 
+              AND f.is_deleted = false
             ORDER  BY f.created_at DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
 
-        $rows = DB::connection($this->conn)->select($membersSql, $familyIds);
+        $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
         // ── 4. Resolve location names ────────────────────────────────────────
         $this->resolveLocationNames($rows);
