@@ -304,34 +304,7 @@ class EnquiryApplicationsList extends Component
         }
         $whereCon .= ' and f.next_level_role_id = ' . $roleId . ' and fm.next_level_role_id = ' . $roleId;
         if (! empty(trim($this->search))) {
-            $searchValue = trim($this->search);
-            $length = strlen($searchValue);
-
-            if (is_numeric($searchValue)) {
-                $numWhere = [];
-                if ($length === 10) {
-                    $numWhere[] = "fm.mobile_no = '" . addslashes($searchValue) . "'";
-                }
-                if ($length === 12) {
-                    // $numWhere[] = "fm.aadhaar_no = '" . addslashes($searchValue) . "'";
-                    $numWhere[] = "trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'";
-                }
-
-                // Direct numeric matching to utilize indexes
-                $numWhere[] = 'f.app_serial = ' . (int) $searchValue;
-
-                // Split search value if it might contain district code + app serial
-                if ($length > 3) {
-                    $distCode = (int) substr($searchValue, 0, 3);
-                    $serial = (int) substr($searchValue, 3);
-                    $numWhere[] = '(f.created_by_dist_code = ' . $distCode . ' and f.app_serial = ' . $serial . ')';
-                }
-
-                $whereCon .= ' and (' . implode(' OR ', $numWhere) . ')';
-            } else {
-                $searchTerm = strtolower($searchValue);
-                $whereCon .= " and LOWER(fm.member_name) LIKE '%" . addslashes($searchTerm) . "%'";
-            }
+            $whereCon .= \App\Helpers\Helper::getFamilySearchCondition($this->search, 'f');
         }
 
         $districtCond = '';
@@ -356,13 +329,11 @@ class EnquiryApplicationsList extends Component
             CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            " . $joinSql . "
             WHERE fm.is_hof = true AND fm.is_deleted = false" . $districtCond . $whereCon;
 
         $countSql = 'SELECT COUNT(1) as total
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            ' . $joinSql . '
             WHERE fm.is_hof = true AND fm.is_deleted = false' . $districtCond . $whereCon;
 
         $totalResult = DB::connection($this->conn)->select($countSql);

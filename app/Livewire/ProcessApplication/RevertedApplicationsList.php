@@ -780,18 +780,7 @@ class RevertedApplicationsList extends Component
 
         // Apply search term
         if (! empty(trim($this->search))) {
-            $searchValue = trim($this->search);
-            $length = strlen($searchValue);
-
-            if ($length === 10 && is_numeric($searchValue)) {
-                $whereCon .= " and fm.mobile_no = '".addslashes($searchValue)."'";
-            } elseif ($length === 12 && is_numeric($searchValue)) {
-                // $whereCon .= " and fm.aadhaar_no = '".addslashes($searchValue)."'";
-                 $whereCon .= " and trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'"; 
-            } else {
-                $searchTerm = strtolower($searchValue);
-                $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
-            }
+            $whereCon .= \App\Helpers\Helper::getFamilySearchCondition($this->search, 'f');
         }
 
         if (! empty($this->createMode)) {

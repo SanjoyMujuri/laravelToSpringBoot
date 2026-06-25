@@ -159,4 +159,41 @@ class Helper
         $response = array('lot_status' => $lot_status, 'lot_column' => $lot_column, 'lot_type' => $lot_type, 'lot_eligible' => $lot_eligible, 'lot_no' => $lot_no, 'lot_eligible_amount' => $lot_eligible_amount, 'lot_payment_amount' => $lot_payment_amount);
         return $response;
     }
+
+    public static function getFamilySearchCondition($search, $familyAlias = 'f')
+    {
+        $search = trim($search);
+        if (empty($search)) {
+            return '';
+        }
+
+        $length = strlen($search);
+        $escapedSearch = addslashes($search);
+
+        if (is_numeric($search)) {
+            $numWhere = [];
+            if ($length === 10) {
+                $numWhere[] = "EXISTS (SELECT 1 FROM dbt_apy.family_members as any_m WHERE any_m.family_id = {$familyAlias}.id AND any_m.lgd_district_code = {$familyAlias}.lgd_district_code AND any_m.is_deleted = false AND any_m.mobile_no = '{$escapedSearch}')";
+            }
+            if ($length === 12) {
+                $numWhere[] = "EXISTS (SELECT 1 FROM dbt_apy.family_members as any_m WHERE any_m.family_id = {$familyAlias}.id AND any_m.lgd_district_code = {$familyAlias}.lgd_district_code AND any_m.is_deleted = false AND any_m.aadhaar_no = '{$escapedSearch}')";
+            }
+
+            // Direct numeric matching to utilize indexes
+            $numWhere[] = "{$familyAlias}.app_serial = " . (int) $search;
+
+            // Split search value if it might contain district code + app serial
+            if ($length > 3) {
+                $distCode = (int) substr($search, 0, 3);
+                $serial = (int) substr($search, 3);
+                $numWhere[] = "({$familyAlias}.created_by_dist_code = {$distCode} and {$familyAlias}.app_serial = {$serial})";
+            }
+
+            return ' and (' . implode(' OR ', $numWhere) . ')';
+        } else {
+            $searchTerm = strtolower($search);
+            $escapedSearchTerm = addslashes($searchTerm);
+            return " and EXISTS (SELECT 1 FROM dbt_apy.family_members as any_m WHERE any_m.family_id = {$familyAlias}.id AND any_m.lgd_district_code = {$familyAlias}.lgd_district_code AND any_m.is_deleted = false AND LOWER(any_m.member_name) LIKE '%{$escapedSearchTerm}%')";
+        }
+    }
 }

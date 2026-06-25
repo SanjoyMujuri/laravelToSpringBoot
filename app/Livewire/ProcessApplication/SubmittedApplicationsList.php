@@ -211,29 +211,7 @@ class SubmittedApplicationsList extends Component
 
         // Apply search term
         if (! empty(trim($this->search))) {
-            $searchValue = trim($this->search);
-            $length = strlen($searchValue);
-
-            if (is_numeric($searchValue)) {
-                if ($length === 10) {
-                    $firstChar = substr($searchValue, 0, 1);
-                    if (in_array($firstChar, ['6', '7', '8', '9'])) {
-                        $whereCon .= " and fm.mobile_no = '" . addslashes($searchValue) . "'";
-                    } else {
-                        // Starts with 3 or other digits, treat as application ID (district code + serial)
-                        $distCode = (int) substr($searchValue, 0, 3);
-                        $serial = (int) substr($searchValue, 3);
-                        $whereCon .= " and f.created_by_dist_code = " . $distCode . " and f.app_serial = " . $serial;
-                    }
-                } elseif ($length === 12) {
-                    $whereCon .= " and trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'";          
-                } else {
-                    $whereCon .= " and f.app_serial = " . (int)$searchValue;
-                }
-            } else {
-                $searchTerm = strtolower($searchValue);
-                $whereCon .= " and LOWER(fm.member_name) LIKE '%".addslashes($searchTerm)."%'";
-            }
+            $whereCon .= \App\Helpers\Helper::getFamilySearchCondition($this->search, 'f');
         }
 
         if (strtolower($this->createMode) === 'c') {
