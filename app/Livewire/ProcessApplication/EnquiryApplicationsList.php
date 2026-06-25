@@ -330,7 +330,7 @@ class EnquiryApplicationsList extends Component
             fm.member_name as hof_name,
             fm.mobile_no as contact_no,
             fm.aadhaar_no as hof_aadhaar,
-            CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id
+            CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) as application_id
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
             WHERE fm.is_hof = true AND fm.is_deleted = false" . $districtCond . $whereCon;
@@ -1047,8 +1047,6 @@ class EnquiryApplicationsList extends Component
 
                 return;
             }
-
-
             $familyUpdate = [
                 'lgd_district_code' => $dId,
                 'next_level_role_id' => 15,
@@ -1060,19 +1058,16 @@ class EnquiryApplicationsList extends Component
                 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
             ];
-
             DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
                 ->where('id', $this->processFamilyId)
                 ->update($familyUpdate);
-
             $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
                 ->where('family_id', $this->processFamilyId)
                 ->where('is_deleted', false)
                 ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
                 ->get();
-
             $memberUpdate = [
                 'lgd_district_code' => $dId,
                 'next_level_role_id' => 15,
@@ -1081,24 +1076,20 @@ class EnquiryApplicationsList extends Component
                 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
             ];
-
             DB::connection($this->connWrite)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
                 ->where('family_id', $this->processFamilyId)
                 ->update($memberUpdate);
-
             $old_data = [
                 'next_level_role_id' => $family->next_level_role_id,
                 'application_status' => $family->application_status,
             ];
-
             $insertData = [];
             foreach ($affectedMembers as $affectedMember) {
                 $memberOldData = [
                     'next_level_role_id' => $affectedMember->next_level_role_id,
                     'application_status' => $affectedMember->application_status,
                 ];
-
                 $insertData[] = [
                     'tmp_application_id' => $family->tmp_application_id ?? null,
                     'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
@@ -1120,7 +1111,6 @@ class EnquiryApplicationsList extends Component
                     'reject_revert_cause_id' => null,
                 ];
             }
-
             $insertData[] = [
                 'tmp_application_id' => $family->tmp_application_id ?? null,
                 'lgd_district_code' => $family->lgd_district_code ?? null,
@@ -1246,14 +1236,12 @@ class EnquiryApplicationsList extends Component
                     'app_serial',
                 ])
                 ->first();
-
             if (! $family) {
                 DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
 
                 return;
             }
-
             // $expectedRoleId = (strtolower($family->create_mode) === 'o') ? 11 : 10;
             $expectedRoleId = 10;
             if ($family->next_level_role_id != $expectedRoleId) {
@@ -1264,14 +1252,12 @@ class EnquiryApplicationsList extends Component
 
                 return;
             }
-
             if (empty($this->uploadedDocuments['124'])) {
                 DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Revert Document is required.']);
 
                 return;
             }
-
             // Save document to storage and get path
             $docPath = null;
             if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
@@ -1432,13 +1418,10 @@ class EnquiryApplicationsList extends Component
             if (! empty($insertData)) {
                 DB::connection($this->connWrite)->table('dbt_apy.accept_reject_info')->insert($insertData);
             }
-
             DB::connection($this->connWrite)->commit();
-
             $this->revertModalOpen = false;
             $this->processModalOpen = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Application reverted successfully.']);
-
             $this->revertFamilyId = null;
             $this->revertRemark = '';
             $this->revertReasonId = '';
