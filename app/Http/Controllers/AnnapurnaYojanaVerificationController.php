@@ -1497,11 +1497,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
 
             $createMode = strtolower($family_data['family']['create_mode'] ?? '');
-
-            // Approver revert: member role 20 → revert whole family+members back to operator/citizen
-            // Verifier revert: member back to operator/citizen
             if ($currentRoleId === 20) {
-                // Approver reverting a verified member back to operator/citizen
                 $revertRoleId = ($createMode === 'c') ? 4 : 9;
                 $new_data = [
                     'next_level_role_id' => $revertRoleId,
@@ -1510,15 +1506,11 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
                 $successRoute = 'annapurna-yojana-approval';
                 $successMsg = 'Member and Family reverted. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
-
-                // Revert all members
                 DB::connection($this->conn)
                     ->table('dbt_apy.family_members')
                     ->where('is_deleted', false)
                     ->where('family_id', $familyId)
                     ->update($new_data);
-
-                // Revert family
                 DB::connection($this->conn)
                     ->table('dbt_apy.families')
                     ->where('is_deleted', false)
