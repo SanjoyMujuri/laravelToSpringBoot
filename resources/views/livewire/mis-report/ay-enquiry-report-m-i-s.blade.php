@@ -61,7 +61,7 @@
                             style="background-color:#0269a4 !important; color:#ffffff !important; border-color:#02588a;">
                             ONLINE
                         </th>
-                        
+
                         <th colspan="7" class="px-4 py-3 text-center whitespace-nowrap border text-sm font-bold tracking-wider"
                             style="background-color:#b45309 !important; color:#ffffff !important; border-color:#92400e;">
                             OFFLINE
@@ -71,20 +71,20 @@
                         {{-- ONLINE (7 columns) --}}
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of online<br>applications</th>
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of Annapurna Yojana<br>Applications</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>enquired by enquiry officer</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>verified by verified</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>finally approved</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>reverted</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of applications<br>rejected</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of Annapurna Yojana applications<br>enquired by enquiry officer</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of Annapurna Yojana applications<br>verified by verified</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of Annapurna Yojana applications<br>finally approved</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of Annapurna Yojana applications<br>reverted</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#0284c7; color:#fff; border-color:#0269a4;">Number of Annapurna Yojana applications<br>rejected</th>
 
                         {{-- OFFLINE (7 columns) --}}
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of offline<br>applications digitised</th>
                         <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of Annapurna Yojana<br>applications</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>enquired by enquiry officer</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>verified by verified</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>finally approved</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>reverted</th>
-                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of applications<br>rejected</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of Annapurna Yojana applications<br>enquired by enquiry officer</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of Annapurna Yojana applications<br>verified by verified</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of Annapurna Yojana applications<br>finally approved</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of Annapurna Yojana applications<br>reverted</th>
+                        <th class="px-3 py-2 text-center whitespace-nowrap border text-[11px] font-semibold" style="background-color:#d97706; color:#fff; border-color:#b45309;">Number of Annapurna Yojana applications<br>rejected</th>
                     </tr>
                 </thead>
 
