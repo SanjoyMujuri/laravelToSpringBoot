@@ -110,6 +110,7 @@ class RevertedApplicationsList extends Component
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $districtId)
                 ->where('id', $familyId)
+                ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'has_digital_ration_card', 'ration_card_household_id', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'application_status', 'created_by_dist_code', 'pin_code', 'swasthya_sathi_urn', 'is_swasthya_sathi_urn_of_hof', 'kanyashree_id', 'has_any_member_received_lb_benefit', 'monthly_avg_family_income', 'updated_at', 'updated_by', 'created_by_local_body_code')
                 ->first();
 
             if (! $family || $family->next_level_role_id != 7) {
@@ -245,7 +246,96 @@ class RevertedApplicationsList extends Component
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
+                ->select(
+                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
+                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
+                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
+                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
+                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
+                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
+                    'has_pan_card'
+                )
                 ->first();
+
+            // Bulk load all members first to optimize queries
+            $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('family_id', $familyId)
+                ->where('is_hof', false)
+                ->where('is_deleted', 0)
+                ->select(
+                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
+                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
+                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
+                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
+                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
+                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
+                    'has_pan_card', 'relation_with_hof'
+                )
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $allMembersIds = $dbMembers->pluck('id')->toArray();
+            if ($hof) {
+                $allMembersIds[] = $hof->id;
+            }
+
+            $allEmpNatures = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', false)
+                ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
+                ->get()->keyBy('family_member_id');
+
+            $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', 0)
+                ->select('family_member_id', 'scheme_name', 'opt_out')
+                ->get()->groupBy('family_member_id');
+
+            $allOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', 0)
+                ->select('family_member_id', 'id_type', 'id_no', 'issue_date', 'issuing_authority')
+                ->get()->groupBy('family_member_id');
 
             if ($hof) {
                 $formData['hof_name'] = $hof->member_name;
@@ -325,6 +415,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
@@ -360,6 +451,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($hofSchemes->count() > 0) {
                     $formData['hof_has_dbt_benefits'] = 'Yes';
@@ -380,6 +472,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($hofOtherIds->count() > 0) {
                     $cards = [];
@@ -417,6 +510,18 @@ class RevertedApplicationsList extends Component
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
+                ->select(
+                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
+                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
+                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
+                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
+                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
+                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
+                    'has_pan_card', 'relation_with_hof'
+                )
                 ->orderBy('id', 'asc')
                 ->get();
 
@@ -498,6 +603,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
                     ->first();
                 if ($mEmp) {
                     $natures = [];
@@ -533,6 +639,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
@@ -553,6 +660,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
+                    ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($mKccs->count() > 0) {
                     $mCards = [];
@@ -592,6 +700,7 @@ class RevertedApplicationsList extends Component
                     }
                 })
                 ->where('is_deleted', 0)
+                ->select('doc_type_id', 'family_member_id', 'response_id')
                 ->get();
 
             $getCardType = function ($docTypeId) {

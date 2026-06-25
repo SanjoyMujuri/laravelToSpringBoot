@@ -275,7 +275,23 @@ class SubmittedApplicationsList extends Component
                 return;
             }
 
-            $members = DB::connection($this->conn)->table('dbt_apy.family_members')->where('family_id', $familyId)->where('is_deleted', false)->get();
+            $members = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $family->lgd_district_code)
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false)
+                ->select(
+                    'id', 'is_hof', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
+                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
+                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
+                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
+                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
+                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
+                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
+                    'has_pan_card', 'relation_with_hof'
+                )
+                ->get();
             $hof = collect($members)->firstWhere('is_hof', true);
             $otherMembers = collect($members)->where('is_hof', false)->values()->all();
 
@@ -389,6 +405,7 @@ class SubmittedApplicationsList extends Component
         ];
 
         $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+            ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
             ->select(
@@ -424,6 +441,7 @@ class SubmittedApplicationsList extends Component
         }
 
         $hofSchemesRaw = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+            ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', 0)
             ->get(['scheme_name', 'opt_out']);
@@ -612,8 +630,8 @@ class SubmittedApplicationsList extends Component
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->select('tmp_application_id', 'lgd_district_code', 'next_level_role_id')
                 ->where('id', $familyId)
+                ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'has_digital_ration_card', 'ration_card_household_id', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'application_status', 'created_by_dist_code', 'pin_code', 'swasthya_sathi_urn', 'is_swasthya_sathi_urn_of_hof', 'kanyashree_id', 'has_any_member_received_lb_benefit', 'monthly_avg_family_income', 'updated_at', 'updated_by', 'created_by_local_body_code', 'next_level_role_id')
                 ->first();
 
             if (! $family || $family->next_level_role_id != 10) {

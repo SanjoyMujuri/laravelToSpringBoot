@@ -2658,12 +2658,8 @@ class AnnapurnaYojanaForm extends Component
 
             // 5. Update or Insert family details into dbt_apy.families
             $familyData = [
-                'tmp_application_id' => $appId,
                 'total_family_members' => (int) ($this->formData['num_family_members'] ?? 1),
-                // 'lifting_monthly_ration' => $liftingMonthlyRation,
-                // 'has_electricity_connection' => false,
                 'is_agreed' => (bool) ($this->formData['agree_consent'] ?? false),
-                'application_status' => 'DRAFT',
                 'lgd_district_code' => $lgdDistrictCode,
                 'lgd_block_mc_code' => $lgdBlockMcCode,
                 'lgd_gp_ward_code' => $lgdGpWardCode,
@@ -2676,19 +2672,24 @@ class AnnapurnaYojanaForm extends Component
                 'area_type' => ($this->formData['rural_urban'] ?? '') == 2 ? 'RURAL' : (($this->formData['rural_urban'] ?? '') == 1 ? 'URBAN' : null),
                 'ulb' => ($this->formData['rural_urban'] ?? '') == 1 ? (int) ($this->formData['blockurban'] ?? null) : null,
                 'updated_at' => now(),
+                'updated_by' => Auth::id(),
                 'created_by_dist_code' => $this->createdByDistCode,
                 'created_by_local_body_code' => $this->createdByLocalBodyCode,
                 'ip_address' => request()->ip(),
-
             ];
 
-            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('lgd_district_code', $lgdDistrictCode)->where('id', $this->familyId)->exists()) {
-                $familyData['updated_by'] = Auth::id();
-                DB::connection($this->conn)->table('dbt_apy.families')->where('lgd_district_code', $lgdDistrictCode)->where('id', $this->familyId)->update($familyData);
+            if ($this->familyId && DB::connection($this->conn)->table('dbt_apy.families')->where('lgd_district_code', $this->createdByDistCode)->where('id', $this->familyId)->exists()) {
+                DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('id', $this->familyId)
+                    ->update($familyData);
                 $familyId = $this->familyId;
             } else {
+                $familyData['tmp_application_id'] = $appId;
+                $familyData['application_status'] = 'DRAFT';
                 $familyData['created_at'] = now();
                 $familyData['created_by'] = Auth::id();
+                
                 if ($this->familyId) {
                     $familyData['id'] = $this->familyId;
                     DB::connection($this->conn)->table('dbt_apy.families')->insert($familyData);
