@@ -170,7 +170,7 @@ class ApproverIndexTable extends Component
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
                               OR hof.member_name ILIKE ?
                               OR hof.mobile_no   ILIKE ?)';
-            
+
             $term = '%' . $this->search . '%';
             $appSerialTerm = $term;
 
@@ -260,6 +260,8 @@ class ApproverIndexTable extends Component
                 f.verification_datetime,
                 f.create_mode,
                 CAST(f.tmp_application_id AS TEXT) AS application_id,
+                hof.member_name                    AS hof_name,
+                hof.mobile_no                      AS hof_mobile,
                 fm.id                              AS member_id,
                 fm.member_name,
                 fm.is_hof,
@@ -273,6 +275,7 @@ class ApproverIndexTable extends Component
                 fm.lgd_district_code               AS member_lgd_district_code
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm ON fm.family_id = f.id AND fm.applying_for_annapurna_bhandar = true AND fm.next_level_role_id = 20
+            LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true AND hof.is_deleted = false
             WHERE  f.id IN ({$placeholders}) AND fm.is_deleted = false AND f.is_deleted = false
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
