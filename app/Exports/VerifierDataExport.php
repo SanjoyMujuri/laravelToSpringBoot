@@ -23,6 +23,8 @@ class VerifierDataExport implements FromArray, WithHeadings
     {
         return [
             'Application ID',
+            'Member ID',
+            'HOF Name',
             'Name',
             'Mobile',
             'Address',

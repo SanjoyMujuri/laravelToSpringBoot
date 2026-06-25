@@ -136,7 +136,8 @@ return $parts ? implode(' / ', $parts) : '—';
                     @forelse ($families as $familyId => $members)
                     @php
                     $firstMember = $members->first();
-                    $hof = $members->firstWhere('is_hof', true) ?? $firstMember;
+                    $hofName = $firstMember->hof_name ?? $firstMember->member_name;
+                    $hofMobile = $firstMember->hof_mobile ?? $firstMember->mobile_no;
                     $rowBg = $loop->even ? 'bg-white dark:bg-gray-800' : 'bg-emerald-50/30 dark:bg-gray-750';
                     $totalCount = count($members);
                     $verifiedCount = $members->filter(function($m) {
@@ -164,14 +165,14 @@ return $parts ? implode(' / ', $parts) : '—';
                         <td class="px-4 py-3 align-top">
                             <div class="flex items-center gap-2 mb-1">
                                 <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
-                                    {{ strtoupper(substr($hof->member_name ?? '?', 0, 1)) }}
+                                    {{ strtoupper(substr($hofName ?? '?', 0, 1)) }}
                                 </div>
                                 <div>
                                     <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm leading-tight">
-                                        {{ $hof->member_name ?? '—' }} <span class="text-[10px] font-normal text-emerald-600 bg-emerald-100 px-1 rounded">HoF</span>
+                                        {{ $hofName ?? '—' }} <span class="text-[10px] font-normal text-emerald-600 bg-emerald-100 px-1 rounded">HoF</span>
                                     </p>
-                                    @if($hof->mobile_no)
-                                    <span class="font-mono text-[11px] text-gray-500"><i class="fas fa-phone-alt text-[10px]"></i> {{ $hof->mobile_no }}</span>
+                                    @if($hofMobile)
+                                    <span class="font-mono text-[11px] text-gray-500"><i class="fas fa-phone-alt text-[10px]"></i> {{ $hofMobile }}</span>
                                     @endif
                                 </div>
                             </div>
