@@ -744,7 +744,7 @@ class EnquiryApplicationsList extends Component
                 'others' => 'Others',
             ];
             foreach ($empNatureCols as $col => $label) {
-                if (! empty($hofEmp->$col)) {
+                if (! empty($hofEmp->$col ?? null)) {
                     $natures[] = $label;
                 }
             }
@@ -910,7 +910,7 @@ class EnquiryApplicationsList extends Component
                     'others' => 'Others',
                 ];
                 foreach ($empNatureCols as $col => $label) {
-                    if (! empty($mEmp->$col)) {
+                    if (! empty($mEmp->$col ?? null)) {
                         $natures[] = $label;
                     }
                 }
