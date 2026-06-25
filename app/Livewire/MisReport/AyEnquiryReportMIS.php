@@ -344,7 +344,7 @@ class AyEnquiryReportMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'created_by_local_body_code',
-            'created_by_dist_code = ? AND created_by_local_body_code IS NOT NULL',
+            'f.created_by_dist_code = ? AND f.created_by_local_body_code IS NOT NULL',
             [$districtId]
         );
 
@@ -364,7 +364,7 @@ class AyEnquiryReportMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'created_by_local_body_code',
-            'created_by_dist_code = ? AND created_by_local_body_code IS NOT NULL',
+            'f.created_by_dist_code = ? AND f.created_by_local_body_code IS NOT NULL',
             [$districtId]
         );
 
@@ -380,7 +380,7 @@ class AyEnquiryReportMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'created_by_local_body_code',
-            'created_by_dist_code = ? AND created_by_local_body_code IS NOT NULL',
+            'f.created_by_dist_code = ? AND f.created_by_local_body_code IS NOT NULL',
             [$districtId]
         );
 
@@ -396,7 +396,7 @@ class AyEnquiryReportMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_block_mc_code',
-            'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
+            'f.lgd_district_code = ? AND f.lgd_block_mc_code IS NOT NULL',
             [$districtId]
         );
 
@@ -419,7 +419,7 @@ class AyEnquiryReportMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_gp_ward_code IS NOT NULL',
+            'f.lgd_district_code = ? AND f.created_by_local_body_code = ? AND f.lgd_gp_ward_code IS NOT NULL',
             [$districtId, $blockId]
         );
 
@@ -442,7 +442,7 @@ class AyEnquiryReportMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL',
+            'f.lgd_district_code = ? AND f.lgd_block_mc_code = ? AND f.lgd_gp_ward_code IS NOT NULL',
             [$districtId, $municipalityId]
         );
 
