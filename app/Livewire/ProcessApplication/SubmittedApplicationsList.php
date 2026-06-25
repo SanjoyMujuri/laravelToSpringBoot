@@ -289,7 +289,7 @@ class SubmittedApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'relation_with_hof'
+                    'has_pan_card', 'relation_with_head_of_family'
                 )
                 ->get();
             $hof = collect($members)->firstWhere('is_hof', true);
@@ -324,10 +324,10 @@ class SubmittedApplicationsList extends Component
             $gpsList = collect(array_merge($this->getMasterDataArray('gps.js', 'gps'), $this->getMasterDataArray('ulb_wards.js', 'ulb_wards')));
             $assembliesList = collect($this->getMasterDataArray('assemblies.js', 'assemblies'));
 
-            $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
-            $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
-            $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
-            $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
+            $formData['district_id'] = data_get($districtsList->firstWhere('id', $formData['district_id']), 'text', $formData['district_id']);
+            $formData['blockurban'] = data_get($blocksList->firstWhere('id', $formData['blockurban']), 'text', $formData['blockurban']);
+            $formData['gpward'] = data_get($gpsList->firstWhere('id', $formData['gpward']), 'text', $formData['gpward']);
+            $formData['hof_assembly_constituency'] = data_get($assembliesList->firstWhere('id', $formData['hof_assembly_constituency']), 'text', $formData['hof_assembly_constituency']);
 
             $payload = \App\Helpers\PdfReceiptHelper::generatePdfPayload($formData, $mappedMembers);
 
@@ -345,7 +345,8 @@ class SubmittedApplicationsList extends Component
                 echo $pdf->output();
             }, 'Application_Receipt_'.($family->tmp_application_id ?? $familyId).'.pdf');
 
-        } catch (\Exception $e) {
+        } catch (\Exception $e) {   
+            dd($e);         
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to download PDF.',
