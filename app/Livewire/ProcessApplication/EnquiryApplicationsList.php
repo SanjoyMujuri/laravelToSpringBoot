@@ -1048,6 +1048,7 @@ class EnquiryApplicationsList extends Component
 
 
             $familyUpdate = [
+                'lgd_district_code' => $dId,
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
                 'enquiry_remarks' => $this->processRemarks,
@@ -1071,6 +1072,7 @@ class EnquiryApplicationsList extends Component
                 ->get();
 
             $memberUpdate = [
+                'lgd_district_code' => $dId,
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
                 'updated_at' => now(),
@@ -1328,6 +1330,7 @@ class EnquiryApplicationsList extends Component
             $nextLevelRoleId = (strtolower($family->create_mode) === 'o') ? 7 : 5;
 
             $familyUpdate = [
+                'lgd_district_code' => $dId,
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'enquiry_remarks' => $this->revertRemark,
@@ -1351,6 +1354,7 @@ class EnquiryApplicationsList extends Component
                 ->get();
 
             $memberUpdate = [
+                'lgd_district_code' => $dId,
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
                 'updated_at' => now(),
