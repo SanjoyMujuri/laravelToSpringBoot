@@ -219,8 +219,7 @@ class AyEnquiryReportMIS extends Component
                 ) AS offline_approved
 
             FROM dbt_apy.family_members f
-            WHERE f.is_deleted = false
-              AND (f.is_hof = true OR f.applying_for_annapurna_bhandar = true) {$where}
+            WHERE f.is_deleted = false {$where}
             GROUP BY f.{$groupCol}
         ";
     }
