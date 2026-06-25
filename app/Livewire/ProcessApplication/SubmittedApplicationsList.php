@@ -471,7 +471,9 @@ class SubmittedApplicationsList extends Component
                 'others' => 'Others',
             ];
             foreach ($empNatureCols as $col => $label) {
-                if (!empty($hofEmp->$col)) $natures[] = $label;
+                if (! empty($hofEmp->$col ?? null)) {
+                    $natures[] = $label;
+                }
             }
         }
         if (!empty($natures)) {
@@ -632,7 +634,9 @@ class SubmittedApplicationsList extends Component
                     'others' => 'Others',
                 ];
                 foreach ($empNatureCols as $col => $label) {
-                    if (!empty($mEmp->$col)) $natures[] = $label;
+                    if (! empty($mEmp->$col ?? null)) {
+                        $natures[] = $label;
+                    }
                 }
             }
             if (!empty($natures)) {

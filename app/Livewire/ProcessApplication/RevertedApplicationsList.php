@@ -417,28 +417,28 @@ class RevertedApplicationsList extends Component
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
-                    if ($hofEmp->government_sector) {
+                    if ($hofEmp->government_sector ?? false) {
                         $natures[] = 'Government Sector';
                     }
-                    if ($hofEmp->private_sector) {
+                    if ($hofEmp->private_sector ?? false) {
                         $natures[] = 'Salaried in Private';
                     }
-                    if ($hofEmp->formal_self_employed) {
+                    if ($hofEmp->formal_self_employed ?? false) {
                         $natures[] = 'Formal Sector Self-Employed';
                     }
-                    if ($hofEmp->part_time) {
+                    if ($hofEmp->part_time ?? false) {
                         $natures[] = 'Part-time job';
                     }
-                    if ($hofEmp->informal_self_employed) {
+                    if ($hofEmp->informal_self_employed ?? false) {
                         $natures[] = 'Informal Sector Self-Employed';
                     }
-                    if ($hofEmp->migrant_labourer) {
+                    if ($hofEmp->migrant_labourer ?? false) {
                         $natures[] = 'Migrant Labourer';
                     }
-                    if ($hofEmp->unemployed) {
+                    if ($hofEmp->unemployed ?? false) {
                         $natures[] = 'Unemployed';
                     }
-                    if ($hofEmp->others) {
+                    if ($hofEmp->others ?? false) {
                         $natures[] = 'Others';
                     }
                     $formData['hof_employment_nature'] = $natures;
@@ -602,28 +602,28 @@ class RevertedApplicationsList extends Component
                     ->first();
                 if ($mEmp) {
                     $natures = [];
-                    if ($mEmp->government_sector) {
+                    if ($mEmp->government_sector ?? false) {
                         $natures[] = 'Government Sector';
                     }
-                    if ($mEmp->private_sector) {
+                    if ($mEmp->private_sector ?? false) {
                         $natures[] = 'Salaried in Private';
                     }
-                    if ($mEmp->formal_self_employed) {
+                    if ($mEmp->formal_self_employed ?? false) {
                         $natures[] = 'Formal Sector Self-Employed';
                     }
-                    if ($mEmp->part_time) {
+                    if ($mEmp->part_time ?? false) {
                         $natures[] = 'Part-time job';
                     }
-                    if ($mEmp->informal_self_employed) {
+                    if ($mEmp->informal_self_employed ?? false) {
                         $natures[] = 'Informal Sector Self-Employed';
                     }
-                    if ($mEmp->migrant_labourer) {
+                    if ($mEmp->migrant_labourer ?? false) {
                         $natures[] = 'Migrant Labourer';
                     }
-                    if ($mEmp->unemployed) {
+                    if ($mEmp->unemployed ?? false) {
                         $natures[] = 'Unemployed';
                     }
-                    if ($mEmp->others) {
+                    if ($mEmp->others ?? false) {
                         $natures[] = 'Others';
                     }
                     $mStructure['employment_nature'] = $natures;
