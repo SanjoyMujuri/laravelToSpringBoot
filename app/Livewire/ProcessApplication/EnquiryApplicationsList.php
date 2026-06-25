@@ -762,9 +762,9 @@ class EnquiryApplicationsList extends Component
         if ($hofSchemes->isNotEmpty()) {
             $schemesArr = [];
             foreach ($hofSchemes as $hs) {
-                if (! empty($hs->scheme_name)) {
-                    $optOutStr = (filter_var($hs->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($hs->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
-                    $schemesArr[] = $hs->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                if (! empty($hs->scheme_name ?? null)) {
+                    $optOutStr = ($hs->opt_out ?? false) ? 'Yes' : 'No';
+                    $schemesArr[] = ($hs->scheme_name ?? '') . ' (Opt-out: ' . $optOutStr . ')';
                 }
             }
             if (! empty($schemesArr)) {
@@ -923,9 +923,9 @@ class EnquiryApplicationsList extends Component
             if ($mSchemes && $mSchemes->isNotEmpty()) {
                 $schemesArr = [];
                 foreach ($mSchemes as $hs) {
-                    if (! empty($hs->scheme_name)) {
-                        $optOutStr = (filter_var($hs->opt_out, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($hs->opt_out ?? '')) === 'yes') ? 'Yes' : 'No';
-                        $schemesArr[] = $hs->scheme_name . ' (Opt-out: ' . $optOutStr . ')';
+                    if (! empty($hs->scheme_name ?? null)) {
+                        $optOutStr = ($hs->opt_out ?? false) ? 'Yes' : 'No';
+                        $schemesArr[] = ($hs->scheme_name ?? '') . ' (Opt-out: ' . $optOutStr . ')';
                     }
                 }
                 if (! empty($schemesArr)) {

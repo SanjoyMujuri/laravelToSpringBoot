@@ -458,8 +458,8 @@ class DraftApplicationsList extends Component
                     $benefits = [];
                     foreach ($hofSchemes as $scheme) {
                         $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name,
-                            'opt_out' => (bool) $scheme->opt_out,
+                            'scheme_name' => $scheme->scheme_name ?? '',
+                            'opt_out' => (bool) ($scheme->opt_out ?? false),
                         ];
                     }
                     $formData['hof_dbt_benefits'] = $benefits;
@@ -634,8 +634,8 @@ class DraftApplicationsList extends Component
                     $benefits = [];
                     foreach ($mSchemes as $scheme) {
                         $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name,
-                            'opt_out' => (bool) $scheme->opt_out,
+                            'scheme_name' => $scheme->scheme_name ?? '',
+                            'opt_out' => (bool) ($scheme->opt_out ?? false),
                         ];
                     }
                     $mStructure['dbt_benefits'] = $benefits;
