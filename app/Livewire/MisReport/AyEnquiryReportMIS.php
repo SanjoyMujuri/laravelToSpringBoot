@@ -175,55 +175,56 @@ class AyEnquiryReportMIS extends Component
         $where = $extraWhere ? "AND {$extraWhere}" : '';
 
         return "
-            WITH filtered_families AS (
-                SELECT id, create_mode, next_level_role_id, {$groupCol} AS group_code
-                FROM dbt_apy.families
-                WHERE is_deleted = false {$where}
-            ),
-            filtered_members AS (
-                SELECT family_id, next_level_role_id
-                FROM dbt_apy.family_members
-                WHERE is_deleted = false AND applying_for_annapurna_bhandar = true
-            ),
-            f_agg AS (
-                SELECT
-                    group_code,
-                    COUNT(id) FILTER (WHERE create_mode = 'C' AND next_level_role_id >= 10) AS online_apps,
-                    COUNT(id) FILTER (WHERE create_mode IN ('O', 'o') AND next_level_role_id >= 10) AS offline_apps
-                FROM filtered_families
-                GROUP BY group_code
-            ),
-            fm_agg AS (
-                SELECT
-                    f.group_code,
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode = 'C' AND f.next_level_role_id >= 10) AS online_ay_apps,
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode IN ('O', 'o') AND f.next_level_role_id >= 10) AS offline_ay_apps,
-                    
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode = 'C' AND fm.next_level_role_id = 15) AS online_enq_completed,
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode = 'C' AND fm.next_level_role_id = 20) AS online_ver_completed,
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode = 'C' AND fm.next_level_role_id = 30) AS online_approved,
-                    
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode IN ('O', 'o') AND fm.next_level_role_id = 15) AS offline_enq_completed,
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode IN ('O', 'o') AND fm.next_level_role_id = 20) AS offline_ver_completed,
-                    COUNT(fm.family_id) FILTER (WHERE f.create_mode IN ('O', 'o') AND fm.next_level_role_id = 30) AS offline_approved
-                FROM filtered_families f
-                INNER JOIN filtered_members fm ON fm.family_id = f.id
-                GROUP BY f.group_code
-            )
             SELECT
-                COALESCE(f.group_code, fm.group_code) AS group_code,
-                COALESCE(f.online_apps, 0) AS online_apps,
-                COALESCE(fm.online_ay_apps, 0) AS online_ay_apps,
-                COALESCE(f.offline_apps, 0) AS offline_apps,
-                COALESCE(fm.offline_ay_apps, 0) AS offline_ay_apps,
-                COALESCE(fm.online_enq_completed, 0) AS online_enq_completed,
-                COALESCE(fm.online_ver_completed, 0) AS online_ver_completed,
-                COALESCE(fm.online_approved, 0) AS online_approved,
-                COALESCE(fm.offline_enq_completed, 0) AS offline_enq_completed,
-                COALESCE(fm.offline_ver_completed, 0) AS offline_ver_completed,
-                COALESCE(fm.offline_approved, 0) AS offline_approved
-            FROM f_agg f
-            FULL OUTER JOIN fm_agg fm ON f.group_code = fm.group_code
+                f.{$groupCol} AS group_code,
+
+                COUNT(f.id) FILTER (
+                    WHERE f.create_mode = 'C' AND f.next_level_role_id >= 10
+                ) AS online_apps,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode = 'C' AND f.next_level_role_id >= 10
+                ) AS online_ay_apps,
+
+                COUNT(f.id) FILTER (
+                    WHERE f.create_mode IN ('O','o') AND f.next_level_role_id >= 10
+                ) AS offline_apps,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode IN ('O','o') AND f.next_level_role_id >= 10
+                ) AS offline_ay_apps,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode = 'C' AND fm.next_level_role_id = 15
+                ) AS online_enq_completed,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode = 'C' AND fm.next_level_role_id = 20
+                ) AS online_ver_completed,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode = 'C' AND fm.next_level_role_id = 30
+                ) AS online_approved,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode IN ('O','o') AND fm.next_level_role_id = 15
+                ) AS offline_enq_completed,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode IN ('O','o') AND fm.next_level_role_id = 20
+                ) AS offline_ver_completed,
+
+                COUNT(fm.family_id) FILTER (
+                    WHERE f.create_mode IN ('O','o') AND fm.next_level_role_id = 30
+                ) AS offline_approved
+
+            FROM dbt_apy.families f
+            LEFT JOIN dbt_apy.family_members fm
+                ON fm.family_id = f.id
+                AND fm.is_deleted = false
+                AND fm.applying_for_annapurna_bhandar = true
+            WHERE f.is_deleted = false {$where}
+            GROUP BY f.{$groupCol}
         ";
     }
 
