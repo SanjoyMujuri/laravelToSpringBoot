@@ -262,7 +262,7 @@ class DraftApplicationsList extends Component
 
             // Bulk load all members first to optimize queries
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -276,7 +276,7 @@ class DraftApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'relation_with_hof'
+                    'has_pan_card', 'relation_with_head_of_family'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -287,7 +287,7 @@ class DraftApplicationsList extends Component
             }
 
             $allEmpNatures = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -314,7 +314,7 @@ class DraftApplicationsList extends Component
                 ->get()->keyBy('family_member_id');
 
             $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -331,7 +331,7 @@ class DraftApplicationsList extends Component
                 ->get()->groupBy('family_member_id');
 
             $allOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -403,29 +403,29 @@ class DraftApplicationsList extends Component
 
                 $formData['hof_literate_status'] = ($hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status) ?? '';
                 $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications ?? '';
-                $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
-                $formData['has_pan_card'] = is_null($hof->has_pan_card) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
-                $formData['hof_pan_no'] = $hof->pan_no;
-                $formData['hof_pan_name'] = $hof->pan_name;
+                $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax ?? null) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
+                $formData['has_pan_card'] = is_null($hof->has_pan_card ?? null) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
+                $formData['hof_pan_no'] = $hof->pan_no ?? '';
+                $formData['hof_pan_name'] = $hof->pan_name ?? '';
 
-                $formData['has_constitutional_post'] = is_null($hof->holds_constitutional_post) ? '' : ($hof->holds_constitutional_post ? 'Yes' : 'No');
-                $formData['constitutional_post_details'] = $hof->constitutional_post_member_no;
-                $formData['has_gst_reg'] = is_null($hof->is_registered_gst) ? '' : ($hof->is_registered_gst ? 'Yes' : 'No');
-                $formData['gstin'] = $hof->gstin;
-                $formData['has_pensioner'] = is_null($hof->is_govt_pensioner) ? '' : ($hof->is_govt_pensioner ? 'Yes' : 'No');
-                $formData['pensioner_details'] = $hof->govt_pensioner_member_no;
+                $formData['has_constitutional_post'] = is_null($hof->holds_constitutional_post ?? null) ? '' : ($hof->holds_constitutional_post ? 'Yes' : 'No');
+                $formData['constitutional_post_details'] = $hof->constitutional_post_member_no ?? '';
+                $formData['has_gst_reg'] = is_null($hof->is_registered_gst ?? null) ? '' : ($hof->is_registered_gst ? 'Yes' : 'No');
+                $formData['gstin'] = $hof->gstin ?? '';
+                $formData['has_pensioner'] = is_null($hof->is_govt_pensioner ?? null) ? '' : ($hof->is_govt_pensioner ? 'Yes' : 'No');
+                $formData['pensioner_details'] = $hof->govt_pensioner_member_no ?? '';
 
-                $formData['hof_applying_for_ay'] = $hof->applying_for_annapurna_bhandar ? 'Yes' : 'No';
-                $formData['has_pucca_rooms'] = $hof->has_three_pucca_rooms ? 'Yes' : 'No';
-                $formData['owns_land'] = $hof->owns_land ? 'Yes' : 'No';
-                $formData['land_size_decimals'] = $hof->landholding_size_decimals;
+                $formData['hof_applying_for_ay'] = ($hof->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No';
+                $formData['has_pucca_rooms'] = ($hof->has_three_pucca_rooms ?? false) ? 'Yes' : 'No';
+                $formData['owns_land'] = ($hof->owns_land ?? false) ? 'Yes' : 'No';
+                $formData['land_size_decimals'] = $hof->landholding_size_decimals ?? '';
 
                 // HOF employment nature
                 $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
-                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
+                    ->select('id', 'family_member_id', )
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
@@ -569,8 +569,8 @@ class DraftApplicationsList extends Component
 
                     // Section D
                     'has_pan_card' => is_null($dbm->has_pan_card) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
-                    'pan_name' => $dbm->pan_name,
-                    'pan_no' => $dbm->pan_no,
+                    'pan_name' => $dbm->pan_name ?? '',
+                    'pan_no' => $dbm->pan_no ?? '',
                     'employment_nature' => '',
                     'literate_status' => ($dbm->literacy_status === 'Literate' ? $dbm->highest_educational_qualifications : $dbm->literacy_status) ?? '',
                     'highest_qualification' => $dbm->highest_educational_qualifications ?? '',
@@ -601,7 +601,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
-                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
+                    ->select('id', 'family_member_id')
                     ->first();
                 if ($mEmp) {
                     $natures = [];
@@ -637,7 +637,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
-                    ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
+                    ->select('id', 'family_member_id')
                     ->get();
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
@@ -797,8 +797,8 @@ class DraftApplicationsList extends Component
             $dId = $formData['district_id'] ?? '';
             return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
-            $this->dispatch('hideloader');
-            Log::error('Error loading draft details inside DraftApplicationsList: ' . $e->getMessage());
+            dd($e);
+            $this->dispatch('hideloader');      
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
@@ -825,7 +825,7 @@ class DraftApplicationsList extends Component
             if ($family) {
                 // Soft delete related structures
                 $memberIds = DB::connection($writeConn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_id', $familyId)
                     ->pluck('id')
                     ->toArray();
@@ -874,7 +874,7 @@ class DraftApplicationsList extends Component
                         ->update(['is_deleted' => 1, 'deleted_at' => now()]);
 
                     DB::connection($writeConn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $this->createdByDistCode)
+                        ->where('lgd_district_code', $districtId)
                         ->where(function ($q) use ($memberIds) {
                             $first = true;
                             foreach ($memberIds as $id) {
