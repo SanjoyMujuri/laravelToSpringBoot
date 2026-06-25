@@ -1137,6 +1137,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     foreach ($ruleSet as $index => $rule) {
                         if ($rule instanceof \Closure) {
                             $ruleSet[$index] = function ($attribute, $value, $fail) {
+                                if (empty($value)) {
+                                    return;
+                                }
+                                if (! preg_match('/^[1-9]\d{11}$/', $value)) {
+                                    $fail('Aadhaar must be exactly 12 digits and cannot start with zero.');
+                                    return;
+                                }
                                 if (! \App\Helpers\AadhaarHelper::validate($value)) {
                                     $fail('The Aadhaar number is invalid (checksum validation failed).');
                                 }
