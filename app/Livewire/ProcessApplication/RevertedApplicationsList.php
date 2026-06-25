@@ -107,6 +107,7 @@ class RevertedApplicationsList extends Component
     {
         try {
             $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('id', $familyId)
                 ->first();
 
@@ -239,10 +240,86 @@ class RevertedApplicationsList extends Component
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
                 ->first();
+
+            // Bulk load all members first to optimize queries
+            $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('family_id', $familyId)
+                ->where('is_hof', false)
+                ->where('is_deleted', 0)
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $allMembersIds = $dbMembers->pluck('id')->toArray();
+            if ($hof) {
+                $allMembersIds[] = $hof->id;
+            }
+
+            $allEmpNatures = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', false)
+                ->select(
+                    'family_member_id',
+                    'government_sector',
+                    'private_sector',
+                    'formal_self_employed',
+                    'part_time',
+                    'informal_self_employed',
+                    'migrant_labourer',
+                    'unemployed',
+                    'others'
+                )
+                ->get()->keyBy('family_member_id');
+
+            $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', 0)
+                ->select('family_member_id', 'scheme_name', 'opt_out')
+                ->get()->groupBy('family_member_id');
+
+            $allOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', 0)
+                ->select('family_member_id', 'id_type', 'id_no', 'issue_date', 'issuing_authority')
+                ->get()->groupBy('family_member_id');
 
             if ($hof) {
                 $formData['hof_name'] = $hof->member_name;
@@ -318,10 +395,7 @@ class RevertedApplicationsList extends Component
                 $formData['land_size_decimals'] = $hof->landholding_size_decimals;
 
                 // HOF employment nature
-                $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', false)
-                    ->first();
+                $hofEmp = $allEmpNatures->get($hof->id);
                 if ($hofEmp) {
                     $natures = [];
                     if ($hofEmp->government_sector) {
@@ -352,10 +426,7 @@ class RevertedApplicationsList extends Component
                 }
 
                 // HOF Govt schemes / DBT
-                $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $hofSchemes = $allGovtSchemes->get($hof->id) ?? collect();
                 if ($hofSchemes->count() > 0) {
                     $formData['hof_has_dbt_benefits'] = 'Yes';
                     $benefits = [];
@@ -371,10 +442,7 @@ class RevertedApplicationsList extends Component
                 }
 
                 // HOF Credit cards and Certificates
-                $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $hofOtherIds = $allOtherIds->get($hof->id) ?? collect();
                 if ($hofOtherIds->count() > 0) {
                     $cards = [];
                     foreach ($hofOtherIds as $kcc) {
@@ -405,13 +473,7 @@ class RevertedApplicationsList extends Component
                 }
             }
 
-            // Query and load members details
-            $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
-                ->where('is_hof', false)
-                ->where('is_deleted', 0)
-                ->orderBy('id', 'asc')
-                ->get();
+            // Query and load members details (already loaded in bulk)
 
             $members = [];
             foreach ($dbMembers as $index => $dbm) {
@@ -487,10 +549,7 @@ class RevertedApplicationsList extends Component
 
                 // Member employment nature
                 $mStructure['employment_nature'] = [];
-                $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', false)
-                    ->first();
+                $mEmp = $allEmpNatures->get($dbm->id);
                 if ($mEmp) {
                     $natures = [];
                     if ($mEmp->government_sector) {
@@ -521,10 +580,7 @@ class RevertedApplicationsList extends Component
                 }
 
                 // Member Govt schemes / DBT
-                $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mSchemes = $allGovtSchemes->get($dbm->id) ?? collect();
                 if ($mSchemes->count() > 0) {
                     $mStructure['has_dbt_benefits'] = 'Yes';
                     $benefits = [];
@@ -540,10 +596,7 @@ class RevertedApplicationsList extends Component
                 }
 
                 // Member KCC Cards
-                $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
-                    ->get();
+                $mKccs = $allOtherIds->get($dbm->id) ?? collect();
                 if ($mKccs->count() > 0) {
                     $mCards = [];
                     foreach ($mKccs as $mKcc) {
@@ -569,8 +622,20 @@ class RevertedApplicationsList extends Component
             // Query and load uploaded documents
             $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
-                ->whereIn('family_member_id', $allMembersIds)
+                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', 0)
+                ->select('doc_type_id', 'family_member_id', 'response_id')
                 ->get();
 
             $getCardType = function ($docTypeId) {

@@ -566,6 +566,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                 ->select('doc_type_id', 'family_member_id', 'response_id')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -701,6 +702,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $oldMembersForAudit = [];
         if ($familyIdBefore) {
             $oldFamilyForAudit = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('id', $familyIdBefore)
                 ->select([
                     'tmp_application_id',
@@ -715,6 +717,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->first();                
                 
             $oldMembersForAudit = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyIdBefore)
                 ->where('is_deleted', false)
                 ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
@@ -729,6 +732,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             if (session('annapurna_is_enquiry_editing')) {
                 DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('id', $familyId)
                     ->update([
                         'application_status' => 'ENQUIRY_PROCESSED',
@@ -738,6 +742,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     ]);
 
                 DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_id', $familyId)
                     ->update([
                         'application_status' => 'ENQUIRY_PROCESSED',
@@ -754,6 +759,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                     // Force update status to SUBMITTED and role to 10 if it was reverted
                     DB::connection($this->conn)->table('dbt_apy.families')
+                        ->where('lgd_district_code', $this->createdByDistCode)
                         ->where('id', $familyId)
                         ->where(function ($q) {
                             $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
@@ -766,6 +772,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ]);
 
                     DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $this->createdByDistCode)
                         ->where('family_id', $familyId)
                         ->where(function ($q) {
                             $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
@@ -981,7 +988,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
-            ->whereIn('id_type', $certTypes)
+            ->where(function ($q) use ($certTypes) {
+                $first = true;
+                foreach ($certTypes as $type) {
+                    if ($first) {
+                        $q->where('id_type', $type);
+                        $first = false;
+                    } else {
+                        $q->orWhere('id_type', $type);
+                    }
+                }
+            })
             ->where('is_deleted', 0)
             ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
@@ -1025,7 +1042,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if (!empty($idsToDelete)) {
             DB::connection($this->conn)
                 ->table('dbt_apy.member_other_ids')
-                ->whereIn('id', $idsToDelete)
+                ->where(function ($q) use ($idsToDelete) {
+                    $first = true;
+                    foreach ($idsToDelete as $id) {
+                        if ($first) {
+                            $q->where('id', $id);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id', $id);
+                        }
+                    }
+                })
                 ->update([
                     'is_deleted' => 1,
                     'deleted_at' => now(),
@@ -1223,7 +1250,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             if (!empty($result['duplicate_ids']) && $this->familyId) {
                 // If the returned duplicate ID matches a member within the CURRENT family being edited, ignore the error
                 $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->whereIn('id', $result['duplicate_ids'])
+                    ->where(function ($q) use ($result) {
+                        $first = true;
+                        foreach ($result['duplicate_ids'] as $id) {
+                            if ($first) {
+                                $q->where('id', $id);
+                                $first = false;
+                            } else {
+                                $q->orWhere('id', $id);
+                            }
+                        }
+                    })
                     ->where('family_id', $this->familyId)
                     ->where('is_deleted', 0)
                     ->exists();

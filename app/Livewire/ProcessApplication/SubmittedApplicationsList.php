@@ -315,7 +315,7 @@ class SubmittedApplicationsList extends Component
                 $formData = array_merge($formData, $hofData);
             }
 
-            $mappedMembers = $this->mapMembersData($otherMembers);
+            $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code);
 
             // Format Application ID
             $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
@@ -411,6 +411,7 @@ class SubmittedApplicationsList extends Component
         ];
 
         $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+            ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
             ->select(
@@ -446,6 +447,7 @@ class SubmittedApplicationsList extends Component
         }
 
         $hofSchemesRaw = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+            ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', 0)
             ->get(['scheme_name', 'opt_out']);
@@ -482,7 +484,7 @@ class SubmittedApplicationsList extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers)
+    private function mapMembersData($otherMembers, $lgdDistrictCode = null)
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
         
@@ -491,7 +493,18 @@ class SubmittedApplicationsList extends Component
         
         if (!empty($memberIds)) {
             $allMemberEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->whereIn('family_member_id', $memberIds)
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where(function ($q) use ($memberIds) {
+                    $first = true;
+                    foreach ($memberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', false)
                 ->select(
                     'family_member_id',
@@ -508,9 +521,19 @@ class SubmittedApplicationsList extends Component
                 ->keyBy('family_member_id');
 
             $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->whereIn('family_member_id', $memberIds)
-                ->where('is_deleted', false
-                )
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where(function ($q) use ($memberIds) {
+                    $first = true;
+                    foreach ($memberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', false)
                 ->select('family_member_id', 'scheme_name', 'opt_out')
                 ->get()
                 ->groupBy('family_member_id');
