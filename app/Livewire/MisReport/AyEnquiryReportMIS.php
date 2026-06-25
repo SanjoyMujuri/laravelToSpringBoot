@@ -179,7 +179,7 @@ class AyEnquiryReportMIS extends Component
                 f.{$groupCol} AS group_code,
 
                 COUNT(1) FILTER (
-                    WHERE f.create_mode = 'C' AND f.next_level_role_id >= 10
+                    WHERE f.is_hof = true AND f.create_mode = 'C' AND f.next_level_role_id >= 10
                 ) AS online_apps,
 
                 COUNT(1) FILTER (
@@ -187,7 +187,7 @@ class AyEnquiryReportMIS extends Component
                 ) AS online_ay_apps,
 
                 COUNT(1) FILTER (
-                    WHERE f.create_mode IN ('O','o') AND f.next_level_role_id >= 10
+                    WHERE f.is_hof = true AND f.create_mode IN ('O','o') AND f.next_level_role_id >= 10
                 ) AS offline_apps,
 
                 COUNT(1) FILTER (
