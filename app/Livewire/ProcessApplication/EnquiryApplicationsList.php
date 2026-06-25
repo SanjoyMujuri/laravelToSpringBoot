@@ -486,7 +486,17 @@ class EnquiryApplicationsList extends Component
         if (!empty($allMemberIds)) {
             $docs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                 ->where('lgd_district_code', $family->lgd_district_code)
-                ->whereIn('family_member_id', $allMemberIds)
+                ->where(function ($q) use ($allMemberIds) {
+                    $first = true;
+                    foreach ($allMemberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', false)
                 ->select(['family_member_id', 'doc_type_id', 'response_id'])
                 ->get();
@@ -771,9 +781,19 @@ class EnquiryApplicationsList extends Component
 
         if (! empty($memberIds)) {
             $empQuery = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->where('lgd_district_code', $districtCode);
-            $allMemberEmp = $empQuery->whereIn('family_member_id', $memberIds)
-                ->where('is_deleted', false)
+                ->where('lgd_district_code', $districtCode)
+                ->where(function ($q) use ($memberIds) {
+                    $first = true;
+                    foreach ($memberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                });
+            $allMemberEmp = $empQuery->where('is_deleted', false)
                 ->select(
                     'family_member_id',
                     'government_sector',
@@ -789,9 +809,19 @@ class EnquiryApplicationsList extends Component
                 ->keyBy('family_member_id');
 
             $schemesQuery = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->where('lgd_district_code', $districtCode);
-            $allMemberSchemes = $schemesQuery->whereIn('family_member_id', $memberIds)
-                ->where('is_deleted', 0)
+                ->where('lgd_district_code', $districtCode)
+                ->where(function ($q) use ($memberIds) {
+                    $first = true;
+                    foreach ($memberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                });
+            $allMemberSchemes = $schemesQuery->where('is_deleted', 0)
                 ->select('family_member_id', 'scheme_name', 'opt_out')
                 ->get()
                 ->groupBy('family_member_id');

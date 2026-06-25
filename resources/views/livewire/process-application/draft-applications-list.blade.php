@@ -170,7 +170,7 @@
                             </td>
                             <td class="px-6 py-4 text-center space-x-2 whitespace-nowrap">
                                 <span class="mobile-label" style="text-align: left;">Actions</span>
-                                <button wire:click="editDraft('{{ $draft->family_id }}')" x-on:click="$dispatch('showloader')"
+                                <button wire:click="editDraft('{{ $draft->family_id }}', '{{ $draft->created_by_dist_code }}')" x-on:click="$dispatch('showloader')"
                                     class="inline-flex items-center px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition duration-150">
                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor">

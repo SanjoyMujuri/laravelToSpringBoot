@@ -103,10 +103,12 @@ class DraftApplicationsList extends Component
         $this->resetPage();
     }
 
-    public function editDraft($familyId)
+    public function editDraft($familyId, $districtId)
     {
         try {
+            $this->conn = ZoneDB::getReadConnection($districtId);
             $family = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $districtId)
                 ->where('id', $familyId)
                 ->first();
 
@@ -239,6 +241,7 @@ class DraftApplicationsList extends Component
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $districtId)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
@@ -319,6 +322,7 @@ class DraftApplicationsList extends Component
 
                 // HOF employment nature
                 $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
                     ->first();
@@ -353,6 +357,7 @@ class DraftApplicationsList extends Component
 
                 // HOF Govt schemes / DBT
                 $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
                     ->get();
@@ -372,6 +377,7 @@ class DraftApplicationsList extends Component
 
                 // HOF Credit cards and Certificates
                 $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
                     ->get();
@@ -407,6 +413,7 @@ class DraftApplicationsList extends Component
 
             // Query and load members details
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $districtId)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -488,6 +495,7 @@ class DraftApplicationsList extends Component
                 // Member employment nature
                 $mStructure['employment_nature'] = [];
                 $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
                     ->first();
@@ -522,6 +530,7 @@ class DraftApplicationsList extends Component
 
                 // Member Govt schemes / DBT
                 $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
                     ->get();
@@ -541,6 +550,7 @@ class DraftApplicationsList extends Component
 
                 // Member KCC Cards
                 $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
                     ->get();
@@ -569,7 +579,18 @@ class DraftApplicationsList extends Component
             // Query and load uploaded documents
             $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
-                ->whereIn('family_member_id', $allMembersIds)
+                ->where('lgd_district_code', $districtId)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', 0)
                 ->get();
 
@@ -703,18 +724,22 @@ class DraftApplicationsList extends Component
 
                 if (! empty($memberIds)) {
                     DB::connection($writeConn)->table('dbt_apy.member_employment_natures')
+                        ->where('lgd_district_code', $family->lgd_district_code)
                         ->whereIn('family_member_id', $memberIds)
                         ->update(['is_deleted' => 1, 'deleted_at' => now()]);
 
                     DB::connection($writeConn)->table('dbt_apy.member_govt_schemes')
+                        ->where('lgd_district_code', $family->lgd_district_code)
                         ->whereIn('family_member_id', $memberIds)
                         ->update(['is_deleted' => 1, 'deleted_at' => now()]);
 
                     DB::connection($writeConn)->table('dbt_apy.member_other_ids')
+                        ->where('lgd_district_code', $family->lgd_district_code)
                         ->whereIn('family_member_id', $memberIds)
                         ->update(['is_deleted' => 1, 'deleted_at' => now()]);
 
                     DB::connection($writeConn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $family->lgd_district_code)
                         ->whereIn('id', $memberIds)
                         ->update(['is_deleted' => 1, 'deleted_at' => now()]);
                 }
@@ -869,7 +894,7 @@ class DraftApplicationsList extends Component
             // }
         }
 
-        $baseSql = 'SELECT f.id as family_id, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
+        $baseSql = 'SELECT f.id as family_id, f.created_by_dist_code, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
 
         // Count for pagination
         $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';

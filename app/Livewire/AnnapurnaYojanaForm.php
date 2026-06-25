@@ -1817,7 +1817,17 @@ class AnnapurnaYojanaForm extends Component
             // 1. Pre-fetch all active documents for these members
             $existingDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                 ->where('lgd_district_code', $lgdDistrictCode)
-                ->whereIn('family_member_id', $memberIds)
+                ->where(function ($q) use ($memberIds) {
+                    $first = true;
+                    foreach ($memberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', 0)
                 ->select('id', 'family_member_id', 'doc_type_id', 'response_id')
                 ->get()
@@ -1862,14 +1872,34 @@ class AnnapurnaYojanaForm extends Component
             if (!empty($docsToUpdateIds)) {
                 DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('id', $docsToUpdateIds)
+                    ->where(function ($q) use ($docsToUpdateIds) {
+                        $first = true;
+                        foreach ($docsToUpdateIds as $dId) {
+                            if ($first) {
+                                $q->where('id', $dId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('id', $dId);
+                            }
+                        }
+                    })
                     ->update(['updated_at' => $now, 'updated_by' => Auth::id()]);
             }
 
             if (!empty($docsToDeleteIds)) {
                 DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('id', $docsToDeleteIds)
+                    ->where(function ($q) use ($docsToDeleteIds) {
+                        $first = true;
+                        foreach ($docsToDeleteIds as $dId) {
+                            if ($first) {
+                                $q->where('id', $dId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('id', $dId);
+                            }
+                        }
+                    })
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'updated_by' => Auth::id()]);
             }
 
@@ -2831,23 +2861,73 @@ class AnnapurnaYojanaForm extends Component
             if (! empty($membersToDelete)) {
                 DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
+                    ->where(function ($q) use ($membersToDelete) {
+                        $first = true;
+                        foreach ($membersToDelete as $mId) {
+                            if ($first) {
+                                $q->where('family_member_id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('family_member_id', $mId);
+                            }
+                        }
+                    })
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
                 DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
+                    ->where(function ($q) use ($membersToDelete) {
+                        $first = true;
+                        foreach ($membersToDelete as $mId) {
+                            if ($first) {
+                                $q->where('family_member_id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('family_member_id', $mId);
+                            }
+                        }
+                    })
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
+                    ->where(function ($q) use ($membersToDelete) {
+                        $first = true;
+                        foreach ($membersToDelete as $mId) {
+                            if ($first) {
+                                $q->where('family_member_id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('family_member_id', $mId);
+                            }
+                        }
+                    })
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
                 DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
+                    ->where(function ($q) use ($membersToDelete) {
+                        $first = true;
+                        foreach ($membersToDelete as $mId) {
+                            if ($first) {
+                                $q->where('family_member_id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('family_member_id', $mId);
+                            }
+                        }
+                    })
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'updated_by' => Auth::id()]);
                 DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('id', $membersToDelete)
+                    ->where(function ($q) use ($membersToDelete) {
+                        $first = true;
+                        foreach ($membersToDelete as $mId) {
+                            if ($first) {
+                                $q->where('id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('id', $mId);
+                            }
+                        }
+                    })
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
             }
 
@@ -3274,8 +3354,18 @@ class AnnapurnaYojanaForm extends Component
         if (! empty($toDelete)) {
             DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                 ->where('family_member_id', $memberId)
-                ->whereIn('scheme_name', $toDelete)
                 ->where('lgd_district_code', $lgdDistrictCode)
+                ->where(function ($q) use ($toDelete) {
+                    $first = true;
+                    foreach ($toDelete as $scheme) {
+                        if ($first) {
+                            $q->where('scheme_name', $scheme);
+                            $first = false;
+                        } else {
+                            $q->orWhere('scheme_name', $scheme);
+                        }
+                    }
+                })
                 ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
         }
         // Restore, Update or Insert active ones
@@ -3327,8 +3417,19 @@ class AnnapurnaYojanaForm extends Component
 
         $existing = DB::connection($this->conn)
             ->table('dbt_apy.member_other_ids')
+            ->where('lgd_district_code', $lgdDistrictCode)
             ->where('family_member_id', $hofMemberId)
-            ->whereIn('id_type', $certTypes)
+            ->where(function ($q) use ($certTypes) {
+                $first = true;
+                foreach ($certTypes as $type) {
+                    if ($first) {
+                        $q->where('id_type', $type);
+                        $first = false;
+                    } else {
+                        $q->orWhere('id_type', $type);
+                    }
+                }
+            })
             ->where('is_deleted', 0)
             ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
@@ -3373,7 +3474,18 @@ class AnnapurnaYojanaForm extends Component
         if (!empty($idsToDelete)) {
             DB::connection($this->conn)
                 ->table('dbt_apy.member_other_ids')
-                ->whereIn('id', $idsToDelete)
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where(function ($q) use ($idsToDelete) {
+                    $first = true;
+                    foreach ($idsToDelete as $dId) {
+                        if ($first) {
+                            $q->where('id', $dId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id', $dId);
+                        }
+                    }
+                })
                 ->update([
                     'is_deleted' => 1,
                     'deleted_at' => $now,

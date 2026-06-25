@@ -981,7 +981,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
-            ->whereIn('id_type', $certTypes)
+            ->where(function ($q) use ($certTypes) {
+                $first = true;
+                foreach ($certTypes as $type) {
+                    if ($first) {
+                        $q->where('id_type', $type);
+                        $first = false;
+                    } else {
+                        $q->orWhere('id_type', $type);
+                    }
+                }
+            })
             ->where('is_deleted', 0)
             ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
@@ -1025,7 +1035,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if (!empty($idsToDelete)) {
             DB::connection($this->conn)
                 ->table('dbt_apy.member_other_ids')
-                ->whereIn('id', $idsToDelete)
+                ->where(function ($q) use ($idsToDelete) {
+                    $first = true;
+                    foreach ($idsToDelete as $dId) {
+                        if ($first) {
+                            $q->where('id', $dId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id', $dId);
+                        }
+                    }
+                })
                 ->update([
                     'is_deleted' => 1,
                     'deleted_at' => now(),

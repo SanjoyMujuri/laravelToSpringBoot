@@ -322,21 +322,51 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
             if (!empty($allMembersIds)) {
                 $allEmpNatures = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->select('family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
-                    ->whereIn('family_member_id', $allMembersIds)
+                    ->where(function ($q) use ($allMembersIds) {
+                        $first = true;
+                        foreach ($allMembersIds as $mId) {
+                            if ($first) {
+                                $q->where('family_member_id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('family_member_id', $mId);
+                            }
+                        }
+                    })
                     ->where('is_deleted', false)
                     ->get()
                     ->keyBy('family_member_id');
 
                 $allSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
                     ->select('family_member_id', 'scheme_name', 'opt_out')
-                    ->whereIn('family_member_id', $allMembersIds)
+                    ->where(function ($q) use ($allMembersIds) {
+                        $first = true;
+                        foreach ($allMembersIds as $mId) {
+                            if ($first) {
+                                $q->where('family_member_id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('family_member_id', $mId);
+                            }
+                        }
+                    })
                     ->where('is_deleted', 0)
                     ->get()
                     ->groupBy('family_member_id');
 
                 $allOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                     ->select('family_member_id', 'id_type', 'id_no', 'issue_date', 'issuing_authority')
-                    ->whereIn('family_member_id', $allMembersIds)
+                    ->where(function ($q) use ($allMembersIds) {
+                        $first = true;
+                        foreach ($allMembersIds as $mId) {
+                            if ($first) {
+                                $q->where('family_member_id', $mId);
+                                $first = false;
+                            } else {
+                                $q->orWhere('family_member_id', $mId);
+                            }
+                        }
+                    })
                     ->where('is_deleted', 0)
                     ->get()
                     ->groupBy('family_member_id');
@@ -641,7 +671,17 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
             // Query and load uploaded documents
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                 ->select('family_member_id', 'doc_type_id', 'response_id')
-                ->whereIn('family_member_id', $allMembersIds)
+                ->where(function ($q) use ($allMembersIds) {
+                    $first = true;
+                    foreach ($allMembersIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', 0)
                 ->get();
 
@@ -963,7 +1003,17 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
         if (! empty($toDelete)) {
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
                 ->where('family_member_id', $memberId)
-                ->whereIn('id_type', $toDelete)
+                ->where(function ($q) use ($toDelete) {
+                    $first = true;
+                    foreach ($toDelete as $type) {
+                        if ($first) {
+                            $q->where('id_type', $type);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id_type', $type);
+                        }
+                    }
+                })
                 ->update([
                     'is_deleted' => 1,
                     'updated_at' => now(),
@@ -1034,7 +1084,17 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('family_member_id', $hofMemberId)
-            ->whereIn('id_type', $certTypes)
+            ->where(function ($q) use ($certTypes) {
+                $first = true;
+                foreach ($certTypes as $type) {
+                    if ($first) {
+                        $q->where('id_type', $type);
+                        $first = false;
+                    } else {
+                        $q->orWhere('id_type', $type);
+                    }
+                }
+            })
             ->get()
             ->keyBy('id_type');
 

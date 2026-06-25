@@ -293,7 +293,7 @@ class SubmittedApplicationsList extends Component
                 $formData = array_merge($formData, $hofData);
             }
 
-            $mappedMembers = $this->mapMembersData($otherMembers);
+            $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code ?? null);
 
             // Format Application ID
             $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
@@ -460,7 +460,7 @@ class SubmittedApplicationsList extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers)
+    private function mapMembersData($otherMembers, $districtCode = null)
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
         
@@ -468,8 +468,21 @@ class SubmittedApplicationsList extends Component
         $allMemberSchemes = collect();
         
         if (!empty($memberIds)) {
-            $allMemberEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->whereIn('family_member_id', $memberIds)
+            $empQuery = DB::connection($this->conn)->table('dbt_apy.member_employment_natures');
+            if ($districtCode) {
+                $empQuery->where('lgd_district_code', $districtCode);
+            }
+            $allMemberEmp = $empQuery->where(function ($q) use ($memberIds) {
+                    $first = true;
+                    foreach ($memberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
                 ->where('is_deleted', false)
                 ->select(
                     'family_member_id',
@@ -485,10 +498,22 @@ class SubmittedApplicationsList extends Component
                 ->get()
                 ->keyBy('family_member_id');
 
-            $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->whereIn('family_member_id', $memberIds)
-                ->where('is_deleted', false
-                )
+            $schemesQuery = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes');
+            if ($districtCode) {
+                $schemesQuery->where('lgd_district_code', $districtCode);
+            }
+            $allMemberSchemes = $schemesQuery->where(function ($q) use ($memberIds) {
+                    $first = true;
+                    foreach ($memberIds as $mId) {
+                        if ($first) {
+                            $q->where('family_member_id', $mId);
+                            $first = false;
+                        } else {
+                            $q->orWhere('family_member_id', $mId);
+                        }
+                    }
+                })
+                ->where('is_deleted', false)
                 ->select('family_member_id', 'scheme_name', 'opt_out')
                 ->get()
                 ->groupBy('family_member_id');

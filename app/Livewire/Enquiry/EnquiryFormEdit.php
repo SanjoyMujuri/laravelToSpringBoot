@@ -953,8 +953,19 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
 
         if (! empty($toDelete)) {
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_member_id', $memberId)
-                ->whereIn('id_type', $toDelete)
+                ->where(function ($q) use ($toDelete) {
+                    $first = true;
+                    foreach ($toDelete as $type) {
+                        if ($first) {
+                            $q->where('id_type', $type);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id_type', $type);
+                        }
+                    }
+                })
                 ->update([
                     'is_deleted' => 1,
                     'updated_at' => now(),
@@ -1026,8 +1037,19 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+            ->where('lgd_district_code', $lgdDistrictCode)
             ->where('family_member_id', $hofMemberId)
-            ->whereIn('id_type', $certTypes)
+            ->where(function ($q) use ($certTypes) {
+                $first = true;
+                foreach ($certTypes as $type) {
+                    if ($first) {
+                        $q->where('id_type', $type);
+                        $first = false;
+                    } else {
+                        $q->orWhere('id_type', $type);
+                    }
+                }
+            })
             ->get()
             ->keyBy('id_type');
 
@@ -1036,6 +1058,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
         foreach ($toDelete as $type) {
             if ($existing->has($type)) {
                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('family_member_id', $hofMemberId)
                     ->where('id_type', $type)
                     ->update([
@@ -1056,6 +1079,7 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
                     || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
                 ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('id', $record->id)
                         ->update([
                             'id_no' => $idNo,
