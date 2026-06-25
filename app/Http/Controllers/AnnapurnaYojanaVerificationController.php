@@ -29,7 +29,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
     public function __construct()
     {
-        $this->connRead = ZoneDB::getReadConnection();
+        $this->connRead = ZoneDB::getWriteConnection();
         $this->connWrite = ZoneDB::getWriteConnection();
     }
     // ── Index Pages ──────────────────────────────────────────────────────────
