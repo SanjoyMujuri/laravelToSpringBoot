@@ -607,7 +607,7 @@ class Ay1EnquiryReportMIS extends Component
 
     public function render()
     {
-        return view('livewire.mis-report.ay-enquiry-report-m-i-s', [
+        return view('livewire.mis-report.ay1-enquiry-report-m-i-s', [
             'locationLabel' => $this->getLocationLabel(),
         ]);
     }
