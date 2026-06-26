@@ -285,7 +285,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Map to new UI field: match DB value, default to empty to force selection
                 $formData['hof_sir_tribunal_pending'] = in_array($hof->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : '';
 
-                $formData['owns_4_wheeler'] = $hof->has_four_wheeler ? 'Yes' : 'No';
+                $defaultNo = $family->application_status === 'ENQUIRY_REVERTED' ? 'No' : '';
+
+                $formData['owns_4_wheeler'] = is_null($hof->has_four_wheeler) ? $defaultNo : ($hof->has_four_wheeler ? 'Yes' : 'No');
                 $formData['num_vehicles'] = $hof->vehicle_count;
 
                 if ($hof->vehicle_registration_no && $hof->vehicle_model) {
@@ -309,21 +311,21 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 $formData['hof_literate_status'] = ($hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status) ?? '';
                 $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications ?? '';
-                $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
-                $formData['has_pan_card'] = is_null($hof->has_pan_card) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
+                $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? $defaultNo : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
+                $formData['has_pan_card'] = is_null($hof->has_pan_card) ? $defaultNo : ($hof->has_pan_card ? 'Yes' : 'No');
                 $formData['hof_pan_no'] = $hof->pan_no;
                 $formData['hof_pan_name'] = $hof->pan_name;
 
-                $formData['has_constitutional_post'] = is_null($hof->holds_constitutional_post) ? '' : ($hof->holds_constitutional_post ? 'Yes' : 'No');
+                $formData['has_constitutional_post'] = is_null($hof->holds_constitutional_post) ? $defaultNo : ($hof->holds_constitutional_post ? 'Yes' : 'No');
                 $formData['constitutional_post_details'] = $hof->constitutional_post_member_no;
-                $formData['has_gst_reg'] = is_null($hof->is_registered_gst) ? '' : ($hof->is_registered_gst ? 'Yes' : 'No');
+                $formData['has_gst_reg'] = is_null($hof->is_registered_gst) ? $defaultNo : ($hof->is_registered_gst ? 'Yes' : 'No');
                 $formData['gstin'] = $hof->gstin;
-                $formData['has_pensioner'] = is_null($hof->is_govt_pensioner) ? '' : ($hof->is_govt_pensioner ? 'Yes' : 'No');
+                $formData['has_pensioner'] = is_null($hof->is_govt_pensioner) ? $defaultNo : ($hof->is_govt_pensioner ? 'Yes' : 'No');
                 $formData['pensioner_details'] = $hof->govt_pensioner_member_no;
 
-                $formData['hof_applying_for_ay'] = $hof->applying_for_annapurna_bhandar ? 'Yes' : 'No';
-                $formData['has_pucca_rooms'] = $hof->has_three_pucca_rooms ? 'Yes' : 'No';
-                $formData['owns_land'] = $hof->owns_land ? 'Yes' : 'No';
+                $formData['hof_applying_for_ay'] = is_null($hof->applying_for_annapurna_bhandar) ? $defaultNo : ($hof->applying_for_annapurna_bhandar ? 'Yes' : 'No');
+                $formData['has_pucca_rooms'] = is_null($hof->has_three_pucca_rooms) ? $defaultNo : ($hof->has_three_pucca_rooms ? 'Yes' : 'No');
+                $formData['owns_land'] = is_null($hof->owns_land) ? $defaultNo : ($hof->owns_land ? 'Yes' : 'No');
                 $formData['land_size_decimals'] = $hof->landholding_size_decimals;
 
                 // HOF employment nature
