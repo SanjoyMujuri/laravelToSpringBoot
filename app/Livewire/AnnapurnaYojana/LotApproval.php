@@ -62,14 +62,13 @@ class LotApproval extends Component
         $this->selected_lot_no = $lotNo;
         $this->conn = ZoneDB::getWriteConnection($this->district_id);
 
-        $this->selected_lot_master = DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+        $this->selected_lot_master = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
             ->where('lot_no', $lotNo)
             ->first();
 
-        $this->selected_lot_members = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+        $this->selected_lot_members = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
             ->where('lot_no', $lotNo)
-            ->where('rejected_for_payment', false)
-            ->orderBy('created_at', 'asc')
+            ->orderByRaw('rejected_for_payment ASC, created_at ASC')
             ->get();
 
         // Resolve GP/Ward names
@@ -100,11 +99,11 @@ class LotApproval extends Component
 
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection('pgsql')->beginTransaction();
+        DB::connection($this->conn)->beginTransaction();
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 2 (Approved by Approver)
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $this->selected_lot_no)
                 ->update([
                     'lot_status' => 2,
@@ -113,27 +112,27 @@ class LotApproval extends Component
                 ]);
 
             // Retrieve member ids in the lot
-            $memberIds = collect($this->selected_lot_members)->pluck('id')->toArray();
+            $memberIds = collect($this->selected_lot_members)->pluck('member_id')->toArray();
 
             // Update original family members
-            DB::connection($this->connWrite)->table('dbt_apy.family_members')
-                ->whereIn('id', $memberIds)
-                ->where('lgd_district_code', $this->district_lgd_code) // Partition pruning
-                ->update([
-                    'next_level_role_id' => 30, // Approved
-                    'application_status' => 'APPROVED',
-                    'approval_datetime' => now(),
-                    'approved_by' => Auth::id()
-                ]);
+            // DB::connection($this->connWrite)->table('dbt_apy.family_members')
+            //     ->whereIn('id', $memberIds)
+            //     ->where('lgd_district_code', $this->district_lgd_code) // Partition pruning
+            //     ->update([
+            //         'next_level_role_id' => 30, // Approved
+            //         'application_status' => 'APPROVED',
+            //         'approval_datetime' => now(),
+            //         'approved_by' => Auth::id()
+            //     ]);
 
             DB::connection($this->connWrite)->commit();
-            DB::connection('pgsql')->commit();
+            DB::connection($this->conn)->commit();
 
             session()->flash('success', 'Lot ' . $this->selected_lot_no . ' approved successfully.');
             $this->closeLotDetails();
         } catch (\Exception $e) {
             DB::connection($this->connWrite)->rollBack();
-            DB::connection('pgsql')->rollBack();
+            DB::connection($this->conn)->rollBack();
             Log::error('Lot approval error: ' . $e->getMessage());
             session()->flash('error', 'Error approving lot: ' . $e->getMessage());
         }
@@ -147,20 +146,20 @@ class LotApproval extends Component
 
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection('pgsql')->beginTransaction();
+        DB::connection($this->conn)->beginTransaction();
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 3 (Rejected by Approver)
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $this->selected_lot_no)
                 ->update([
-                    'lot_status' => 3,
+                    'lot_status' => -3,
                     'updated_by' => Auth::id(),
                     'updated_at' => now()
                 ]);
 
             // Retrieve member ids in the lot
-            $memberIds = collect($this->selected_lot_members)->pluck('id')->toArray();
+            $memberIds = collect($this->selected_lot_members)->pluck('member_id')->toArray();
 
             // Revert original family members back to pending (role 10)
             DB::connection($this->connWrite)->table('dbt_apy.family_members')
@@ -173,21 +172,50 @@ class LotApproval extends Component
                 ]);
 
             // Delete lot details records for this lot so they can be re-lot-generated later
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $this->selected_lot_no)
                 ->delete();
 
             DB::connection($this->connWrite)->commit();
-            DB::connection('pgsql')->commit();
+            DB::connection($this->conn)->commit();
 
             session()->flash('success', 'Lot ' . $this->selected_lot_no . ' has been rejected.');
             $this->closeLotDetails();
         } catch (\Exception $e) {
             DB::connection($this->connWrite)->rollBack();
-            DB::connection('pgsql')->rollBack();
+            DB::connection($this->conn)->rollBack();
             Log::error('Lot rejection error: ' . $e->getMessage());
             session()->flash('error', 'Error rejecting lot: ' . $e->getMessage());
         }
+    }
+
+    public function toggleRejectMember($id, $reject)
+    {
+        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+
+        DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            ->where('member_id', $id)
+            ->where('lot_no', $this->selected_lot_no)
+            ->update([
+                'rejected_for_payment' => $reject,
+                'updated_by'           => Auth::id(),
+                'updated_at'           => now(),
+            ]);
+
+        // Keep ben_count accurate
+        $acceptedCount = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            ->where('lot_no', $this->selected_lot_no)
+            ->where('rejected_for_payment', false)
+            ->count();
+
+        DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            ->where('lot_no', $this->selected_lot_no)
+            ->update(['ben_count' => $acceptedCount, 'updated_at' => now()]);
+
+        // Refresh members
+        $this->selectLot($this->selected_lot_no);
+
+        $this->dispatch('toastr', ['type' => 'success', 'message' => $reject ? 'Member marked for rejection.' : 'Member rejection undone.']);
     }
 
     // ── Application Preview and PDF download ────────────────────────────────
@@ -247,7 +275,7 @@ class LotApproval extends Component
     private function getApplicationDataForPdf($familyId, $districtCode)
     {
         $this->conn = ZoneDB::getWriteConnection($this->district_id);
-        
+
         $family = DB::connection($this->conn)->table('dbt_apy.families')
             ->where('lgd_district_code', $districtCode)
             ->where('id', $familyId)
@@ -266,7 +294,7 @@ class LotApproval extends Component
         $hof = collect($members)->firstWhere('is_hof', true);
         $otherMembers = collect($members)->where('is_hof', false)->values()->all();
         $formData = (array) $family;
-        
+
         $addressData = \App\Helpers\PdfReceiptHelper::parseAddress($family->address ?? '');
         $formData = array_merge($formData, $addressData);
         $formData['district_id'] = $family->lgd_district_code ?? null;
@@ -424,7 +452,7 @@ class LotApproval extends Component
                 }
             }
             if (!empty($schemesArr)) {
-                $data['hof_dbt_benefits'] = "Yes\n" . implode("\n", array_map(fn($idx, $s) => ($idx+1) . '. ' . $s, array_keys($schemesArr), $schemesArr));
+                $data['hof_dbt_benefits'] = "Yes\n" . implode("\n", array_map(fn($idx, $s) => ($idx + 1) . '. ' . $s, array_keys($schemesArr), $schemesArr));
                 $data['hof_has_dbt_benefits'] = 'Yes';
             }
         }
@@ -545,7 +573,7 @@ class LotApproval extends Component
                     }
                 }
                 if (!empty($schemesArr)) {
-                    $mStructure['dbt_benefits'] = "Yes\n" . implode("\n", array_map(fn($idx, $s) => ($idx+1) . '. ' . $s, array_keys($schemesArr), $schemesArr));
+                    $mStructure['dbt_benefits'] = "Yes\n" . implode("\n", array_map(fn($idx, $s) => ($idx + 1) . '. ' . $s, array_keys($schemesArr), $schemesArr));
                 }
             }
 
@@ -589,7 +617,7 @@ class LotApproval extends Component
 
         $lots = [];
         if (empty($this->selected_lot_no)) {
-            $lots = DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            $lots = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lgd_district_code', $this->district_lgd_code)
                 ->where('lot_status', 1) // Only finalized by verifier
                 ->orderBy('created_at', 'desc')

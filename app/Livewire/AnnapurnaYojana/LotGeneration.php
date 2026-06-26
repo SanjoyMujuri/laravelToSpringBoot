@@ -25,6 +25,7 @@ class LotGeneration extends Component
 
     // Selections
     public $selected_gp_ward = null; // selected GP or Ward LGD code
+    public $selected_block_mc_code = null; // selected GP or Ward LGD code
     public $lot_count = null; // selected count
 
     // Lot State
@@ -32,6 +33,9 @@ class LotGeneration extends Component
     public $current_lot_no = null;
     public $show_list = false;
     public $lot_finalized = false;
+
+    public $show_pending_lots = false;
+    public $pending_lots_list = [];
 
     // Pagination
     public $perPage = 10;   // options: 10, 15
@@ -61,6 +65,14 @@ class LotGeneration extends Component
             $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
         }
 
+        if (!empty($select_lgd['subdivision_id'])) {
+            $this->local_body_code = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+        }
+
+        if (!empty($select_lgd['block_id'])) {
+            $this->local_body_code = (int) Crypt::decryptString($select_lgd['block_id']);
+        }
+
         $this->conn = ZoneDB::getWriteConnection($this->district_id);
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
     }
@@ -69,11 +81,21 @@ class LotGeneration extends Component
     #[On('filtersApplied')]
     public function filtersApplied(array $filters): void
     {
-        $this->district_id = $filters['district_id'] ?? null;
-        $this->local_body_code = $filters['blockurban'] ?? null;
-        $this->selected_gp_ward = $filters['gp_ward'] ?? null;
-        if ($this->district_id) {
+        if (!empty($filters['district_id'])) {
+            $this->district_id = $filters['district_id'];
             $this->district_lgd_code = $this->district_id;
+        }
+        
+        if (!empty($filters['blockurban'])) {
+            $this->selected_block_mc_code = $filters['blockurban'];
+        } else {
+            $this->selected_block_mc_code = null;
+        }
+
+        if (!empty($filters['gp_ward'])) {
+            $this->selected_gp_ward = $filters['gp_ward'];
+        } else {
+            $this->selected_gp_ward = null;
         }
     }
 
@@ -81,153 +103,87 @@ class LotGeneration extends Component
     {
         $this->validate([
             'district_id'      => 'required',
-            'local_body_code'  => 'required',
+            'selected_block_mc_code'  => 'required',
             'selected_gp_ward' => 'required',
             'lot_count'        => 'required|in:100,500,1000',
         ], [
             'district_id.required'      => 'Please select a District.',
-            'local_body_code.required'  => 'Please select a Block/Municipality.',
+            'selected_block_mc_code.required'  => 'Please select a Block/Municipality.',
             'selected_gp_ward.required' => 'Please select GP/Ward.',
             'lot_count.required'        => 'Please select Lot Count Limit.',
         ]);
 
-        $this->conn      = ZoneDB::getWriteConnection($this->district_id);
-        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
-
-        DB::connection('pgsql')->beginTransaction();
-        DB::connection($this->connWrite)->beginTransaction();
         try {
-            // Generate a unique real lot number immediately
-            $lotNo = 'LOT-' . date('Ym') . '-' . str_pad($this->district_id, 3, '0', STR_PAD_LEFT) . '-' . time();
-            // Query eligible members from the zone DB
-            $query = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_gp_ward_code', $this->selected_gp_ward)
-                ->where('created_by_dist_code', $this->district_lgd_code)
-                ->where('lgd_district_code', $this->district_lgd_code)
-                ->where('applying_for_annapurna_bhandar', true)
-                ->where('next_level_role_id', 10)
-                ->where('is_deleted', false);
-            if ($this->local_body_code) {
-                $query->where('lgd_block_mc_code', $this->local_body_code);
-            }
+            $result = DB::connection($this->connWrite)->select(
+                "SELECT temp_payment.ay_generate_lot(?, ?, ?, ?, ?, ?, ?) AS lot_no",
+                [
+                    (int) $this->district_id,
+                    (int) $this->local_body_code,
+                    (int) $this->district_id,
+                    (int) $this->selected_block_mc_code,
+                    (int) $this->selected_gp_ward,
+                    (int) $this->lot_count,
+                    (int) Auth::id()
+                ]
+            );
 
-            // Exclude members already present in any finalized lot
-            $excludedIds = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
-                ->whereNotNull('lot_no')
-                ->pluck('id')
-                ->toArray();
+            $lotNo = $result[0]->lot_no ?? null;
 
-            if (!empty($excludedIds)) {
-                $query->whereNotIn('id', $excludedIds);
-            }
-
-            $members = $query->select([
-                'id as member_id',
-                'member_name',
-                'date_of_birth',
-                'gender',
-                'aadhaar_no',
-                'applying_for_annapurna_bhandar',
-                'family_id',
-                'created_by_dist_code',
-                'created_by_local_body_code',
-                'lgd_district_code',
-                'lgd_block_mc_code',
-                'lgd_gp_ward_code',
-                'name_as_per_aadhaar',
-                'gender_as_per_aadhaar',
-                'date_of_birth_as_per_aadhaar',
-                'next_level_role_id',
-                'family_serial',
-            ])
-                ->limit($this->lot_count)
-                ->get();
-
-            if ($members->isEmpty()) {
-                DB::connection($this->connWrite)->rollBack();
-                DB::connection('pgsql')->rollBack();
-                $this->dispatch('toastr', ['type' => 'error', 'message' => 'No eligible members found matching the filters.']);
+            if (empty($lotNo)) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'No eligible members found matching the filters or lot generation failed.']);
                 return;
             }
 
-            $first = $members->first();
-
-            // 1. Insert into ay_lot_master — lot_status = 0 (draft, not yet finalized)
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_master')->insert([
-                'lot_no'            => $lotNo,
-                'lot_month'         => (int) date('n'),
-                'lot_year'          => (int) date('Y'),
-                'lot_status'        => 0, // 0 = Generated, pending Verifier finalization
-                'lot_type'          => 'Standard',
-                'ben_count'         => $members->count(),
-                'dist_code'         => $this->district_lgd_code,
-                'local_body_code'   => $this->local_body_code,
-                'lgd_district_code' => $this->district_lgd_code,
-                'lgd_block_mc_code' => $first->lgd_block_mc_code,
-                'lgd_gp_ward_code'  => $first->lgd_gp_ward_code,
-                'is_archive'        => false,
-                'created_by'        => Auth::id(),
-                'created_at'        => now(),
-                'updated_at'        => now(),
-            ]);
-
-            // 2. Insert selected members into ay_lot_details with the real lot_no
-            $insertData = [];
-            foreach ($members as $m) {
-                $insertData[] = [
-                    'id'                            => $m->member_id,
-                    'ben_id'                        => $m->family_serial,
-                    'member_name'                   => $m->member_name,
-                    'date_of_birth'                 => $m->date_of_birth ? date('Y-m-d', strtotime($m->date_of_birth)) : null,
-                    'gender'                        => $m->gender,
-                    'aadhaar_no'                    => $m->aadhaar_no,
-                    'applying_for_annapurna_bhandar' => $m->applying_for_annapurna_bhandar,
-                    'family_id'                     => $m->family_id,
-                    'created_by_dist_code'          => $m->created_by_dist_code,
-                    'created_by_local_body_code'    => $m->created_by_local_body_code,
-                    'lgd_district_code'             => $m->lgd_district_code,
-                    'lgd_block_mc_code'             => $m->lgd_block_mc_code,
-                    'lgd_gp_ward_code'              => $m->lgd_gp_ward_code,
-                    'name_as_per_aadhaar'           => $m->name_as_per_aadhaar,
-                    'gender_as_per_aadhaar'         => $m->gender_as_per_aadhaar,
-                    'date_of_birth_as_per_aadhaar'  => $m->date_of_birth_as_per_aadhaar ? date('Y-m-d', strtotime($m->date_of_birth_as_per_aadhaar)) : null,
-                    'next_level_role_id'            => $m->next_level_role_id,
-                    'lot_no'                        => $lotNo,
-                    'rejected_for_payment'          => false,
-                    'created_by'                    => Auth::id(),
-                    'created_at'                    => now(),
-                    'updated_at'                    => now(),
-                ];
-            }
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_details')->insert($insertData);
-
-            $memberIds = $members->pluck('member_id')->toArray();
-            DB::connection($this->connWrite)->table('dbt_apy.family_members')
-                ->whereIn('id', $memberIds)
-                ->where('lgd_district_code', $this->district_lgd_code)
-                ->where('next_level_role_id',10)
-                ->where('is_deleted',false)
-                ->where('applying_for_annapurna_bhandar',true)
-                ->update([
-                    'next_level_role_id'      => 20,
-                    'application_status'      => 'VERIFIED',
-                    'verification_datetime'   => now(),
-                ]);
-
-            DB::connection($this->connWrite)->commit();
-            DB::connection('pgsql')->commit();
-
             $this->current_lot_no      = $lotNo;
             $this->has_generated_draft = true;
-            $this->show_list           = false; 
-            $this->lot_finalized       = false;
-            $this->dispatch('toastr', ['type' => 'success', 'message' => $members->count() . ' members added to Lot ' . $lotNo . ' successfully.']);
+            $this->show_list           = false;
+            $this->show_pending_lots   = false;
+            $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $lotNo . ' generated successfully.']);
         } catch (\Exception $e) {
-            DB::connection($this->connWrite)->rollBack();
-            DB::connection('pgsql')->rollBack();
             Log::error('Lot generation error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error generating lot: ' . $e->getMessage()]);
         }
+    }
+
+    public function viewPendingLots()
+    {
+        if (!$this->district_id) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select a District first.']);
+            return;
+        }
+
+        $this->conn = ZoneDB::getWriteConnection($this->district_id);
+        
+        $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            ->where('lot_status', 0);
+            
+        if ($this->local_body_code) {
+            $query->where('local_body_code', $this->local_body_code);
+        } else {
+            $query->where('dist_code', $this->district_id);
+        }
+        
+        $this->pending_lots_list = $query->orderBy('created_at', 'desc')->get()->toArray();
+        $this->show_pending_lots = true;
+        
+        $this->has_generated_draft = false;
+        $this->show_list = false;
+        $this->current_lot_no = null;
+    }
+
+    public function selectPendingLot($lotNo)
+    {
+        $this->current_lot_no = $lotNo;
+        $this->has_generated_draft = true;
+        $this->show_pending_lots = false;
+        $this->show_list = true;
+        $this->lotPage = 1;
+        $this->lot_finalized = false;
+    }
+
+    public function closePendingLots()
+    {
+        $this->show_pending_lots = false;
     }
 
     public function viewLotDetails()
@@ -268,7 +224,7 @@ class LotGeneration extends Component
             return;
         }
 
-        $acceptedCount = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+        $acceptedCount = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
             ->where('lot_no', $this->current_lot_no)
             ->where('rejected_for_payment', false)
             ->count();
@@ -278,7 +234,7 @@ class LotGeneration extends Component
             return;
         }
 
-        DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+        DB::connection($this->conn)->table('temp_payment.ay_lot_master')
             ->where('lot_no', $this->current_lot_no)
             ->update([
                 'lot_status' => 1,
@@ -293,7 +249,8 @@ class LotGeneration extends Component
         $this->has_generated_draft = false;
         $this->show_list           = false;
         $this->lot_finalized       = false;
-        $this->selected_gp_ward    = null; 
+        $this->show_pending_lots   = false;
+        $this->selected_gp_ward    = null;
         $this->lot_count           = null;
     }
 
@@ -301,8 +258,8 @@ class LotGeneration extends Component
     {
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
-            ->where('id', $id)
+        DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            ->where('member_id', $id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
                 'rejected_for_payment' => $reject,
@@ -311,12 +268,12 @@ class LotGeneration extends Component
             ]);
 
         // Keep ben_count accurate
-        $acceptedCount = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+        $acceptedCount = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
             ->where('lot_no', $this->current_lot_no)
             ->where('rejected_for_payment', false)
             ->count();
 
-        DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+        DB::connection($this->conn)->table('temp_payment.ay_lot_master')
             ->where('lot_no', $this->current_lot_no)
             ->update(['ben_count' => $acceptedCount, 'updated_at' => now()]);
 
@@ -334,22 +291,22 @@ class LotGeneration extends Component
 
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection('pgsql')->beginTransaction();
+        DB::connection($this->conn)->beginTransaction();
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Collect all member IDs in this lot (both accepted and rejected)
-            $memberIds = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            $memberIds = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $this->current_lot_no)
-                ->pluck('id')
+                ->pluck('member_id')
                 ->toArray();
 
             // Delete lot details
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $this->current_lot_no)
                 ->delete();
 
             // Delete lot master
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $this->current_lot_no)
                 ->delete();
 
@@ -366,16 +323,17 @@ class LotGeneration extends Component
             }
 
             DB::connection($this->connWrite)->commit();
-            DB::connection('pgsql')->commit();
+            DB::connection($this->conn)->commit();
 
             $this->current_lot_no      = null;
             $this->has_generated_draft = false;
             $this->show_list           = false;
+            $this->show_pending_lots   = false;
             $this->selected_gp_ward    = null;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot cancelled. All members reverted to pending.']);
         } catch (\Exception $e) {
             DB::connection($this->connWrite)->rollBack();
-            DB::connection('pgsql')->rollBack();
+            DB::connection($this->conn)->rollBack();
             Log::error('Lot cancellation error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error cancelling lot: ' . $e->getMessage()]);
         }
@@ -784,13 +742,13 @@ class LotGeneration extends Component
         $lastPage     = 1;
 
         if ($this->has_generated_draft && $this->current_lot_no) {
-            $lotMaster = DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            $lotMaster = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $this->current_lot_no)
                 ->first();
         }
 
         if ($this->show_list && $this->current_lot_no) {
-            $baseQuery = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            $baseQuery = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $this->current_lot_no)
                 ->orderByRaw('rejected_for_payment ASC, created_at ASC');
 

@@ -1,4 +1,4 @@
-<div class="w-full space-y-6 pb-12" x-data="{ showConfirmApprove: false, showConfirmReject: false }">
+<div class="w-full space-y-6 pb-12" x-data="{ showConfirmApprove: false, showConfirmReject: false, selectedMemberToReject: null, rejectType: true }">
 
     {{-- Page Header --}}
     <div class="shadow-lg rounded-2xl px-6 py-5 flex items-center justify-between border border-white/10"
@@ -161,13 +161,29 @@
                             @endif
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <div class="flex items-center justify-center">
+                            <div class="flex items-center justify-center gap-3">
+                                {{-- Preview --}}
                                 <button type="button" wire:click="preview('{{ $m->family_id }}', {{ $m->lgd_district_code }})" class="h-8 w-8 flex items-center justify-center rounded-full border border-orange-200/60 bg-orange-50 hover:bg-orange-100 text-orange-600 dark:border-orange-900/40 dark:bg-orange-950/20 dark:hover:bg-orange-900/40 dark:text-orange-400 transition-all hover:scale-105 shadow-sm" title="Preview Application">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </button>
+
+                                {{-- Reject / Restore --}}
+                                @if($m->rejected_for_payment)
+                                    <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = false" class="h-8 w-8 flex items-center justify-center rounded-full border border-emerald-200/60 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/40 dark:text-emerald-400 transition-all hover:scale-105 shadow-sm" title="Restore Member">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16" />
+                                        </svg>
+                                    </button>
+                                @else
+                                    <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = true" class="h-8 w-8 flex items-center justify-center rounded-full border border-rose-200/60 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition-all hover:scale-105 shadow-sm" title="Reject Payment">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </button>
+                                @endif
                             </div>
                         </td>
                     </tr>
@@ -236,6 +252,30 @@
                 </button>
                 <button type="button" wire:click="rejectLot" @click="showConfirmReject = false" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
                     Yes, Reject Lot
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Reject Member Confirmation Modal --}}
+    <div x-show="selectedMemberToReject !== null" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center gap-3" :class="rejectType ? 'text-red-600' : 'text-emerald-600'">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h4 class="text-base font-bold" x-text="rejectType ? 'Confirm Rejection?' : 'Confirm Restore?'"></h4>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300" x-text="rejectType ? 'Are you sure you want to mark this applicant as REJECTED for this payment lot?' : 'Are you sure you want to restore this applicant and include them in the lot?'"></p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" @click="selectedMemberToReject = null" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                    No, Cancel
+                </button>
+                <button type="button" @click="
+                    $wire.toggleRejectMember(selectedMemberToReject, rejectType);
+                    selectedMemberToReject = null;
+                " class="px-4 py-2 text-white font-bold rounded-xl text-xs transition-colors" :class="rejectType ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'">
+                    Yes, Proceed
                 </button>
             </div>
         </div>

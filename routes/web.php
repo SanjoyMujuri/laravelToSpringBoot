@@ -282,6 +282,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
     Route::get('ay-mis-consolidate', AnnapurnaYojanaConsolidatedMIS::class)->name('ay-mis-consolidate');
 });
+
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');

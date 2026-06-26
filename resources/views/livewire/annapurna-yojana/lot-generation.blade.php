@@ -8,7 +8,7 @@
          lotCountError: ''
      }"
      x-effect="
-         if ($wire.district_id && $wire.local_body_code && $wire.selected_gp_ward) gpWardError = '';
+         if ($wire.district_id && $wire.selected_block_mc_code && $wire.selected_gp_ward) gpWardError = '';
          if ($wire.lot_count) lotCountError = '';
      }">
 
@@ -70,22 +70,70 @@
                     @error('selected_gp_ward')
                         <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
                     @enderror
-                    <button type="button" 
-                            x-on:click="
-                                gpWardError = (!$wire.district_id || !$wire.local_body_code || !$wire.selected_gp_ward) ? 'Please complete all LGD selections (District, Block, GP/Ward).' : '';
-                                lotCountError = !$wire.lot_count ? 'Please select Lot Count Limit.' : '';
-                                if (!gpWardError && !lotCountError) {
-                                    $wire.generateLot();
-                                }
-                            "
-                            class="inline-flex items-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md shadow-orange-600/10 transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        Generate Lot Details
-                    </button>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <button type="button" wire:click="viewPendingLots"
+                                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm shadow-sm transition-colors border border-slate-300">
+                            Pending Lot verification
+                        </button>
+                        <button type="button" 
+                                x-on:click="
+                                    gpWardError = (!$wire.district_id || !$wire.selected_block_mc_code || !$wire.selected_gp_ward) ? 'Please complete all LGD selections (District, Block, GP/Ward).' : '';
+                                    lotCountError = !$wire.lot_count ? 'Please select Lot Count Limit.' : '';
+                                    if (!gpWardError && !lotCountError) {
+                                        $wire.generateLot();
+                                    }
+                                "
+                                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md shadow-orange-600/10 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Generate Lot Details
+                        </button>
+                    </div>
                 </div>
             </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Pending Lots List --}}
+    @if($show_pending_lots)
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 overflow-hidden mt-6">
+        <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-700/50 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200">Pending Lots for Verification</h3>
+            <button wire:click="closePendingLots" class="text-sm font-semibold text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">Close</button>
+        </div>
+        <div class="p-6">
+            @if(empty($pending_lots_list))
+                <div class="text-center text-gray-500 py-8 font-semibold">No pending lots found.</div>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-200 dark:border-gray-700">
+                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400">Lot Number</th>
+                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400 text-center">Beneficiary Count</th>
+                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400">Generated On</th>
+                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($pending_lots_list as $pl)
+                            <tr class="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50">
+                                <td class="py-3 font-mono font-bold text-orange-600 dark:text-orange-400">{{ $pl->lot_no }}</td>
+                                <td class="py-3 text-center font-bold text-gray-700 dark:text-gray-300">{{ $pl->ben_count }}</td>
+                                <td class="py-3 text-sm text-gray-600 dark:text-gray-400">{{ \Carbon\Carbon::parse($pl->created_at)->format('d M Y, h:i A') }}</td>
+                                <td class="py-3 text-right">
+                                    <button wire:click="selectPendingLot('{{ $pl->lot_no }}')" class="px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg hover:bg-slate-700">
+                                        View Lot Details
+                                    </button>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
     </div>
     @endif
@@ -313,13 +361,13 @@
 
                                 {{-- Reject / Restore --}}
                                 @if($m->rejected_for_payment)
-                                    <button type="button" @click="selectedMemberToReject = '{{ $m->id }}'; rejectType = false" class="h-8 w-8 flex items-center justify-center rounded-full border border-emerald-200/60 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/40 dark:text-emerald-400 transition-all hover:scale-105 shadow-sm" title="Restore Member">
+                                    <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = false" class="h-8 w-8 flex items-center justify-center rounded-full border border-emerald-200/60 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/40 dark:text-emerald-400 transition-all hover:scale-105 shadow-sm" title="Restore Member">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16" />
                                         </svg>
                                     </button>
                                 @else
-                                    <button type="button" @click="selectedMemberToReject = '{{ $m->id }}'; rejectType = true" class="h-8 w-8 flex items-center justify-center rounded-full border border-rose-200/60 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition-all hover:scale-105 shadow-sm" title="Reject Payment">
+                                    <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = true" class="h-8 w-8 flex items-center justify-center rounded-full border border-rose-200/60 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition-all hover:scale-105 shadow-sm" title="Reject Payment">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
