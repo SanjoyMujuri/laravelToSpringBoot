@@ -60,6 +60,12 @@
                 </div>
 
                 <div class="flex flex-col items-end gap-2">
+                    @if($pending_count !== null)
+                        <div class="px-4 py-2 bg-blue-50 border border-blue-200 rounded-xl mb-1 flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start shadow-sm">
+                            <span class="text-xs font-bold text-blue-700 uppercase tracking-wider">Pending Applicants:</span>
+                            <span class="text-lg font-black text-blue-600">{{ $pending_count }}</span>
+                        </div>
+                    @endif
                     <span x-show="gpWardError" x-text="gpWardError" class="text-red-500 text-xs font-semibold block" x-cloak></span>
                     @error('district_id')
                         <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>

@@ -85,7 +85,7 @@ class LotGeneration extends Component
             $this->district_id = $filters['district_id'];
             $this->district_lgd_code = $this->district_id;
         }
-        
+
         if (!empty($filters['blockurban'])) {
             $this->selected_block_mc_code = $filters['blockurban'];
         } else {
@@ -153,19 +153,19 @@ class LotGeneration extends Component
         }
 
         $this->conn = ZoneDB::getWriteConnection($this->district_id);
-        
+
         $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
             ->where('lot_status', 0);
-            
+
         if ($this->local_body_code) {
             $query->where('local_body_code', $this->local_body_code);
         } else {
             $query->where('dist_code', $this->district_id);
         }
-        
+
         $this->pending_lots_list = $query->orderBy('created_at', 'desc')->get()->toArray();
         $this->show_pending_lots = true;
-        
+
         $this->has_generated_draft = false;
         $this->show_list = false;
         $this->current_lot_no = null;
