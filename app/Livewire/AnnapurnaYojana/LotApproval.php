@@ -54,6 +54,7 @@ class LotApproval extends Component
 
         $this->conn = ZoneDB::getReadConnection($this->district_id);
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        
     }
 
     public function selectLot($lotNo)
@@ -61,7 +62,7 @@ class LotApproval extends Component
         $this->selected_lot_no = $lotNo;
         $this->conn = ZoneDB::getReadConnection($this->district_id);
 
-        $this->selected_lot_master = DB::connection('pgsql')->table('temp_payment.ay_lot_master')
+        $this->selected_lot_master = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
             ->where('lot_no', $lotNo)
             ->first();
     }
@@ -200,22 +201,25 @@ class LotApproval extends Component
             'selected_gp_ward.required' => 'Please select GP/Ward.',
         ]);
 
+        $this->resetPage();
         $this->is_searched = true;
     }
 
     public function clearFilters()
     {
         $this->dispatch('resetChildFilters');
+        $this->resetPage();
         $this->is_searched = false;
     }
     public function render()
     {
         $this->conn = ZoneDB::getReadConnection($this->district_id);
 
+
         $lots = [];
         $selected_lot_members = null;
 
-        if (empty($this->selected_lot_no) && $this->is_searched) {
+        if (empty($this->selected_lot_no)) {
             $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
@@ -239,6 +243,7 @@ class LotApproval extends Component
                 }
             }
         } else {
+        
             $selected_lot_members = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $this->selected_lot_no)
                 ->orderBy('created_at', 'asc')
@@ -255,6 +260,8 @@ class LotApproval extends Component
                 }
             }
         }
+
+        // dd($this->conn, $this->connWrite, $lots, $selected_lot_members);
         return view('livewire.annapurna-yojana.lot-approval', [
             'lots' => $lots,
             'selected_lot_members' => $selected_lot_members
