@@ -31,6 +31,9 @@ class LotApproval extends Component
     public $selected_gp_ward = null;
     public $is_searched = false;
 
+    public $search_local_body_code = null;
+    public $search_selected_gp_ward = null;
+
     public $processing_lot_no = null;
 
 
@@ -181,14 +184,12 @@ class LotApproval extends Component
     #[On('filtersApplied')]
     public function filtersApplied(array $filters): void
     {
-        $this->district_id = $filters['district_id'] ?? $this->district_id;
-        $this->local_body_code = $filters['blockurban'] ?? null;
-        $this->selected_gp_ward = $filters['gp_ward'] ?? null;
-        $this->is_searched = false;
+        $this->district_id = !empty($filters['district_id']) ? $filters['district_id'] : $this->district_lgd_code;
+        $this->local_body_code = !empty($filters['blockurban']) ? $filters['blockurban'] : null;
+        $this->selected_gp_ward = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
 
         // When child filters are reset, this will be called with nulls.
     }
-
     public function searchLots()
     {
         $this->validate([
@@ -201,6 +202,8 @@ class LotApproval extends Component
             'selected_gp_ward.required' => 'Please select GP/Ward.',
         ]);
 
+        $this->search_local_body_code = $this->local_body_code;
+        $this->search_selected_gp_ward = $this->selected_gp_ward;
         $this->resetPage();
         $this->is_searched = true;
     }
@@ -208,6 +211,8 @@ class LotApproval extends Component
     public function clearFilters()
     {
         $this->dispatch('resetChildFilters');
+        $this->search_local_body_code = null;
+        $this->search_selected_gp_ward = null;
         $this->resetPage();
         $this->is_searched = false;
     }
@@ -219,17 +224,17 @@ class LotApproval extends Component
         $lots = [];
         $selected_lot_members = null;
 
-        if (empty($this->selected_lot_no)) {
+        if (empty($this->selected_lot_no) && $this->is_searched) {
             $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
                 $query->where('lgd_district_code', $this->district_lgd_code);
             }
-            if ($this->local_body_code) {
-                $query->where('lgd_block_mc_code', $this->local_body_code);
+            if ($this->search_local_body_code) {
+                $query->where('lgd_block_mc_code', $this->search_local_body_code);
             }
-            if ($this->selected_gp_ward) {
-                $query->where('lgd_gp_ward_code', $this->selected_gp_ward);
+            if ($this->search_selected_gp_ward) {
+                $query->where('lgd_gp_ward_code', $this->search_selected_gp_ward);
             }
             $lots = $query->orderBy('created_at', 'desc')->paginate(15);
             // Resolve GP/Ward names for lots
