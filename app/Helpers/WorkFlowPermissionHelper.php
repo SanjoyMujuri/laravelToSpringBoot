@@ -571,4 +571,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-bulk-approve', $schemeId);
     }
+    public static function canAYMisReportBlockMunicipality($schemeId = null): bool
+    {
+        return self::hasPermission('ay-mis-block-municipality', $schemeId);
+    }
 }
