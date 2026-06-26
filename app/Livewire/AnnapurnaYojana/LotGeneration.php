@@ -173,6 +173,7 @@ class LotGeneration extends Component
         $this->conn = ZoneDB::getWriteConnection($this->district_id);
 
         $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            ->where('lgd_district_code', $this->district_id)
             ->where('lot_status', 0);
 
         if ($this->local_body_code) {
@@ -243,6 +244,7 @@ class LotGeneration extends Component
         }
 
         $acceptedCount = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->where('rejected_for_payment', false)
             ->count();
@@ -253,6 +255,7 @@ class LotGeneration extends Component
         }
 
         DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
                 'lot_status' => 1,
@@ -277,6 +280,7 @@ class LotGeneration extends Component
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
         DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            ->where('lgd_district_code', $this->district_id)
             ->where('member_id', $id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
@@ -287,11 +291,13 @@ class LotGeneration extends Component
 
         // Keep ben_count accurate
         $acceptedCount = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->where('rejected_for_payment', false)
             ->count();
 
         DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->update(['ben_count' => $acceptedCount, 'updated_at' => now()]);
 
@@ -314,31 +320,34 @@ class LotGeneration extends Component
         try {
             // Collect all member IDs in this lot (both accepted and rejected)
             $memberIds = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->pluck('member_id')
                 ->toArray();
 
             // Delete lot details
             DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->delete();
 
             // Delete lot master
             DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->delete();
 
             // Revert family members back to pending (role 10)
-            if (!empty($memberIds)) {
-                DB::connection($this->connWrite)->table('dbt_apy.family_members')
-                    ->whereIn('id', $memberIds)
-                    ->where('lgd_district_code', $this->district_lgd_code)
-                    ->update([
-                        'next_level_role_id'    => 10,
-                        'application_status'    => 'PENDING',  // NOT NULL column — revert to default
-                        'verification_datetime' => DB::raw('NULL'),
-                    ]);
-            }
+            // if (!empty($memberIds)) {
+            //     DB::connection($this->connWrite)->table('dbt_apy.family_members')
+            //         ->whereIn('id', $memberIds)
+            //         ->where('lgd_district_code', $this->district_lgd_code)
+            //         ->update([
+            //             'next_level_role_id'    => 10,
+            //             'application_status'    => 'PENDING',  // NOT NULL column — revert to default
+            //             'verification_datetime' => DB::raw('NULL'),
+            //         ]);
+            // }
 
             DB::connection($this->connWrite)->commit();
             DB::connection($this->conn)->commit();
@@ -761,12 +770,14 @@ class LotGeneration extends Component
 
         if ($this->has_generated_draft && $this->current_lot_no) {
             $lotMaster = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->first();
         }
 
         if ($this->show_list && $this->current_lot_no) {
             $baseQuery = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->orderByRaw('rejected_for_payment ASC, created_at ASC');
 

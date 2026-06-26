@@ -66,6 +66,7 @@ class LotApproval extends Component
         $this->conn = ZoneDB::getReadConnection($this->district_id);
 
         $this->selected_lot_master = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $lotNo)
             ->first();
     }
@@ -89,6 +90,7 @@ class LotApproval extends Component
         try {
             // Update lot master to status 2 (Approved by Approver)
             DB::connection($this->connWrite)->table('temp_payment.ay_lot_master')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
                     'lot_status' => 2,
@@ -139,6 +141,7 @@ class LotApproval extends Component
         try {
             // Update lot master to status 3 (Rejected by Approver)
             DB::connection($this->connWrite)->table('temp_payment.ay_lot_master')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
                     'lot_status' => -3,
@@ -250,6 +253,7 @@ class LotApproval extends Component
         } else {
         
             $selected_lot_members = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->selected_lot_no)
                 ->orderBy('created_at', 'asc')
                 ->paginate(15);
