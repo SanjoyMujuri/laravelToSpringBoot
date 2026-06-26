@@ -42,7 +42,19 @@
     {{-- Filters --}}
     {{-- LGD Filters --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 p-6 mb-6">
-        <livewire:filter-lgd-master-lot-gen />
+        <livewire:filter-lgd-master-lot-gen :entry_by_filter="true" />
+        
+        <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex-1">
+                @error('district_id') <span class="text-red-500 text-xs font-semibold block">{{ $message }}</span> @enderror
+                @error('local_body_code') <span class="text-red-500 text-xs font-semibold block">{{ $message }}</span> @enderror
+                @error('selected_gp_ward') <span class="text-red-500 text-xs font-semibold block">{{ $message }}</span> @enderror
+            </div>
+            <div class="flex gap-2">
+                <button type="button" wire:click="clearFilters" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors">Clear</button>
+                <button type="button" wire:click="searchLots" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl shadow-md transition-colors">Search</button>
+            </div>
+        </div>
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 overflow-hidden">
@@ -102,6 +114,13 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- Pagination Links for Lots --}}
+        @if(is_object($lots) && method_exists($lots, 'hasPages') && $lots->hasPages())
+        <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700/50">
+            {{ $lots->links() }}
+        </div>
+        @endif
     </div>
     @endif
 

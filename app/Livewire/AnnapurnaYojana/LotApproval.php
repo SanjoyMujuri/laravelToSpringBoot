@@ -29,6 +29,8 @@ class LotApproval extends Component
     // Filter fields from cascading dropdown
     public $local_body_code = null;
     public $selected_gp_ward = null;
+    public $entry_by = 'All';
+    public $is_searched = false;
     
     public $processing_lot_no = null;
 
@@ -185,8 +187,34 @@ class LotApproval extends Component
     #[On('filtersApplied')]
     public function filtersApplied(array $filters): void
     {
+        $this->district_id = $filters['district_id'] ?? $this->district_id;
         $this->local_body_code = $filters['blockurban'] ?? null;
         $this->selected_gp_ward = $filters['gp_ward'] ?? null;
+        $this->entry_by = $filters['entry_by'] ?? 'All';
+        $this->is_searched = false;
+        
+        // When child filters are reset, this will be called with nulls.
+    }
+
+    public function searchLots()
+    {
+        $this->validate([
+            'district_id'      => 'required',
+            'local_body_code'  => 'required',
+            'selected_gp_ward' => 'required',
+        ], [
+            'district_id.required'      => 'Please select a District.',
+            'local_body_code.required'  => 'Please select a Block/Municipality.',
+            'selected_gp_ward.required' => 'Please select GP/Ward.',
+        ]);
+
+        $this->is_searched = true;
+    }
+
+    public function clearFilters()
+    {
+        $this->dispatch('resetChildFilters');
+        $this->is_searched = false;
     }
     public function render()
     {
@@ -195,7 +223,7 @@ class LotApproval extends Component
         $lots = [];
         $selected_lot_members = null;
 
-        if (empty($this->selected_lot_no) && !empty($this->selected_gp_ward)) {
+        if (empty($this->selected_lot_no) && $this->is_searched) {
             $query = DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
@@ -207,13 +235,13 @@ class LotApproval extends Component
             if ($this->selected_gp_ward) {
                 $query->where('lgd_gp_ward_code', $this->selected_gp_ward);
             }
-            $lots = $query->orderBy('created_at', 'desc')->get();
+            $lots = $query->orderBy('created_at', 'desc')->paginate(15);
             // Resolve GP/Ward names for lots
             $gpCodes = collect($lots)->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
             if (!empty($gpCodes)) {
                 $gps = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
                 $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-                foreach ($lots as $lot) {
+                foreach ($lots->items() as $lot) {
                     $code = $lot->lgd_gp_ward_code;
                     $lot->lgd_gp_ward_name = $gps[$code] ?? ($wards[$code] ?? null);
                 }
