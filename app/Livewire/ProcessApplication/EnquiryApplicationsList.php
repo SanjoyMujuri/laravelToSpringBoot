@@ -719,7 +719,17 @@ class EnquiryApplicationsList extends Component
             ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
-            ->select('family_member_id','government_sector','private_sector','formal_self_employed','part_time','informal_self_employed','migrant_labourer','unemployed','others')
+            ->select(
+                'family_member_id',
+                'government_sector',
+                'private_sector',
+                'formal_self_employed',
+                'part_time',
+                'informal_self_employed',
+                'migrant_labourer',
+                'unemployed',
+                'others'
+            )
             ->first();
         $natures = [];
         if ($hofEmp) {
@@ -1215,7 +1225,16 @@ class EnquiryApplicationsList extends Component
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
                 ->where('id', $this->revertFamilyId)
-                ->select(['create_mode', 'next_level_role_id', 'application_status', 'tmp_application_id', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'app_serial'])
+                ->select([
+                    'create_mode',
+                    'next_level_role_id',
+                    'application_status',
+                    'tmp_application_id',
+                    'lgd_district_code',
+                    'created_by_dist_code',
+                    'created_by_local_body_code',
+                    'app_serial',
+                ])
                 ->first();
             if (! $family) {
                 DB::connection($this->connWrite)->rollBack();

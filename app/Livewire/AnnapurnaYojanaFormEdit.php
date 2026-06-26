@@ -285,7 +285,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Map to new UI field: match DB value, default to empty to force selection
                 $formData['hof_sir_tribunal_pending'] = in_array($hof->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : '';
 
-                $defaultNo = $family->application_status === 'ENQUIRY_REVERTED' ? 'No' : '';
+                $defaultNo = str_contains($family->application_status ?? '', 'REVERTED') ? 'No' : '';
 
                 $formData['owns_4_wheeler'] = is_null($hof->has_four_wheeler) ? $defaultNo : ($hof->has_four_wheeler ? 'Yes' : 'No');
                 $formData['num_vehicles'] = $hof->vehicle_count;
@@ -482,7 +482,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'swasthya_sathi_urn' => $dbm->insurance_no ?: '',
 
                     // Section D
-                    'has_pan_card' => is_null($dbm->has_pan_card) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
+                    'has_pan_card' => is_null($dbm->has_pan_card) ? $defaultNo : ($dbm->has_pan_card ? 'Yes' : 'No'),
                     'pan_name' => $dbm->pan_name,
                     'pan_no' => $dbm->pan_no,
                     'employment_nature' => '',
