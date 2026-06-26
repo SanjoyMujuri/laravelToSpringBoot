@@ -114,6 +114,24 @@ class LotGeneration extends Component
         ]);
 
         try {
+            $pendingCountResult = DB::connection($this->connWrite)->select(
+                "SELECT temp_payment.ay_get_pending_beneficiary_count(?, ?, ?, ?, ?) AS ben_count",
+                [
+                    (int) $this->district_id,
+                    (int) $this->local_body_code,
+                    (int) $this->district_id,
+                    (int) $this->selected_block_mc_code,
+                    (int) $this->selected_gp_ward
+                ]
+            );
+
+            $pendingCount = $pendingCountResult[0]->ben_count ?? 0;
+
+            if ($pendingCount <= 0) {
+                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No Pending']);
+                return;
+            }
+
             $result = DB::connection($this->connWrite)->select(
                 "SELECT temp_payment.ay_generate_lot(?, ?, ?, ?, ?, ?, ?) AS lot_no",
                 [
