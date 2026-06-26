@@ -42,7 +42,7 @@
     {{-- Filters --}}
     {{-- LGD Filters --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 p-6 mb-6">
-        <livewire:filter-lgd-master-lot-gen :entry_by_filter="true" />
+        <livewire:filter-lgd-master-lot-gen />
         
         <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex-1">
