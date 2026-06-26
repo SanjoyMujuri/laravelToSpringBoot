@@ -2004,4 +2004,96 @@ class AnnapurnaYojanaVerificationController extends Controller
             return back()->with('error', 'Failed to recommend application for enquiry: ' . $e->getMessage())->withInput();
         }
     }
+    /**
+     * Bulk Approve Members from List View (Approver End)
+     *
+     * Accepts arrays of family_id[] and member_id[] pairs.
+     * Calls dbt_apy.ay_approve_member() per member.
+     */
+    public function bulkApproveList(Request $request)
+    {
+        if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
+            return back()->with('error', 'You do not have permission to bulk approve applications.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'family_id'     => 'required|array',
+            'family_id.*'   => 'string|uuid',
+            'member_id'     => 'required|array',
+            'member_id.*'   => 'string|uuid',
+            'app_serial'    => 'required|array',
+            'app_serial.*'  => 'nullable|string',
+            'family_serial' => 'required|array',
+            'family_serial.*' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->with('error', 'Invalid selection: ' . $validator->errors()->first());
+        }
+
+        $familyIds    = $request->input('family_id');
+        $memberIds    = $request->input('member_id');
+        $appSerials   = $request->input('app_serial', []);
+        $familySerials = $request->input('family_serial', []);
+
+        if (count($familyIds) !== count($memberIds)) {
+            return back()->with('error', 'Mismatched family and member selections.');
+        }
+
+        [$distCode, $localBodyCode] = $this->resolveLgdCodes();
+
+        $pairs = array_map(null, $familyIds, $memberIds, $appSerials, $familySerials);
+        $successCount = 0;
+        $failCount    = 0;
+        $errors       = [];
+
+        DB::connection($this->connWrite)->beginTransaction();
+
+        foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
+            try {
+                $remarks = $request->input('remarks') ?: 'Bulk Approved - SG';
+
+                $result = DB::connection($this->connWrite)
+                    ->selectOne("SELECT dbt_apy.ay_approve_member(?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
+                        $memberId,
+                        $familyId,
+                        $remarks,
+                        $distCode,
+                        Auth::id(),
+                        $distCode,
+                        NULL,
+                        $request->ip(),
+                        NULL,
+                        $distCode,
+                        $appSerial,
+                        $familySerial,
+                    ]);
+
+                $is_saved = (bool) ($result->result ?? false);
+
+                if ($is_saved) {
+                    $successCount++;
+                } else {
+                    $failCount++;
+                    $errors[] = "Member {$memberId}: approve_member returned 0.";
+                }
+            } catch (\Exception $e) {
+                $failCount++;
+                $errors[] = "Member {$memberId}: " . $e->getMessage();
+            }
+        }
+
+        if ($successCount === count($pairs)) {
+            DB::connection($this->connWrite)->commit();
+            return back()->with('success', "Bulk Approved {$successCount} member(s) successfully.");
+        }
+
+        DB::connection($this->connWrite)->rollBack();
+        $msg = "Bulk update failed and was rolled back. Approved {$successCount}/" . count($pairs) . ".";
+        if (!empty($errors)) {
+            $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
+        }
+
+        return back()->with('error', $msg);
+    }
 }
