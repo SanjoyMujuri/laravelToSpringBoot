@@ -2078,6 +2078,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     $errors[] = "Member {$memberId}: approve_member returned 0.";
                 }
             } catch (\Exception $e) {
+                dd($e);
                 $failCount++;
                 $errors[] = "Member {$memberId}: " . $e->getMessage();
             }
