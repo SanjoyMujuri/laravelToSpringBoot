@@ -129,9 +129,16 @@
                 </div>
             </div>
 
-            <div class="text-center sm:text-right">
-                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Members</span>
-                <span class="block text-2xl font-black text-orange-600 mt-1">{{ $selected_lot_members ? $selected_lot_members->total() : 0 }}</span>
+            <div class="flex items-center gap-6">
+                <div class="text-center sm:text-right">
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Members</span>
+                    <span class="block text-2xl font-black text-orange-600 mt-1">{{ $selected_lot_members ? $selected_lot_members->total() : 0 }}</span>
+                </div>
+                <div class="border-l border-gray-200 dark:border-gray-700 pl-6">
+                    <button type="button" @click="showProcessModal = true; $wire.set('processing_lot_no', '{{ $selected_lot_no }}')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
+                        Process Lot
+                    </button>
+                </div>
             </div>
         </div>
 
