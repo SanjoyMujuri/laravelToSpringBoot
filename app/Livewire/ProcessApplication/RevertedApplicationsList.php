@@ -276,7 +276,7 @@ class RevertedApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof'
+                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
