@@ -19,6 +19,8 @@ class AYMisBlockMunicipality extends Component
 {
     public $district_id = null; // Session-locked district LGD code
     public $selectedDistrictCode = null; // Chosen district LGD code
+    public string $sectorType = 'all'; // 'all', 'rural', 'urban'
+    public bool $searchTriggered = false;
 
     public array $districts = [];
     public array $reportData = [];
@@ -41,8 +43,6 @@ class AYMisBlockMunicipality extends Component
         if (empty($this->selectedDistrictCode) && !empty($this->districts)) {
             $this->selectedDistrictCode = $this->districts[0]['lgd_code'];
         }
-
-        $this->loadReport();
     }
 
     private function applySessionLgd(): void
@@ -60,6 +60,23 @@ class AYMisBlockMunicipality extends Component
 
     public function updatedSelectedDistrictCode(): void
     {
+        $this->searchTriggered = false;
+        $this->reportData = [];
+        $this->totals = [];
+        $this->showReport = false;
+    }
+
+    public function updatedSectorType(): void
+    {
+        $this->searchTriggered = false;
+        $this->reportData = [];
+        $this->totals = [];
+        $this->showReport = false;
+    }
+
+    public function search(): void
+    {
+        $this->searchTriggered = true;
         $this->loadReport();
     }
 
@@ -71,6 +88,10 @@ class AYMisBlockMunicipality extends Component
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
 
         if (empty($this->selectedDistrictCode)) {
+            return;
+        }
+
+        if (!$this->searchTriggered) {
             return;
         }
 
@@ -101,7 +122,9 @@ class AYMisBlockMunicipality extends Component
                     COUNT(1) FILTER (WHERE next_level_role_id = 10) AS total_submitted,
                     COUNT(1) FILTER (WHERE next_level_role_id = 15) AS enq_processed,
                     COUNT(1) FILTER (WHERE next_level_role_id = 20) AS ver_processed,
-                    COUNT(1) FILTER (WHERE next_level_role_id = 30) AS approved
+                    COUNT(1) FILTER (WHERE next_level_role_id = 30) AS approved,
+                    COUNT(1) FILTER (WHERE next_level_role_id > 0 AND next_level_role_id < 10) AS revert,
+                    COUNT(1) FILTER (WHERE next_level_role_id < 0) AS reject
                 FROM dbt_apy.family_members
                 WHERE lgd_district_code = ?
                   AND created_by_dist_code = ?
@@ -125,45 +148,55 @@ class AYMisBlockMunicipality extends Component
                 'enq_processed'   => (int) $row->enq_processed,
                 'ver_processed'   => (int) $row->ver_processed,
                 'approved'        => (int) $row->approved,
+                'revert'          => (int) $row->revert,
+                'reject'          => (int) $row->reject,
             ];
         }
 
-        $blocks = Cache::remember('ay_blocks_dist_' . $districtId, 86400, function () use ($districtId) {
-            return Block::where('district_id', $districtId)->orderBy('name', 'asc')->get();
-        });
-        $municipalities = Cache::remember('ay_municipalities_dist_' . $districtId, 86400, function () use ($districtId) {
-            $subdivisionIds = Subdivision::where('district_id', $districtId)->pluck('id')->toArray();
-            return Municipality::whereIn('subdivision_id', $subdivisionIds)->orderBy('name', 'asc')->get();
-        });
         $mergedReport = [];
-        foreach ($blocks as $block) {
-            $code = (int) $block->lgd_code;
-            $s = $stats[$code] ?? [
-                'total_submitted' => 0,
-                'enq_processed'   => 0,
-                'ver_processed'   => 0,
-                'approved'        => 0,
-            ];
-            $mergedReport[] = array_merge([
-                'local_body_code' => $code,
-                'local_body_name' => strtoupper($block->name),
-                'sector_type'     => 'RURAL (BLOCK)',
-            ], $s);
+        if ($this->sectorType === 'all' || $this->sectorType === 'rural') {
+            $blocks = Cache::remember('ay_blocks_dist_' . $districtId, 86400, function () use ($districtId) {
+                return Block::where('district_id', $districtId)->orderBy('name', 'asc')->get();
+            });
+            foreach ($blocks as $block) {
+                $code = (int) $block->lgd_code;
+                $s = $stats[$code] ?? [
+                    'total_submitted' => 0,
+                    'enq_processed'   => 0,
+                    'ver_processed'   => 0,
+                    'approved'        => 0,
+                    'revert'          => 0,
+                    'reject'          => 0,
+                ];
+                $mergedReport[] = array_merge([
+                    'local_body_code' => $code,
+                    'local_body_name' => strtoupper($block->name),
+                    'sector_type'     => 'RURAL (BLOCK)',
+                ], $s);
+            }
         }
 
-        foreach ($municipalities as $muni) {
-            $code = (int) $muni->lgd_code;
-            $s = $stats[$code] ?? [
-                'total_submitted' => 0,
-                'enq_processed'   => 0,
-                'ver_processed'   => 0,
-                'approved'        => 0,
-            ];
-            $mergedReport[] = array_merge([
-                'local_body_code' => $code,
-                'local_body_name' => strtoupper($muni->name),
-                'sector_type'     => 'URBAN (MUNICIPALITY)',
-            ], $s);
+        if ($this->sectorType === 'all' || $this->sectorType === 'urban') {
+            $municipalities = Cache::remember('ay_municipalities_dist_' . $districtId, 86400, function () use ($districtId) {
+                $subdivisionIds = Subdivision::where('district_id', $districtId)->pluck('id')->toArray();
+                return Municipality::whereIn('subdivision_id', $subdivisionIds)->orderBy('name', 'asc')->get();
+            });
+            foreach ($municipalities as $muni) {
+                $code = (int) $muni->lgd_code;
+                $s = $stats[$code] ?? [
+                    'total_submitted' => 0,
+                    'enq_processed'   => 0,
+                    'ver_processed'   => 0,
+                    'approved'        => 0,
+                    'revert'          => 0,
+                    'reject'          => 0,
+                ];
+                $mergedReport[] = array_merge([
+                    'local_body_code' => $code,
+                    'local_body_name' => strtoupper($muni->name),
+                    'sector_type'     => 'URBAN (MUNICIPALITY)',
+                ], $s);
+            }
         }
 
         // Sort report by Local Body Name
@@ -174,7 +207,7 @@ class AYMisBlockMunicipality extends Component
         $this->reportData = $mergedReport;
 
         // 4. Calculate grand totals
-        $keys = ['total_submitted', 'enq_processed', 'ver_processed', 'approved'];
+        $keys = ['total_submitted', 'enq_processed', 'ver_processed', 'approved', 'revert', 'reject'];
         $this->totals = array_fill_keys($keys, 0);
 
         foreach ($this->reportData as $row) {
@@ -202,6 +235,8 @@ class AYMisBlockMunicipality extends Component
                 'Enquiry Processed'      => $row['enq_processed'],
                 'Verification Processed' => $row['ver_processed'],
                 'Approved'               => $row['approved'],
+                'Revert'                 => $row['revert'],
+                'Reject'                 => $row['reject'],
             ]);
         }
 
@@ -214,6 +249,8 @@ class AYMisBlockMunicipality extends Component
             'Enquiry Processed'      => $this->totals['enq_processed'],
             'Verification Processed' => $this->totals['ver_processed'],
             'Approved'               => $this->totals['approved'],
+            'Revert'                 => $this->totals['revert'],
+            'Reject'                 => $this->totals['reject'],
         ]);
 
         $headings = [
@@ -224,6 +261,8 @@ class AYMisBlockMunicipality extends Component
             'Enquiry Processed',
             'Verification Processed',
             'Approved',
+            'Revert',
+            'Reject',
         ];
 
         $districtId = (int) $this->selectedDistrictCode;
