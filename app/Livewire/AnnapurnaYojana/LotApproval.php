@@ -57,7 +57,6 @@ class LotApproval extends Component
 
         $this->conn = ZoneDB::getReadConnection($this->district_id);
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
-        
     }
 
     public function selectLot($lotNo)
@@ -144,10 +143,26 @@ class LotApproval extends Component
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
-                    'lot_status' => -3,
+                    'lot_status' => 3,
                     'updated_by' => Auth::id(),
                     'updated_at' => now()
                 ]);
+
+            // $memberIds = DB::connection($this->connWrite)->table('temp_payment.ay_lot_details')
+            //     ->where('lgd_district_code', $this->district_id)
+            //     ->where('lot_no', $targetLot)
+            //     ->pluck('member_id')
+            //     ->toArray();
+
+            // if (!empty($memberIds)) {
+            //     DB::connection($this->connWrite)->table('dbt_apy.family_members')
+            //         ->whereIn('id', $memberIds)
+            //         ->where('lgd_district_code', $this->district_lgd_code)
+            //         ->update([
+            //             'is_migrate_ay' => 0,
+            //         ]);
+            // }
+
 
             // Retrieve member ids in the lot
             /*
@@ -251,7 +266,7 @@ class LotApproval extends Component
                 }
             }
         } else {
-        
+
             $selected_lot_members = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->selected_lot_no)

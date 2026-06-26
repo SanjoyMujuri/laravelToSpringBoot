@@ -325,17 +325,21 @@ class LotGeneration extends Component
                 ->pluck('member_id')
                 ->toArray();
 
-            // Delete lot details
-            DB::connection($this->conn)->table('temp_payment.ay_lot_details')
-                ->where('lgd_district_code', $this->district_id)
-                ->where('lot_no', $this->current_lot_no)
-                ->delete();
+            // // Delete lot details
+            // DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            //     ->where('lgd_district_code', $this->district_id)
+            //     ->where('lot_no', $this->current_lot_no)
+            //     ->update([
+            //         'lot_status' => 4,
+            //     ]);
 
             // Delete lot master
-            DB::connection($this->conn)->table('temp_payment.ay_lot_master')
-                ->where('lgd_district_code', $this->district_id)
-                ->where('lot_no', $this->current_lot_no)
-                ->delete();
+            // DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            //     ->where('lgd_district_code', $this->district_id)
+            //     ->where('lot_no', $this->current_lot_no)
+            //     ->update([
+            //         'lot_status' => 4,
+            //     ]);
 
             // Revert family members back to pending (role 10)
             // if (!empty($memberIds)) {
@@ -343,9 +347,7 @@ class LotGeneration extends Component
             //         ->whereIn('id', $memberIds)
             //         ->where('lgd_district_code', $this->district_lgd_code)
             //         ->update([
-            //             'next_level_role_id'    => 10,
-            //             'application_status'    => 'PENDING',  // NOT NULL column — revert to default
-            //             'verification_datetime' => DB::raw('NULL'),
+            //             'is_migrate_ay' => 0,
             //         ]);
             // }
 
