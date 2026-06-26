@@ -57,7 +57,8 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        // $this->conn = ZoneDB::getReadConnection();
+        $this->conn = ZoneDB::getWriteConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
