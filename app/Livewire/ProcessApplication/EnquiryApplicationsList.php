@@ -1060,6 +1060,7 @@ class EnquiryApplicationsList extends Component
             DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
                 ->where('id', $this->processFamilyId)
+                ->where('created_by_dist_code', $family->created_by_dist_code)
                 ->update($familyUpdate);
             $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
@@ -1334,6 +1335,7 @@ class EnquiryApplicationsList extends Component
             DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
                 ->where('id', $this->revertFamilyId)
+                ->where('created_by_dist_code', $family->created_by_dist_code)
                 ->update($familyUpdate);
 
             $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')

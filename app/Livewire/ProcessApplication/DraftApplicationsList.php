@@ -256,13 +256,7 @@ class DraftApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family',
-                    'is_govt_pensioner', 'govt_pensioner_member_no',
-                    'holds_constitutional_post', 'constitutional_post_member_no',
-                    'is_registered_gst', 'gstin',
-                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
-                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
-                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
+                    'has_pan_card'
                 )
                 ->first();
 
@@ -282,13 +276,7 @@ class DraftApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family', 'relation_with_hof',
-                    'is_govt_pensioner', 'govt_pensioner_member_no',
-                    'holds_constitutional_post', 'constitutional_post_member_no',
-                    'is_registered_gst', 'gstin',
-                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
-                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
-                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
+                    'has_pan_card', 'relation_with_head_of_family'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -312,7 +300,17 @@ class DraftApplicationsList extends Component
                     }
                 })
                 ->where('is_deleted', false)
-                ->select('family_member_id')                   
+                ->select(
+                    'family_member_id',
+                    'government_sector',
+                    'private_sector',
+                    'formal_self_employed',
+                    'part_time',
+                    'informal_self_employed',
+                    'migrant_labourer',
+                    'unemployed',
+                    'others'
+                )
                 ->get()->keyBy('family_member_id');
 
             $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
@@ -431,28 +429,28 @@ class DraftApplicationsList extends Component
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
-                    if ($hofEmp->government_sector ?? false) {
+                    if ($hofEmp->government_sector) {
                         $natures[] = 'Government Sector';
                     }
-                    if ($hofEmp->private_sector ?? false) {
+                    if ($hofEmp->private_sector) {
                         $natures[] = 'Salaried in Private';
                     }
-                    if ($hofEmp->formal_self_employed ?? false) {
+                    if ($hofEmp->formal_self_employed) {
                         $natures[] = 'Formal Sector Self-Employed';
                     }
-                    if ($hofEmp->part_time ?? false) {
+                    if ($hofEmp->part_time) {
                         $natures[] = 'Part-time job';
                     }
-                    if ($hofEmp->informal_self_employed ?? false) {
+                    if ($hofEmp->informal_self_employed) {
                         $natures[] = 'Informal Sector Self-Employed';
                     }
-                    if ($hofEmp->migrant_labourer ?? false) {
+                    if ($hofEmp->migrant_labourer) {
                         $natures[] = 'Migrant Labourer';
                     }
-                    if ($hofEmp->unemployed ?? false) {
+                    if ($hofEmp->unemployed) {
                         $natures[] = 'Unemployed';
                     }
-                    if ($hofEmp->others ?? false) {
+                    if ($hofEmp->others) {
                         $natures[] = 'Others';
                     }
                     $formData['hof_employment_nature'] = $natures;
@@ -470,8 +468,8 @@ class DraftApplicationsList extends Component
                     $benefits = [];
                     foreach ($hofSchemes as $scheme) {
                         $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name ?? '',
-                            'opt_out' => (bool) ($scheme->opt_out ?? false),
+                            'scheme_name' => $scheme->scheme_name,
+                            'opt_out' => (bool) $scheme->opt_out,
                         ];
                     }
                     $formData['hof_dbt_benefits'] = $benefits;
@@ -607,28 +605,28 @@ class DraftApplicationsList extends Component
                     ->first();
                 if ($mEmp) {
                     $natures = [];
-                    if ($mEmp->government_sector ?? false) {
+                    if ($mEmp->government_sector) {
                         $natures[] = 'Government Sector';
                     }
-                    if ($mEmp->private_sector ?? false) {
+                    if ($mEmp->private_sector) {
                         $natures[] = 'Salaried in Private';
                     }
-                    if ($mEmp->formal_self_employed ?? false) {
+                    if ($mEmp->formal_self_employed) {
                         $natures[] = 'Formal Sector Self-Employed';
                     }
-                    if ($mEmp->part_time ?? false) {
+                    if ($mEmp->part_time) {
                         $natures[] = 'Part-time job';
                     }
-                    if ($mEmp->informal_self_employed ?? false) {
+                    if ($mEmp->informal_self_employed) {
                         $natures[] = 'Informal Sector Self-Employed';
                     }
-                    if ($mEmp->migrant_labourer ?? false) {
+                    if ($mEmp->migrant_labourer) {
                         $natures[] = 'Migrant Labourer';
                     }
-                    if ($mEmp->unemployed ?? false) {
+                    if ($mEmp->unemployed) {
                         $natures[] = 'Unemployed';
                     }
-                    if ($mEmp->others ?? false) {
+                    if ($mEmp->others) {
                         $natures[] = 'Others';
                     }
                     $mStructure['employment_nature'] = $natures;
@@ -646,8 +644,8 @@ class DraftApplicationsList extends Component
                     $benefits = [];
                     foreach ($mSchemes as $scheme) {
                         $benefits[] = [
-                            'scheme_name' => $scheme->scheme_name ?? '',
-                            'opt_out' => (bool) ($scheme->opt_out ?? false),
+                            'scheme_name' => $scheme->scheme_name,
+                            'opt_out' => (bool) $scheme->opt_out,
                         ];
                     }
                     $mStructure['dbt_benefits'] = $benefits;
@@ -815,21 +813,16 @@ class DraftApplicationsList extends Component
         }
         $familyId = $this->deletingFamilyId;
         try {
-            // First, find the family using the read connection to retrieve its district code
-            $family = DB::connection($this->conn)->table('dbt_apy.families')
+            $writeConn = ZoneDB::getWriteConnection();
+            DB::connection($writeConn)->beginTransaction();
+
+            $family = DB::connection($writeConn)->table('dbt_apy.families')
                 ->where('id', $familyId)
                 ->where('application_status', 'DRAFT')
                 ->where(DB::raw('COALESCE(next_level_role_id, 0)'), '=', 0)
                 ->first();
 
             if ($family) {
-                $districtId = $family->lgd_district_code;
-                
-                // Get the write connection for this specific district zone
-                $writeConn = ZoneDB::getWriteConnection($districtId);
-                
-                DB::connection($writeConn)->beginTransaction();
-
                 // Soft delete related structures
                 $memberIds = DB::connection($writeConn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $districtId)
@@ -898,7 +891,6 @@ class DraftApplicationsList extends Component
 
                 // Soft delete the family
                 DB::connection($writeConn)->table('dbt_apy.families')
-                    ->where('lgd_district_code', $districtId)
                     ->where('id', $familyId)
                     ->update([
                         'application_status' => 'DELETED',
@@ -914,9 +906,7 @@ class DraftApplicationsList extends Component
             }
             $this->cancelDelete();
         } catch (\Exception $e) {
-            if (isset($writeConn)) {
-                DB::connection($writeConn)->rollBack();
-            }
+            DB::connection($writeConn)->rollBack();
             Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
