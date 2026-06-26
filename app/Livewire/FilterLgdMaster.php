@@ -2,7 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Models\Block;
+use App\Models\Subdivision;
 use Livewire\Component;
+use App\Models\District;
+use App\Models\Municipality;
 use Illuminate\Support\Facades\Crypt;
 
 class FilterLgdMaster extends Component
@@ -61,7 +65,9 @@ class FilterLgdMaster extends Component
             $this->visible['district_dropdown'] = 1;
             $this->visible['rural_urban_dropdown'] = 1;
             $this->visible['subdivision_dropdown'] = 0;
-            $this->districts = $this->getJsData('districts.js');
+            $this->visible['block_dropdown'] = 1;
+            $this->visible['gp_ward_dropdown'] = 1;
+            $this->districts = District::all();
         }
         if ($login_type === '152') {
             $this->visible['rural_urban_dropdown'] = 1;
@@ -90,38 +96,43 @@ class FilterLgdMaster extends Component
     public function loadDistrictSubdivisions()
     {
         if ($this->selectedDistrict && $this->selectedRuralurban == 1) {
-            $this->subdivisions = $this->getJsData('subdistricts.js')
-                ->where('district_code', $this->selectedDistrict)
-                ->values();
+            $district = District::find($this->selectedDistrict);
+            if ($district) {
+                $this->subdivisions = $district->subdivisions;
+            }
         }
     }
     public function loadBlocks()
     {
         if ($this->selectedDistrict && $this->selectedRuralurban == 2) {
-            $this->blocks = $this->getJsData('blocks.js')
-                ->where('district_code', $this->selectedDistrict)
-                ->values();
+            $district = District::find($this->selectedDistrict);
+            if ($district) {
+                $this->blocks = $district->blocks;
+            }
         }
     }
     public function loadMunicipalities()
     {
         if ($this->selectedSubdivision && $this->selectedRuralurban == 1) {
-            $this->urbanbodys = $this->getJsData('ulbs.js')
-                ->where('sub_district_code', $this->selectedSubdivision)
-                ->values();
+            $subdivision = Subdivision::find($this->selectedSubdivision);
+            if ($subdivision) {
+                $this->urbanbodys = $subdivision->municipalities;
+            }
         }
     }
     public function loadGpOrWard()
     {
         if ($this->selectedBlockurban && $this->selectedRuralurban) {
             if ($this->selectedRuralurban == 1) {
-                $this->wards = $this->getJsData('ulb_wards.js')
-                    ->where('urban_body_code', $this->selectedBlockurban)
-                    ->values();
+                $municipality = Municipality::find($this->selectedBlockurban);
+                if ($municipality) {
+                    $this->wards = $municipality->wards;
+                }
             } elseif ($this->selectedRuralurban == 2) {
-                $this->gps = $this->getJsData('gps.js')
-                    ->where('block_code', $this->selectedBlockurban)
-                    ->values();
+                $block = Block::find($this->selectedBlockurban);
+                if ($block) {
+                    $this->gps = $block->panchayats;
+                }
             }
         }
     }
@@ -257,7 +268,7 @@ class FilterLgdMaster extends Component
             $this->visible['subdivision_dropdown'] = 0;
             $this->visible['block_dropdown'] = 1;
             $this->visible['gp_ward_dropdown'] = 1;
-            $this->districts = $this->getJsData('districts.js');
+            $this->districts = District::all();
         }
         if ($login_type === '152') {
             $this->visible['rural_urban_dropdown'] = 1;
@@ -339,39 +350,5 @@ class FilterLgdMaster extends Component
     public function render()
     {
         return view('livewire.filter-lgd-master');
-    }
-
-    private function getJsData($filename)
-    {
-        return cache()->rememberForever('masterdata_' . $filename, function () use ($filename) {
-            $path = public_path('js/master-data/' . $filename);
-            if (!file_exists($path)) {
-                return collect();
-            }
-            $content = file_get_contents($path);
-            
-            $start = strpos($content, '[');
-            $end = strrpos($content, ']');
-            if ($start !== false && $end !== false) {
-                $jsonStr = substr($content, $start, $end - $start + 1);
-                
-                // Quote the unquoted keys (like district_code, id, text, etc.)
-                $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z0-9_]+)(\s*:)/', '$1"$2"$3', $jsonStr);
-                
-                // Remove trailing commas to make it valid JSON
-                $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
-                
-                $data = collect(json_decode($jsonStr, false));
-                
-                // Map the necessary fields once before caching so it's extremely fast and simple
-                return $data->map(function ($item) {
-                    $item->name = $item->text ?? null;
-                    $item->lgd_code = $item->id ?? null;
-                    return $item;
-                })->values();
-            }
-            
-            return collect();
-        });
     }
 }
