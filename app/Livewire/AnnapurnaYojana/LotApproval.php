@@ -29,7 +29,6 @@ class LotApproval extends Component
     // Filter fields from cascading dropdown
     public $local_body_code = null;
     public $selected_gp_ward = null;
-    public $entry_by = 'All';
     public $is_searched = false;
     
     public $processing_lot_no = null;
@@ -190,7 +189,6 @@ class LotApproval extends Component
         $this->district_id = $filters['district_id'] ?? $this->district_id;
         $this->local_body_code = $filters['blockurban'] ?? null;
         $this->selected_gp_ward = $filters['gp_ward'] ?? null;
-        $this->entry_by = $filters['entry_by'] ?? 'All';
         $this->is_searched = false;
         
         // When child filters are reset, this will be called with nulls.
