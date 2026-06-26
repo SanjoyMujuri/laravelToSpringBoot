@@ -1280,23 +1280,27 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $result = \App\Helpers\AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
         
         if (! $result['status']) {
-            if (!empty($result['duplicate_ids']) && $this->familyId) {
-                // If the returned duplicate ID matches a member within the CURRENT family being edited, ignore the error
-                $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where(function ($q) use ($result) {
-                        $first = true;
-                        foreach ($result['duplicate_ids'] as $id) {
-                            if ($first) {
-                                $q->where('id', $id);
-                                $first = false;
-                            } else {
-                                $q->orWhere('id', $id);
-                            }
-                        }
-                    })
-                    ->where('family_id', $this->familyId)
-                    ->where('is_deleted', 0)
-                    ->exists();
+            if ($this->familyId) {
+                $existsInCurrentFamily = false;
+
+                if (!empty($result['duplicate_ids'])) {
+                    $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $this->createdByDistCode)
+                        ->whereIn('id', $result['duplicate_ids'])
+                        ->where('family_id', $this->familyId)
+                        ->where('is_deleted', 0)
+                        ->exists();
+                } 
+                
+                if (!$existsInCurrentFamily) {
+                    // Fallback: Check if this Aadhaar is already registered to this specific family
+                    $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $this->createdByDistCode)
+                        ->where('aadhaar_no', $aadhaar)
+                        ->where('family_id', $this->familyId)
+                        ->where('is_deleted', 0)
+                        ->exists();
+                }
 
                 if ($existsInCurrentFamily) {
                     $this->aadhaarDuplicateMessage = '';

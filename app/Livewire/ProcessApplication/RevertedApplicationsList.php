@@ -262,7 +262,7 @@ class RevertedApplicationsList extends Component
 
             // Bulk load all members first to optimize queries
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -287,7 +287,7 @@ class RevertedApplicationsList extends Component
             }
 
             $allEmpNatures = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -304,7 +304,7 @@ class RevertedApplicationsList extends Component
                 ->get()->keyBy('family_member_id');
 
             $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -321,7 +321,7 @@ class RevertedApplicationsList extends Component
                 ->get()->groupBy('family_member_id');
 
             $allOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
