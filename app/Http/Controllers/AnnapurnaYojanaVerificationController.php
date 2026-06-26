@@ -100,7 +100,8 @@ class AnnapurnaYojanaVerificationController extends Controller
         $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE id = ?::uuid AND is_deleted = false';
         $familyParams = [$family_id];
         if ($distCode) {
-            $familyQuery .= ' AND lgd_district_code = ?';
+            $familyQuery .= ' AND lgd_district_code = ? AND created_by_dist_code = ?';
+            $familyParams[] = $distCode;
             $familyParams[] = $distCode;
         }
 
@@ -170,9 +171,10 @@ class AnnapurnaYojanaVerificationController extends Controller
         // Fetch all family members
         $membersQuery = "SELECT is_child, id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code, digital_ration_card_no as ration_card_no, digital_ration_card_type as ration_card_type, has_digital_ration_card, lifting_monthly_ration, insurance_no as swasthya_sathi_urn, highest_educational_qualifications as highest_qualification, caa_application_status as caa_status, sir2026tribunal_status as sir_status, school_name, school_grade, school_type, school_type_other, vaccination_card_id, vaccination_status, vaccination_skip_reason_or_date, religion, is_disabled, disability_percentage, disability_cert_no, caa_application_no, caa_certificate_no, sir2026case_details, name_as_per_aadhaar, gender_as_per_aadhaar, date_of_birth_as_per_aadhaar FROM dbt_apy.family_members WHERE family_id = ?::uuid AND is_deleted = false";
         $memberParams = [$family_id];
-        if ($lgd_district_code) {
-            $membersQuery .= ' AND lgd_district_code = ?';
-            $memberParams[] = $lgd_district_code;
+        if ($distCode) {
+            $membersQuery .= ' AND lgd_district_code = ? AND created_by_dist_code = ?';
+            $memberParams[] = $distCode;
+            $memberParams[] = $distCode;
         }
 
         $members = collect(DB::connection($this->connRead)->select(
@@ -700,6 +702,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -719,6 +723,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'family_serial' => null,
                 'family_id' => $familyId,
                 'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ];
 
             $isLogSaved = DB::connection($this->connWrite)
@@ -871,6 +877,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                         'family_serial' => $member->family_serial ?? null,
                         'family_id' => $familyId,
                         'member_id' => $eid,
+                        'created_at' => now(),
+                        'updated_at' => now(),
                     ];
                 }
 
@@ -895,7 +903,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'created_by_local_body_code' => $localBodyCode,
                     'op_type' => 'REVERT_FAMILY',
                     'user_id' => Auth::id(),
-                     // 'new_data' => json_encode($memberUpdate),
+                    // 'new_data' => json_encode($memberUpdate),
                     // 'old_data' => json_encode($old_data),
                     'remarks' => 'Family reverted to Operator because one or more members were reverted.',
                     'ip_address' => $request->ip(),
@@ -903,6 +911,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => null,
                     'family_id' => $familyId,
                     'member_id' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
 
                 DB::connection($this->connWrite)
@@ -992,6 +1002,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                             'family_serial' => $member->family_serial ?? null,
                             'family_id' => $familyId,
                             'member_id' => $eid,
+                            'created_at' => now(),
+                            'updated_at' => now(),
                         ]]);
                 }
 
@@ -1109,6 +1121,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -1229,6 +1243,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -1249,6 +1265,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'family_serial' => null,
                 'family_id' => $familyId,
                 'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ];
 
             $isLogSaved = DB::connection($this->connWrite)
@@ -1351,6 +1369,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $family_data['member']['family_serial'] ?? null,
                     'family_id' => $familyId,
                     'member_id' => $memberId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]]);
 
             if ($isLogSaved && $is_saved) {
@@ -1460,6 +1480,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $family_data['member']['family_serial'] ?? null,
                     'family_id' => $familyId,
                     'member_id' => $memberId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]]);
 
             if ($isLogSaved && $is_saved) {
@@ -1621,6 +1643,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -1641,6 +1665,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'family_serial' => null,
                 'family_id' => $familyId,
                 'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ];
 
             $is_logSaved = DB::connection($this->connWrite)
@@ -1767,6 +1793,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $family_data['member']['family_serial'] ?? null,
                     'family_id' => $familyId,
                     'member_id' => $memberId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]]);
 
             if ($is_saved && $is_logSaved) {
@@ -1929,6 +1957,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                     'reject_revert_cause_id' => null,
+
                 ];
             }
 
