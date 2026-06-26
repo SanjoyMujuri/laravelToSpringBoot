@@ -23,9 +23,9 @@ class DocumentService
         // if (app()->environment('local')) {
         //     return true;
         // } else {
-        $baseUrl = env('DOC_STORAGE_BASE_URL');
-        $appId = env('DOC_STORAGE_APP_ID');
-        $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
+        $baseUrl = config('app.doc_storage_base_url');
+        $appId = config('app.doc_storage_app_id');
+        $clientSecret = config('app.doc_storage_client_secret');
 
         $response = Http::withHeaders([
             'app_id' => $appId,
@@ -71,9 +71,9 @@ class DocumentService
      */
     public function downloadDocument($documentId)
     {
-        $baseUrl = env('DOC_STORAGE_BASE_URL');
-        $appId = env('DOC_STORAGE_APP_ID');
-        $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
+        $baseUrl = config('app.doc_storage_base_url');
+        $appId = config('app.doc_storage_app_id');
+        $clientSecret = config('app.doc_storage_client_secret');
 
         return Http::withHeaders([
             'app_id' => $appId,
@@ -89,9 +89,9 @@ class DocumentService
      */
     public function deleteDocument($documentId)
     {
-        $baseUrl = env('DOC_STORAGE_BASE_URL');
-        $appId = env('DOC_STORAGE_APP_ID');
-        $clientSecret = env('DOC_STORAGE_CLIENT_SECRET');
+        $baseUrl = config('app.doc_storage_base_url');
+        $appId = config('app.doc_storage_app_id');
+        $clientSecret = config('app.doc_storage_client_secret');
 
         return Http::withHeaders([
             'app_id' => $appId,

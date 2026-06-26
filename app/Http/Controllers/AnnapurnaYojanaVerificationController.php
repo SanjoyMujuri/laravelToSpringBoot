@@ -100,7 +100,8 @@ class AnnapurnaYojanaVerificationController extends Controller
         $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE id = ?::uuid AND is_deleted = false';
         $familyParams = [$family_id];
         if ($distCode) {
-            $familyQuery .= ' AND lgd_district_code = ?';
+            $familyQuery .= ' AND lgd_district_code = ? AND created_by_dist_code = ?';
+            $familyParams[] = $distCode;
             $familyParams[] = $distCode;
         }
 
@@ -170,9 +171,10 @@ class AnnapurnaYojanaVerificationController extends Controller
         // Fetch all family members
         $membersQuery = "SELECT is_child, id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code, digital_ration_card_no as ration_card_no, digital_ration_card_type as ration_card_type, has_digital_ration_card, lifting_monthly_ration, insurance_no as swasthya_sathi_urn, highest_educational_qualifications as highest_qualification, caa_application_status as caa_status, sir2026tribunal_status as sir_status, school_name, school_grade, school_type, school_type_other, vaccination_card_id, vaccination_status, vaccination_skip_reason_or_date, religion, is_disabled, disability_percentage, disability_cert_no, caa_application_no, caa_certificate_no, sir2026case_details, name_as_per_aadhaar, gender_as_per_aadhaar, date_of_birth_as_per_aadhaar FROM dbt_apy.family_members WHERE family_id = ?::uuid AND is_deleted = false";
         $memberParams = [$family_id];
-        if ($lgd_district_code) {
-            $membersQuery .= ' AND lgd_district_code = ?';
-            $memberParams[] = $lgd_district_code;
+        if ($distCode) {
+            $membersQuery .= ' AND lgd_district_code = ? AND created_by_dist_code = ?';
+            $memberParams[] = $distCode;
+            $memberParams[] = $distCode;
         }
 
         $members = collect(DB::connection($this->connRead)->select(
@@ -700,6 +702,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -719,6 +723,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'family_serial' => null,
                 'family_id' => $familyId,
                 'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ];
 
             $isLogSaved = DB::connection($this->connWrite)
@@ -871,6 +877,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                         'family_serial' => $member->family_serial ?? null,
                         'family_id' => $familyId,
                         'member_id' => $eid,
+                        'created_at' => now(),
+                        'updated_at' => now(),
                     ];
                 }
 
@@ -895,14 +903,17 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'created_by_local_body_code' => $localBodyCode,
                     'op_type' => 'REVERT_FAMILY',
                     'user_id' => Auth::id(),
-                     // 'new_data' => json_encode($memberUpdate),
+                    // 'new_data' => json_encode($memberUpdate),
                     // 'old_data' => json_encode($old_data),
+                    'reject_revert_cause_id' => null,
                     'remarks' => 'Family reverted to Operator because one or more members were reverted.',
                     'ip_address' => $request->ip(),
                     'app_serial' => $family_data['family']['app_serial'] ?? null,
                     'family_serial' => null,
                     'family_id' => $familyId,
                     'member_id' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
 
                 DB::connection($this->connWrite)
@@ -992,6 +1003,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                             'family_serial' => $member->family_serial ?? null,
                             'family_id' => $familyId,
                             'member_id' => $eid,
+                            'created_at' => now(),
+                            'updated_at' => now(),
                         ]]);
                 }
 
@@ -1109,6 +1122,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -1229,6 +1244,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -1249,6 +1266,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'family_serial' => null,
                 'family_id' => $familyId,
                 'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ];
 
             $isLogSaved = DB::connection($this->connWrite)
@@ -1351,6 +1370,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $family_data['member']['family_serial'] ?? null,
                     'family_id' => $familyId,
                     'member_id' => $memberId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]]);
 
             if ($isLogSaved && $is_saved) {
@@ -1460,6 +1481,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $family_data['member']['family_serial'] ?? null,
                     'family_id' => $familyId,
                     'member_id' => $memberId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]]);
 
             if ($isLogSaved && $is_saved) {
@@ -1621,6 +1644,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $affectedMember->family_serial,
                     'family_id' => $familyId,
                     'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ];
             }
 
@@ -1641,6 +1666,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'family_serial' => null,
                 'family_id' => $familyId,
                 'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
             ];
 
             $is_logSaved = DB::connection($this->connWrite)
@@ -1767,6 +1794,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'family_serial' => $family_data['member']['family_serial'] ?? null,
                     'family_id' => $familyId,
                     'member_id' => $memberId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]]);
 
             if ($is_saved && $is_logSaved) {
@@ -1929,6 +1958,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                     'reject_revert_cause_id' => null,
+
                 ];
             }
 
@@ -1973,5 +2003,98 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             return back()->with('error', 'Failed to recommend application for enquiry: ' . $e->getMessage())->withInput();
         }
+    }
+    /**
+     * Bulk Approve Members from List View (Approver End)
+     *
+     * Accepts arrays of family_id[] and member_id[] pairs.
+     * Calls dbt_apy.ay_approve_member() per member.
+     */
+    public function bulkApproveList(Request $request)
+    {
+        if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
+            return back()->with('error', 'You do not have permission to bulk approve applications.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'family_id'     => 'required|array',
+            'family_id.*'   => 'string|uuid',
+            'member_id'     => 'required|array',
+            'member_id.*'   => 'string|uuid',
+            'app_serial'    => 'required|array',
+            'app_serial.*'  => 'nullable|string',
+            'family_serial' => 'required|array',
+            'family_serial.*' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->with('error', 'Invalid selection: ' . $validator->errors()->first());
+        }
+
+        $familyIds    = $request->input('family_id');
+        $memberIds    = $request->input('member_id');
+        $appSerials   = $request->input('app_serial', []);
+        $familySerials = $request->input('family_serial', []);
+
+        if (count($familyIds) !== count($memberIds)) {
+            return back()->with('error', 'Mismatched family and member selections.');
+        }
+
+        [$distCode, $localBodyCode] = $this->resolveLgdCodes();
+
+        $pairs = array_map(null, $familyIds, $memberIds, $appSerials, $familySerials);
+        $successCount = 0;
+        $failCount    = 0;
+        $errors       = [];
+
+        DB::connection($this->connWrite)->beginTransaction();
+
+        foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
+            try {
+                $remarks = $request->input('remarks') ?: 'Bulk Approved - SG';
+
+                $result = DB::connection($this->connWrite)
+                    ->selectOne("SELECT dbt_apy.ay_approve_member(?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
+                        $memberId,
+                        $familyId,
+                        $remarks,
+                        $distCode,
+                        Auth::id(),
+                        $distCode,
+                        NULL,
+                        $request->ip(),
+                        NULL,
+                        $distCode,
+                        $appSerial,
+                        $familySerial,
+                    ]);
+
+                $is_saved = (bool) ($result->result ?? false);
+
+                if ($is_saved) {
+                    $successCount++;
+                } else {
+                    $failCount++;
+                    $errors[] = "Member {$memberId}: approve_member returned 0.";
+                }
+            } catch (\Exception $e) {
+                dd($e);
+                $failCount++;
+                $errors[] = "Member {$memberId}: " . $e->getMessage();
+            }
+        }
+
+        if ($successCount === count($pairs)) {
+            DB::connection($this->connWrite)->commit();
+            return back()->with('success', "Bulk Approved {$successCount} member(s) successfully.");
+        }
+
+        DB::connection($this->connWrite)->rollBack();
+        $msg = "Bulk update failed and was rolled back. Approved {$successCount}/" . count($pairs) . ".";
+        if (!empty($errors)) {
+            $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
+        }
+
+        return back()->with('error', $msg);
     }
 }

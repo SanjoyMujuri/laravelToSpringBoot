@@ -256,13 +256,7 @@ class DraftApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family',
-                    'is_govt_pensioner', 'govt_pensioner_member_no',
-                    'holds_constitutional_post', 'constitutional_post_member_no',
-                    'is_registered_gst', 'gstin',
-                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
-                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
-                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
+                    'has_pan_card'
                 )
                 ->first();
 
@@ -282,13 +276,7 @@ class DraftApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family', 'relation_with_hof',
-                    'is_govt_pensioner', 'govt_pensioner_member_no',
-                    'holds_constitutional_post', 'constitutional_post_member_no',
-                    'is_registered_gst', 'gstin',
-                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
-                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
-                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
+                    'has_pan_card', 'relation_with_head_of_family'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -815,21 +803,16 @@ class DraftApplicationsList extends Component
         }
         $familyId = $this->deletingFamilyId;
         try {
-            // First, find the family using the read connection to retrieve its district code
-            $family = DB::connection($this->conn)->table('dbt_apy.families')
+            $writeConn = ZoneDB::getWriteConnection();
+            DB::connection($writeConn)->beginTransaction();
+
+            $family = DB::connection($writeConn)->table('dbt_apy.families')
                 ->where('id', $familyId)
                 ->where('application_status', 'DRAFT')
                 ->where(DB::raw('COALESCE(next_level_role_id, 0)'), '=', 0)
                 ->first();
 
             if ($family) {
-                $districtId = $family->lgd_district_code;
-                
-                // Get the write connection for this specific district zone
-                $writeConn = ZoneDB::getWriteConnection($districtId);
-                
-                DB::connection($writeConn)->beginTransaction();
-
                 // Soft delete related structures
                 $memberIds = DB::connection($writeConn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $districtId)
@@ -898,7 +881,6 @@ class DraftApplicationsList extends Component
 
                 // Soft delete the family
                 DB::connection($writeConn)->table('dbt_apy.families')
-                    ->where('lgd_district_code', $districtId)
                     ->where('id', $familyId)
                     ->update([
                         'application_status' => 'DELETED',
@@ -914,9 +896,7 @@ class DraftApplicationsList extends Component
             }
             $this->cancelDelete();
         } catch (\Exception $e) {
-            if (isset($writeConn)) {
-                DB::connection($writeConn)->rollBack();
-            }
+            DB::connection($writeConn)->rollBack();
             Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',

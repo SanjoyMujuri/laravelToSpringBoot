@@ -249,14 +249,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof', 'relation_with_head_of_family',
-                    'bank_name', 'bank_account_no', 'ifsc_code',
-                    'is_govt_pensioner', 'govt_pensioner_member_no',
-                    'holds_constitutional_post', 'constitutional_post_member_no',
-                    'is_registered_gst', 'gstin',
-                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
-                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
-                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
+                    'has_pan_card', 'pan_no', 'pan_name'
                 )
                 ->first();
 
@@ -292,7 +285,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Map to new UI field: match DB value, default to empty to force selection
                 $formData['hof_sir_tribunal_pending'] = in_array($hof->sir2026tribunal_status, ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : '';
 
-                $formData['owns_4_wheeler'] = $hof->has_four_wheeler ? 'Yes' : 'No';
+                $defaultNo = str_contains($family->application_status ?? '', 'REVERTED') ? 'No' : '';
+
+                $formData['owns_4_wheeler'] = is_null($hof->has_four_wheeler) ? $defaultNo : ($hof->has_four_wheeler ? 'Yes' : 'No');
                 $formData['num_vehicles'] = $hof->vehicle_count;
 
                 if ($hof->vehicle_registration_no && $hof->vehicle_model) {
@@ -316,19 +311,21 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 $formData['hof_literate_status'] = ($hof->literacy_status === 'Literate' ? $hof->highest_educational_qualifications : $hof->literacy_status) ?? '';
                 $formData['hof_highest_qualification'] = $hof->highest_educational_qualifications ?? '';
-                $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? '' : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
-                $formData['has_pan_card'] = is_null($hof->has_pan_card) ? '' : ($hof->has_pan_card ? 'Yes' : 'No');
+                $formData['pays_tax'] = is_null($hof->pays_income_or_professional_tax) ? $defaultNo : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No');
+                $formData['has_pan_card'] = is_null($hof->has_pan_card) ? $defaultNo : ($hof->has_pan_card ? 'Yes' : 'No');
                 $formData['hof_pan_no'] = $hof->pan_no;
-                $formData['has_constitutional_post'] = is_null($hof->holds_constitutional_post) ? '' : ($hof->holds_constitutional_post ? 'Yes' : 'No');
+                $formData['hof_pan_name'] = $hof->pan_name;
+
+                $formData['has_constitutional_post'] = is_null($hof->holds_constitutional_post) ? $defaultNo : ($hof->holds_constitutional_post ? 'Yes' : 'No');
                 $formData['constitutional_post_details'] = $hof->constitutional_post_member_no;
-                $formData['has_gst_reg'] = is_null($hof->is_registered_gst) ? '' : ($hof->is_registered_gst ? 'Yes' : 'No');
+                $formData['has_gst_reg'] = is_null($hof->is_registered_gst) ? $defaultNo : ($hof->is_registered_gst ? 'Yes' : 'No');
                 $formData['gstin'] = $hof->gstin;
-                $formData['has_pensioner'] = is_null($hof->is_govt_pensioner) ? '' : ($hof->is_govt_pensioner ? 'Yes' : 'No');
+                $formData['has_pensioner'] = is_null($hof->is_govt_pensioner) ? $defaultNo : ($hof->is_govt_pensioner ? 'Yes' : 'No');
                 $formData['pensioner_details'] = $hof->govt_pensioner_member_no;
 
-                $formData['hof_applying_for_ay'] = $hof->applying_for_annapurna_bhandar ? 'Yes' : 'No';
-                $formData['has_pucca_rooms'] = $hof->has_three_pucca_rooms ? 'Yes' : 'No';
-                $formData['owns_land'] = $hof->owns_land ? 'Yes' : 'No';
+                $formData['hof_applying_for_ay'] = is_null($hof->applying_for_annapurna_bhandar) ? $defaultNo : ($hof->applying_for_annapurna_bhandar ? 'Yes' : 'No');
+                $formData['has_pucca_rooms'] = is_null($hof->has_three_pucca_rooms) ? $defaultNo : ($hof->has_three_pucca_rooms ? 'Yes' : 'No');
+                $formData['owns_land'] = is_null($hof->owns_land) ? $defaultNo : ($hof->owns_land ? 'Yes' : 'No');
                 $formData['land_size_decimals'] = $hof->landholding_size_decimals;
 
                 // HOF employment nature
@@ -432,20 +429,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
                     'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
                     'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
-                    'epic_no', 'assembly_constituency_no', 'part_no', 
+                     'epic_no', 'assembly_constituency_no', 'part_no', 
                     'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
                     'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_hof', 'relation_with_head_of_family',
-                    'bank_name', 'bank_account_no', 'ifsc_code',
-                    'is_govt_pensioner', 'govt_pensioner_member_no',
-                    'holds_constitutional_post', 'constitutional_post_member_no',
-                    'is_registered_gst', 'gstin',
-                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals',
-                    'is_child', 'school_name', 'school_grade', 'school_type', 'school_type_other', 
-                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date'
+                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -492,7 +482,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'swasthya_sathi_urn' => $dbm->insurance_no ?: '',
 
                     // Section D
-                    'has_pan_card' => is_null($dbm->has_pan_card) ? '' : ($dbm->has_pan_card ? 'Yes' : 'No'),
+                    'has_pan_card' => is_null($dbm->has_pan_card) ? $defaultNo : ($dbm->has_pan_card ? 'Yes' : 'No'),
                     'pan_name' => $dbm->pan_name,
                     'pan_no' => $dbm->pan_no,
                     'employment_nature' => '',
@@ -755,14 +745,14 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'application_status',
                     'create_mode'
                 ])
-                ->first();
-
+                ->first();                
+                
             $oldMembersForAudit = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyIdBefore)
                 ->where('is_deleted', false)
                 ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
-                ->get();
+                ->get();                
         }
 
         parent::save();
@@ -1288,51 +1278,40 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         }
 
         $result = \App\Helpers\AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
-
+        
         if (! $result['status']) {
-            // First check if this exact Aadhaar is already recorded under the current family locally.
-            // This handles cases where the API flags a duplicate but doesn't return duplicate_ids.
             if ($this->familyId) {
-                $existsInCurrentFamilyLocally = \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('aadhaar_no', $aadhaar)
-                    ->where('family_id', $this->familyId)
-                    ->where('is_deleted', 0)
-                    ->exists();
-                    
-                if ($existsInCurrentFamilyLocally) {
-                    $this->aadhaarDuplicateMessage = '';
-                    return true;
-                }
-            }
+                $existsInCurrentFamily = false;
 
-            if (!empty($result['duplicate_ids']) && $this->familyId) {
-                // If the returned duplicate ID matches a member within the CURRENT family being edited, ignore the error
-                $existsInCurrentFamily = \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where(function ($q) use ($result) {
-                        $first = true;
-                        foreach ($result['duplicate_ids'] as $id) {
-                            if ($first) {
-                                $q->where('id', $id);
-                                $first = false;
-                            } else {
-                                $q->orWhere('id', $id);
-                            }
-                        }
-                    })
-                    ->where('family_id', $this->familyId)
-                    ->where('is_deleted', 0)
-                    ->exists();
+                if (!empty($result['duplicate_ids'])) {
+                    $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $this->createdByDistCode)
+                        ->whereIn('id', $result['duplicate_ids'])
+                        ->where('family_id', $this->familyId)
+                        ->where('is_deleted', 0)
+                        ->exists();
+                } 
+                
+                if (!$existsInCurrentFamily) {
+                    // Fallback: Check if this Aadhaar is already registered to this specific family
+                    $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $this->createdByDistCode)
+                        ->where('aadhaar_no', $aadhaar)
+                        ->where('family_id', $this->familyId)
+                        ->where('is_deleted', 0)
+                        ->exists();
+                }
 
                 if ($existsInCurrentFamily) {
                     $this->aadhaarDuplicateMessage = '';
                     return true;
                 }
             }
-
+            
             $this->aadhaarDuplicateMessage = $result['message'];
             return false;
         }
-
+        
         $this->aadhaarDuplicateMessage = '';
         return true;
     }

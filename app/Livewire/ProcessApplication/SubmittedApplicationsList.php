@@ -327,7 +327,8 @@ class SubmittedApplicationsList extends Component
                     'highest_educational_qualifications',
                     'pays_income_or_professional_tax',
                     'has_pan_card',
-                    'relation_with_head_of_family'
+                    'relation_with_head_of_family',
+                    'applying_for_annapurna_bhandar',
                 )
                 ->get();
             $hof = collect($members)->firstWhere('is_hof', true);

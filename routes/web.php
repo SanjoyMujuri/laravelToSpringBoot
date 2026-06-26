@@ -238,6 +238,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Workflow action POST routes
         Route::post('annapurna-yojana-verification/verify', 'verify')->name('annapurna-yojana.verify');
         Route::post('annapurna-yojana-verification/approve', 'approve')->name('annapurna-yojana.approve');
+        Route::post('annapurna-yojana-verification/bulk-approve-list', 'bulkApproveList')->name('annapurna-yojana.bulk-approve-list');
         Route::post('annapurna-yojana-verification/revert', 'revert')->name('annapurna-yojana.revert');
         Route::post('annapurna-yojana-verification/reject', 'reject')->name('annapurna-yojana.reject');
         // Family-level verifier actions

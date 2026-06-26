@@ -139,4 +139,14 @@ return [
     */
 
     'proxy_url' => env('APP_PROXY_URL'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Document Storage Configuration
+    |--------------------------------------------------------------------------
+    */
+
+    'doc_storage_base_url' => env('DOC_STORAGE_BASE_URL', 'http://172.25.144.82:5065'),
+    'doc_storage_app_id' => env('DOC_STORAGE_APP_ID', '1'),
+    'doc_storage_client_secret' => env('DOC_STORAGE_CLIENT_SECRET', 'b72a4e8c-1d95-4f67-a3e9-7c8b2d1f5a46'),
 ];

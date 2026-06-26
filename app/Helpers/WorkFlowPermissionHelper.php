@@ -566,4 +566,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('summarised-report-mis', $schemeId);
     }
+
+    public static function canAYBulkApprove($schemeId = null): bool
+    {
+        return self::hasPermission('ay-bulk-approve', $schemeId);
+    }
 }

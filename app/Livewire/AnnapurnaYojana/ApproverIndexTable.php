@@ -16,6 +16,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\VerifierDataExport;
+use App\Helpers\WorkFlowPermissionHelper;
 
 class ApproverIndexTable extends Component
 {
@@ -30,8 +31,9 @@ class ApproverIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
-    public int    $perPage = 15;
+    public int    $perPage = 10;
     public $conn = null;
+    public bool $canBulkApprove = false;
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -57,7 +59,10 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        $this->canBulkApprove = WorkFlowPermissionHelper::canAYBulkApprove();
+
+        // $this->conn = ZoneDB::getReadConnection();
+        $this->conn = ZoneDB::getWriteConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 

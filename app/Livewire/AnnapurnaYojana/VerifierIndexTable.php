@@ -62,7 +62,8 @@ class VerifierIndexTable extends Component
 
     public function mount()
     {
-        $this->conn = ZoneDB::getReadConnection();
+        // $this->conn = ZoneDB::getReadConnection();
+        $this->conn = ZoneDB::getWriteConnection();
         // Populate session-based default LGD filters
         $select_lgd = session('lgd_session');
 
@@ -302,12 +303,9 @@ class VerifierIndexTable extends Component
             ORDER  BY f.created_at DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
-
         $familyIdRows = DB::connection($this->conn)
             ->select($familyIdsSql, array_merge($bindings, [$this->perPage, $offset]));
-
         $familyIds = array_map(fn($r) => $r->family_id, $familyIdRows);
-
         if (empty($familyIds)) {
             $paginator = new LengthAwarePaginator(
                 collect(),
@@ -321,10 +319,7 @@ class VerifierIndexTable extends Component
                 'paginator' => $paginator,
             ]);
         }
-
-        // ── 3. Fetch family + all members for those families ─────────────────
         $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
-
         $districtFilter = "";
         $memberBindings = $familyIds;
         if ($this->district_id) {
