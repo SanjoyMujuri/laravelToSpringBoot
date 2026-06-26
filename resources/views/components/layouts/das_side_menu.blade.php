@@ -218,7 +218,11 @@ $menuItems = [
 'route' => 'ay-app-status-mis',
 'permission' => 'canViewAYAppStatusMis',
 ],
-
+[
+'label' => 'AY Block/Municipality Wise MIS Report',
+'route' => 'ay-mis-block-municipality',
+'permission' => 'canViewAYAppStatusMis',
+],
 ],
 ],
 ];
