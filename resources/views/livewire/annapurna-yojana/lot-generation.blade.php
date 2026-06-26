@@ -1,0 +1,512 @@
+<div class="w-full space-y-6 pb-12" 
+     x-data="{ 
+         showConfirmFinalize: false,
+         showConfirmCancel: false, 
+         selectedMemberToReject: null, 
+         rejectType: true,
+         gpWardError: '',
+         lotCountError: ''
+     }"
+     x-effect="
+         if ($wire.district_id && $wire.local_body_code && $wire.selected_gp_ward) gpWardError = '';
+         if ($wire.lot_count) lotCountError = '';
+     }">
+
+    {{-- Page Header --}}
+    <div class="shadow-lg rounded-2xl px-6 py-5 flex items-center justify-between border border-white/10"
+         style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
+        <div>
+            <h1 class="text-xl font-extrabold text-white tracking-wide">
+                {{ config('jblbConf.headLine', 'Annapurna Yojana') }} — Lot Generation
+            </h1>
+            <p class="text-orange-100 text-xs mt-1">
+                Generate, review, and finalize application lots for payment processing.
+            </p>
+        </div>
+        <div class="p-3 bg-white/10 rounded-xl backdrop-blur-md">
+            <svg class="w-8 h-8 text-white opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+        </div>
+    </div>
+
+    @if(!$has_generated_draft)
+    <div class="space-y-6">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 p-6 space-y-6">
+            {{-- LGD Filters --}}
+            <livewire:filter-lgd-master-lot-gen />
+
+            <hr class="border-gray-150 dark:border-gray-700/50" />
+
+            {{-- Lot Selection & Generation Button --}}
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                {{-- Lot Size (Count) Selection --}}
+                <div class="w-full md:w-1/3">
+                    <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Lot Count Limit</label>
+                    <div class="flex gap-4">
+                        @foreach([100, 500, 1000] as $count)
+                            <label class="flex-1 flex items-center justify-center py-2.5 border rounded-xl cursor-pointer text-sm font-semibold transition-all text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900/50"
+                                   :class="$wire.lot_count == {{ $count }} ? 'border-orange-600 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400 dark:border-orange-500' : (lotCountError ? 'border-red-500 text-red-500 dark:border-red-500' : 'border-gray-200 dark:border-gray-700')">
+                                <input type="radio" wire:model.live="lot_count" value="{{ $count }}" class="sr-only" />
+                                {{ $count }}
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <span x-show="lotCountError" x-text="lotCountError" class="text-red-500 text-xs font-semibold mt-1 block" x-cloak></span>
+                    @error('lot_count')
+                        <span x-show="!lotCountError" class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="flex flex-col items-end gap-2">
+                    <span x-show="gpWardError" x-text="gpWardError" class="text-red-500 text-xs font-semibold block" x-cloak></span>
+                    @error('district_id')
+                        <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
+                    @enderror
+                    @error('local_body_code')
+                        <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
+                    @enderror
+                    @error('selected_gp_ward')
+                        <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
+                    @enderror
+                    <button type="button" 
+                            x-on:click="
+                                gpWardError = (!$wire.district_id || !$wire.local_body_code || !$wire.selected_gp_ward) ? 'Please complete all LGD selections (District, Block, GP/Ward).' : '';
+                                lotCountError = !$wire.lot_count ? 'Please select Lot Count Limit.' : '';
+                                if (!gpWardError && !lotCountError) {
+                                    $wire.generateLot();
+                                }
+                            "
+                            class="inline-flex items-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md shadow-orange-600/10 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Generate Lot Details
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+
+    {{-- Action Panel — shown only when list is NOT open AND lot is NOT yet finalized --}}
+    @if($has_generated_draft && !$show_list && !$lot_finalized)
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 overflow-hidden">
+
+        {{-- Lot Summary Header --}}
+        <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-700/50">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold
+                            @if($lot_finalized) bg-emerald-50 text-emerald-700 border border-emerald-200/50 dark:bg-emerald-950/20 dark:text-emerald-400
+                            @else bg-amber-50 text-amber-700 border border-amber-200/50 dark:bg-amber-950/20 dark:text-amber-400 @endif">
+                            <span class="w-1.5 h-1.5 rounded-full @if($lot_finalized) bg-emerald-500 @else bg-amber-500 @endif"></span>
+                            {{ $lot_finalized ? 'Finalized' : 'Pending Finalization' }}
+                        </span>
+                    </div>
+                    <h3 class="text-base font-bold text-gray-800 dark:text-gray-200 mt-2">Lot Generated Successfully</h3>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span class="text-xs text-gray-500">Lot No:</span>
+                        <span class="text-xs font-mono font-extrabold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/20 px-2.5 py-1 rounded-lg border border-orange-200/50">
+                            {{ $current_lot_no }}
+                        </span>
+                    </div>
+                    @if($lotMaster)
+                    <div class="flex items-center gap-6 mt-3">
+                        <div>
+                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Members</span>
+                            <span class="block text-xl font-black text-slate-800 dark:text-slate-100 mt-0.5">{{ $lotMaster->ben_count }}</span>
+                        </div>
+                        <div class="pl-4 border-l border-slate-100 dark:border-gray-700">
+                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Month / Year</span>
+                            <span class="block text-sm font-bold text-slate-700 dark:text-slate-300 mt-0.5">{{ date('F', mktime(0,0,0,$lotMaster->lot_month)) }} / {{ $lotMaster->lot_year }}</span>
+                        </div>
+                        <div class="pl-4 border-l border-slate-100 dark:border-gray-700">
+                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status</span>
+                            <span class="block text-sm font-bold mt-0.5 {{ $lot_finalized ? 'text-emerald-600' : 'text-amber-600' }}">
+                                {{ $lot_finalized ? 'Finalized (Status 1)' : 'Draft (Status 0)' }}
+                            </span>
+                        </div>
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Action Buttons --}}
+        <div class="px-6 py-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+
+            {{-- View Lot Details --}}
+            <button type="button" wire:click="viewLotDetails"
+                class="flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                View Lot Details
+            </button>
+
+            {{-- Finalize Lot --}}
+            @if(!$lot_finalized)
+            <button type="button" @click="showConfirmFinalize = true"
+                class="flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-extrabold rounded-xl text-sm shadow-md shadow-orange-500/20 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Finalize Lot
+            </button>
+            @else
+            <div class="flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 font-extrabold rounded-xl text-sm border border-emerald-200/60">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                Lot Finalized — Sent to Approver
+            </div>
+            @endif
+
+            {{-- Cancel Lot --}}
+            <button type="button" @click="showConfirmCancel = true"
+                class="sm:w-auto px-5 py-3.5 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 font-bold rounded-xl text-sm transition-colors">
+                Cancel Lot
+            </button>
+        </div>
+    </div>
+    @endif
+
+    {{-- Beneficiary List — paginated, shown after View Lot Details click --}}
+    @if($has_generated_draft && $show_list)
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 overflow-hidden">
+
+        {{-- Table Header --}}
+        <div class="p-6 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700/50">
+            
+            {{-- Top Row: Title & Buttons --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Beneficiary List</h3>
+                    @if($lot_finalized)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60 dark:bg-emerald-950/20 dark:text-emerald-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Finalized
+                    </span>
+                    @else
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200/60 dark:bg-amber-950/20 dark:text-amber-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        Pending Finalization
+                    </span>
+                    @endif
+                </div>
+
+                {{-- Action buttons --}}
+                <div class="flex items-center gap-2">
+                    @if(!$lot_finalized)
+                    <button type="button" @click="showConfirmFinalize = true"
+                        class="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold rounded-xl text-sm shadow-sm shadow-orange-500/20 transition-all hover:shadow-md hover:-translate-y-0.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Finalize Lot
+                    </button>
+                    @endif
+
+                    <button type="button" @click="showConfirmCancel = true"
+                        class="flex items-center justify-center gap-2 px-5 py-2.5 bg-white dark:bg-gray-900 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 font-bold rounded-xl text-sm transition-all hover:shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Cancel Lot
+                    </button>
+                </div>
+            </div>
+
+            {{-- Bottom Row: Info & Stats Banner --}}
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 p-4 md:px-5 md:py-3.5 rounded-xl bg-slate-50 border border-slate-100 dark:bg-slate-800/40 dark:border-slate-700/50">
+                
+                {{-- Lot Number --}}
+                <div class="flex items-center gap-3">
+                    <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Lot Number:</span>
+                    <span class="text-sm font-mono font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700 shadow-sm">{{ $current_lot_no }}</span>
+                </div>
+
+                {{-- Stats --}}
+                <div class="flex items-center gap-6 sm:gap-8">
+                    <div class="text-left">
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Total</span>
+                        <span class="block text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">{{ $totalMembers }}</span>
+                    </div>
+                    <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
+                    <div class="text-left">
+                        <span class="block text-[10px] font-bold text-emerald-500 uppercase tracking-wider mb-0.5">Accepted</span>
+                        <span class="block text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-none">{{ $lotMaster ? $lotMaster->ben_count : '—' }}</span>
+                    </div>
+                    <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
+                    <div class="text-left">
+                        <span class="block text-[10px] font-bold text-rose-400 uppercase tracking-wider mb-0.5">Rejected</span>
+                        <span class="block text-2xl font-black text-rose-600 dark:text-rose-400 leading-none">{{ $lotMaster ? ($totalMembers - $lotMaster->ben_count) : '—' }}</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        {{-- Table --}}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/20 dark:bg-gray-900/5">
+                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Sl</th>
+                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Applicant Name</th>
+                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">DOB / Gender</th>
+                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Aadhaar No</th>
+                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">GP/Ward Name (Code)</th>
+                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">Status</th>
+                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
+                    @forelse($draftMembers as $idx => $m)
+                    <tr class="hover:bg-gray-50/30 dark:hover:bg-gray-900/10 @if($m->rejected_for_payment) bg-red-50/10 dark:bg-red-950/5 opacity-75 @endif">
+                        <td class="py-4 px-6 text-sm font-semibold text-slate-400 dark:text-gray-400">{{ ($lotPage - 1) * $perPage + $idx + 1 }}</td>
+                        <td class="py-4 px-6">
+                            <span class="block text-sm font-bold text-slate-800 dark:text-gray-200">{{ $m->member_name }}</span>
+                            <span class="block text-[11px] text-slate-500 font-mono mt-1 font-semibold">ID: {{ $m->ben_id ?? 'N/A' }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="block text-sm text-slate-700 dark:text-gray-300 font-semibold">{{ $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : '—' }}</span>
+                            <span class="block text-xs font-bold uppercase text-slate-400 mt-1">{{ $m->gender }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ $m->aadhaar_no }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            @if(!empty($m->lgd_gp_ward_name))
+                                <span class="block text-sm font-semibold text-slate-800 dark:text-gray-200">{{ $m->lgd_gp_ward_name }}</span>
+                                <span class="inline-block text-[10px] text-slate-400 font-mono mt-1 bg-slate-50 dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-100 dark:border-slate-800">Code: {{ $m->lgd_gp_ward_code }}</span>
+                            @else
+                                <span class="text-xs font-mono font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1.5 border border-amber-200/50 rounded-lg text-amber-800 dark:text-amber-300">{{ $m->lgd_gp_ward_code }}</span>
+                            @endif
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            @if($m->rejected_for_payment)
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/50">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                    Rejected
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    Active
+                                </span>
+                            @endif
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            <div class="flex items-center justify-center gap-3">
+                                {{-- Preview --}}
+                                <button type="button" wire:click="preview('{{ $m->family_id }}', {{ $m->lgd_district_code }})" class="h-8 w-8 flex items-center justify-center rounded-full border border-orange-200/60 bg-orange-50 hover:bg-orange-100 text-orange-600 dark:border-orange-900/40 dark:bg-orange-950/20 dark:hover:bg-orange-900/40 dark:text-orange-400 transition-all hover:scale-105 shadow-sm" title="Preview Application">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+
+                                {{-- Reject / Restore --}}
+                                @if($m->rejected_for_payment)
+                                    <button type="button" @click="selectedMemberToReject = '{{ $m->id }}'; rejectType = false" class="h-8 w-8 flex items-center justify-center rounded-full border border-emerald-200/60 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/40 dark:text-emerald-400 transition-all hover:scale-105 shadow-sm" title="Restore Member">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16" />
+                                        </svg>
+                                    </button>
+                                @else
+                                    <button type="button" @click="selectedMemberToReject = '{{ $m->id }}'; rejectType = true" class="h-8 w-8 flex items-center justify-center rounded-full border border-rose-200/60 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition-all hover:scale-105 shadow-sm" title="Reject Payment">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </button>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-gray-500 dark:text-gray-400 font-semibold text-sm">No members found in this lot.</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        {{-- Pagination Footer --}}
+        <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700/50 bg-gray-50/30 dark:bg-gray-900/10">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+
+                {{-- Left: Per-page selector --}}
+                <div class="flex items-center gap-3">
+
+                    {{-- Per-page selector --}}
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs text-slate-400 font-semibold">Rows:</span>
+                        @foreach([10, 15] as $opt)
+                        <button type="button" wire:click="setPerPage({{ $opt }})"
+                            class="px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors
+                            {{ $perPage == $opt
+                                ? 'bg-orange-600 text-white border-orange-600'
+                                : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+                            {{ $opt }}
+                        </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                {{-- Centre: Showing X–Y of Z --}}
+                @if($totalMembers > 0)
+                @php
+                    $from = ($lotPage - 1) * $perPage + 1;
+                    $to   = min($lotPage * $perPage, $totalMembers);
+                @endphp
+                <span class="text-xs text-slate-400 font-medium order-first sm:order-none">
+                    Showing <strong class="text-slate-600 dark:text-slate-300">{{ $from }}–{{ $to }}</strong> of
+                    <strong class="text-slate-600 dark:text-slate-300">{{ $totalMembers }}</strong> members
+                </span>
+                @endif
+
+                {{-- Right: Prev · page numbers · Next --}}
+                @if($lastPage > 1)
+                <div class="flex items-center gap-1">
+
+                    {{-- Prev --}}
+                    <button type="button" wire:click="prevPage" @if($lotPage <= 1) disabled @endif
+                        class="h-8 w-8 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors
+                        {{ $lotPage <= 1
+                            ? 'border-gray-100 dark:border-gray-800 text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                            : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+
+                    {{-- Page numbers (show up to 7 with ellipsis) --}}
+                    @php
+                        $pages = [];
+                        if ($lastPage <= 7) {
+                            $pages = range(1, $lastPage);
+                        } else {
+                            $pages = array_unique(array_merge(
+                                [1, 2],
+                                range(max(3, $lotPage - 1), min($lastPage - 2, $lotPage + 1)),
+                                [$lastPage - 1, $lastPage]
+                            ));
+                            sort($pages);
+                        }
+                    @endphp
+
+                    @php $prev = null; @endphp
+                    @foreach($pages as $p)
+                        @if($prev !== null && $p - $prev > 1)
+                            <span class="h-8 px-1 flex items-center text-xs text-slate-400">…</span>
+                        @endif
+                        <button type="button" wire:click="goToPage({{ $p }})"
+                            class="h-8 min-w-[2rem] px-2 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors
+                            {{ $lotPage == $p
+                                ? 'bg-orange-600 text-white border-orange-600 shadow-sm'
+                                : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+                            {{ $p }}
+                        </button>
+                        @php $prev = $p; @endphp
+                    @endforeach
+
+                    {{-- Next --}}
+                    <button type="button" wire:click="nextPage({{ $lastPage }})" @if($lotPage >= $lastPage) disabled @endif
+                        class="h-8 w-8 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors
+                        {{ $lotPage >= $lastPage
+                            ? 'border-gray-100 dark:border-gray-800 text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                            : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </button>
+
+                </div>
+                @endif
+
+            </div>
+        </div>
+    </div>
+    @endif
+
+
+    {{-- Finalize Lot Confirmation Modal --}}
+    <div x-show="showConfirmFinalize" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center gap-3 text-orange-600 dark:text-orange-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h4 class="text-base font-bold">Finalize Lot?</h4>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300">
+                Are you sure you want to finalize this lot? The lot status will be set to <strong>1</strong> and submitted to the Approver. Rejected members will not be counted.
+            </p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" @click="showConfirmFinalize = false" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                    No, Go Back
+                </button>
+                <button type="button" wire:click="finalizeLot" @click="showConfirmFinalize = false" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs transition-colors">
+                    Yes, Finalize
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Cancel Lot Confirmation Modal --}}
+    <div x-show="showConfirmCancel" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center gap-3 text-red-600 dark:text-red-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <h4 class="text-base font-bold">Cancel Lot?</h4>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300">
+                Are you sure you want to cancel this lot? This will permanently delete the lot from <strong>ay_lot_master</strong> and <strong>ay_lot_details</strong>, and revert all members back to pending status.
+            </p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" @click="showConfirmCancel = false" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                    No, Go Back
+                </button>
+                <button type="button" wire:click="cancelLot" @click="showConfirmCancel = false" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
+                    Yes, Cancel Lot
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Reject Member Confirmation Modal --}}
+    <div x-show="selectedMemberToReject !== null" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center gap-3" :class="rejectType ? 'text-red-600' : 'text-emerald-600'">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h4 class="text-base font-bold" x-text="rejectType ? 'Confirm Rejection?' : 'Confirm Restore?'"></h4>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300" x-text="rejectType ? 'Are you sure you want to mark this applicant as REJECTED for this payment lot?' : 'Are you sure you want to restore this applicant and include them in the lot?'"></p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" @click="selectedMemberToReject = null" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                    No, Cancel
+                </button>
+                <button type="button" @click="
+                    $wire.toggleRejectMember(selectedMemberToReject, rejectType);
+                    selectedMemberToReject = null;
+                " class="px-4 py-2 text-white font-bold rounded-xl text-xs transition-colors" :class="rejectType ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'">
+                    Yes, Proceed
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Application Preview and Download Modal --}}
+    @include('livewire.process-application.partials.application-preview-modal')
+
+</div>

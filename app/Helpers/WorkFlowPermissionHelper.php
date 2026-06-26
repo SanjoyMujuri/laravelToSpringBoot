@@ -575,4 +575,12 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-mis-block-municipality', $schemeId);
     }
+    // public static function canCreateVerifyLot($schemeId = null): bool
+    // {
+    //     return self::canProcessVerifyApplication($schemeId);
+    // }
+    // public static function canApproveVerifyLot($schemeId = null): bool
+    // {
+    //     return self::canProcessApproveApplication($schemeId);
+    // }
 }

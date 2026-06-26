@@ -115,6 +115,16 @@ $menuItems = [
 'route' => 'annapurna-yojana-approval',
 'permission' => 'canProcessApproveApplication',
 ],
+// [
+// 'label' => 'Lot Generation (Verifier)',
+// 'route' => 'ay-lot-generation',
+// 'permission' => 'canCreateVerifyLot',
+// ],
+// [
+// 'label' => 'Lot Approval (Approver)',
+// 'route' => 'ay-lot-approval',
+// 'permission' => 'canApproveVerifyLot',
+// ],
 ],
 ],
 [
