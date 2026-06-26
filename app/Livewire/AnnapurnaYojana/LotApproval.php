@@ -115,7 +115,7 @@ class LotApproval extends Component
             */
             DB::connection($this->connWrite)->commit();
             DB::connection('pgsql')->commit();
-            session()->flash('success', 'Lot ' . $targetLot . ' approved successfully.');
+            $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $targetLot . ' approved successfully.']);
             if ($lotNo == null) {
                 $this->closeLotDetails();
             }
@@ -124,7 +124,7 @@ class LotApproval extends Component
             DB::connection($this->connWrite)->rollBack();
             DB::connection('pgsql')->rollBack();
             Log::error('Lot approval error: ' . $e->getMessage());
-            session()->flash('error', 'Error approving lot: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error approving lot: ' . $e->getMessage()]);
         }
     }
     public function rejectLot($lotNo = null)
@@ -171,7 +171,7 @@ class LotApproval extends Component
             */
             DB::connection($this->connWrite)->commit();
             DB::connection('pgsql')->commit();
-            session()->flash('success', 'Lot ' . $targetLot . ' has been rejected.');
+            $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $targetLot . ' has been rejected.']);
             if ($lotNo == null) {
                 $this->closeLotDetails();
             }
@@ -180,7 +180,7 @@ class LotApproval extends Component
             DB::connection($this->connWrite)->rollBack();
             DB::connection('pgsql')->rollBack();
             Log::error('Lot rejection error: ' . $e->getMessage());
-            session()->flash('error', 'Error rejecting lot: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error rejecting lot: ' . $e->getMessage()]);
         }
     }
     #[On('filtersApplied')]
