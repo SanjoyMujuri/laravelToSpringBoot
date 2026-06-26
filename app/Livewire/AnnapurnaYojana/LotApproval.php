@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Auth;
 
+use Livewire\Attributes\On;
+
 class LotApproval extends Component
 {
     use WithPagination;
@@ -24,12 +26,9 @@ class LotApproval extends Component
     public $selected_lot_no = null;
     public $selected_lot_master = null;
 
-    // Filter fields
-    public $search_dist_code = null;
-    public $search_local_body_code = null;
-    public $search_lgd_district_code = null;
-    public $search_lgd_block_mc_code = null;
-    public $search_lgd_gp_ward_code = null;
+    // Filter fields from cascading dropdown
+    public $local_body_code = null;
+    public $selected_gp_ward = null;
     
     public $processing_lot_no = null;
 
@@ -183,13 +182,11 @@ class LotApproval extends Component
             session()->flash('error', 'Error rejecting lot: ' . $e->getMessage());
         }
     }
-    public function resetFilters()
+    #[On('filtersApplied')]
+    public function filtersApplied(array $filters): void
     {
-        $this->search_dist_code = null;
-        $this->search_local_body_code = null;
-        $this->search_lgd_district_code = null;
-        $this->search_lgd_block_mc_code = null;
-        $this->search_lgd_gp_ward_code = null;
+        $this->local_body_code = $filters['blockurban'] ?? null;
+        $this->selected_gp_ward = $filters['gp_ward'] ?? null;
     }
     public function render()
     {
@@ -198,26 +195,17 @@ class LotApproval extends Component
         $lots = [];
         $selected_lot_members = null;
 
-        if (empty($this->selected_lot_no)) {
+        if (empty($this->selected_lot_no) && !empty($this->selected_gp_ward)) {
             $query = DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
                 $query->where('lgd_district_code', $this->district_lgd_code);
             }
-            if ($this->search_dist_code) {
-                $query->where('dist_code', $this->search_dist_code);
+            if ($this->local_body_code) {
+                $query->where('lgd_block_mc_code', $this->local_body_code);
             }
-            if ($this->search_local_body_code) {
-                $query->where('local_body_code', $this->search_local_body_code);
-            }
-            if ($this->search_lgd_district_code) {
-                $query->where('lgd_district_code', $this->search_lgd_district_code);
-            }
-            if ($this->search_lgd_block_mc_code) {
-                $query->where('lgd_block_mc_code', $this->search_lgd_block_mc_code);
-            }
-            if ($this->search_lgd_gp_ward_code) {
-                $query->where('lgd_gp_ward_code', $this->search_lgd_gp_ward_code);
+            if ($this->selected_gp_ward) {
+                $query->where('lgd_gp_ward_code', $this->selected_gp_ward);
             }
             $lots = $query->orderBy('created_at', 'desc')->get();
             // Resolve GP/Ward names for lots

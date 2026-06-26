@@ -40,34 +40,9 @@
     @if(empty($selected_lot_no))
 
     {{-- Filters --}}
+    {{-- LGD Filters --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 p-6 mb-6">
-        <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200 mb-4">Filter Lots</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
-            <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Dist Code</label>
-                <input type="text" wire:model.defer="search_dist_code" class="w-full rounded-xl border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Local Body Code</label>
-                <input type="text" wire:model.defer="search_local_body_code" class="w-full rounded-xl border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">LGD District</label>
-                <input type="text" wire:model.defer="search_lgd_district_code" class="w-full rounded-xl border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">LGD Block/MC</label>
-                <input type="text" wire:model.defer="search_lgd_block_mc_code" class="w-full rounded-xl border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">LGD GP/Ward</label>
-                <input type="text" wire:model.defer="search_lgd_gp_ward_code" class="w-full rounded-xl border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm">
-            </div>
-        </div>
-        <div class="mt-4 flex justify-end gap-2">
-            <button type="button" wire:click="resetFilters" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors">Clear</button>
-            <button type="button" wire:click="$refresh" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl shadow-md transition-colors">Search</button>
-        </div>
+        <livewire:filter-lgd-master-lot-gen />
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 overflow-hidden">
