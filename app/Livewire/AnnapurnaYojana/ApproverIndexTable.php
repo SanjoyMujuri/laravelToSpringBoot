@@ -30,7 +30,7 @@ class ApproverIndexTable extends Component
 
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
-    public int    $perPage = 15;
+    public int    $perPage = 10;
     public $conn = null;
 
     protected $queryString = [
