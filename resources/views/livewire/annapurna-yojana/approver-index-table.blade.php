@@ -106,8 +106,8 @@ return $parts ? implode(' / ', $parts) : '—';
         {{-- LGD Location Filter --}}
         <livewire:filter-lgd-master :button_show="1" />
 
-        {{-- Search & Entry By --}}
-        <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4">
+        {{-- Search & Reset & Export --}}
+        <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4 items-end">
             <div class="flex-1">
                 <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
                 <div class="flex gap-2">
@@ -131,36 +131,36 @@ return $parts ? implode(' / ', $parts) : '—';
                     </button>
                 </div>
             </div>
-        </div>
 
-        {{-- Reset and Export --}}
-        <div class="flex justify-end gap-2">
-            @if ($search)
-            <button wire:click="resetFilters"
-                class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
-                           text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                Clear Filters
-            </button>
-            @endif
-
-            <button wire:click="exportExcel"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm dark:bg-emerald-500 dark:hover:bg-emerald-600">
-                <svg wire:loading.remove wire:target="exportExcel" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <svg wire:loading wire:target="exportExcel" class="w-3.5 h-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Export to Excel
-            </button>
+            <div class="flex gap-2">
+                @if ($search)
+                <button wire:click="resetFilters"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
+                               text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Clear Filters
+                </button>
+                @endif
+    
+                <button wire:click="exportExcel"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm dark:bg-emerald-500 dark:hover:bg-emerald-600">
+                    <svg wire:loading.remove wire:target="exportExcel" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <svg wire:loading wire:target="exportExcel" class="w-3.5 h-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Export to Excel
+                </button>
+            </div>
         </div>
     </div>
 
     {{-- ── Bulk Approve Toolbar (visible only when members are selected) ──── --}}
+    @if($canBulkApprove)
     <div class="flex items-center justify-between gap-3 px-1"
         x-show="selected.length > 0"
         x-transition:enter="transition ease-out duration-200"
@@ -193,6 +193,7 @@ return $parts ? implode(' / ', $parts) : '—';
             </button>
         </div>
     </div>
+    @endif
 
     {{-- ── Table ─────────────────────────────────────────────────────────── --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
@@ -232,7 +233,7 @@ return $parts ? implode(' / ', $parts) : '—';
                     <tr style="background-color: #065f46 !important;">
                         {{-- Select-all checkbox --}}
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap w-10">
-                            @if(count($pageEntries) > 0)
+                            @if($canBulkApprove && count($pageEntries) > 0)
                             <input type="checkbox"
                                 class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
                                 :checked="(function(e){ return e.length > 0 && e.every(x => selected.some(s => s.key === x.key)); })({{ $pageEntriesJson }})"
@@ -267,18 +268,22 @@ return $parts ? implode(' / ', $parts) : '—';
 
                         {{-- Checkboxes: one per eligible member stacked vertically --}}
                         <td class="px-4 py-3 text-center align-top">
-                            @forelse ($eligibleMembers as $em)
-                            @php $memberLabel = $distCodePadded . ($em->family_serial ?? ''); @endphp
-                            <div class="flex items-center justify-center py-0.5"
+                            @if($canBulkApprove)
+                                @forelse ($eligibleMembers as $em)
+                                @php $memberLabel = $distCodePadded . ($em->family_serial ?? ''); @endphp
+                                <div class="flex items-center justify-center py-0.5"
                                 title="Family: {{ $familyLabel }} | Member: {{ $memberLabel }}">
                                 <input type="checkbox"
                                     class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
                                     :checked="isChecked('{{ $familyId }}', '{{ $em->member_id }}')"
                                     @click="toggle('{{ $familyId }}', '{{ $em->member_id }}', '{{ $familyLabel }}', '{{ $memberLabel }}', '{{ $em->app_serial }}', '{{ $em->family_serial }}', '{{ addslashes($hofName) }}', '{{ addslashes($em->member_name) }}')" />
-                            </div>
-                            @empty
-                            <span class="text-[10px] text-gray-300">&#8212;</span>
-                            @endforelse
+                                </div>
+                                @empty
+                                <span class="text-[10px] text-gray-300">&#8212;</span>
+                                @endforelse
+                            @else
+                                <span class="text-[10px] text-gray-300">&#8212;</span>
+                            @endif
                         </td>
 
                         {{-- Row # --}}

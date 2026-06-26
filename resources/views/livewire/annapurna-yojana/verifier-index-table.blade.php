@@ -52,7 +52,7 @@ return $parts ? implode(' / ', $parts) : '—';
         <livewire:filter-lgd-master :button_show="1" />
 
         {{-- Search + Application Entry Mode Filter --}}
-        <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4">
+        <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4 items-end">
             <div class="flex-1">
                 <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
                 <div class="flex gap-2">
@@ -89,21 +89,21 @@ return $parts ? implode(' / ', $parts) : '—';
                     <option value="office">Office Application</option>
                 </select>
             </div>
-        </div>
 
-        {{-- Reset --}}
-        @if ($search || $create_mode_filter)
-        <div class="flex justify-end gap-2">
-            <button wire:click="resetFilters"
-                class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
-                           text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                Clear Filters
-            </button>
+            {{-- Reset --}}
+            @if ($search || $create_mode_filter)
+            <div class="flex gap-2">
+                <button wire:click="resetFilters"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
+                           text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition h-[38px]">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Clear Filters
+                </button>
+            </div>
+            @endif
         </div>
-        @endif
     </div>
 
     {{-- ── Verification Queue Tabs ──────────────────────────────────────────── --}}
