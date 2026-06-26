@@ -30,7 +30,7 @@ class LotApproval extends Component
     public $local_body_code = null;
     public $selected_gp_ward = null;
     public $is_searched = false;
-    
+
     public $processing_lot_no = null;
 
 
@@ -61,7 +61,7 @@ class LotApproval extends Component
         $this->selected_lot_no = $lotNo;
         $this->conn = ZoneDB::getReadConnection($this->district_id);
 
-        $this->selected_lot_master = DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+        $this->selected_lot_master = DB::connection('pgsql')->table('temp_payment.ay_lot_master')
             ->where('lot_no', $lotNo)
             ->first();
     }
@@ -85,7 +85,7 @@ class LotApproval extends Component
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 2 (Approved by Approver)
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            DB::connection('pgsql')->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $targetLot)
                 ->update([
                     'lot_status' => 2,
@@ -95,7 +95,7 @@ class LotApproval extends Component
 
             // Retrieve member ids in the lot
             /* 
-            $memberIds = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            $memberIds = DB::connection('pgsql')->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $targetLot)
                 ->where('rejected_for_payment', false)
                 ->pluck('id')->toArray();
@@ -138,7 +138,7 @@ class LotApproval extends Component
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 3 (Rejected by Approver)
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            DB::connection('pgsql')->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $targetLot)
                 ->update([
                     'lot_status' => 3,
@@ -148,7 +148,7 @@ class LotApproval extends Component
 
             // Retrieve member ids in the lot
             /*
-            $memberIds = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            $memberIds = DB::connection('pgsql')->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $targetLot)
                 ->pluck('id')->toArray();
 
@@ -165,7 +165,7 @@ class LotApproval extends Component
             }
 
             // Delete lot details records for this lot so they can be re-lot-generated later
-            DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            DB::connection('pgsql')->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $targetLot)
                 ->delete();
             */
@@ -190,7 +190,7 @@ class LotApproval extends Component
         $this->local_body_code = $filters['blockurban'] ?? null;
         $this->selected_gp_ward = $filters['gp_ward'] ?? null;
         $this->is_searched = false;
-        
+
         // When child filters are reset, this will be called with nulls.
     }
 
@@ -222,7 +222,7 @@ class LotApproval extends Component
         $selected_lot_members = null;
 
         if (empty($this->selected_lot_no) && $this->is_searched) {
-            $query = DB::connection('pgsql')->table('dbt_apy.ay_lot_master')
+            $query = DB::connection('pgsql')->table('temp_payment.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
                 $query->where('lgd_district_code', $this->district_lgd_code);
@@ -245,7 +245,7 @@ class LotApproval extends Component
                 }
             }
         } else {
-            $selected_lot_members = DB::connection('pgsql')->table('dbt_apy.ay_lot_details')
+            $selected_lot_members = DB::connection('pgsql')->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $this->selected_lot_no)
                 ->orderBy('created_at', 'asc')
                 ->paginate(15);
