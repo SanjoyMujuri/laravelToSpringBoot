@@ -81,11 +81,10 @@ class LotApproval extends Component
 
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection('pgsql')->beginTransaction();
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 2 (Approved by Approver)
-            DB::connection('pgsql')->table('temp_payment.ay_lot_master')
+            DB::connection($this->connWrite)->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $targetLot)
                 ->update([
                     'lot_status' => 2,
@@ -114,7 +113,6 @@ class LotApproval extends Component
             }
             */
             DB::connection($this->connWrite)->commit();
-            DB::connection('pgsql')->commit();
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $targetLot . ' approved successfully.']);
             if ($lotNo == null) {
                 $this->closeLotDetails();
@@ -122,7 +120,6 @@ class LotApproval extends Component
             $this->processing_lot_no = null;
         } catch (\Exception $e) {
             DB::connection($this->connWrite)->rollBack();
-            DB::connection('pgsql')->rollBack();
             Log::error('Lot approval error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error approving lot: ' . $e->getMessage()]);
         }
@@ -134,11 +131,10 @@ class LotApproval extends Component
             return;
         }
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
-        DB::connection('pgsql')->beginTransaction();
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 3 (Rejected by Approver)
-            DB::connection('pgsql')->table('temp_payment.ay_lot_master')
+            DB::connection($this->connWrite)->table('temp_payment.ay_lot_master')
                 ->where('lot_no', $targetLot)
                 ->update([
                     'lot_status' => 3,
@@ -170,7 +166,6 @@ class LotApproval extends Component
                 ->delete();
             */
             DB::connection($this->connWrite)->commit();
-            DB::connection('pgsql')->commit();
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $targetLot . ' has been rejected.']);
             if ($lotNo == null) {
                 $this->closeLotDetails();
@@ -178,7 +173,6 @@ class LotApproval extends Component
             $this->processing_lot_no = null;
         } catch (\Exception $e) {
             DB::connection($this->connWrite)->rollBack();
-            DB::connection('pgsql')->rollBack();
             Log::error('Lot rejection error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error rejecting lot: ' . $e->getMessage()]);
         }
@@ -222,7 +216,7 @@ class LotApproval extends Component
         $selected_lot_members = null;
 
         if (empty($this->selected_lot_no) && $this->is_searched) {
-            $query = DB::connection('pgsql')->table('temp_payment.ay_lot_master')
+            $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
                 $query->where('lgd_district_code', $this->district_lgd_code);
@@ -245,7 +239,7 @@ class LotApproval extends Component
                 }
             }
         } else {
-            $selected_lot_members = DB::connection('pgsql')->table('temp_payment.ay_lot_details')
+            $selected_lot_members = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lot_no', $this->selected_lot_no)
                 ->orderBy('created_at', 'asc')
                 ->paginate(15);
