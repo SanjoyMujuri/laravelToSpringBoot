@@ -905,6 +905,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'user_id' => Auth::id(),
                     // 'new_data' => json_encode($memberUpdate),
                     // 'old_data' => json_encode($old_data),
+                    'reject_revert_cause_id' => null,
                     'remarks' => 'Family reverted to Operator because one or more members were reverted.',
                     'ip_address' => $request->ip(),
                     'app_serial' => $family_data['family']['app_serial'] ?? null,
