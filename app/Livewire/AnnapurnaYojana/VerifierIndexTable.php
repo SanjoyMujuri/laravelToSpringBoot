@@ -55,17 +55,6 @@ class VerifierIndexTable extends Component
         $this->resetPage();
     }
 
-    public function updated($property, $value)
-    {
-        if (in_array($property, ['search', 'verifier_filter', 'create_mode_filter'])) {
-            session()->put('verifier_table_filters', [
-                'search' => $this->search,
-                'verifier_filter' => $this->verifier_filter,
-                'create_mode_filter' => $this->create_mode_filter,
-            ]);
-        }
-    }
-
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -91,31 +80,12 @@ class VerifierIndexTable extends Component
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
             $this->rural_urban    = 1;
         }
-
-        // Restore LGD filters from session
-        $applied_filters = session('applied_lgd_filters');
-        if ($applied_filters) {
-            $this->district_id    = $applied_filters['district_id'] ?? $this->district_id;
-            $this->rural_urban    = $applied_filters['rural_urban'] ?? $this->rural_urban;
-            $this->subdivision_id = $applied_filters['subdivision_id'] ?? $this->subdivision_id;
-            $this->blockurban     = $applied_filters['blockurban'] ?? $this->blockurban;
-            $this->gp_ward        = $applied_filters['gp_ward'] ?? $this->gp_ward;
-        }
-
-        // Restore table filters
-        $table_filters = session('verifier_table_filters');
-        if ($table_filters) {
-            $this->search = $table_filters['search'] ?? $this->search;
-            $this->verifier_filter = $table_filters['verifier_filter'] ?? $this->verifier_filter;
-            $this->create_mode_filter = $table_filters['create_mode_filter'] ?? $this->create_mode_filter;
-        }
     }
     public function resetFilters(): void
     {
         $this->search             = '';
         $this->verifier_filter    = 1;
         $this->create_mode_filter = '';
-        session()->forget('verifier_table_filters');
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
