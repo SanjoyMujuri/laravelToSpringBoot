@@ -590,4 +590,9 @@ class WorkFlowPermissionHelper
     {
         return self::canVerifierApplicationsList($schemeId) || self::canApproverApplicationsList($schemeId);
     }
+
+    public static function canSeeOtherLocationEntryMis($schemeId = null): bool
+    {
+        return self::hasPermission('other-location-entry-mis', $schemeId);
+    }
 }
