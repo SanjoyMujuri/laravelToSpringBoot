@@ -226,7 +226,7 @@ $menuItems = [
 ],
 ],
 [
-'label' => 'Verification & Approval Lists',
+'label' => 'Verified & Approvered List',
 'key' => 'VerificationApprovalLists',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'permission' => 'canAnyVerifierApproverMenu',
