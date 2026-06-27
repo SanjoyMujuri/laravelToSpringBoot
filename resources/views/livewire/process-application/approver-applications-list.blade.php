@@ -105,6 +105,11 @@
             <x-form.back-button :url="route('dashboard')" />
         </div>
     </div>
+    <!-- Filter LGD Master -->
+    <div class="mb-4">
+        <livewire:filter-lgd-master :button_show="1" />
+    </div>
+
     <!-- Table Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">

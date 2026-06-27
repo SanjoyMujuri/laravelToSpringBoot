@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\On;
 
 class ApproverApplicationsList extends Component
 {
@@ -318,5 +319,18 @@ class ApproverApplicationsList extends Component
         }
 
         return [implode(' AND ', $conditions), $bindings];
+    }
+
+    #[On('filtersApplied')]
+    public function handleFiltersApplied($filters)
+    {
+        $this->filterDistrict = $filters['district_id'] ?? null;
+        $this->filterRuralUrban = $filters['rural_urban'] ?? null;
+        $this->filterSubdivision = $filters['subdivision_id'] ?? null;
+        $this->filterBlockUrban = $filters['blockurban'] ?? null;
+        $this->filterGpWard = $filters['gp_ward'] ?? null;
+        $this->filterEntryBy = $filters['entry_by'] ?? 'All';
+
+        $this->resetPage();
     }
 }
