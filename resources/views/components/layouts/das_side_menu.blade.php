@@ -243,6 +243,12 @@ $menuItems = [
 ],
 ],
 ],
+[
+'label' => 'Other Location Entries MIS Report',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'other-location-entry-mis',
+'permission' => 'canSeeOtherLocationEntryMis',
+],
 ];
 
 // Helper to check if any child is active
