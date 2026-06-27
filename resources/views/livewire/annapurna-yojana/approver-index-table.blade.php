@@ -451,8 +451,8 @@ return $parts ? implode(' / ', $parts) : '—';
             Ready for Approval
         </h3>
         
-        <p class="relative z-10 text-[15px] text-gray-600 dark:text-gray-400 max-w-md text-center leading-relaxed mb-8">
-            Please apply a location filter or use the search box to load data.
+        <p class="relative z-10 text-xl md:text-2xl font-bold text-red-600 dark:text-red-500 max-w-lg text-center leading-relaxed mb-8">
+            Please select the dropdown filter to populate the list.
         </p>
 
         <div class="relative z-10 flex flex-wrap items-center justify-center gap-4 text-sm">
