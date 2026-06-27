@@ -575,4 +575,19 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-mis-block-municipality', $schemeId);
     }
+
+    public static function canVerifierApplicationsList($schemeId = null): bool
+    {
+        return self::hasPermission('verifier-applications-list', $schemeId);
+    }
+
+    public static function canApproverApplicationsList($schemeId = null): bool
+    {
+        return self::hasPermission('approver-applications-list', $schemeId);
+    }
+
+    public static function canAnyVerifierApproverMenu($schemeId = null): bool
+    {
+        return self::canVerifierApplicationsList($schemeId) || self::canApproverApplicationsList($schemeId);
+    }
 }
