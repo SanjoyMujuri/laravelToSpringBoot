@@ -14,7 +14,13 @@
         "Zoroastrianism": "Zoroastrianism / জরাথুস্ট্রবাদ",
         "Others": "Others / অন্যান্য"
     },
-    "categories": ["UR", "EWS", "SC", "ST", "OBC"],
+    "categories": [
+        "UR",
+        "EWS",
+        "SC",
+        "ST",
+        "OBC"
+    ],
     "rcTypes": {
         "AAY": "AAY (Antyodaya Anna Yojana)",
         "PHH": "PHH (Priority Household)",
@@ -23,9 +29,20 @@
         "RKSY2": "RKSY-II",
         "Non-subsidized": "Non-Subsidized / ভর্তুকিহীন"
     },
-    "liftingStatuses": ["Lifting Regularly", "Not Lifting", "Surrendered"],
-    "landOwnershipTypes": ["Own", "Leased", "Both"],
-    "electricityProviders": ["WBSEDCL", "CESC"],
+    "liftingStatuses": [
+        "Lifting Regularly",
+        "Not Lifting",
+        "Surrendered"
+    ],
+    "landOwnershipTypes": [
+        "Own",
+        "Leased",
+        "Both"
+    ],
+    "electricityProviders": [
+        "WBSEDCL",
+        "CESC"
+    ],
     "employmentNatures": [
         "Government Sector",
         "Salaried, in Private Sector",
@@ -38,11 +55,26 @@
         "Others"
     ],
     "documentTypes": [
-        { "value": "KCC", "label": "Kisan Credit Card (KCC)" },
-        { "value": "ARD KCC", "label": "ARD KCC" },
-        { "value": "Artisan Credit Card", "label": "Artisan Credit Card" },
-        { "value": "MJCC", "label": "MGNREGA Job Card (MJCC)" },
-        { "value": "Student CC", "label": "Student Credit Card" },
+        {
+            "value": "KCC",
+            "label": "Kisan Credit Card (KCC)"
+        },
+        {
+            "value": "ARD KCC",
+            "label": "ARD KCC"
+        },
+        {
+            "value": "Artisan Credit Card",
+            "label": "Artisan Credit Card"
+        },
+        {
+            "value": "MJCC",
+            "label": "MGNREGA Job Card (MJCC)"
+        },
+        {
+            "value": "Student CC",
+            "label": "Student Credit Card"
+        },
         {
             "value": "Disability Certificate",
             "label": "Disability Certificate"
@@ -51,7 +83,10 @@
             "value": "Fisherman Registration Card",
             "label": "Fisherman Registration Card"
         },
-        { "value": "Others", "label": "Others" }
+        {
+            "value": "Others",
+            "label": "Others"
+        }
     ],
     "schoolTypes": [
         "Govt / Govt Aided / Sponsored School",
@@ -168,5 +203,5 @@
         "NA": "NA"
     },
     "maxUserPerRoleOffice": 10,
-    "maxUserOperatorKolkataKMC": 144
+    "maxDelegatedApprover": 22
 }

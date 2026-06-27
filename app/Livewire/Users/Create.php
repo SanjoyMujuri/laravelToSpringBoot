@@ -230,6 +230,8 @@ class Create extends Component
                 $maxUsers = $officeObj->max_verifier ?? $defaultMax;
             } elseif (str_contains($roleName, 'enquiry officer')) {
                 $maxUsers = $officeObj->max_enquiry_officer ?? $defaultMax;
+            } elseif (str_contains($roleName, 'delegated approver')) {
+                $maxUsers = $masterData['maxDelegatedApprover'] ?? $defaultMax;
             }
         }
         //end user create limit
