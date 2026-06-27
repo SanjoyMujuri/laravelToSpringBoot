@@ -36,6 +36,7 @@ class LotGeneration extends Component
 
     public $show_pending_lots = false;
     public $pending_lots_list = [];
+    public $pending_count = null;
 
     // Pagination
     public $perPage = 10;   // options: 10, 15
