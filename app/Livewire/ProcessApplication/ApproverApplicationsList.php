@@ -18,6 +18,8 @@ class ApproverApplicationsList extends Component
 
     public $search = '';
 
+    public $isSearchClicked = false;
+
     public $createMode = 'o';
 
     public $perPage = 10;
@@ -95,7 +97,20 @@ class ApproverApplicationsList extends Component
 
     public function updatingSearch()
     {
+        $this->isSearchClicked = true;
         $this->resetPage();
+    }
+
+    public function setSearchClicked()
+    {
+        $this->isSearchClicked = true;
+        $this->resetPage();
+    }
+
+    public function setResetClicked()
+    {
+        $this->isSearchClicked = false;
+        $this->search = '';
     }
 
     public function updatingCreateMode()
@@ -156,6 +171,16 @@ class ApproverApplicationsList extends Component
 
     public function render()
     {
+        if (!$this->isSearchClicked) {
+            $submissions = new LengthAwarePaginator([], 0, $this->perPage);
+            return view('livewire.process-application.approver-applications-list', [
+                'submissions' => $submissions,
+                'districtsMap' => [],
+                'blocksMap' => [],
+                'gpsMap' => [],
+            ]);
+        }
+
         $query = DB::connection($this->conn)
             ->table('dbt_apy.family_members as fm')
             ->where('fm.is_deleted', false)
@@ -240,6 +265,11 @@ class ApproverApplicationsList extends Component
 
     public function exportExcel()
     {
+        if (!$this->isSearchClicked) {
+            session()->flash('error', 'Please search first before exporting.');
+            return;
+        }
+
         [$where, $bindings] = $this->buildWhere();
 
         try {

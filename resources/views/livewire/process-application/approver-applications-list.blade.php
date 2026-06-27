@@ -106,7 +106,16 @@
         </div>
     </div>
     <!-- Filter LGD Master -->
-    <div class="mb-4">
+    <div class="mb-4" x-data @click="
+        let btn = $event.target.closest('button');
+        if (btn) {
+            if (btn.getAttribute('x-on:click') && btn.getAttribute('x-on:click').includes('applyFilters')) {
+                $wire.setSearchClicked();
+            } else if (btn.getAttribute('wire:click') === 'resetFilters') {
+                $wire.setResetClicked();
+            }
+        }
+    ">
         <livewire:filter-lgd-master :button_show="1" />
     </div>
 
@@ -204,6 +213,7 @@
             </div>
         </div>
 
+        @if($isSearchClicked)
         <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750 mobile-card-table">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
@@ -304,6 +314,21 @@
             class="px-6 py-4 border-t border-gray-150 dark:border-gray-750 bg-gray-50/50 dark:bg-gray-900/30 flex justify-center">
             <div class="text-xs">
                 {{ $submissions->links('vendor.livewire.simple') }}
+            </div>
+        </div>
+        @endif
+        @else
+        <div class="px-6 py-12 flex justify-center w-full">
+            <div class="flex flex-col items-center justify-center space-y-4 bg-red-50/80 dark:bg-red-900/10 border border-red-100 dark:border-red-800/50 rounded-2xl p-8 max-w-sm w-full shadow-[0_2px_10px_-3px_rgba(220,38,38,0.1)]">
+                <div class="bg-red-100 dark:bg-red-800/30 p-4 rounded-full">
+                    <svg class="h-10 w-10 text-red-500 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                    </svg>
+                </div>
+                <div class="text-center space-y-1">
+                    <h3 class="text-lg font-bold text-red-700 dark:text-red-400 tracking-tight">Search Required</h3>
+                    <p class="font-medium text-sm text-red-500 dark:text-red-300">Please apply filter and search to view list</p>
+                </div>
             </div>
         </div>
         @endif
