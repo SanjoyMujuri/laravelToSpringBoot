@@ -275,8 +275,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
     Route::get('ay-mis-consolidate', AnnapurnaYojanaConsolidatedMIS::class)->name('ay-mis-consolidate');
-    Route::get('/verifier-applications-list', VerifierApplicationsList::class)->name('verifier-applications-list');
-    Route::get('/approver-applications-list', ApproverApplicationsList::class)->name('approver-applications-list');
+    Route::get('/verifier-applications-list', VerifierApplicationsList::class)->middleware('permission.redirect:canVerifierApplicationsList')->name('verifier-applications-list');
+    Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 

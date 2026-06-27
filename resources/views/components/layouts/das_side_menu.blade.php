@@ -225,6 +225,24 @@ $menuItems = [
 ],
 ],
 ],
+[
+'label' => 'Verification & Approval Lists',
+'key' => 'VerificationApprovalLists',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'permission' => 'canAnyVerifierApproverMenu',
+'children' => [
+[
+'label' => 'Verifier List',
+'route' => 'verifier-applications-list',
+'permission' => 'canVerifierApplicationsList',
+],
+[
+'label' => 'Approver List',
+'route' => 'approver-applications-list',
+'permission' => 'canApproverApplicationsList',
+],
+],
+],
 ];
 
 // Helper to check if any child is active
