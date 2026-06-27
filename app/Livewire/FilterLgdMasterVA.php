@@ -9,7 +9,7 @@ use App\Models\District;
 use App\Models\Municipality;
 use Illuminate\Support\Facades\Crypt;
 
-class FilterLgdMaster extends Component
+class FilterLgdMasterVA extends Component
 {
     public $districts = [], $blocks = [], $urbanbodys = [], $gps = [], $wards = [], $subdivisions = [];
     public $selectedDistrict, $selectedRuralurban, $selectedBlockurban, $selectedGpWard, $selectedSubdivision;
@@ -374,6 +374,6 @@ class FilterLgdMaster extends Component
 
     public function render()
     {
-        return view('livewire.filter-lgd-master');
+        return view('livewire.filter-lgd-master-va');
     }
 }
