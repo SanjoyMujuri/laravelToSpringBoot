@@ -52,15 +52,6 @@ class ApproverIndexTable extends Component
         $this->resetPage();
     }
 
-    public function updated($property, $value)
-    {
-        if ($property === 'search') {
-            session()->put('approver_table_filters', [
-                'search' => $this->search,
-            ]);
-        }
-    }
-
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -87,22 +78,6 @@ class ApproverIndexTable extends Component
         if (!empty($select_lgd['subdivision_id'])) {
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
             $this->rural_urban    = 1;
-        }
-
-        // Restore LGD filters from session
-        $applied_filters = session('applied_lgd_filters');
-        if ($applied_filters) {
-            $this->district_id    = $applied_filters['district_id'] ?? $this->district_id;
-            $this->rural_urban    = $applied_filters['rural_urban'] ?? $this->rural_urban;
-            $this->subdivision_id = $applied_filters['subdivision_id'] ?? $this->subdivision_id;
-            $this->blockurban     = $applied_filters['blockurban'] ?? $this->blockurban;
-            $this->gp_ward        = $applied_filters['gp_ward'] ?? $this->gp_ward;
-        }
-
-        // Restore table filters
-        $table_filters = session('approver_table_filters');
-        if ($table_filters) {
-            $this->search = $table_filters['search'] ?? $this->search;
         }
     }
 
@@ -131,23 +106,12 @@ class ApproverIndexTable extends Component
             $this->rural_urban    = 1;
         }
 
-        session()->forget('approver_table_filters');
-
         $this->resetPage();
         $this->dispatch('resetChildFilters');
     }
 
     public function exportExcel()
     {
-        $hasActiveFilter = $this->search !== '' 
-            || $this->blockurban !== null 
-            || $this->gp_ward !== null;
-
-        if (!$hasActiveFilter) {
-            session()->flash('error', 'Please apply a search or location filter before exporting.');
-            return;
-        }
-
         [$where, $bindings] = $this->buildWhere();
 
         try {
@@ -232,25 +196,6 @@ class ApproverIndexTable extends Component
 
     public function render()
     {
-        // ── 0. Check if active filter is applied ────────────────────────────
-        $hasActiveFilter = $this->search !== '' 
-            || $this->blockurban !== null 
-            || $this->gp_ward !== null;
-
-        if (!$hasActiveFilter) {
-            $paginator = new LengthAwarePaginator(
-                collect(),
-                0,
-                $this->perPage,
-                $this->getPage(),
-                ['path' => request()->url(), 'query' => request()->query()]
-            );
-            return view('livewire.annapurna-yojana.approver-index-table', [
-                'families'  => collect(),
-                'paginator' => $paginator,
-            ]);
-        }
-
         [$where, $bindings] = $this->buildWhere();
 
         $joinHof = "";
