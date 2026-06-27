@@ -61,6 +61,8 @@ use App\Http\Controllers\SysDiagSessionProfilerController;
 use App\Livewire\MisReport\AnnapurnaYojanaConsolidatedMIS;
 use App\Livewire\ProcessApplication\VerifierApplicationsList;
 use App\Livewire\ProcessApplication\ApproverApplicationsList;
+use App\Livewire\MisReport\OtherLocationEntriesReport;
+
 // Guest Routes
 Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
@@ -277,6 +279,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('ay-mis-consolidate', AnnapurnaYojanaConsolidatedMIS::class)->name('ay-mis-consolidate');
     Route::get('/verifier-applications-list', VerifierApplicationsList::class)->middleware('permission.redirect:canVerifierApplicationsList')->name('verifier-applications-list');
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
+    Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
