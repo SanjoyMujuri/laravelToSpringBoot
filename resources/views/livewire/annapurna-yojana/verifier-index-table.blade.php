@@ -107,6 +107,7 @@ return $parts ? implode(' / ', $parts) : '—';
     </div>
 
     {{-- ── Verification Queue Tabs ──────────────────────────────────────────── --}}
+    @if(!empty($search) || !empty($blockurban) || !empty($gp_ward))
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4">
         <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
             <div class="flex">
@@ -362,5 +363,44 @@ return $parts ? implode(' / ', $parts) : '—';
         </div>
 
     </div>
+    @else
+    {{-- Clean yet Colorful Placeholder when table is hidden --}}
+    <div class="mt-8 relative overflow-hidden bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 rounded-3xl shadow-sm border border-violet-100 dark:border-gray-700 p-8 sm:p-10 flex flex-col items-center justify-center min-h-[350px]">
+        
+        {{-- Very subtle abstract shape --}}
+        <div class="absolute top-0 right-0 w-64 h-64 bg-violet-200/40 rounded-full blur-3xl -mt-20 -mr-20 pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 w-64 h-64 bg-indigo-200/40 rounded-full blur-3xl -mb-20 -ml-20 pointer-events-none"></div>
 
+        <div class="relative z-10 w-24 h-24 mb-6 rounded-2xl bg-white dark:bg-gray-800 flex items-center justify-center shadow-lg shadow-violet-200/50 dark:shadow-none border border-violet-100 dark:border-gray-700 transform rotate-3 hover:rotate-0 transition-transform duration-300">
+            <svg class="w-12 h-12 text-violet-600 dark:text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+        </div>
+
+        <h3 class="relative z-10 text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-700 to-indigo-600 dark:from-violet-400 dark:to-indigo-400 mb-3 text-center">
+            Ready for Verification
+        </h3>
+        
+        <p class="relative z-10 text-[15px] text-gray-600 dark:text-gray-400 max-w-md text-center leading-relaxed mb-8">
+            Please apply a location filter or use the search box to load data.
+        </p>
+
+        <div class="relative z-10 flex flex-wrap items-center justify-center gap-4 text-sm">
+            <div class="flex items-center gap-2.5 bg-white dark:bg-gray-800 px-4 py-2.5 rounded-xl shadow-sm border border-violet-100 dark:border-gray-700 font-semibold text-gray-700 dark:text-gray-200">
+                <div class="w-7 h-7 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                    <i class="fas fa-map-marker-alt text-[11px]"></i>
+                </div>
+                Filter by Location
+            </div>
+            <span class="text-xs font-bold text-gray-400 tracking-wider">OR</span>
+            <div class="flex items-center gap-2.5 bg-white dark:bg-gray-800 px-4 py-2.5 rounded-xl shadow-sm border border-violet-100 dark:border-gray-700 font-semibold text-gray-700 dark:text-gray-200">
+                <div class="w-7 h-7 rounded-full bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center text-sky-600 dark:text-sky-400">
+                    <i class="fas fa-search text-[11px]"></i>
+                </div>
+                Search Application
+            </div>
+        </div>
+
+    </div>
+    @endif
 </div>

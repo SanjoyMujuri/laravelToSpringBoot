@@ -92,6 +92,26 @@ class FilterLgdMaster extends Component
             $this->loadDistrictSubdivisions();
             $this->loadMunicipalities();
         }
+
+        // Restore filters from session
+        $applied_filters = session('applied_lgd_filters');
+        if ($applied_filters) {
+            $this->selectedDistrict    = $applied_filters['district_id'] ?? $this->selectedDistrict;
+            $this->selectedRuralurban  = $applied_filters['rural_urban'] ?? $this->selectedRuralurban;
+            $this->selectedSubdivision = $applied_filters['subdivision_id'] ?? $this->selectedSubdivision;
+            $this->selectedBlockurban  = $applied_filters['blockurban'] ?? $this->selectedBlockurban;
+            $this->selectedGpWard      = $applied_filters['gp_ward'] ?? $this->selectedGpWard;
+            $this->entry_by            = $applied_filters['entry_by'] ?? $this->entry_by;
+
+            if ($this->selectedRuralurban == 1) {
+                $this->loadDistrictSubdivisions();
+                $this->loadMunicipalities();
+                $this->loadGpOrWard();
+            } elseif ($this->selectedRuralurban == 2) {
+                $this->loadBlocks();
+                $this->loadGpOrWard();
+            }
+        }
     }
     public function loadDistrictSubdivisions()
     {
@@ -218,21 +238,26 @@ class FilterLgdMaster extends Component
 
     public function applyFilters()
     {
-        $this->dispatch('filtersApplied', [
+        $filters = [
             'district_id'    => $this->selectedDistrict,
             'rural_urban'    => $this->selectedRuralurban,
             'subdivision_id' => $this->selectedSubdivision,
             'blockurban'     => $this->selectedBlockurban,
             'gp_ward'        => $this->selectedGpWard,
             'entry_by'       => $this->entry_by,
-        ]);
+        ];
+
+        session()->put('applied_lgd_filters', $filters);
+
+        $this->dispatch('filtersApplied', $filters);
         
         $this->dispatch('hideLoader');
     }
 
     public function resetFilters()
     {
-        // dd('ok');
+        session()->forget('applied_lgd_filters');
+        
         $this->selectedDistrict = null;
         $this->selectedRuralurban = null;
         $this->selectedSubdivision = null;
