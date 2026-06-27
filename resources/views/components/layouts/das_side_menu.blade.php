@@ -232,12 +232,12 @@ $menuItems = [
 'permission' => 'canAnyVerifierApproverMenu',
 'children' => [
 [
-'label' => 'Verifier List',
+'label' => 'Verified But Approval Pending List',
 'route' => 'verifier-applications-list',
 'permission' => 'canVerifierApplicationsList',
 ],
 [
-'label' => 'Approver List',
+'label' => 'Approvered List',
 'route' => 'approver-applications-list',
 'permission' => 'canApproverApplicationsList',
 ],
