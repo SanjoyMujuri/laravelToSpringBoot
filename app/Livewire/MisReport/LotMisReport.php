@@ -596,8 +596,12 @@ class LotMisReport extends Component
 
     public function render()
     {
-        return view('livewire.mis-report.lot-mis-report', [
-            'locationLabel' => $this->getLocationLabel(),
-        ]);
+        try {
+            return view('livewire.mis-report.lot-mis-report', [
+                'locationLabel' => $this->getLocationLabel(),
+            ]);
+        } catch (\Exception $e) {
+            dd($e->getMessage());
+        }
     }
 }
