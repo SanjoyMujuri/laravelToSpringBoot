@@ -206,6 +206,19 @@ class LotGeneration extends Component
         $this->lot_finalized = false;
     }
 
+    public function backToHome()
+    {
+        $this->current_lot_no      = null;
+        $this->has_generated_draft = false;
+        $this->show_list           = false;
+        $this->lot_finalized       = false;
+        $this->show_pending_lots   = false;
+        $this->selected_gp_ward    = null;
+        $this->lot_count           = null;
+        $this->searchAadhaar       = '';
+        $this->lotPage             = 1;
+    }
+
     public function closePendingLots()
     {
         $this->show_pending_lots = false;
@@ -269,7 +282,7 @@ class LotGeneration extends Component
         $acceptedCount = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
-            ->where('rejected_for_payment', false)
+            ->where('detail_status', 1)
             ->count();
 
         if ($acceptedCount === 0) {
@@ -301,15 +314,19 @@ class LotGeneration extends Component
     public function toggleRejectMember($id, $reject)
     {
         // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // dd($reject);
+
+        $is_update_status = $reject == true ? -1 : 1;
+
 
         DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('member_id', $id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
-                'detail_status' => -1,
-                'updated_by' => Auth::id(),
-                'updated_at' => now(),
+                'detail_status' => $is_update_status,
+                // 'updated_by' => Auth::id(),
+                // 'updated_at' => now(),
             ]);
 
         // Keep ben_count accurate
@@ -322,9 +339,9 @@ class LotGeneration extends Component
         DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
-            ->update(['ben_count' => $acceptedCount, 'updated_at' => now()]);
+            ->update(['ben_count' => $acceptedCount,]);
 
-        $this->dispatch('toastr', ['type' => 'success', 'message' => $reject ? 'Member marked for rejection.' : 'Member rejection undone.']);
+        $this->dispatch('toastr', ['type' => 'success', 'message' => $is_update_status == -1 ? 'Member marked for rejection.' : 'Member rejection undone.']);
     }
 
     /**
@@ -810,7 +827,7 @@ class LotGeneration extends Component
                 $baseQuery->where('aadhaar_no', trim($this->searchAadhaar));
             }
 
-            $baseQuery->orderByRaw('rejected_for_payment ASC, created_at ASC');
+            $baseQuery->orderByRaw('detail_status DESC, created_at ASC');
 
             // Total count (separate query — no COUNT polluting the main query)
             $totalMembers = (clone $baseQuery)->count();
