@@ -95,9 +95,7 @@ class LotApproval extends Component
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
-                    'lot_status' => 2,
-                    'updated_by' => Auth::id(),
-                    'updated_at' => now(),
+                    'lot_status' => 2,                   
                     'approved_by' => Auth::id(),
                     'approved_at' => now(),
 
