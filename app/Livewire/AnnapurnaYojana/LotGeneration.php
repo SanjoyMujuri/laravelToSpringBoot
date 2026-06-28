@@ -278,6 +278,7 @@ class LotGeneration extends Component
 
         if (empty($this->current_lot_no)) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'No active lot found.']);
+            $this->dispatch('close-modal');
             return;
         }
 
@@ -293,6 +294,7 @@ class LotGeneration extends Component
             if ($acceptedCount === 0) {
                 DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Cannot finalize: all members are rejected.']);
+                $this->dispatch('close-modal');
                 return;
             }
 
@@ -317,6 +319,7 @@ class LotGeneration extends Component
             DB::connection($this->connWrite)->commit();
 
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $this->current_lot_no . ' finalized with ' . $acceptedCount . ' members. Submitted to Approver.']);
+            $this->dispatch('close-modal');
 
             // Reset state to go back to the initial filter view
             $this->current_lot_no      = null;
@@ -330,6 +333,7 @@ class LotGeneration extends Component
             DB::connection($this->connWrite)->rollBack();
             Log::error('Lot finalization error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error finalizing lot: ' . $e->getMessage()]);
+            $this->dispatch('close-modal');
         }
     }
 

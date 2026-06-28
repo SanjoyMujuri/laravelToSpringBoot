@@ -1,4 +1,6 @@
-<div class="w-full space-y-6 pb-12" x-data="{ showConfirmApprove: false, showConfirmReject: false, showProcessModal: false, selectedMemberToReject: null, rejectType: true }">
+<div class="w-full space-y-6 pb-12" 
+    x-data="{ showConfirmApprove: false, showConfirmReject: false, showProcessModal: false, selectedMemberToReject: null, rejectType: true }"
+    @close-approve-lot-modal.window="showConfirmApprove = false; showProcessModal = false;">
 
     {{-- Page Header --}}
     <div class="shadow-lg rounded-2xl px-6 py-5 flex items-center justify-between border border-white/10"
@@ -36,8 +38,13 @@
             <div class="flex gap-2">
                 <button type="button" wire:click="clearFilters" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors">Clear</button>
                 <button type="button" wire:click="searchLots" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl shadow-md transition-colors">Search</button>
-                <button type="button" wire:click="viewAllPendingLots" class="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold rounded-xl shadow-md transition-colors">
-                    Pending Lot Approval
+                <button type="button" wire:click="viewAllPendingLots" wire:loading.attr="disabled" wire:target="viewAllPendingLots" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold rounded-xl shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span wire:loading.remove wire:target="viewAllPendingLots">Pending Lot Approval</span>
+                    <svg wire:loading wire:target="viewAllPendingLots" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                    </svg>
+                    <span wire:loading wire:target="viewAllPendingLots">Loading...</span>
                 </button>
             </div>
         </div>
@@ -92,8 +99,13 @@
                             <button type="button" @click="showProcessModal = true; $wire.set('processing_lot_no', '{{ $lot->lot_no }}')" class="inline-flex items-center gap-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md transition-colors">
                                 Processed
                             </button>
-                            <button type="button" wire:click="selectLot('{{ $lot->lot_no }}')" class="inline-flex items-center gap-1 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs shadow-md shadow-orange-600/10 transition-colors">
-                                View Details
+                            <button type="button" wire:click="selectLot('{{ $lot->lot_no }}')" wire:loading.attr="disabled" wire:target="selectLot('{{ $lot->lot_no }}')" class="inline-flex items-center gap-1 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs shadow-md shadow-orange-600/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                <span wire:loading.remove wire:target="selectLot('{{ $lot->lot_no }}')">View Details</span>
+                                <svg wire:loading wire:target="selectLot('{{ $lot->lot_no }}')" class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                                </svg>
+                                <span wire:loading wire:target="selectLot('{{ $lot->lot_no }}')">Loading...</span>
                             </button>
                         </td>
                     </tr>
@@ -153,11 +165,16 @@
                     </div>
                 </div>
                 <div class="border-l border-gray-200 dark:border-gray-700 pl-6 flex items-center gap-3">
-                    <button type="button" wire:click="exportExcel" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <button type="button" wire:click="exportExcel" wire:loading.attr="disabled" wire:target="exportExcel" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg wire:loading.remove wire:target="exportExcel" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        Export Excel
+                        <svg wire:loading wire:target="exportExcel" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                        </svg>
+                        <span wire:loading.remove wire:target="exportExcel">Export Excel</span>
+                        <span wire:loading wire:target="exportExcel">Exporting...</span>
                     </button>
                     <button type="button" @click="showProcessModal = true; $wire.set('processing_lot_no', '{{ $selected_lot_no }}')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
                         Process Lot
@@ -325,8 +342,13 @@
                 <button type="button" @click="showConfirmApprove = false" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     No, Cancel
                 </button>
-                <button type="button" wire:click="approveLot($wire.processing_lot_no)" @click="showConfirmApprove = false" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors">
-                    Yes, Approve
+                <button type="button" wire:click="approveLot($wire.processing_lot_no)" class="flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed" wire:loading.attr="disabled" wire:target="approveLot">
+                    <span wire:loading.remove wire:target="approveLot">Yes, Approve</span>
+                    <svg wire:loading wire:target="approveLot" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                    </svg>
+                    <span wire:loading wire:target="approveLot">Approving...</span>
                 </button>
             </div>
         </div>
@@ -355,8 +377,13 @@
                 <button type="button" @click="showConfirmReject = false; $wire.set('rejectRemarks', '')" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     No, Cancel
                 </button>
-                <button type="button" wire:click="rejectLot($wire.processing_lot_no)" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
-                    Yes, Reject Lot
+                <button type="button" wire:click="rejectLot($wire.processing_lot_no)" class="flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed" wire:loading.attr="disabled" wire:target="rejectLot">
+                    <span wire:loading.remove wire:target="rejectLot">Yes, Reject Lot</span>
+                    <svg wire:loading wire:target="rejectLot" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                    </svg>
+                    <span wire:loading wire:target="rejectLot">Rejecting...</span>
                 </button>
             </div>
         </div>

@@ -7,6 +7,7 @@
          gpWardError: '',
          lotCountError: ''
      }"
+    @close-modal.window="showConfirmFinalize = false; showConfirmCancel = false;"
     x-effect="
          if ($wire.district_id && $wire.selected_block_mc_code && $wire.selected_gp_ward) gpWardError = '';
          if ($wire.lot_count) lotCountError = '';
@@ -203,12 +204,17 @@
         <div class="px-6 py-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
 
             {{-- View Lot Details --}}
-            <button type="button" wire:click="viewLotDetails"
-                class="flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button type="button" wire:click="viewLotDetails" wire:loading.attr="disabled" wire:target="viewLotDetails"
+                class="flex-1 flex items-center justify-center gap-2.5 px-6 py-3.5 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold rounded-xl text-sm shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                <svg wire:loading.remove wire:target="viewLotDetails" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                 </svg>
-                View Lot Details
+                <svg wire:loading wire:target="viewLotDetails" class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                </svg>
+                <span wire:loading.remove wire:target="viewLotDetails">View Lot Details</span>
+                <span wire:loading wire:target="viewLotDetails">Loading...</span>
             </button>
 
             {{-- Finalize Lot --}}
@@ -585,8 +591,13 @@
                 <button type="button" @click="showConfirmFinalize = false" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     No, Go Back
                 </button>
-                <button type="button" wire:click="finalizeLot" @click="showConfirmFinalize = false" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs transition-colors">
-                    Yes, Finalize
+                <button type="button" wire:click="finalizeLot" class="flex items-center justify-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed" wire:loading.attr="disabled" wire:target="finalizeLot">
+                    <span wire:loading.remove wire:target="finalizeLot">Yes, Finalize</span>
+                    <svg wire:loading wire:target="finalizeLot" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                    </svg>
+                    <span wire:loading wire:target="finalizeLot">Finalizing...</span>
                 </button>
             </div>
         </div>
