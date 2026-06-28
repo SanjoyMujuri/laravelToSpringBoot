@@ -101,12 +101,14 @@ class AppServiceProvider extends ServiceProvider
         DB::connection()->statement(
         "SET application_name = 'Annapurna-Laravel-Web'"
         );
-        DB::connection('zone1_write')->statement("SET application_name = 'Annapurna-Laravel-Web'");
-        DB::connection('zone1_read')->statement("SET application_name = 'Annapurna-Laravel-Web'");
-        DB::connection('zone2_write')->statement("SET application_name = 'Annapurna-Laravel-Web'");
-        DB::connection('zone2_read')->statement("SET application_name = 'Annapurna-Laravel-Web'");
-        DB::connection('psql_mis')->statement("SET application_name = 'Annapurna-Laravel-Web'");
-        DB::connection('psql_conRead')->statement("SET application_name = 'Annapurna-Laravel-Web'");
-        DB::connection('psql_conWrite')->statement("SET application_name = 'Annapurna-Laravel-Web'");
+        DB::connection('zone1_write')->statement("SET application_name = 'Annapurna-Laravel-Web-z1-w'");
+        DB::connection('zone1_read')->statement("SET application_name = 'Annapurna-Laravel-Web-z1-r'");
+        DB::connection('zone2_write')->statement("SET application_name = 'Annapurna-Laravel-Web-z2-w'");
+        DB::connection('zone2_read')->statement("SET application_name = 'Annapurna-Laravel-Web-z2-r'");
+        DB::connection('psql_mis')->statement("SET application_name = 'Annapurna-Laravel-Web-mis'");
+        DB::connection('psql_conRead')->statement("SET application_name = 'Annapurna-Laravel-Web-con-r'");
+        DB::connection('psql_conWrite')->statement("SET application_name = 'Annapurna-Laravel-Web-con-w'");
+        DB::connection('auth_read')->statement("SET application_name = 'Annapurna-Laravel-Web-auth-r'");
+        DB::connection('auth_write')->statement("SET application_name = 'Annapurna-Laravel-Web-auth-w'");        
     }
 }
