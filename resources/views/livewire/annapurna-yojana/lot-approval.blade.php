@@ -1,4 +1,4 @@
-<div class="w-full space-y-6 pb-12" x-data="{ showConfirmApprove: false, showConfirmReject: false, showProcessModal: false }">
+<div class="w-full space-y-6 pb-12" x-data="{ showConfirmApprove: false, showConfirmReject: false, showProcessModal: false, selectedMemberToReject: null, rejectType: true }">
 
     {{-- Page Header --}}
     <div class="shadow-lg rounded-2xl px-6 py-5 flex items-center justify-between border border-white/10"
@@ -142,6 +142,43 @@
             </div>
         </div>
 
+        {{-- Search --}}
+        <div class="px-6 pb-3 flex justify-end mt-4">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
+                <div class="relative w-full sm:w-72">
+                    <input type="text" wire:model="searchAadhaar" maxlength="12"
+                        class="bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl focus:ring-orange-500 focus:border-orange-500 block w-full px-4 py-2.5 dark:bg-slate-900 dark:border-slate-700 dark:placeholder-slate-400 dark:text-slate-100 shadow-sm"
+                        placeholder="Enter 12-digit Aadhaar"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        onkeydown="if (event.key === 'Enter') { $wire.searchAadhaarList() }">
+                    @error('searchAadhaar')
+                    <span class="absolute -bottom-5 left-1 text-[11px] font-bold text-red-500 whitespace-nowrap">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <button type="button" wire:click="searchAadhaarList"
+                        class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm transition-colors shadow-sm">
+                        <svg wire:loading.remove wire:target="searchAadhaarList" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <svg wire:loading wire:target="searchAadhaarList" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                        </svg>
+                        Search
+                    </button>
+                    <button type="button" wire:click="resetSearchAadhaar"
+                        class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-sm transition-colors shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16"></path>
+                        </svg>
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
         {{-- Members Table --}}
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -152,12 +189,13 @@
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">DOB / Gender</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Aadhaar No</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">GP/Ward Name (Code)</th>
-
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Status</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
                     @forelse($selected_lot_members as $idx => $m)
-                    <tr class="hover:bg-gray-50/30 dark:hover:bg-gray-900/10">
+                    <tr class="hover:bg-gray-50/30 dark:hover:bg-gray-900/10 @if(isset($m->detail_status) && $m->detail_status == -1) bg-red-50/10 dark:bg-red-950/5 opacity-75 @endif">
                         <td class="py-4 px-6 text-sm font-semibold text-slate-400 dark:text-gray-400">{{ $idx + 1 }}</td>
                         <td class="py-4 px-6">
                             <span class="block text-sm font-bold text-slate-800 dark:text-gray-200">{{ $m->member_name }}</span>
@@ -178,10 +216,49 @@
                                 <span class="text-xs font-mono font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1.5 border border-amber-200/50 rounded-lg text-amber-800 dark:text-amber-300">{{ $m->lgd_gp_ward_code }}</span>
                             @endif
                         </td>
+                        <td class="py-4 px-6 text-center">
+                            @if(isset($m->detail_status) && $m->detail_status == 1)
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                Active
+                            </span>
+                            @else
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/50">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                Rejected
+                            </span>
+                            @endif
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            <div class="flex items-center justify-center gap-3">
+                                {{-- Preview --}}
+                                <button type="button" wire:click="preview('{{ $m->family_id ?? '' }}', {{ $m->lgd_district_code ?? 'null' }})" class="h-8 w-8 flex items-center justify-center rounded-full border border-orange-200/60 bg-orange-50 hover:bg-orange-100 text-orange-600 dark:border-orange-900/40 dark:bg-orange-950/20 dark:hover:bg-orange-900/40 dark:text-orange-400 transition-all hover:scale-105 shadow-sm" title="Preview Application">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+
+                                {{-- Reject / Restore --}}
+                                @if(isset($m->detail_status) && $m->detail_status == -1)
+                                <button type="button" @click="selectedMemberToReject = '{{ $m->member_id ?? '' }}'; rejectType = false" class="h-8 w-8 flex items-center justify-center rounded-full border border-emerald-200/60 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/40 dark:text-emerald-400 transition-all hover:scale-105 shadow-sm" title="Restore Member">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16" />
+                                    </svg>
+                                </button>
+                                @else
+                                <button type="button" @click="selectedMemberToReject = '{{ $m->member_id ?? '' }}'; rejectType = true" class="h-8 w-8 flex items-center justify-center rounded-full border border-rose-200/60 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition-all hover:scale-105 shadow-sm" title="Reject Payment">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
+                                @endif
+                            </div>
+                        </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="py-8 text-center text-gray-500 dark:text-gray-400 font-semibold text-sm">No members found in this lot.</td>
+                        <td colspan="7" class="py-8 text-center text-gray-500 dark:text-gray-400 font-semibold text-sm">No members found in this lot.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -272,5 +349,31 @@
         </div>
     </div>
 
+    {{-- Reject Member Confirmation Modal --}}
+    <div x-show="selectedMemberToReject !== null" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center gap-3" :class="rejectType ? 'text-red-600' : 'text-emerald-600'">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h4 class="text-base font-bold" x-text="rejectType ? 'Confirm Rejection?' : 'Confirm Restore?'"></h4>
+            </div>
+            <p class="text-sm text-gray-600 dark:text-gray-300" x-text="rejectType ? 'Are you sure you want to mark this applicant as REJECTED for this payment lot?' : 'Are you sure you want to restore this applicant and include them in the lot?'"></p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button type="button" @click="selectedMemberToReject = null" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                    No, Cancel
+                </button>
+                <button type="button" @click="
+                    $wire.toggleRejectMember(selectedMemberToReject, rejectType);
+                    selectedMemberToReject = null;
+                " class="px-4 py-2 text-white font-bold rounded-xl text-xs transition-colors" :class="rejectType ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'">
+                    Yes, Proceed
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Application Preview and Download Modal --}}
+    @include('livewire.process-application.partials.application-preview-modal')
 
 </div>
