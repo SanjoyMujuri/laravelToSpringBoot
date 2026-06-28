@@ -104,6 +104,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
 
         'pgsql_apy_uat' => [
@@ -120,6 +121,7 @@ return [
             'schema' => env('DB_APY_UAT_SCHEMA', 'dbt_apy'),
             'search_path' => env('DB_APY_UAT_SCHEMA', 'dbt_apy'),
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
         'pgsql_jblbV2' => [
             'driver' => 'pgsql',
@@ -134,6 +136,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
 
         'pgsql_jbpaywrite' => [
@@ -149,6 +152,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
         'pgsql_jbpayread' => [
             'driver' => 'pgsql',
@@ -163,6 +167,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
         'pgsql_lbpayread' => [
             'driver' => 'pgsql',
@@ -177,6 +182,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
         'pgsql_lbpaywrite' => [
             'driver' => 'pgsql',
@@ -191,6 +197,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
         'pgsql_pay_read' => [
             'driver' => 'pgsql',
@@ -205,6 +212,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
         'pgsql_app_read' => [
             'driver' => 'pgsql',
@@ -219,6 +227,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
 
         'pgsql_annapurna' => [
@@ -234,6 +243,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            'application_name' => 'Annapurna-Laravel',
         ],
 
         /*
