@@ -97,5 +97,9 @@ class AppServiceProvider extends ServiceProvider
         DB::macro('zoneWriteTable', function (string $table, ?int $districtId = null) {
             return DB::connection(ZoneDB::getWriteConnection($districtId))->table($table);
         });
+
+        DB::connection()->statement(
+        "SET application_name = 'Annapurna-Laravel-Web'"
+        );
     }
 }
