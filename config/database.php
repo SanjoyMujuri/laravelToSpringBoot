@@ -104,7 +104,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
 
         'pgsql_apy_uat' => [
@@ -121,7 +120,6 @@ return [
             'schema' => env('DB_APY_UAT_SCHEMA', 'dbt_apy'),
             'search_path' => env('DB_APY_UAT_SCHEMA', 'dbt_apy'),
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
         'pgsql_jblbV2' => [
             'driver' => 'pgsql',
@@ -151,7 +149,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
         'pgsql_jbpayread' => [
             'driver' => 'pgsql',
@@ -166,7 +163,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
         'pgsql_lbpayread' => [
             'driver' => 'pgsql',
@@ -181,7 +177,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
         'pgsql_lbpaywrite' => [
             'driver' => 'pgsql',
@@ -196,7 +191,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
         'pgsql_pay_read' => [
             'driver' => 'pgsql',
@@ -211,7 +205,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
         'pgsql_app_read' => [
             'driver' => 'pgsql',
@@ -226,7 +219,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
 
         'pgsql_annapurna' => [
@@ -242,7 +234,6 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
         ],
 
         /*
@@ -269,7 +260,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
+            'application_name' => 'Annapurna-Laravel-Web-z1-r',
         ],
 
         'zone1_write' => [
@@ -284,7 +275,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
+            'application_name' => 'Annapurna-Laravel-Web-z1-w',
         ],
 
         // ── Zone 2 ───────────────────────────────────────────────────
@@ -300,7 +291,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
+            'application_name' => 'Annapurna-Laravel-Web-z2-r',
         ],
 
         'zone2_write' => [
@@ -315,7 +306,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
+            'application_name' => 'Annapurna-Laravel-Web-z2-w',
         ],
 
         'psql_mis' => [
@@ -330,7 +321,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
+            'application_name' => 'Annapurna-Laravel-Web-mis',
         ],
 
         'psql_conRead' => [
@@ -345,7 +336,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
+            'application_name' => 'Annapurna-Laravel-Web-con-r',
         ],
 
         'psql_conWrite' => [
@@ -360,7 +351,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web',
+            'application_name' => 'Annapurna-Laravel-Web-con-w',
         ],
 
         // // ── Zone 3 ───────────────────────────────────────────────────
