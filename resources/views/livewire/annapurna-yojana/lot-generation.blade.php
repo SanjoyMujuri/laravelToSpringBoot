@@ -311,6 +311,36 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Search --}}
+            <div class="px-6 pb-3 flex justify-end">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
+                    <div class="relative w-full sm:w-72">
+                        <input type="text" wire:model="searchAadhaar" maxlength="12"
+                            class="bg-white border border-slate-200 text-slate-700 text-sm font-bold rounded-xl focus:ring-orange-500 focus:border-orange-500 block w-full px-4 py-2.5 dark:bg-slate-900 dark:border-slate-700 dark:placeholder-slate-400 dark:text-slate-100 shadow-sm"
+                            placeholder="Enter 12-digit Aadhaar"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                            onkeydown="if (event.key === 'Enter') { $wire.searchAadhaarList() }">
+                        @error('searchAadhaar')
+                            <span class="absolute -bottom-5 left-1 text-[11px] font-bold text-red-500 whitespace-nowrap">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <button type="button" wire:click="searchAadhaarList"
+                                class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm transition-colors shadow-sm">
+                            <svg wire:loading.remove wire:target="searchAadhaarList" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            <svg wire:loading wire:target="searchAadhaarList" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
+                            Search
+                        </button>
+                        <button type="button" wire:click="resetSearchAadhaar"
+                                class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-sm transition-colors shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16"></path></svg>
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         {{-- Table --}}

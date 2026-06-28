@@ -41,6 +41,7 @@ class LotGeneration extends Component
     // Pagination
     public $perPage = 10;   // options: 10, 15
     public $lotPage = 1;    // current page (OFFSET-based)
+    public $searchAadhaar = '';
 
     // Preview Modal fields
     public $previewModalOpen = false;
@@ -235,6 +236,23 @@ class LotGeneration extends Component
     {
         $this->perPage = in_array($value, [10, 15]) ? $value : 10;
         $this->lotPage = 1; // reset to first page
+    }
+
+    public function searchAadhaarList()
+    {
+        $this->resetErrorBag('searchAadhaar');
+        if (strlen(trim($this->searchAadhaar)) !== 12) {
+            $this->addError('searchAadhaar', 'Please enter a valid 12-digit Aadhaar number.');
+            return;
+        }
+        $this->lotPage = 1;
+    }
+
+    public function resetSearchAadhaar()
+    {
+        $this->resetErrorBag('searchAadhaar');
+        $this->searchAadhaar = '';
+        $this->lotPage = 1;
     }
 
     public function finalizeLot()
@@ -781,8 +799,13 @@ class LotGeneration extends Component
         if ($this->show_list && $this->current_lot_no) {
             $baseQuery = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
-                ->where('lot_no', $this->current_lot_no)
-                ->orderByRaw('rejected_for_payment ASC, created_at ASC');
+                ->where('lot_no', $this->current_lot_no);
+
+            if (strlen(trim($this->searchAadhaar)) === 12) {
+                $baseQuery->where('aadhaar_no', trim($this->searchAadhaar));
+            }
+
+            $baseQuery->orderByRaw('rejected_for_payment ASC, created_at ASC');
 
             // Total count (separate query — no COUNT polluting the main query)
             $totalMembers = (clone $baseQuery)->count();
