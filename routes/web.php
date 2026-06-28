@@ -3,6 +3,7 @@
 use App\Http\Controllers\AadhaarCheckerController;
 use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
+use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
@@ -252,6 +253,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/recommend-enquiry', 'recommendForEnquiry')->name('annapurna-yojana.recommend-enquiry');
     });
 
+    Route::get('annapurna-yojana-lot-generation', [AnnapurnaYojanaLotController::class, 'lotGenerationIndex'])->name('ay-lot-generation');
+    Route::get('annapurna-yojana-lot-approval', [AnnapurnaYojanaLotController::class, 'lotApprovalIndex'])->name('ay-lot-approval');
+
     Route::controller(AnnapurnaMISController::class)->group(function () {
         Route::get('annapurna-yojana-mis', 'index')->middleware('permission.redirect:canMisReport')->name('annapurna-yojana-mis');
     });
@@ -281,6 +285,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
 });
+
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
