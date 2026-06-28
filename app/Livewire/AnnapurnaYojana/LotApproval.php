@@ -143,6 +143,7 @@ class LotApproval extends Component
                 $this->closeLotDetails();
             }
             $this->processing_lot_no = null;
+            return redirect()->route('ay-lot-approval');
         } catch (\Exception $e) {
             dd($e);
             DB::connection($this->connWrite)->rollBack();
@@ -693,6 +694,73 @@ class LotApproval extends Component
             return is_array($decoded) ? $decoded : [];
         });
     }
+    public function exportExcel()
+    {
+        if (empty($this->selected_lot_no)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'No active lot found.']);
+            return;
+        }
+
+        $baseQuery = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
+            ->where('lgd_district_code', $this->district_id)
+            ->where('lot_no', $this->selected_lot_no)
+            ->orderByRaw('detail_status DESC, created_at ASC');
+
+        if (strlen(trim($this->searchAadhaar)) === 12) {
+            $baseQuery->where('aadhaar_no', trim($this->searchAadhaar));
+        }
+
+        $members = $baseQuery->get();
+
+        if ($members->isEmpty()) {
+            $this->dispatch('toastr', ['type' => 'info', 'message' => 'No data found to export.']);
+            return;
+        }
+
+        $gpCodes = $members->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
+        $gps   = [];
+        $wards = [];
+        if (!empty($gpCodes)) {
+            $gps   = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+            $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+        }
+
+        $csvData = [];
+        // Header
+        $csvData[] = ['Sl', 'Applicant Name', 'DOB', 'Gender', 'Aadhaar No', 'EPIC No', 'Phone No', 'GP/Ward Name (Code)', 'Status'];
+
+        foreach ($members as $idx => $m) {
+            $code = $m->lgd_gp_ward_code;
+            $gpName = $gps[$code] ?? ($wards[$code] ?? '');
+            
+            $aadhaarMasked = '********' . substr($m->aadhaar_no ?? '', -4);
+            $status = $m->detail_status == 1 ? 'Active' : 'Rejected';
+            $dob = $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : 'N/A';
+
+            $csvData[] = [
+                $idx + 1,
+                $m->member_name,
+                $dob,
+                $m->gender,
+                $aadhaarMasked,
+                $m->epic_no ?? 'N/A',
+                $m->mobile_no ?? 'N/A',
+                $gpName . ' (' . $code . ')',
+                $status,
+            ];
+        }
+
+        $fileName = 'Lot_Approval_Beneficiaries_' . $this->selected_lot_no . '_' . date('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($csvData) {
+            $file = fopen('php://output', 'w');
+            foreach ($csvData as $row) {
+                fputcsv($file, $row);
+            }
+            fclose($file);
+        }, $fileName);
+    }
+
 
     public function render()
     {

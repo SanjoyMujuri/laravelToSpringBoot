@@ -114,7 +114,7 @@
         {{-- Header & Stats --}}
         <div class="px-6 py-5 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <button type="button" wire:click="closeLotDetails" class="p-2 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded-xl transition-colors">
+                <button type="button" wire:click="closeLotDetails" class="p-2 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 rounded-xl transition-colors" title="Close">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
                     </svg>
@@ -130,12 +130,28 @@
             </div>
 
             <div class="flex items-center gap-6">
-                <div class="text-center sm:text-right">
-                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Members</span>
-                    <span class="block text-2xl font-black text-orange-600 mt-1">{{ $selected_lot_members ? $selected_lot_members->total() : 0 }}</span>
+                <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+                    <div class="flex flex-col px-4 py-2 rounded-lg bg-white border border-slate-200/80 shadow-sm min-w-[5.5rem] dark:bg-slate-900 dark:border-slate-700">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Total</span>
+                        <span class="text-lg font-black text-slate-800 dark:text-slate-100 leading-none text-center">{{ $selected_lot_members ? $selected_lot_members->total() : 0 }}</span>
+                    </div>
+                    <div class="flex flex-col px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-200/60 shadow-sm min-w-[5.5rem] dark:bg-emerald-950/20 dark:border-emerald-900/50">
+                        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1 text-center">Accepted</span>
+                        <span class="text-lg font-black text-emerald-700 dark:text-emerald-400 leading-none text-center">{{ $selected_lot_master ? $selected_lot_master->ben_count : '—' }}</span>
+                    </div>
+                    <div class="flex flex-col px-4 py-2 rounded-lg bg-rose-50 border border-rose-200/60 shadow-sm min-w-[5.5rem] dark:bg-rose-950/20 dark:border-rose-900/50">
+                        <span class="text-[10px] font-bold text-rose-500 uppercase tracking-wider mb-1 text-center">Rejected</span>
+                        <span class="text-lg font-black text-rose-700 dark:text-rose-400 leading-none text-center">{{ $selected_lot_members && $selected_lot_master ? ($selected_lot_members->total() - $selected_lot_master->ben_count) : '—' }}</span>
+                    </div>
                 </div>
-                <div class="border-l border-gray-200 dark:border-gray-700 pl-6">
-                    <button type="button" @click="showProcessModal = true; $wire.set('processing_lot_no', '{{ $selected_lot_no }}')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
+                <div class="border-l border-gray-200 dark:border-gray-700 pl-6 flex items-center gap-3">
+                    <button type="button" wire:click="exportExcel" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Export Excel
+                    </button>
+                    <button type="button" @click="showProcessModal = true; $wire.set('processing_lot_no', '{{ $selected_lot_no }}')" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md transition-colors">
                         Process Lot
                     </button>
                 </div>
@@ -188,6 +204,8 @@
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Applicant Name</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">DOB / Gender</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Aadhaar No</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">EPIC No</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Phone No</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">GP/Ward Name (Code)</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Status</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Action</th>
@@ -206,7 +224,13 @@
                             <span class="block text-xs font-bold uppercase text-slate-400 mt-1">{{ $m->gender }}</span>
                         </td>
                         <td class="py-4 px-6">
-                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ $m->aadhaar_no }}</span>
+                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ '********' . substr($m->aadhaar_no, -4) }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ $m->epic_no ?? 'N/A' }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ $m->mobile_no ?? 'N/A' }}</span>
                         </td>
                         <td class="py-4 px-6">
                             @if(!empty($m->lgd_gp_ward_name))
@@ -258,7 +282,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="py-8 text-center text-gray-500 dark:text-gray-400 font-semibold text-sm">No members found in this lot.</td>
+                        <td colspan="9" class="py-8 text-center text-gray-500 dark:text-gray-400 font-semibold text-sm">No members found in this lot.</td>
                     </tr>
                     @endforelse
                 </tbody>

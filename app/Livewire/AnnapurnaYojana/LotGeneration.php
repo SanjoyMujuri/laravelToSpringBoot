@@ -179,7 +179,8 @@ class LotGeneration extends Component
 
         $query = DB::connection($this->connRead)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
-            ->where('lot_status', 0);
+            ->where('lot_status', 0)
+            ->where('created_by', Auth::id());
 
         if ($this->local_body_code) {
             $query->where('local_body_code', $this->local_body_code);
@@ -300,6 +301,8 @@ class LotGeneration extends Component
                 ->update([
                     'lot_status' => 1,
                     'ben_count'  => $acceptedCount,
+                    'verified_by' => Auth::id(),
+                    'verified_at' => now(),
                 ]);
 
             DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
@@ -787,6 +790,73 @@ class LotGeneration extends Component
 
         return $mappedMembers;
     }
+    public function exportExcel()
+    {
+        if (empty($this->current_lot_no)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'No active lot found.']);
+            return;
+        }
+
+        $baseQuery = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
+            ->where('lgd_district_code', $this->district_id)
+            ->where('lot_no', $this->current_lot_no)
+            ->orderByRaw('detail_status DESC, created_at ASC');
+
+        if (strlen(trim($this->searchAadhaar)) === 12) {
+            $baseQuery->where('aadhaar_no', trim($this->searchAadhaar));
+        }
+
+        $members = $baseQuery->get();
+
+        if ($members->isEmpty()) {
+            $this->dispatch('toastr', ['type' => 'info', 'message' => 'No data found to export.']);
+            return;
+        }
+
+        $gpCodes = $members->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
+        $gps   = [];
+        $wards = [];
+        if (!empty($gpCodes)) {
+            $gps   = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+            $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+        }
+
+        $csvData = [];
+        // Header
+        $csvData[] = ['Sl', 'Applicant Name', 'DOB', 'Gender', 'Aadhaar No', 'EPIC No', 'Phone No', 'GP/Ward Name (Code)', 'Status'];
+
+        foreach ($members as $idx => $m) {
+            $code = $m->lgd_gp_ward_code;
+            $gpName = $gps[$code] ?? ($wards[$code] ?? '');
+            
+            $aadhaarMasked = '********' . substr($m->aadhaar_no ?? '', -4);
+            $status = $m->detail_status == 1 ? 'Active' : 'Rejected';
+            $dob = $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : 'N/A';
+
+            $csvData[] = [
+                $idx + 1,
+                $m->member_name,
+                $dob,
+                $m->gender,
+                $aadhaarMasked,
+                $m->epic_no ?? 'N/A',
+                $m->mobile_no ?? 'N/A',
+                $gpName . ' (' . $code . ')',
+                $status,
+            ];
+        }
+
+        $fileName = 'Lot_Beneficiaries_' . $this->current_lot_no . '_' . date('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($csvData) {
+            $file = fopen('php://output', 'w');
+            foreach ($csvData as $row) {
+                fputcsv($file, $row);
+            }
+            fclose($file);
+        }, $fileName);
+    }
+
 
     private function getMasterDataArray($filename, $varName)
     {

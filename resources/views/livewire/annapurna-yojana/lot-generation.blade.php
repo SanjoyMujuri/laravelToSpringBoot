@@ -82,6 +82,8 @@
                             Pending Lot verification
                         </button>
                         <button type="button"
+                            wire:loading.attr="disabled"
+                            wire:target="generateLot"
                             x-on:click="
                                     gpWardError = (!$wire.district_id || !$wire.selected_block_mc_code || !$wire.selected_gp_ward) ? 'Please complete all LGD selections (District, Block, GP/Ward).' : '';
                                     lotCountError = !$wire.lot_count ? 'Please select Lot Count Limit.' : '';
@@ -89,11 +91,16 @@
                                         $wire.generateLot();
                                     }
                                 "
-                            class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md shadow-orange-600/10 transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md shadow-orange-600/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg wire:loading.remove wire:target="generateLot" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            Generate Lot Details
+                            <svg wire:loading wire:target="generateLot" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                            </svg>
+                            <span wire:loading.remove wire:target="generateLot">Generate Lot Details</span>
+                            <span wire:loading wire:target="generateLot">Generating...</span>
                         </button>
                     </div>
                 </div>
@@ -223,10 +230,10 @@
             @endif
 
             {{-- Cancel Lot --}}
-            <button type="button" @click="showConfirmCancel = true"
+            <!-- <button type="button" @click="showConfirmCancel = true"
                 class="sm:w-auto px-5 py-3.5 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 font-bold rounded-xl text-sm transition-colors">
                 Cancel Lot
-            </button>
+            </button> -->
         </div>
     </div>
     @endif
@@ -267,6 +274,15 @@
                         Back
                     </button>
 
+                    <button type="button" wire:click="exportExcel"
+                        class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all shadow-sm"
+                        title="Export to Excel">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Export Excel
+                    </button>
+
                     @if(!$lot_finalized)
                     <button type="button" @click="showConfirmFinalize = true"
                         class="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold rounded-xl text-sm shadow-sm shadow-orange-500/20 transition-all hover:shadow-md hover:-translate-y-0.5">
@@ -277,13 +293,13 @@
                     </button>
                     @endif
 
-                    <button type="button" @click="showConfirmCancel = true"
+                    <!-- <button type="button" @click="showConfirmCancel = true"
                         class="flex items-center justify-center gap-2 px-5 py-2.5 bg-white dark:bg-gray-900 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 font-bold rounded-xl text-sm transition-all hover:shadow-sm">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
                         Cancel Lot
-                    </button>
+                    </button> -->
                 </div>
             </div>
 
@@ -369,6 +385,8 @@
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Applicant Name</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">DOB / Gender</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Aadhaar No</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">EPIC No</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Phone No</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">GP/Ward Name (Code)</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Status</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Action</th>
@@ -387,7 +405,13 @@
                             <span class="block text-xs font-bold uppercase text-slate-400 mt-1">{{ $m->gender }}</span>
                         </td>
                         <td class="py-4 px-6">
-                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ $m->aadhaar_no }}</span>
+                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ '********' . substr($m->aadhaar_no, -4) }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ $m->epic_no ?? 'N/A' }}</span>
+                        </td>
+                        <td class="py-4 px-6">
+                            <span class="text-sm font-bold text-slate-800 dark:text-gray-200 font-mono">{{ $m->mobile_no ?? 'N/A' }}</span>
                         </td>
                         <td class="py-4 px-6">
                             @if(!empty($m->lgd_gp_ward_name))
@@ -439,7 +463,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="py-8 text-center text-gray-500 dark:text-gray-400 font-semibold text-sm">No members found in this lot.</td>
+                        <td colspan="9" class="py-8 text-center text-gray-500 dark:text-gray-400 font-semibold text-sm">No members found in this lot.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -571,12 +595,12 @@
     {{-- Cancel Lot Confirmation Modal --}}
     <div x-show="showConfirmCancel" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
-            <div class="flex items-center gap-3 text-red-600 dark:text-red-400">
+            <!-- <div class="flex items-center gap-3 text-red-600 dark:text-red-400">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
                 <h4 class="text-base font-bold">Cancel Lot?</h4>
-            </div>
+            </div> -->
             <p class="text-sm text-gray-600 dark:text-gray-300">
                 Are you sure you want to cancel this lot? This will permanently delete the lot from <strong>ay_lot_master</strong> and <strong>ay_lot_details</strong>, and revert all members back to pending status.
             </p>
