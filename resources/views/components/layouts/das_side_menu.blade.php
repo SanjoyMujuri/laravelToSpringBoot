@@ -1,3 +1,9 @@
+
+
+
+
+
+
 @php
 $user = auth()->user();
 $stage = request()->route('stage');
@@ -158,10 +164,15 @@ $menuItems = [
 'route' => 'created-users-mis',
 'permission' => 'canViewCreatedUsersMis',
 ],
-[
+    [
 'label' => 'Summarised Report MIS',
 'route' => 'summarised-report-mis',
 'permission' => 'canSummarisedReportMis',
+],
+[
+'label' => 'Lot MIS Report',
+'route' => 'lot-mis-report',
+'permission' => 'canLotMisReport',  
 ],
 ],
 ],

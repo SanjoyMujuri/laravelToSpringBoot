@@ -604,4 +604,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('approve-verify-lot', $schemeId);
     }
+
+    public static function canLotMisReport($schemeId = null): bool
+    {
+        return self::hasPermission('lot-mis-report', $schemeId);
+    }
+
 }

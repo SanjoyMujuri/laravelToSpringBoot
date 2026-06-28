@@ -286,7 +286,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/verifier-applications-list', VerifierApplicationsList::class)->middleware('permission.redirect:canVerifierApplicationsList')->name('verifier-applications-list');
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
-    Route::get('lot-mis-report', LotMisReport::class)->name('lot-mis-report');
+     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
