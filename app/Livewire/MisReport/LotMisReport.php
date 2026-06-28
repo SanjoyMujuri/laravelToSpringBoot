@@ -411,9 +411,9 @@ class LotMisReport extends Component
 
         $locations = [];
         try {
-            $locations = DB::select(
+            $locations = DB::connection('psql_mis')->select(
                 "SELECT lgd_code AS location_id, name AS location_name
-                 FROM municipalities WHERE subdivision_id = ? ORDER BY name",
+                 FROM public.municipalities WHERE subdivision_id = ? ORDER BY name",
                 [$subdivisionId]
             );
         } catch (\Exception $e) {
@@ -440,14 +440,14 @@ class LotMisReport extends Component
 
         $locations = [];
         try {
-            $query = "SELECT lgd_code AS location_id, name AS location_name FROM panchayats WHERE block_id = ?";
+            $query = "SELECT lgd_code AS location_id, name AS location_name FROM public.panchayats WHERE block_id = ?";
             $params = [$blockId];
             if ($this->gp_ward) {
                 $query .= " AND lgd_code = ?";
                 $params[] = $this->gp_ward;
             }
             $query .= " ORDER BY name";
-            $locations = DB::select($query, $params);
+            $locations = DB::connection('psql_mis')->select($query, $params);
         } catch (\Exception $e) {
             Log::error("LotMisReport GP locations: " . $e->getMessage());
         }
@@ -472,14 +472,14 @@ class LotMisReport extends Component
 
         $locations = [];
         try {
-            $query = "SELECT lgd_code AS location_id, name AS location_name FROM wards WHERE municipality_id = ?";
+            $query = "SELECT lgd_code AS location_id, name AS location_name FROM public.wards WHERE municipality_id = ?";
             $params = [$municipalityId];
             if ($this->gp_ward) {
                 $query .= " AND id = ?";
                 $params[] = (int) $this->gp_ward;
             }
             $query .= " ORDER BY name";
-            $locations = DB::select($query, $params);
+            $locations = DB::connection('psql_mis')->select($query, $params);
         } catch (\Exception $e) {
             Log::error("LotMisReport Ward locations: " . $e->getMessage());
         }
@@ -584,7 +584,7 @@ class LotMisReport extends Component
         }
 
         $filename = 'lot_mis_report_'
-            . strtolower(str_replace([' ', '/'], '_', $loc))
+            . strtolower(preg_replace('/[ \/]+/', '_', $loc))
             . '_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(new DynamicTableExport($exportData, $headings), $filename);
