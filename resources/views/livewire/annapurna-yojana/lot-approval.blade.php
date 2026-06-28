@@ -49,13 +49,13 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/20 dark:bg-gray-900/5">
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Lot Number</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Beneficiaries</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Location Codes</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Created At</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">Action</th>
+                    <tr class="bg-orange-100 dark:bg-orange-900/40 border-y border-orange-200 dark:border-orange-800/50 shadow-sm">
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Lot Number</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Status</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Beneficiaries</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Location Codes</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Created At</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
@@ -146,12 +146,12 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/20 dark:bg-gray-900/5">
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Sl</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Applicant Name</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">DOB / Gender</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Aadhaar No</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">GP/Ward Name (Code)</th>
+                    <tr class="bg-orange-100 dark:bg-orange-900/40 border-y border-orange-200 dark:border-orange-800/50 shadow-sm">
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Sl</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Applicant Name</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">DOB / Gender</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Aadhaar No</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">GP/Ward Name (Code)</th>
 
                     </tr>
                 </thead>

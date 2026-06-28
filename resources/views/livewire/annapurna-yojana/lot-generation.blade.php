@@ -169,18 +169,20 @@
                         </span>
                     </div>
                     @if($lotMaster)
-                    <div class="flex items-center gap-6 mt-3">
-                        <div>
-                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Members</span>
-                            <span class="block text-xl font-black text-slate-800 dark:text-slate-100 mt-0.5">{{ $lotMaster->ben_count }}</span>
+                    <div class="flex items-center gap-6 mt-5 pt-4 border-t border-gray-100 dark:border-gray-700/50">
+                        <div class="flex flex-col">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Members</span>
+                            <span class="text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">{{ $lotMaster->ben_count }}</span>
                         </div>
-                        <div class="pl-4 border-l border-slate-100 dark:border-gray-700">
-                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Month / Year</span>
-                            <span class="block text-sm font-bold text-slate-700 dark:text-slate-300 mt-0.5">{{ date('F', mktime(0,0,0,$lotMaster->lot_month)) }} / {{ $lotMaster->lot_year }}</span>
+                        <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
+                        <div class="flex flex-col">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Month / Year</span>
+                            <span class="text-sm font-bold text-slate-700 dark:text-slate-300 leading-none">{{ date('F', mktime(0,0,0,$lotMaster->lot_month)) }} / {{ $lotMaster->lot_year }}</span>
                         </div>
-                        <div class="pl-4 border-l border-slate-100 dark:border-gray-700">
-                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status</span>
-                            <span class="block text-sm font-bold mt-0.5 {{ $lot_finalized ? 'text-emerald-600' : 'text-amber-600' }}">
+                        <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
+                        <div class="flex flex-col">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status</span>
+                            <span class="text-sm font-bold leading-none {{ $lot_finalized ? 'text-emerald-600' : 'text-amber-600' }}">
                                 {{ $lot_finalized ? 'Finalized (Status 1)' : 'Draft (Status 0)' }}
                             </span>
                         </div>
@@ -276,32 +278,38 @@
             </div>
 
             {{-- Bottom Row: Info & Stats Banner --}}
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 p-4 md:px-5 md:py-3.5 rounded-xl bg-slate-50 border border-slate-100 dark:bg-slate-800/40 dark:border-slate-700/50">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 p-4 rounded-xl bg-slate-50 border border-slate-100 dark:bg-slate-800/40 dark:border-slate-700/50 mx-6 mb-2 mt-4">
                 
                 {{-- Lot Number --}}
                 <div class="flex items-center gap-3">
-                    <span class="text-sm font-semibold text-slate-500 dark:text-slate-400">Lot Number:</span>
-                    <span class="text-sm font-mono font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700 shadow-sm">{{ $current_lot_no }}</span>
+                    <div class="w-10 h-10 flex items-center justify-center rounded-lg bg-white border border-slate-200/60 shadow-sm text-slate-500 dark:bg-slate-900 dark:border-slate-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Lot Number</span>
+                        <span class="block text-sm font-mono font-extrabold text-slate-700 dark:text-slate-200">{{ $current_lot_no }}</span>
+                    </div>
                 </div>
 
                 {{-- Stats --}}
-                <div class="flex items-center gap-6 sm:gap-8">
-                    <div class="text-left">
-                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Total</span>
-                        <span class="block text-2xl font-black text-slate-800 dark:text-slate-100 leading-none">{{ $totalMembers }}</span>
+                <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+                    <div class="flex flex-col px-4 py-2 rounded-lg bg-white border border-slate-200/80 shadow-sm min-w-[5.5rem] dark:bg-slate-900 dark:border-slate-700">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Total</span>
+                        <span class="text-lg font-black text-slate-800 dark:text-slate-100 leading-none text-center">{{ $totalMembers }}</span>
                     </div>
-                    <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
-                    <div class="text-left">
-                        <span class="block text-[10px] font-bold text-emerald-500 uppercase tracking-wider mb-0.5">Accepted</span>
-                        <span class="block text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-none">{{ $lotMaster ? $lotMaster->ben_count : '—' }}</span>
+                    
+                    <div class="flex flex-col px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-200/60 shadow-sm min-w-[5.5rem] dark:bg-emerald-950/20 dark:border-emerald-900/50">
+                        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1 text-center">Accepted</span>
+                        <span class="text-lg font-black text-emerald-700 dark:text-emerald-400 leading-none text-center">{{ $lotMaster ? $lotMaster->ben_count : '—' }}</span>
                     </div>
-                    <div class="w-px h-8 bg-slate-200 dark:bg-slate-700"></div>
-                    <div class="text-left">
-                        <span class="block text-[10px] font-bold text-rose-400 uppercase tracking-wider mb-0.5">Rejected</span>
-                        <span class="block text-2xl font-black text-rose-600 dark:text-rose-400 leading-none">{{ $lotMaster ? ($totalMembers - $lotMaster->ben_count) : '—' }}</span>
+
+                    <div class="flex flex-col px-4 py-2 rounded-lg bg-rose-50 border border-rose-200/60 shadow-sm min-w-[5.5rem] dark:bg-rose-950/20 dark:border-rose-900/50">
+                        <span class="text-[10px] font-bold text-rose-500 uppercase tracking-wider mb-1 text-center">Rejected</span>
+                        <span class="text-lg font-black text-rose-700 dark:text-rose-400 leading-none text-center">{{ $lotMaster ? ($totalMembers - $lotMaster->ben_count) : '—' }}</span>
                     </div>
                 </div>
-
             </div>
         </div>
 
@@ -309,14 +317,14 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/20 dark:bg-gray-900/5">
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Sl</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Applicant Name</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">DOB / Gender</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Aadhaar No</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider">GP/Ward Name (Code)</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">Status</th>
-                        <th class="py-3 px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">Action</th>
+                    <tr class="bg-orange-100 dark:bg-orange-900/40 border-y border-orange-200 dark:border-orange-800/50 shadow-sm">
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Sl</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Applicant Name</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">DOB / Gender</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Aadhaar No</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">GP/Ward Name (Code)</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Status</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Action</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
