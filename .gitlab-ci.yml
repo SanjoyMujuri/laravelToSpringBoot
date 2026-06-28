@@ -56,7 +56,7 @@ deploy-production:
         php artisan optimize &&
         /usr/local/bin/composer dumpautoload
         ' &&
-        systemctl restart frankenphp
+        systemctl restart laravel-octane
         "
         echo "Application Deployed successfully at Production"
 
