@@ -200,18 +200,12 @@ class LotMisReport extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
-                COUNT(*) AS total_ben,
-                COUNT(CASE WHEN d.detail_status IN (-1, -3) THEN 1 END) AS rejected_ben,
-                COUNT(CASE WHEN d.detail_status NOT IN (-1, -3) AND d.verified_by IS NULL THEN 1 END) AS pending_ben,
-                COUNT(CASE WHEN d.detail_status NOT IN (-1, -3) AND d.verified_by IS NOT NULL AND d.approved_by IS NULL THEN 1 END) AS verified_ben,
-                COUNT(CASE WHEN d.detail_status NOT IN (-1, -3) AND d.verified_by IS NOT NULL AND d.approved_by IS NOT NULL THEN 1 END) AS approved_ben,
-                COUNT(DISTINCT d.lot_no) AS total_lots,
-                COUNT(DISTINCT CASE WHEN d.verified_by IS NULL THEN d.lot_no END) AS pending_lots,
-                COUNT(DISTINCT CASE WHEN d.verified_by IS NOT NULL AND d.approved_by IS NULL THEN d.lot_no END) AS verified_lots,
-                COUNT(DISTINCT CASE WHEN d.verified_by IS NOT NULL AND d.approved_by IS NOT NULL THEN d.lot_no END) AS approved_lots
+                d.lot_no,
+                d.verified_by,
+                d.approved_by,
+                d.detail_status
             FROM cross_check.ay_lot_details d
             WHERE 1=1 {$where}
-            GROUP BY {$groupCol}
         ";
     }
 
@@ -219,13 +213,13 @@ class LotMisReport extends Component
     // Raw query runner
     // ─────────────────────────────────────────────────────────────────────
 
-    private function runQuery(string $sql, array $bindings = []): array
+    private function runQuery(string $sql, array $bindings = []): iterable
     {
         try {
-            return DB::connection($this->connRead)->select($sql, $bindings) ?: [];
+            return DB::connection($this->connRead)->cursor($sql, $bindings);
         } catch (\Exception $e) {
             Log::error("LotMisReport query error: " . $e->getMessage());
-            return [];
+            return collect();
         }
     }
 
@@ -233,26 +227,63 @@ class LotMisReport extends Component
     // Stats builder
     // ─────────────────────────────────────────────────────────────────────
 
-    private function buildStats(array $rows): array
+    private function buildStats(iterable $rows): array
     {
         $stats = [];
+        $lotsTracker = [];
+
         foreach ($rows as $row) {
             $code = (int) $row->group_code;
-            $stats[$code] = [
-                'total_lots'     => (int) $row->total_lots,
-                'total_ben'      => (int) $row->total_ben,
-                'pending_lots'   => (int) $row->pending_lots,
-                'pending_ben'    => (int) $row->pending_ben,
-                'verified_lots'  => (int) $row->verified_lots,
-                'verified_ben'   => (int) $row->verified_ben,
-                'approved_lots'  => (int) $row->approved_lots,
-                'approved_ben'   => (int) $row->approved_ben,
-                'rejected_lots'  => 0,
-                'rejected_ben'   => (int) $row->rejected_ben,
-                'cancelled_lots' => 0,
-                'cancelled_ben'  => 0,
-            ];
+            $lotNo = $row->lot_no;
+            $verified = $row->verified_by !== null;
+            $approved = $row->approved_by !== null;
+            $status = (int) $row->detail_status;
+
+            if (! isset($stats[$code])) {
+                $stats[$code] = $this->emptyStats();
+                $lotsTracker[$code] = [
+                    'total'    => [],
+                    'pending'  => [],
+                    'verified' => [],
+                    'approved' => [],
+                ];
+            }
+
+            $stats[$code]['total_ben']++;
+
+            $isRejected = ($status === -1 || $status === -3);
+
+            if ($isRejected) {
+                $stats[$code]['rejected_ben']++;
+            } else {
+                if (! $verified) {
+                    $stats[$code]['pending_ben']++;
+                } elseif (! $approved) {
+                    $stats[$code]['verified_ben']++;
+                } else {
+                    $stats[$code]['approved_ben']++;
+                }
+            }
+
+            $lotsTracker[$code]['total'][$lotNo] = true;
+
+            if (! $verified) {
+                $lotsTracker[$code]['pending'][$lotNo] = true;
+            } elseif (! $approved) {
+                $lotsTracker[$code]['verified'][$lotNo] = true;
+            } else {
+                $lotsTracker[$code]['approved'][$lotNo] = true;
+            }
         }
+
+        foreach ($lotsTracker as $code => $tracker) {
+            $stats[$code]['total_lots']    = count($tracker['total']);
+            $stats[$code]['pending_lots']  = count($tracker['pending']);
+            $stats[$code]['verified_lots'] = count($tracker['verified']);
+            $stats[$code]['approved_lots'] = count($tracker['approved']);
+            $stats[$code]['rejected_lots'] = 0;
+        }
+
         return $stats;
     }
 
