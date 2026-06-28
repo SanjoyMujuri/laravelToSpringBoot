@@ -38,8 +38,9 @@ class LotApproval extends Component
 
 
 
-    public $conn = null;
+    public $connRead = null;
     public $connWrite = null;
+    public $conn = null;
 
     public function mount()
     {
@@ -96,17 +97,17 @@ class LotApproval extends Component
                 ->update([
                     'lot_status' => 2,
                     'updated_by' => Auth::id(),
-                    'updated_at' => now()
+                    'updated_at' => now(),
                     'approved_by' => Auth::id(),
                     'approved_at' => now(),
 
                 ]);
-                DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
+            DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
                     'approved_by' => Auth::id(),
-                    'approved_at' => now(),                    
+                    'approved_at' => now(),
                 ]);
 
             // Retrieve member ids in the lot

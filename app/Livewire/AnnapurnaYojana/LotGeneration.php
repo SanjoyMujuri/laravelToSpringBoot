@@ -52,8 +52,9 @@ class LotGeneration extends Component
     public $previewHofName = '';
     public $previewDate = '';
 
-    public $conn = null;
+    public $connRead = null;
     public $connWrite = null;
+    public $conn = null;
 
     public function mount()
     {
@@ -356,12 +357,12 @@ class LotGeneration extends Component
             //     ]);
 
             // Delete lot master
-            // DB::connection($this->conn)->table('temp_payment.ay_lot_master')
-            //     ->where('lgd_district_code', $this->district_id)
-            //     ->where('lot_no', $this->current_lot_no)
-            //     ->update([
-            //         'lot_status' => 4,
-            //     ]);
+            DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
+                ->where('lgd_district_code', $this->district_id)
+                ->where('lot_no', $this->current_lot_no)
+                ->update([
+                    'lot_status' => -4,
+                ]);
 
             // Revert family members back to pending (role 10)
             // if (!empty($memberIds)) {
