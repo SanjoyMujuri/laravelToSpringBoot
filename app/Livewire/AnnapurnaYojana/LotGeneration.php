@@ -45,6 +45,7 @@ class LotGeneration extends Component
 
     // Preview Modal fields
     public $previewModalOpen = false;
+    public $rejectRemarks = '';
     public $previewFamilyId = null;
     public $previewFormData = [];
     public $previewMembers = [];
@@ -334,11 +335,15 @@ class LotGeneration extends Component
 
     public function toggleRejectMember($id, $reject)
     {
-        // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
-        // dd($reject);
-
         $is_update_status = $reject == true ? -1 : 1;
 
+        if ($reject) {
+            $this->validate([
+                'rejectRemarks' => 'required|min:3'
+            ], [
+                'rejectRemarks.required' => 'Remarks are required for rejection.'
+            ]);
+        }
 
         DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
@@ -346,8 +351,7 @@ class LotGeneration extends Component
             ->where('lot_no', $this->current_lot_no)
             ->update([
                 'detail_status' => $is_update_status,
-                // 'updated_by' => Auth::id(),
-                // 'updated_at' => now(),
+                'verifier_remarks' => $reject ? $this->rejectRemarks : null,
             ]);
 
         // Keep ben_count accurate
@@ -362,7 +366,9 @@ class LotGeneration extends Component
             ->where('lot_no', $this->current_lot_no)
             ->update(['ben_count' => $acceptedCount,]);
 
+        $this->rejectRemarks = ''; // reset
         $this->dispatch('toastr', ['type' => 'success', 'message' => $is_update_status == -1 ? 'Member marked for rejection.' : 'Member rejection undone.']);
+        $this->dispatch('close-reject-modal');
     }
 
     /**

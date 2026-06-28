@@ -36,6 +36,9 @@
             <div class="flex gap-2">
                 <button type="button" wire:click="clearFilters" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors">Clear</button>
                 <button type="button" wire:click="searchLots" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl shadow-md transition-colors">Search</button>
+                <button type="button" wire:click="viewAllPendingLots" class="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold rounded-xl shadow-md transition-colors">
+                    Pending Lot Approval
+                </button>
             </div>
         </div>
     </div>
@@ -52,8 +55,8 @@
                     <tr class="bg-orange-100 dark:bg-orange-900/40 border-y border-orange-200 dark:border-orange-800/50 shadow-sm">
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Lot Number</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Status</th>
-                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Beneficiaries</th>
-                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Location Codes</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Beneficiaries Count</th>
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Location</th>                       
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Created At</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Action</th>
                     </tr>
@@ -71,10 +74,15 @@
                             </span>
                         </td>
                         <td class="py-4 px-6">
-                            <div class="flex flex-col gap-1 text-[10px] text-slate-500 font-mono">
-                                <span>Dist: {{ $lot->dist_code }} | Local Body: {{ $lot->local_body_code }}</span>
-                                <span>LGD Dist: {{ $lot->lgd_district_code }} | Block/MC: {{ $lot->lgd_block_mc_code }}</span>
-                                <span>LGD GP/Ward: {{ $lot->lgd_gp_ward_code }}</span>
+                            <div class="flex flex-col gap-1 text-xs">
+                                <span class="font-semibold text-slate-700 dark:text-slate-300">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">Block/MC:</span>
+                                    {{ $lot->lgd_block_mc_name ?? $lot->lgd_block_mc_code }}
+                                </span>
+                                <span class="font-semibold text-slate-700 dark:text-slate-300">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">GP/Ward:</span>
+                                    {{ $lot->lgd_gp_ward_name ?? $lot->lgd_gp_ward_code }}
+                                </span>
                             </div>
                         </td>
                         <td class="py-4 px-6 text-sm text-gray-500 dark:text-gray-400 font-semibold font-mono">
@@ -133,7 +141,7 @@
                 <div class="flex flex-wrap items-center gap-3 sm:gap-4">
                     <div class="flex flex-col px-4 py-2 rounded-lg bg-white border border-slate-200/80 shadow-sm min-w-[5.5rem] dark:bg-slate-900 dark:border-slate-700">
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Total</span>
-                        <span class="text-lg font-black text-slate-800 dark:text-slate-100 leading-none text-center">{{ $selected_lot_members ? $selected_lot_members->total() : 0 }}</span>
+                        <span class="text-lg font-black text-slate-800 dark:text-slate-100 leading-none text-center">{{ $totalMembers ?? 0 }}</span>
                     </div>
                     <div class="flex flex-col px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-200/60 shadow-sm min-w-[5.5rem] dark:bg-emerald-950/20 dark:border-emerald-900/50">
                         <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1 text-center">Accepted</span>
@@ -141,7 +149,7 @@
                     </div>
                     <div class="flex flex-col px-4 py-2 rounded-lg bg-rose-50 border border-rose-200/60 shadow-sm min-w-[5.5rem] dark:bg-rose-950/20 dark:border-rose-900/50">
                         <span class="text-[10px] font-bold text-rose-500 uppercase tracking-wider mb-1 text-center">Rejected</span>
-                        <span class="text-lg font-black text-rose-700 dark:text-rose-400 leading-none text-center">{{ $selected_lot_members && $selected_lot_master ? ($selected_lot_members->total() - $selected_lot_master->ben_count) : '—' }}</span>
+                        <span class="text-lg font-black text-rose-700 dark:text-rose-400 leading-none text-center">{{ $selected_lot_master && isset($totalMembers) ? ($totalMembers - $selected_lot_master->ben_count) : '—' }}</span>
                     </div>
                 </div>
                 <div class="border-l border-gray-200 dark:border-gray-700 pl-6 flex items-center gap-3">
@@ -217,7 +225,7 @@
                         <td class="py-4 px-6 text-sm font-semibold text-slate-400 dark:text-gray-400">{{ $idx + 1 }}</td>
                         <td class="py-4 px-6">
                             <span class="block text-sm font-bold text-slate-800 dark:text-gray-200">{{ $m->member_name }}</span>
-                            <span class="block text-[11px] text-slate-400 font-mono mt-1">FID: {{ $m->family_id }}</span>
+                            <!-- <span class="block text-[11px] text-slate-400 font-mono mt-1">FID: {{ $m->family_id }}</span> -->
                         </td>
                         <td class="py-4 px-6">
                             <span class="block text-sm text-slate-700 dark:text-gray-300 font-semibold">{{ $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : '—' }}</span>
@@ -317,7 +325,7 @@
                 <button type="button" @click="showConfirmApprove = false" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     No, Cancel
                 </button>
-                <button type="button" wire:click="approveLot" @click="showConfirmApprove = false" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors">
+                <button type="button" wire:click="approveLot($wire.processing_lot_no)" @click="showConfirmApprove = false" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors">
                     Yes, Approve
                 </button>
             </div>
@@ -325,7 +333,7 @@
     </div>
 
     {{-- Reject Lot Confirmation --}}
-    <div x-show="showConfirmReject" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+    <div x-show="showConfirmReject" @close-reject-lot-modal.window="showConfirmReject = false" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
             <div class="flex items-center gap-3 text-red-600 dark:text-red-400">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -336,11 +344,18 @@
             <p class="text-sm text-gray-600 dark:text-gray-300">
                 Are you sure you want to reject this entire lot? Rejecting will clear the lot and reset all member application statuses to pending (role 10) so they can be re-lot-generated.
             </p>
+
+            <div class="mt-3">
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Remarks <span class="text-red-500">*</span></label>
+                <textarea wire:model.defer="rejectRemarks" class="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-700 dark:text-gray-300 focus:ring-orange-500 focus:border-orange-500" rows="3" placeholder="Enter reason for rejecting the entire lot..."></textarea>
+                @error('rejectRemarks') <span class="text-red-500 text-xs font-semibold block mt-1">{{ $message }}</span> @enderror
+            </div>
+
             <div class="flex justify-end gap-3 pt-2">
-                <button type="button" @click="showConfirmReject = false" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                <button type="button" @click="showConfirmReject = false; $wire.set('rejectRemarks', '')" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     No, Cancel
                 </button>
-                <button type="button" wire:click="rejectLot" @click="showConfirmReject = false" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
+                <button type="button" wire:click="rejectLot($wire.processing_lot_no)" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
                     Yes, Reject Lot
                 </button>
             </div>
@@ -357,16 +372,16 @@
                 <h4 class="text-base font-bold">Process Lot</h4>
             </div>
             <p class="text-sm text-gray-600 dark:text-gray-300">
-                You are processing lot <span class="font-bold text-gray-800 dark:text-gray-200" x-text="$wire.processing_lot_no"></span>. Do you want to approve or reject this lot?
+                You are processing lot <span class="font-bold text-gray-800 dark:text-gray-200" x-text="$wire.processing_lot_no"></span>. Do you want to approve this lot?
             </p>
             <div class="flex justify-end gap-3 pt-4">
                 <button type="button" @click="showProcessModal = false" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     Cancel
                 </button>
-                <button type="button" wire:click="rejectLot($wire.processing_lot_no)" @click="showProcessModal = false" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
+                <!-- <button type="button" @click="showProcessModal = false; showConfirmReject = true;" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs transition-colors">
                     Reject Lot
-                </button>
-                <button type="button" wire:click="approveLot($wire.processing_lot_no)" @click="showProcessModal = false" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors">
+                </button> -->
+                <button type="button" @click="showProcessModal = false; showConfirmApprove = true;" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors">
                     Approve Lot
                 </button>
             </div>
@@ -374,7 +389,7 @@
     </div>
 
     {{-- Reject Member Confirmation Modal --}}
-    <div x-show="selectedMemberToReject !== null" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+    <div x-show="selectedMemberToReject !== null" @close-reject-modal.window="selectedMemberToReject = null" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
             <div class="flex items-center gap-3" :class="rejectType ? 'text-red-600' : 'text-emerald-600'">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -383,14 +398,18 @@
                 <h4 class="text-base font-bold" x-text="rejectType ? 'Confirm Rejection?' : 'Confirm Restore?'"></h4>
             </div>
             <p class="text-sm text-gray-600 dark:text-gray-300" x-text="rejectType ? 'Are you sure you want to mark this applicant as REJECTED for this payment lot?' : 'Are you sure you want to restore this applicant and include them in the lot?'"></p>
+            
+            <div x-show="rejectType" class="mt-3">
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Remarks <span class="text-red-500">*</span></label>
+                <textarea wire:model.defer="rejectRemarks" class="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-700 dark:text-gray-300 focus:ring-orange-500 focus:border-orange-500" rows="3" placeholder="Enter reason for rejection..."></textarea>
+                @error('rejectRemarks') <span class="text-red-500 text-xs font-semibold block mt-1">{{ $message }}</span> @enderror
+            </div>
+
             <div class="flex justify-end gap-3 pt-2">
-                <button type="button" @click="selectedMemberToReject = null" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                <button type="button" @click="selectedMemberToReject = null; $wire.set('rejectRemarks', '')" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     No, Cancel
                 </button>
-                <button type="button" @click="
-                    $wire.toggleRejectMember(selectedMemberToReject, rejectType);
-                    selectedMemberToReject = null;
-                " class="px-4 py-2 text-white font-bold rounded-xl text-xs transition-colors" :class="rejectType ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'">
+                <button type="button" @click="$wire.toggleRejectMember(selectedMemberToReject, rejectType)" class="px-4 py-2 text-white font-bold rounded-xl text-xs transition-colors" :class="rejectType ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'">
                     Yes, Proceed
                 </button>
             </div>

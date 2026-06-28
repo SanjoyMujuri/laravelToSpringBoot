@@ -10,6 +10,8 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
+use App\Models\Municipality;
+use App\Models\Block;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Auth;
@@ -46,10 +48,12 @@ class LotApproval extends Component
     public $previewAppSerialDisplay = '';
     public $previewHofName = '';
     public $previewDate = '';
+    public $rejectRemarks = '';
 
     public $connRead = null;
     public $connWrite = null;
     public $conn = null;
+    public $show_all_pending = false;
 
     public function mount()
     {
@@ -157,6 +161,13 @@ class LotApproval extends Component
         if (empty($targetLot)) {
             return;
         }
+
+        $this->validate([
+            'rejectRemarks' => 'required|min:3'
+        ], [
+            'rejectRemarks.required' => 'Remarks are required for rejecting the lot.'
+        ]);
+
         // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
         DB::connection($this->connWrite)->beginTransaction();
         try {
@@ -168,6 +179,7 @@ class LotApproval extends Component
                     'lot_status' => -3,
                     'approved_by' => Auth::id(),
                     'approved_at' => now(),
+                    'approver_remarks' => $this->rejectRemarks,
                 ]);
 
             // $memberIds = DB::connection($this->connWrite)->table('temp_payment.ay_lot_details')
@@ -210,7 +222,10 @@ class LotApproval extends Component
                 ->delete();
             */
             DB::connection($this->connWrite)->commit();
+            $this->rejectRemarks = ''; // reset
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $targetLot . ' has been rejected.']);
+            $this->dispatch('close-reject-lot-modal');
+            
             if ($lotNo == null) {
                 $this->closeLotDetails();
             }
@@ -247,8 +262,16 @@ class LotApproval extends Component
         $this->search_selected_gp_ward = $this->selected_gp_ward;
         $this->resetPage();
         $this->is_searched = true;
+        $this->show_all_pending = false;
     }
-
+    public function viewAllPendingLots()
+    {
+        $this->show_all_pending = true;
+        $this->is_searched = false;
+        $this->search_local_body_code = null;
+        $this->search_selected_gp_ward = null;
+        $this->resetPage();
+    }
     public function clearFilters()
     {
         $this->dispatch('resetChildFilters');
@@ -256,6 +279,7 @@ class LotApproval extends Component
         $this->search_selected_gp_ward = null;
         $this->resetPage();
         $this->is_searched = false;
+        $this->show_all_pending = false;
     }
 
     public function searchAadhaarList()
@@ -279,12 +303,21 @@ class LotApproval extends Component
     {
         $is_update_status = $reject == true ? -1 : 1;
 
+        if ($reject) {
+            $this->validate([
+                'rejectRemarks' => 'required|min:3'
+            ], [
+                'rejectRemarks.required' => 'Remarks are required for rejection.'
+            ]);
+        }
+
         DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('member_id', $id)
             ->where('lot_no', $this->selected_lot_no)
             ->update([
                 'detail_status' => $is_update_status,
+                'approver_remarks' => $reject ? $this->rejectRemarks : null,
             ]);
 
         // Keep ben_count accurate
@@ -299,7 +332,15 @@ class LotApproval extends Component
             ->where('lot_no', $this->selected_lot_no)
             ->update(['ben_count' => $acceptedCount,]);
 
+        if (is_array($this->selected_lot_master)) {
+            $this->selected_lot_master['ben_count'] = $acceptedCount;
+        } elseif (is_object($this->selected_lot_master)) {
+            $this->selected_lot_master->ben_count = $acceptedCount;
+        }
+
+        $this->rejectRemarks = ''; // reset
         $this->dispatch('toastr', ['type' => 'success', 'message' => $is_update_status == -1 ? 'Member marked for rejection.' : 'Member rejection undone.']);
+        $this->dispatch('close-reject-modal');
     }
 
     // ── Application Preview and PDF download ────────────────────────────────
@@ -770,27 +811,44 @@ class LotApproval extends Component
         $lots = [];
         $selected_lot_members = null;
 
-        if (empty($this->selected_lot_no) && $this->is_searched) {
-            $query = DB::connection($this->connRead)->table('cross_check.ay_lot_master')
-                ->where('lot_status', 1); // Only finalized by verifier
-            if ($this->district_lgd_code) {
-                $query->where('lgd_district_code', $this->district_lgd_code);
-            }
-            if ($this->search_local_body_code) {
-                $query->where('lgd_block_mc_code', $this->search_local_body_code);
-            }
-            if ($this->search_selected_gp_ward) {
-                $query->where('lgd_gp_ward_code', $this->search_selected_gp_ward);
-            }
-            $lots = $query->orderBy('created_at', 'desc')->paginate(15);
-            // Resolve GP/Ward names for lots
-            $gpCodes = collect($lots)->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
-            if (!empty($gpCodes)) {
-                $gps = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-                $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-                foreach ($lots->items() as $lot) {
-                    $code = $lot->lgd_gp_ward_code;
-                    $lot->lgd_gp_ward_name = $gps[$code] ?? ($wards[$code] ?? null);
+        if (empty($this->selected_lot_no)) {
+            if ($this->is_searched || $this->show_all_pending) {
+                $query = DB::connection($this->connRead)->table('cross_check.ay_lot_master')
+                    ->where('lot_status', 1); // Only finalized by verifier
+                if ($this->district_lgd_code) {
+                    $query->where('lgd_district_code', $this->district_lgd_code);
+                }
+                if ($this->is_searched) {
+                    if ($this->search_local_body_code) {
+                        $query->where('lgd_block_mc_code', $this->search_local_body_code);
+                    }
+                    if ($this->search_selected_gp_ward) {
+                        $query->where('lgd_gp_ward_code', $this->search_selected_gp_ward);
+                    }
+                }
+                $lots = $query->orderBy('created_at', 'desc')->paginate(15);
+                // Resolve Block/MC names for lots
+                $blockMcCodes = collect($lots->items())->pluck('lgd_block_mc_code')->filter()->unique()->toArray();
+                if (!empty($blockMcCodes)) {
+                    $blocks = Block::whereIn('lgd_code', $blockMcCodes)->pluck('name', 'lgd_code')->toArray();
+                    $municipalities = Municipality::whereIn('lgd_code', $blockMcCodes)->pluck('name', 'lgd_code')->toArray();
+                    foreach ($lots->items() as $lot) {
+                        $code = $lot->lgd_block_mc_code;
+                        $lot->lgd_block_mc_name = $blocks[$code] ?? ($municipalities[$code] ?? null);
+                    }
+                }
+
+                // Resolve GP/Ward names for lots
+                $gpCodes = collect($lots->items())->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
+                // Resolve GP/Ward names for lots
+                $gpCodes = collect($lots)->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
+                if (!empty($gpCodes)) {
+                    $gps = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+                    $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+                    foreach ($lots->items() as $lot) {
+                        $code = $lot->lgd_gp_ward_code;
+                        $lot->lgd_gp_ward_name = $gps[$code] ?? ($wards[$code] ?? null);
+                    }
                 }
             }
         } else {
@@ -805,6 +863,11 @@ class LotApproval extends Component
 
             $selected_lot_members = $query->orderBy('created_at', 'asc')
                 ->paginate(15);
+
+            $totalMembers = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
+                ->where('lot_no', $this->selected_lot_no)
+                ->count();
             // Resolve GP/Ward names
             $gpCodes = collect($selected_lot_members->items())->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
             if (!empty($gpCodes)) {
@@ -821,7 +884,8 @@ class LotApproval extends Component
         // dd($this->conn, $this->connWrite, $lots, $selected_lot_members);
         return view('livewire.annapurna-yojana.lot-approval', [
             'lots' => $lots,
-            'selected_lot_members' => $selected_lot_members
+            'selected_lot_members' => $selected_lot_members,
+            'totalMembers' => $totalMembers ?? 0,
         ]);
     }
 }

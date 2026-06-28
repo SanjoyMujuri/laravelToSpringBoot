@@ -398,7 +398,7 @@
                         <td class="py-4 px-6 text-sm font-semibold text-slate-400 dark:text-gray-400">{{ ($lotPage - 1) * $perPage + $idx + 1 }}</td>
                         <td class="py-4 px-6">
                             <span class="block text-sm font-bold text-slate-800 dark:text-gray-200">{{ $m->member_name }}</span>
-                            <span class="block text-[11px] text-slate-500 font-mono mt-1 font-semibold">FID: {{ $m->member_id ?? 'N/A' }}</span>
+                            <!-- <span class="block text-[11px] text-slate-500 font-mono mt-1 font-semibold">FID: {{ $m->member_id ?? 'N/A' }}</span> -->
                         </td>
                         <td class="py-4 px-6">
                             <span class="block text-sm text-slate-700 dark:text-gray-300 font-semibold">{{ $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : '—' }}</span>
@@ -616,7 +616,7 @@
     </div>
 
     {{-- Reject Member Confirmation Modal --}}
-    <div x-show="selectedMemberToReject !== null" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
+    <div x-show="selectedMemberToReject !== null" @close-reject-modal.window="selectedMemberToReject = null" class="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-gray-950/40 backdrop-blur-sm" x-cloak>
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 max-w-md w-full p-6 space-y-4">
             <div class="flex items-center gap-3" :class="rejectType ? 'text-red-600' : 'text-emerald-600'">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -625,14 +625,18 @@
                 <h4 class="text-base font-bold" x-text="rejectType ? 'Confirm Rejection?' : 'Confirm Restore?'"></h4>
             </div>
             <p class="text-sm text-gray-600 dark:text-gray-300" x-text="rejectType ? 'Are you sure you want to mark this applicant as REJECTED for this payment lot?' : 'Are you sure you want to restore this applicant and include them in the lot?'"></p>
+            
+            <div x-show="rejectType" class="mt-3">
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Remarks <span class="text-red-500">*</span></label>
+                <textarea wire:model.defer="rejectRemarks" class="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-700 dark:text-gray-300 focus:ring-orange-500 focus:border-orange-500" rows="3" placeholder="Enter reason for rejection..."></textarea>
+                @error('rejectRemarks') <span class="text-red-500 text-xs font-semibold block mt-1">{{ $message }}</span> @enderror
+            </div>
+
             <div class="flex justify-end gap-3 pt-2">
-                <button type="button" @click="selectedMemberToReject = null" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
+                <button type="button" @click="selectedMemberToReject = null; $wire.set('rejectRemarks', '')" class="px-4 py-2 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 text-gray-600 dark:text-gray-300 font-semibold rounded-xl text-xs transition-colors">
                     No, Cancel
                 </button>
-                <button type="button" @click="
-                    $wire.toggleRejectMember(selectedMemberToReject, rejectType);
-                    selectedMemberToReject = null;
-                " class="px-4 py-2 text-white font-bold rounded-xl text-xs transition-colors" :class="rejectType ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'">
+                <button type="button" @click="$wire.toggleRejectMember(selectedMemberToReject, rejectType)" class="px-4 py-2 text-white font-bold rounded-xl text-xs transition-colors" :class="rejectType ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'">
                     Yes, Proceed
                 </button>
             </div>
