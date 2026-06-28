@@ -261,33 +261,56 @@ class LotGeneration extends Component
 
     public function finalizeLot()
     {
+
         if (empty($this->current_lot_no)) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'No active lot found.']);
             return;
         }
 
-        $acceptedCount = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
-            ->where('lgd_district_code', $this->district_id)
-            ->where('lot_no', $this->current_lot_no)
-            ->where('rejected_for_payment', false)
-            ->count();
+        try {
 
-        if ($acceptedCount === 0) {
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Cannot finalize: all members are rejected.']);
-            return;
+
+
+
+
+            DB::onnection($this->connWrite)->beginTransaction();
+
+            $acceptedCount = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
+                ->where('lot_no', $this->current_lot_no)
+                ->where('rejected_for_payment', false)
+                ->count();
+
+            if ($acceptedCount === 0) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Cannot finalize: all members are rejected.']);
+                return;
+            }
+
+            DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
+                ->where('lgd_district_code', $this->district_id)
+                ->where('lot_no', $this->current_lot_no)
+                ->update([
+                    'lot_status' => 1,
+                    'ben_count'  => $acceptedCount,
+
+                ]);
+
+            DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
+                ->where('lot_no', $this->current_lot_no)
+                ->update([
+                    'verified_by' => Auth::id(),
+                    'verified_at' => now(),
+                ]);
+
+            DB::connection($this->connWrite)->commit();
+
+            $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $this->current_lot_no . ' finalized with ' . $acceptedCount . ' members. Submitted to Approver.']);
+        } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollback();
+            Log::error('Lot finalization error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error finalizing lot: ' . $e->getMessage()]);
         }
-
-        DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
-            ->where('lgd_district_code', $this->district_id)
-            ->where('lot_no', $this->current_lot_no)
-            ->update([
-                'lot_status' => 1,
-                'ben_count'  => $acceptedCount,
-                'updated_at' => now(),
-            ]);
-
-        $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $this->current_lot_no . ' finalized with ' . $acceptedCount . ' members. Submitted to Approver.']);
-
         // Reset state to go back to the initial filter view
         $this->current_lot_no      = null;
         $this->has_generated_draft = false;
