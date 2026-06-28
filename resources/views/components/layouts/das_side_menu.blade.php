@@ -116,12 +116,12 @@ $menuItems = [
 'permission' => 'canProcessApproveApplication',
 ],
  [
-'label' => 'Lot Generation (Verifier)',
+'label' => 'Verifier In Lot',
  'route' => 'ay-lot-generation',
  'permission' => 'canCreateVerifyLot',
  ],
  [
- 'label' => 'Lot Approval (Approver)',
+ 'label' => 'Approver In Lot',
  'route' => 'ay-lot-approval',
  'permission' => 'canApproveVerifyLot',
  ],
