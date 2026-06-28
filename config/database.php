@@ -104,7 +104,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel',
+            'application_name' => 'Annapurna-Laravel-default',
         ],
 
         'pgsql_apy_uat' => [
