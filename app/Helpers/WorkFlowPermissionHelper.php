@@ -595,4 +595,13 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('other-location-entry-mis', $schemeId);
     }
+    public static function canCreateVerifyLot($schemeId = null): bool
+    {
+        return self::hasPermission('create-verify-lot', $schemeId);
+    }
+
+    public static function canApproveVerifyLot($schemeId = null): bool
+    {
+        return self::hasPermission('approve-verify-lot', $schemeId);
+    }
 }
