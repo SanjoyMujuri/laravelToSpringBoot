@@ -213,10 +213,10 @@ class LotMisReport extends Component
     // Raw query runner
     // ─────────────────────────────────────────────────────────────────────
 
-    private function runQuery(string $sql, array $bindings = []): array
+    private function runQuery(string $sql, array $bindings = []): iterable
     {
         try {
-            return DB::connection($this->connRead)->select($sql, $bindings) ?: [];
+            return DB::connection($this->connRead)->cursor($sql, $bindings);
         } catch (\Exception $e) {
             Log::error("LotMisReport query error: " . $e->getMessage());
             return [];
@@ -227,7 +227,7 @@ class LotMisReport extends Component
     // Stats builder
     // ─────────────────────────────────────────────────────────────────────
 
-    private function buildStats(array $rows): array
+    private function buildStats(iterable $rows): array
     {
         $stats = [];
         $lotsTracker = [];
