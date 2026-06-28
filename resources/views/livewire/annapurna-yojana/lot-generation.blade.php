@@ -1,5 +1,5 @@
-<div class="w-full space-y-6 pb-12" 
-     x-data="{ 
+<div class="w-full space-y-6 pb-12"
+    x-data="{ 
          showConfirmFinalize: false,
          showConfirmCancel: false, 
          selectedMemberToReject: null, 
@@ -7,14 +7,14 @@
          gpWardError: '',
          lotCountError: ''
      }"
-     x-effect="
+    x-effect="
          if ($wire.district_id && $wire.selected_block_mc_code && $wire.selected_gp_ward) gpWardError = '';
          if ($wire.lot_count) lotCountError = '';
      }">
 
     {{-- Page Header --}}
     <div class="shadow-lg rounded-2xl px-6 py-5 flex items-center justify-between border border-white/10"
-         style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
+        style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
         <div>
             <h1 class="text-xl font-extrabold text-white tracking-wide">
                 {{ config('jblbConf.headLine', 'Annapurna Yojana') }} — Lot Generation
@@ -45,51 +45,51 @@
                     <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Lot Count Limit</label>
                     <div class="flex gap-4">
                         @foreach([100, 500, 1000] as $count)
-                            <label class="flex-1 flex items-center justify-center py-2.5 border rounded-xl cursor-pointer text-sm font-semibold transition-all text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900/50"
-                                   :class="$wire.lot_count == {{ $count }} ? 'border-orange-600 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400 dark:border-orange-500' : (lotCountError ? 'border-red-500 text-red-500 dark:border-red-500' : 'border-gray-200 dark:border-gray-700')">
-                                <input type="radio" wire:model.live="lot_count" value="{{ $count }}" class="sr-only" />
-                                {{ $count }}
-                            </label>
+                        <label class="flex-1 flex items-center justify-center py-2.5 border rounded-xl cursor-pointer text-sm font-semibold transition-all text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900/50"
+                            :class="$wire.lot_count == {{ $count }} ? 'border-orange-600 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-400 dark:border-orange-500' : (lotCountError ? 'border-red-500 text-red-500 dark:border-red-500' : 'border-gray-200 dark:border-gray-700')">
+                            <input type="radio" wire:model.live="lot_count" value="{{ $count }}" class="sr-only" />
+                            {{ $count }}
+                        </label>
                         @endforeach
                     </div>
 
                     <span x-show="lotCountError" x-text="lotCountError" class="text-red-500 text-xs font-semibold mt-1 block" x-cloak></span>
                     @error('lot_count')
-                        <span x-show="!lotCountError" class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span>
+                    <span x-show="!lotCountError" class="text-red-500 text-xs font-semibold mt-1 block">{{ $message }}</span>
                     @enderror
                 </div>
 
                 <div class="flex flex-col items-end gap-2">
                     @if($pending_count !== null)
-                        <div class="px-4 py-2 bg-blue-50 border border-blue-200 rounded-xl mb-1 flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start shadow-sm">
-                            <span class="text-xs font-bold text-blue-700 uppercase tracking-wider">Pending Applicants:</span>
-                            <span class="text-lg font-black text-blue-600">{{ $pending_count }}</span>
-                        </div>
+                    <div class="px-4 py-2 bg-blue-50 border border-blue-200 rounded-xl mb-1 flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start shadow-sm">
+                        <span class="text-xs font-bold text-blue-700 uppercase tracking-wider">Pending Applicants:</span>
+                        <span class="text-lg font-black text-blue-600">{{ $pending_count }}</span>
+                    </div>
                     @endif
                     <span x-show="gpWardError" x-text="gpWardError" class="text-red-500 text-xs font-semibold block" x-cloak></span>
                     @error('district_id')
-                        <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
+                    <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
                     @enderror
                     @error('local_body_code')
-                        <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
+                    <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
                     @enderror
                     @error('selected_gp_ward')
-                        <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
+                    <span x-show="!gpWardError" class="text-red-500 text-xs font-semibold block">{{ $message }}</span>
                     @enderror
                     <div class="flex flex-col sm:flex-row gap-2">
                         <button type="button" wire:click="viewPendingLots"
-                                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm shadow-sm transition-colors border border-slate-300">
+                            class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm shadow-sm transition-colors border border-slate-300">
                             Pending Lot verification
                         </button>
-                        <button type="button" 
-                                x-on:click="
+                        <button type="button"
+                            x-on:click="
                                     gpWardError = (!$wire.district_id || !$wire.selected_block_mc_code || !$wire.selected_gp_ward) ? 'Please complete all LGD selections (District, Block, GP/Ward).' : '';
                                     lotCountError = !$wire.lot_count ? 'Please select Lot Count Limit.' : '';
                                     if (!gpWardError && !lotCountError) {
                                         $wire.generateLot();
                                     }
                                 "
-                                class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md shadow-orange-600/10 transition-colors">
+                            class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm shadow-md shadow-orange-600/10 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
@@ -111,34 +111,34 @@
         </div>
         <div class="p-6">
             @if(empty($pending_lots_list))
-                <div class="text-center text-gray-500 py-8 font-semibold">No pending lots found.</div>
+            <div class="text-center text-gray-500 py-8 font-semibold">No pending lots found.</div>
             @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="border-b border-gray-200 dark:border-gray-700">
-                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400">Lot Number</th>
-                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400 text-center">Beneficiary Count</th>
-                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400">Generated On</th>
-                                <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400 text-right">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($pending_lots_list as $pl)
-                            <tr class="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50">
-                                <td class="py-3 font-mono font-bold text-orange-600 dark:text-orange-400">{{ $pl->lot_no }}</td>
-                                <td class="py-3 text-center font-bold text-gray-700 dark:text-gray-300">{{ $pl->ben_count }}</td>
-                                <td class="py-3 text-sm text-gray-600 dark:text-gray-400">{{ \Carbon\Carbon::parse($pl->created_at)->format('d M Y, h:i A') }}</td>
-                                <td class="py-3 text-right">
-                                    <button wire:click="selectPendingLot('{{ $pl->lot_no }}')" class="px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg hover:bg-slate-700">
-                                        View Lot Details
-                                    </button>
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-200 dark:border-gray-700">
+                            <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400">Lot Number</th>
+                            <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400 text-center">Beneficiary Count</th>
+                            <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400">Generated On</th>
+                            <th class="py-3 text-sm font-bold text-gray-600 dark:text-gray-400 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pending_lots_list as $pl)
+                        <tr class="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50">
+                            <td class="py-3 font-mono font-bold text-orange-600 dark:text-orange-400">{{ $pl->lot_no }}</td>
+                            <td class="py-3 text-center font-bold text-gray-700 dark:text-gray-300">{{ $pl->ben_count }}</td>
+                            <td class="py-3 text-sm text-gray-600 dark:text-gray-400">{{ \Carbon\Carbon::parse($pl->created_at)->format('d M Y, h:i A') }}</td>
+                            <td class="py-3 text-right">
+                                <button wire:click="selectPendingLot('{{ $pl->lot_no }}')" class="px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg hover:bg-slate-700">
+                                    View Lot Details
+                                </button>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
             @endif
         </div>
     </div>
@@ -237,7 +237,7 @@
 
         {{-- Table Header --}}
         <div class="p-6 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700/50">
-            
+
             {{-- Top Row: Title & Buttons --}}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                 <div class="flex items-center gap-3">
@@ -257,6 +257,16 @@
 
                 {{-- Action buttons --}}
                 <div class="flex items-center gap-2">
+                    {{-- Back to Lot Generation --}}
+                    <button type="button" wire:click="backToHome"
+                        class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold rounded-xl text-sm transition-all hover:shadow-sm"
+                        title="Back to Lot Generation">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
+                        </svg>
+                        Back
+                    </button>
+
                     @if(!$lot_finalized)
                     <button type="button" @click="showConfirmFinalize = true"
                         class="flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold rounded-xl text-sm shadow-sm shadow-orange-500/20 transition-all hover:shadow-md hover:-translate-y-0.5">
@@ -279,7 +289,7 @@
 
             {{-- Bottom Row: Info & Stats Banner --}}
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 p-4 rounded-xl bg-slate-50 border border-slate-100 dark:bg-slate-800/40 dark:border-slate-700/50 mx-6 mb-2 mt-4">
-                
+
                 {{-- Lot Number --}}
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 flex items-center justify-center rounded-lg bg-white border border-slate-200/60 shadow-sm text-slate-500 dark:bg-slate-900 dark:border-slate-700">
@@ -299,7 +309,7 @@
                         <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Total</span>
                         <span class="text-lg font-black text-slate-800 dark:text-slate-100 leading-none text-center">{{ $totalMembers }}</span>
                     </div>
-                    
+
                     <div class="flex flex-col px-4 py-2 rounded-lg bg-emerald-50 border border-emerald-200/60 shadow-sm min-w-[5.5rem] dark:bg-emerald-950/20 dark:border-emerald-900/50">
                         <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-1 text-center">Accepted</span>
                         <span class="text-lg font-black text-emerald-700 dark:text-emerald-400 leading-none text-center">{{ $lotMaster ? $lotMaster->ben_count : '—' }}</span>
@@ -322,20 +332,27 @@
                             oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                             onkeydown="if (event.key === 'Enter') { $wire.searchAadhaarList() }">
                         @error('searchAadhaar')
-                            <span class="absolute -bottom-5 left-1 text-[11px] font-bold text-red-500 whitespace-nowrap">{{ $message }}</span>
+                        <span class="absolute -bottom-5 left-1 text-[11px] font-bold text-red-500 whitespace-nowrap">{{ $message }}</span>
                         @enderror
                     </div>
 
                     <div class="flex items-center gap-2 w-full sm:w-auto">
                         <button type="button" wire:click="searchAadhaarList"
-                                class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm transition-colors shadow-sm">
-                            <svg wire:loading.remove wire:target="searchAadhaarList" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                            <svg wire:loading wire:target="searchAadhaarList" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
+                            class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl text-sm transition-colors shadow-sm">
+                            <svg wire:loading.remove wire:target="searchAadhaarList" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <svg wire:loading wire:target="searchAadhaarList" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                            </svg>
                             Search
                         </button>
                         <button type="button" wire:click="resetSearchAadhaar"
-                                class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-sm transition-colors shadow-sm">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16"></path></svg>
+                            class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-sm transition-colors shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16"></path>
+                            </svg>
                             Reset
                         </button>
                     </div>
@@ -359,7 +376,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
                     @forelse($draftMembers as $idx => $m)
-                    <tr class="hover:bg-gray-50/30 dark:hover:bg-gray-900/10 @if($m->rejected_for_payment) bg-red-50/10 dark:bg-red-950/5 opacity-75 @endif">
+                    <tr class="hover:bg-gray-50/30 dark:hover:bg-gray-900/10 @if($m->detail_status == -1) bg-red-50/10 dark:bg-red-950/5 opacity-75 @endif">
                         <td class="py-4 px-6 text-sm font-semibold text-slate-400 dark:text-gray-400">{{ ($lotPage - 1) * $perPage + $idx + 1 }}</td>
                         <td class="py-4 px-6">
                             <span class="block text-sm font-bold text-slate-800 dark:text-gray-200">{{ $m->member_name }}</span>
@@ -374,23 +391,23 @@
                         </td>
                         <td class="py-4 px-6">
                             @if(!empty($m->lgd_gp_ward_name))
-                                <span class="block text-sm font-semibold text-slate-800 dark:text-gray-200">{{ $m->lgd_gp_ward_name }}</span>
-                                <span class="inline-block text-[10px] text-slate-400 font-mono mt-1 bg-slate-50 dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-100 dark:border-slate-800">Code: {{ $m->lgd_gp_ward_code }}</span>
+                            <span class="block text-sm font-semibold text-slate-800 dark:text-gray-200">{{ $m->lgd_gp_ward_name }}</span>
+                            <span class="inline-block text-[10px] text-slate-400 font-mono mt-1 bg-slate-50 dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-100 dark:border-slate-800">Code: {{ $m->lgd_gp_ward_code }}</span>
                             @else
-                                <span class="text-xs font-mono font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1.5 border border-amber-200/50 rounded-lg text-amber-800 dark:text-amber-300">{{ $m->lgd_gp_ward_code }}</span>
+                            <span class="text-xs font-mono font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1.5 border border-amber-200/50 rounded-lg text-amber-800 dark:text-amber-300">{{ $m->lgd_gp_ward_code }}</span>
                             @endif
                         </td>
                         <td class="py-4 px-6 text-center">
-                            @if($m->rejected_for_payment)
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/50">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                    Rejected
-                                </span>
+                            @if($m->detail_status == 1)
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                Active
+                            </span>
                             @else
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                    Active
-                                </span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/50">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                Rejected
+                            </span>
                             @endif
                         </td>
                         <td class="py-4 px-6 text-center">
@@ -404,18 +421,18 @@
                                 </button>
 
                                 {{-- Reject / Restore --}}
-                                @if($m->rejected_for_payment)
-                                    <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = false" class="h-8 w-8 flex items-center justify-center rounded-full border border-emerald-200/60 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/40 dark:text-emerald-400 transition-all hover:scale-105 shadow-sm" title="Restore Member">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16" />
-                                        </svg>
-                                    </button>
+                                @if($m->detail_status == -1)
+                                <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = false" class="h-8 w-8 flex items-center justify-center rounded-full border border-emerald-200/60 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:hover:bg-emerald-900/40 dark:text-emerald-400 transition-all hover:scale-105 shadow-sm" title="Restore Member">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 6H16" />
+                                    </svg>
+                                </button>
                                 @else
-                                    <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = true" class="h-8 w-8 flex items-center justify-center rounded-full border border-rose-200/60 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition-all hover:scale-105 shadow-sm" title="Reject Payment">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                    </button>
+                                <button type="button" @click="selectedMemberToReject = '{{ $m->member_id }}'; rejectType = true" class="h-8 w-8 flex items-center justify-center rounded-full border border-rose-200/60 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 dark:text-rose-400 transition-all hover:scale-105 shadow-sm" title="Reject Payment">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
                                 @endif
                             </div>
                         </td>
@@ -454,8 +471,8 @@
                 {{-- Centre: Showing X–Y of Z --}}
                 @if($totalMembers > 0)
                 @php
-                    $from = ($lotPage - 1) * $perPage + 1;
-                    $to   = min($lotPage * $perPage, $totalMembers);
+                $from = ($lotPage - 1) * $perPage + 1;
+                $to = min($lotPage * $perPage, $totalMembers);
                 @endphp
                 <span class="text-xs text-slate-400 font-medium order-first sm:order-none">
                     Showing <strong class="text-slate-600 dark:text-slate-300">{{ $from }}–{{ $to }}</strong> of
@@ -468,7 +485,7 @@
                 <div class="flex items-center gap-1">
 
                     {{-- Prev --}}
-                    <button type="button" wire:click="prevPage" @if($lotPage <= 1) disabled @endif
+                    <button type="button" wire:click="prevPage" @if($lotPage <=1) disabled @endif
                         class="h-8 w-8 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors
                         {{ $lotPage <= 1
                             ? 'border-gray-100 dark:border-gray-800 text-gray-300 dark:text-gray-600 cursor-not-allowed'
@@ -480,23 +497,23 @@
 
                     {{-- Page numbers (show up to 7 with ellipsis) --}}
                     @php
-                        $pages = [];
-                        if ($lastPage <= 7) {
-                            $pages = range(1, $lastPage);
+                    $pages = [];
+                    if ($lastPage <= 7) {
+                        $pages=range(1, $lastPage);
                         } else {
-                            $pages = array_unique(array_merge(
-                                [1, 2],
-                                range(max(3, $lotPage - 1), min($lastPage - 2, $lotPage + 1)),
-                                [$lastPage - 1, $lastPage]
-                            ));
-                            sort($pages);
+                        $pages=array_unique(array_merge(
+                        [1, 2],
+                        range(max(3, $lotPage - 1), min($lastPage - 2, $lotPage + 1)),
+                        [$lastPage - 1, $lastPage]
+                        ));
+                        sort($pages);
                         }
-                    @endphp
+                        @endphp
 
-                    @php $prev = null; @endphp
-                    @foreach($pages as $p)
-                        @if($prev !== null && $p - $prev > 1)
-                            <span class="h-8 px-1 flex items-center text-xs text-slate-400">…</span>
+                        @php $prev=null; @endphp
+                        @foreach($pages as $p)
+                        @if($prev !==null && $p - $prev> 1)
+                        <span class="h-8 px-1 flex items-center text-xs text-slate-400">…</span>
                         @endif
                         <button type="button" wire:click="goToPage({{ $p }})"
                             class="h-8 min-w-[2rem] px-2 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors
@@ -506,18 +523,18 @@
                             {{ $p }}
                         </button>
                         @php $prev = $p; @endphp
-                    @endforeach
+                        @endforeach
 
-                    {{-- Next --}}
-                    <button type="button" wire:click="nextPage({{ $lastPage }})" @if($lotPage >= $lastPage) disabled @endif
-                        class="h-8 w-8 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors
-                        {{ $lotPage >= $lastPage
+                        {{-- Next --}}
+                        <button type="button" wire:click="nextPage({{ $lastPage }})" @if($lotPage>= $lastPage) disabled @endif
+                            class="h-8 w-8 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors
+                            {{ $lotPage >= $lastPage
                             ? 'border-gray-100 dark:border-gray-800 text-gray-300 dark:text-gray-600 cursor-not-allowed'
                             : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                        </svg>
-                    </button>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
 
                 </div>
                 @endif

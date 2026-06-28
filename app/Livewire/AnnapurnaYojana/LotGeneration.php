@@ -163,7 +163,6 @@ class LotGeneration extends Component
             $this->show_pending_lots   = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $lotNo . ' generated successfully.']);
         } catch (\Exception $e) {
-            dd($e);
             Log::error('Lot generation error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error generating lot: ' . $e->getMessage()]);
         }
@@ -204,6 +203,19 @@ class LotGeneration extends Component
         $this->show_list = true;
         $this->lotPage = 1;
         $this->lot_finalized = false;
+    }
+
+    public function backToHome()
+    {
+        $this->current_lot_no      = null;
+        $this->has_generated_draft = false;
+        $this->show_list           = false;
+        $this->lot_finalized       = false;
+        $this->show_pending_lots   = false;
+        $this->selected_gp_ward    = null;
+        $this->lot_count           = null;
+        $this->searchAadhaar       = '';
+        $this->lotPage             = 1;
     }
 
     public function closePendingLots()
@@ -268,20 +280,16 @@ class LotGeneration extends Component
         }
 
         try {
-
-
-
-
-
-            DB::onnection($this->connWrite)->beginTransaction();
+            DB::connection($this->connWrite)->beginTransaction();
 
             $acceptedCount = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
-                ->where('rejected_for_payment', false)
+                ->where('detail_status', 1)
                 ->count();
 
             if ($acceptedCount === 0) {
+                DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Cannot finalize: all members are rejected.']);
                 return;
             }
@@ -292,7 +300,6 @@ class LotGeneration extends Component
                 ->update([
                     'lot_status' => 1,
                     'ben_count'  => $acceptedCount,
-
                 ]);
 
             DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
@@ -306,33 +313,38 @@ class LotGeneration extends Component
             DB::connection($this->connWrite)->commit();
 
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $this->current_lot_no . ' finalized with ' . $acceptedCount . ' members. Submitted to Approver.']);
+
+            // Reset state to go back to the initial filter view
+            $this->current_lot_no      = null;
+            $this->has_generated_draft = false;
+            $this->show_list           = false;
+            $this->lot_finalized       = false;
+            $this->show_pending_lots   = false;
+            $this->selected_gp_ward    = null;
+            $this->lot_count           = null;
         } catch (\Exception $e) {
-            DB::connection($this->connWrite)->rollback();
+            DB::connection($this->connWrite)->rollBack();
             Log::error('Lot finalization error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error finalizing lot: ' . $e->getMessage()]);
         }
-        // Reset state to go back to the initial filter view
-        $this->current_lot_no      = null;
-        $this->has_generated_draft = false;
-        $this->show_list           = false;
-        $this->lot_finalized       = false;
-        $this->show_pending_lots   = false;
-        $this->selected_gp_ward    = null;
-        $this->lot_count           = null;
     }
 
     public function toggleRejectMember($id, $reject)
     {
         // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // dd($reject);
+
+        $is_update_status = $reject == true ? -1 : 1;
+
 
         DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('member_id', $id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
-                'detail_status' => -1,
-                'updated_by' => Auth::id(),
-                'updated_at' => now(),
+                'detail_status' => $is_update_status,
+                // 'updated_by' => Auth::id(),
+                // 'updated_at' => now(),
             ]);
 
         // Keep ben_count accurate
@@ -345,9 +357,9 @@ class LotGeneration extends Component
         DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
-            ->update(['ben_count' => $acceptedCount, 'updated_at' => now()]);
+            ->update(['ben_count' => $acceptedCount,]);
 
-        $this->dispatch('toastr', ['type' => 'success', 'message' => $reject ? 'Member marked for rejection.' : 'Member rejection undone.']);
+        $this->dispatch('toastr', ['type' => 'success', 'message' => $is_update_status == -1 ? 'Member marked for rejection.' : 'Member rejection undone.']);
     }
 
     /**
@@ -361,7 +373,6 @@ class LotGeneration extends Component
 
         // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection($this->connRead)->beginTransaction();
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Collect all member IDs in this lot (both accepted and rejected)
@@ -398,7 +409,6 @@ class LotGeneration extends Component
             // }
 
             DB::connection($this->connWrite)->commit();
-            DB::connection($this->connRead)->commit();
 
             $this->current_lot_no      = null;
             $this->has_generated_draft = false;
@@ -407,9 +417,7 @@ class LotGeneration extends Component
             $this->selected_gp_ward    = null;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot cancelled. All members reverted to pending.']);
         } catch (\Exception $e) {
-            dd($e);
             DB::connection($this->connWrite)->rollBack();
-            DB::connection($this->connRead)->rollBack();
             Log::error('Lot cancellation error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error cancelling lot: ' . $e->getMessage()]);
         }
@@ -833,7 +841,7 @@ class LotGeneration extends Component
                 $baseQuery->where('aadhaar_no', trim($this->searchAadhaar));
             }
 
-            $baseQuery->orderByRaw('rejected_for_payment ASC, created_at ASC');
+            $baseQuery->orderByRaw('detail_status DESC, created_at ASC');
 
             // Total count (separate query — no COUNT polluting the main query)
             $totalMembers = (clone $baseQuery)->count();
