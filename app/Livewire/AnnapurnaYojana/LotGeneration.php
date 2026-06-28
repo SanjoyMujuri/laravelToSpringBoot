@@ -117,7 +117,7 @@ class LotGeneration extends Component
 
         try {
             $pendingCountResult = DB::connection($this->connWrite)->select(
-                "SELECT temp_payment.ay_get_pending_beneficiary_count(?, ?, ?, ?, ?) AS ben_count",
+                "SELECT cross_check.ay_get_pending_beneficiary_count(?, ?, ?, ?, ?) AS ben_count",
                 [
                     (int) $this->district_id,
                     (int) $this->local_body_code,
@@ -135,7 +135,7 @@ class LotGeneration extends Component
             }
 
             $result = DB::connection($this->connWrite)->select(
-                "SELECT temp_payment.ay_generate_lot(?, ?, ?, ?, ?, ?, ?) AS lot_no",
+                "SELECT cross_check.ay_generate_lot(?, ?, ?, ?, ?, ?, ?) AS lot_no",
                 [
                     (int) $this->district_id,
                     (int) $this->local_body_code,
@@ -160,6 +160,7 @@ class LotGeneration extends Component
             $this->show_pending_lots   = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $lotNo . ' generated successfully.']);
         } catch (\Exception $e) {
+            dd($e);
             Log::error('Lot generation error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error generating lot: ' . $e->getMessage()]);
         }
@@ -174,7 +175,7 @@ class LotGeneration extends Component
 
         $this->conn = ZoneDB::getWriteConnection($this->district_id);
 
-        $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+        $query = DB::connection($this->conn)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_status', 0);
 
@@ -262,7 +263,7 @@ class LotGeneration extends Component
             return;
         }
 
-        $acceptedCount = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+        $acceptedCount = DB::connection($this->conn)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->where('rejected_for_payment', false)
@@ -273,7 +274,7 @@ class LotGeneration extends Component
             return;
         }
 
-        DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+        DB::connection($this->conn)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
@@ -298,7 +299,7 @@ class LotGeneration extends Component
     {
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+        DB::connection($this->conn)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('member_id', $id)
             ->where('lot_no', $this->current_lot_no)
@@ -309,13 +310,13 @@ class LotGeneration extends Component
             ]);
 
         // Keep ben_count accurate
-        $acceptedCount = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+        $acceptedCount = DB::connection($this->conn)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->where('rejected_for_payment', false)
             ->count();
 
-        DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+        DB::connection($this->conn)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->update(['ben_count' => $acceptedCount, 'updated_at' => now()]);
@@ -338,7 +339,7 @@ class LotGeneration extends Component
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Collect all member IDs in this lot (both accepted and rejected)
-            $memberIds = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            $memberIds = DB::connection($this->conn)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->pluck('member_id')
@@ -790,14 +791,14 @@ class LotGeneration extends Component
         $lastPage     = 1;
 
         if ($this->has_generated_draft && $this->current_lot_no) {
-            $lotMaster = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            $lotMaster = DB::connection($this->conn)->table('cross_check.ay_lot_master')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->first();
         }
 
         if ($this->show_list && $this->current_lot_no) {
-            $baseQuery = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            $baseQuery = DB::connection($this->conn)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no);
 

@@ -64,7 +64,7 @@ class LotApproval extends Component
         $this->selected_lot_no = $lotNo;
         $this->conn = ZoneDB::getReadConnection($this->district_id);
 
-        $this->selected_lot_master = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+        $this->selected_lot_master = DB::connection($this->conn)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $lotNo)
             ->first();
@@ -88,7 +88,7 @@ class LotApproval extends Component
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 2 (Approved by Approver)
-            DB::connection($this->connWrite)->table('temp_payment.ay_lot_master')
+            DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
@@ -139,7 +139,7 @@ class LotApproval extends Component
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 3 (Rejected by Approver)
-            DB::connection($this->connWrite)->table('temp_payment.ay_lot_master')
+            DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
@@ -243,7 +243,7 @@ class LotApproval extends Component
         $selected_lot_members = null;
 
         if (empty($this->selected_lot_no) && $this->is_searched) {
-            $query = DB::connection($this->conn)->table('temp_payment.ay_lot_master')
+            $query = DB::connection($this->conn)->table('cross_check.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
                 $query->where('lgd_district_code', $this->district_lgd_code);
@@ -267,7 +267,7 @@ class LotApproval extends Component
             }
         } else {
 
-            $selected_lot_members = DB::connection($this->conn)->table('temp_payment.ay_lot_details')
+            $selected_lot_members = DB::connection($this->conn)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->selected_lot_no)
                 ->orderBy('created_at', 'asc')
