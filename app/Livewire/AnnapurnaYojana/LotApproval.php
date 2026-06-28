@@ -55,16 +55,18 @@ class LotApproval extends Component
             $this->district_lgd_code = $this->district_id;
         }
 
-        $this->conn = ZoneDB::getReadConnection($this->district_id);
-        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // $this->conn = ZoneDB::getReadConnection($this->district_id);
+        // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        $this->connRead = 'psql_conRead';
+        $this->connWrite = 'psql_conWrite';
     }
 
     public function selectLot($lotNo)
     {
         $this->selected_lot_no = $lotNo;
-        $this->conn = ZoneDB::getReadConnection($this->district_id);
+        // $this->conn = ZoneDB::getReadConnection($this->district_id);
 
-        $this->selected_lot_master = DB::connection($this->conn)->table('cross_check.ay_lot_master')
+        $this->selected_lot_master = DB::connection($this->connRead)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $lotNo)
             ->first();
@@ -83,7 +85,7 @@ class LotApproval extends Component
             return;
         }
 
-        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
         DB::connection($this->connWrite)->beginTransaction();
         try {
@@ -95,6 +97,16 @@ class LotApproval extends Component
                     'lot_status' => 2,
                     'updated_by' => Auth::id(),
                     'updated_at' => now()
+                    'approved_by' => Auth::id(),
+                    'approved_at' => now(),
+
+                ]);
+                DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
+                ->where('lgd_district_code', $this->district_id)
+                ->where('lot_no', $targetLot)
+                ->update([
+                    'approved_by' => Auth::id(),
+                    'approved_at' => now(),                    
                 ]);
 
             // Retrieve member ids in the lot
@@ -124,6 +136,7 @@ class LotApproval extends Component
             }
             $this->processing_lot_no = null;
         } catch (\Exception $e) {
+            dd($e);
             DB::connection($this->connWrite)->rollBack();
             Log::error('Lot approval error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error approving lot: ' . $e->getMessage()]);
@@ -135,7 +148,7 @@ class LotApproval extends Component
         if (empty($targetLot)) {
             return;
         }
-        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Update lot master to status 3 (Rejected by Approver)
@@ -143,9 +156,9 @@ class LotApproval extends Component
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
-                    'lot_status' => 3,
-                    'updated_by' => Auth::id(),
-                    'updated_at' => now()
+                    'lot_status' => -3,
+                    'approved_by' => Auth::id(),
+                    'approved_at' => now(),
                 ]);
 
             // $memberIds = DB::connection($this->connWrite)->table('temp_payment.ay_lot_details')
@@ -194,6 +207,7 @@ class LotApproval extends Component
             }
             $this->processing_lot_no = null;
         } catch (\Exception $e) {
+            dd($e);
             DB::connection($this->connWrite)->rollBack();
             Log::error('Lot rejection error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error rejecting lot: ' . $e->getMessage()]);
@@ -236,14 +250,14 @@ class LotApproval extends Component
     }
     public function render()
     {
-        $this->conn = ZoneDB::getReadConnection($this->district_id);
+        // $this->conn = ZoneDB::getReadConnection($this->district_id);
 
 
         $lots = [];
         $selected_lot_members = null;
 
         if (empty($this->selected_lot_no) && $this->is_searched) {
-            $query = DB::connection($this->conn)->table('cross_check.ay_lot_master')
+            $query = DB::connection($this->connRead)->table('cross_check.ay_lot_master')
                 ->where('lot_status', 1); // Only finalized by verifier
             if ($this->district_lgd_code) {
                 $query->where('lgd_district_code', $this->district_lgd_code);
@@ -267,7 +281,7 @@ class LotApproval extends Component
             }
         } else {
 
-            $selected_lot_members = DB::connection($this->conn)->table('cross_check.ay_lot_details')
+            $selected_lot_members = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->selected_lot_no)
                 ->orderBy('created_at', 'asc')

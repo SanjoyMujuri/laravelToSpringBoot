@@ -75,8 +75,10 @@ class LotGeneration extends Component
             $this->local_body_code = (int) Crypt::decryptString($select_lgd['block_id']);
         }
 
-        $this->conn = ZoneDB::getWriteConnection($this->district_id);
-        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // $this->conn = ZoneDB::getWriteConnection($this->district_id);
+        // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        $this->connRead = 'psql_conRead';
+        $this->connWrite = 'psql_conWrite';
     }
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -173,9 +175,9 @@ class LotGeneration extends Component
             return;
         }
 
-        $this->conn = ZoneDB::getWriteConnection($this->district_id);
+        // $this->conn = ZoneDB::getWriteConnection($this->district_id);
 
-        $query = DB::connection($this->conn)->table('cross_check.ay_lot_master')
+        $query = DB::connection($this->connRead)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_status', 0);
 
@@ -263,7 +265,7 @@ class LotGeneration extends Component
             return;
         }
 
-        $acceptedCount = DB::connection($this->conn)->table('cross_check.ay_lot_details')
+        $acceptedCount = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->where('rejected_for_payment', false)
@@ -274,7 +276,7 @@ class LotGeneration extends Component
             return;
         }
 
-        DB::connection($this->conn)->table('cross_check.ay_lot_master')
+        DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
@@ -297,26 +299,26 @@ class LotGeneration extends Component
 
     public function toggleRejectMember($id, $reject)
     {
-        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection($this->conn)->table('cross_check.ay_lot_details')
+        DB::connection($this->connWrite)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('member_id', $id)
             ->where('lot_no', $this->current_lot_no)
             ->update([
-                'rejected_for_payment' => $reject,
-                'updated_by'           => Auth::id(),
-                'updated_at'           => now(),
+                'detail_status' => -1,
+                'updated_by' => Auth::id(),
+                'updated_at' => now(),
             ]);
 
         // Keep ben_count accurate
-        $acceptedCount = DB::connection($this->conn)->table('cross_check.ay_lot_details')
+        $acceptedCount = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
-            ->where('rejected_for_payment', false)
+            ->where('detail_status', 1)
             ->count();
 
-        DB::connection($this->conn)->table('cross_check.ay_lot_master')
+        DB::connection($this->connWrite)->table('cross_check.ay_lot_master')
             ->where('lgd_district_code', $this->district_id)
             ->where('lot_no', $this->current_lot_no)
             ->update(['ben_count' => $acceptedCount, 'updated_at' => now()]);
@@ -333,13 +335,13 @@ class LotGeneration extends Component
             return;
         }
 
-        $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        // $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
 
-        DB::connection($this->conn)->beginTransaction();
+        DB::connection($this->connRead)->beginTransaction();
         DB::connection($this->connWrite)->beginTransaction();
         try {
             // Collect all member IDs in this lot (both accepted and rejected)
-            $memberIds = DB::connection($this->conn)->table('cross_check.ay_lot_details')
+            $memberIds = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->pluck('member_id')
@@ -372,7 +374,7 @@ class LotGeneration extends Component
             // }
 
             DB::connection($this->connWrite)->commit();
-            DB::connection($this->conn)->commit();
+            DB::connection($this->connRead)->commit();
 
             $this->current_lot_no      = null;
             $this->has_generated_draft = false;
@@ -381,8 +383,9 @@ class LotGeneration extends Component
             $this->selected_gp_ward    = null;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot cancelled. All members reverted to pending.']);
         } catch (\Exception $e) {
+            dd($e);
             DB::connection($this->connWrite)->rollBack();
-            DB::connection($this->conn)->rollBack();
+            DB::connection($this->connRead)->rollBack();
             Log::error('Lot cancellation error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error cancelling lot: ' . $e->getMessage()]);
         }
@@ -444,7 +447,7 @@ class LotGeneration extends Component
 
     private function getApplicationDataForPdf($familyId, $districtCode)
     {
-        $this->conn = ZoneDB::getWriteConnection($this->district_id);
+        $this->conn = ZoneDB::getReadConnection($this->district_id);
 
         $family = DB::connection($this->conn)->table('dbt_apy.families')
             ->where('lgd_district_code', $districtCode)
@@ -498,7 +501,7 @@ class LotGeneration extends Component
         }
 
         if ($hof) {
-            $hofData = $this->mapHofData($hof, $family);
+            $hofData = $this->mapHofData($hof, $family, $this->conn);
             $formData = array_merge($formData, $hofData);
             $formData['name_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['name_as_aadhar'] ?? null;
             $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
@@ -510,7 +513,7 @@ class LotGeneration extends Component
             $formData['disability_doc'] = $docsMap[$hof->id][123] ?? null;
         }
 
-        $mappedMembers = $this->mapMembersData($otherMembers, $districtCode, $ekycDataMap, $docsMap);
+        $mappedMembers = $this->mapMembersData($otherMembers, $districtCode, $ekycDataMap, $docsMap, $this->conn);
 
         $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
         if (!empty($family->app_serial)) {
@@ -537,7 +540,7 @@ class LotGeneration extends Component
         ];
     }
 
-    private function mapHofData($hof, $family)
+    private function mapHofData($hof, $family, $conn)
     {
         $blankToNull = fn($val) => ($val === '' || $val === null) ? null : $val;
 
@@ -581,7 +584,7 @@ class LotGeneration extends Component
             'hof_dbt_benefits' => 'No',
         ];
 
-        $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+        $hofEmp = DB::connection($conn)->table('dbt_apy.member_employment_natures')
             ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
@@ -608,7 +611,7 @@ class LotGeneration extends Component
             }
         }
 
-        $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+        $hofSchemes = DB::connection($conn)->table('dbt_apy.member_govt_schemes')
             ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', 0)
@@ -641,21 +644,21 @@ class LotGeneration extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [], $docsMap = [])
+    private function mapMembersData($otherMembers, $districtCode = null, $ekycDataMap = [], $docsMap = [], $conn)
     {
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
         $allMemberEmp = collect();
         $allMemberSchemes = collect();
 
         if (!empty($memberIds)) {
-            $allMemberEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+            $allMemberEmp = DB::connection($conn)->table('dbt_apy.member_employment_natures')
                 ->where('lgd_district_code', $districtCode)
                 ->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', false)
                 ->get()
                 ->keyBy('family_member_id');
 
-            $allMemberSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+            $allMemberSchemes = DB::connection($conn)->table('dbt_apy.member_govt_schemes')
                 ->where('lgd_district_code', $districtCode)
                 ->whereIn('family_member_id', $memberIds)
                 ->where('is_deleted', 0)
@@ -783,7 +786,7 @@ class LotGeneration extends Component
 
     public function render()
     {
-        $this->conn = ZoneDB::getWriteConnection($this->district_id);
+        // $this->conn = ZoneDB::getReadConnection($this->district_id);
 
         $draftMembers = collect();
         $lotMaster    = null;
@@ -791,14 +794,14 @@ class LotGeneration extends Component
         $lastPage     = 1;
 
         if ($this->has_generated_draft && $this->current_lot_no) {
-            $lotMaster = DB::connection($this->conn)->table('cross_check.ay_lot_master')
+            $lotMaster = DB::connection($this->connRead)->table('cross_check.ay_lot_master')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no)
                 ->first();
         }
 
         if ($this->show_list && $this->current_lot_no) {
-            $baseQuery = DB::connection($this->conn)->table('cross_check.ay_lot_details')
+            $baseQuery = DB::connection($this->connRead)->table('cross_check.ay_lot_details')
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $this->current_lot_no);
 
