@@ -363,7 +363,7 @@
                         <td class="py-4 px-6 text-sm font-semibold text-slate-400 dark:text-gray-400">{{ ($lotPage - 1) * $perPage + $idx + 1 }}</td>
                         <td class="py-4 px-6">
                             <span class="block text-sm font-bold text-slate-800 dark:text-gray-200">{{ $m->member_name }}</span>
-                            <span class="block text-[11px] text-slate-500 font-mono mt-1 font-semibold">ID: {{ $m->ben_id ?? 'N/A' }}</span>
+                            <span class="block text-[11px] text-slate-500 font-mono mt-1 font-semibold">FID: {{ $m->member_id ?? 'N/A' }}</span>
                         </td>
                         <td class="py-4 px-6">
                             <span class="block text-sm text-slate-700 dark:text-gray-300 font-semibold">{{ $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : '—' }}</span>
