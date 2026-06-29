@@ -56,7 +56,7 @@ class PdfReceiptHelper
         $hofHtml = self::renderSectionHtml($hofFields);
 
         $isCreateModeC = strtolower($formData['create_mode'] ?? 'o') === 'c';
-        
+
         if ($isCreateModeC) {
             $addressFields = [
                 ['label' => 'District', 'value' => $formData['district_id'] ?? '—'],
@@ -300,6 +300,8 @@ class PdfReceiptHelper
             }
         }
 
+        $family = null;
+        // First try the resolved connection
         try {
             $family = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.families')
                 ->where('id', $familyId)
@@ -318,9 +320,13 @@ class PdfReceiptHelper
                     'created_by_dist_code',
                     'created_at',
                 ])->first();
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Resolved connection query failed, falling back: ' . $e->getMessage());
+        }
 
-            // Fallback to pgsql default read db if not found in resolved connection
-            if (!$family && $conn !== 'pgsql') {
+        // If fallback needed or query returned null, try pgsql connection
+        if (!$family && $conn !== 'pgsql') {
+            try {
                 $family = \Illuminate\Support\Facades\DB::connection('pgsql')->table('dbt_apy.families')
                     ->where('id', $familyId)
                     ->select([
@@ -341,63 +347,119 @@ class PdfReceiptHelper
                 if ($family) {
                     $conn = 'pgsql';
                 }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::error('Fallback connection query failed: ' . $e->getMessage());
             }
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Preview family query error: ' . $e->getMessage());
-            return null;
         }
 
         if (!$family) {
             return null;
         }
 
-        $members = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.family_members')
-            ->where('lgd_district_code', $family->lgd_district_code)
-            ->where('family_id', $familyId)
-            ->where('is_deleted', false)
-            ->select([
-                'id',
-                'is_hof',
-                'member_name',
-                'date_of_birth',
-                'gender',
-                'relation_with_head_of_family',
-                'aadhaar_no',
-                'mobile_no',
-                'applying_for_annapurna_bhandar',
-                'social_category',
-                'religion',
-                'is_disabled',
-                'disability_cert_no',
-                'epic_no',
-                'assembly_constituency_no',
-                'part_no',
-                'literacy_status',
-                'highest_educational_qualifications',
-                'pays_income_or_professional_tax',
-                'has_pan_card',
-                'pan_no',
-                'has_three_pucca_rooms',
-                'owns_land',
-                'landholding_size_decimals',
-                'has_four_wheeler',
-                'vehicle_count',
-                'has_health_insurance',
-                'health_insurance_type',
-                'insurance_no',
-                'has_digital_ration_card',
-                'digital_ration_card_type',
-                'digital_ration_card_no',
-                'holds_constitutional_post',
-                'is_registered_gst',
-                'gstin',
-                'caa_application_status',
-                'sir2026tribunal_status',
-                'name_as_per_aadhaar',
-                'gender_as_per_aadhaar',
-                'date_of_birth_as_per_aadhaar',
-                'disability_percentage'
-            ])->get();
+        $members = collect();
+        try {
+            $members = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $family->lgd_district_code)
+                ->where('family_id', $familyId)
+                ->where('is_deleted', false)
+                ->select([
+                    'id',
+                    'is_hof',
+                    'member_name',
+                    'date_of_birth',
+                    'gender',
+                    'relation_with_head_of_family',
+                    'aadhaar_no',
+                    'mobile_no',
+                    'applying_for_annapurna_bhandar',
+                    'social_category',
+                    'religion',
+                    'is_disabled',
+                    'disability_cert_no',
+                    'epic_no',
+                    'assembly_constituency_no',
+                    'part_no',
+                    'literacy_status',
+                    'highest_educational_qualifications',
+                    'pays_income_or_professional_tax',
+                    'has_pan_card',
+                    'pan_no',
+                    'has_three_pucca_rooms',
+                    'owns_land',
+                    'landholding_size_decimals',
+                    'has_four_wheeler',
+                    'vehicle_count',
+                    'has_health_insurance',
+                    'health_insurance_type',
+                    'insurance_no',
+                    'has_digital_ration_card',
+                    'digital_ration_card_type',
+                    'digital_ration_card_no',
+                    'holds_constitutional_post',
+                    'is_registered_gst',
+                    'gstin',
+                    'caa_application_status',
+                    'sir2026tribunal_status',
+                    'name_as_per_aadhaar',
+                    'gender_as_per_aadhaar',
+                    'date_of_birth_as_per_aadhaar',
+                    'disability_percentage'
+                ])->get();
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Members query failed on connection ' . $conn . ': ' . $e->getMessage() . ', trying fallback connection');
+            // If the connection was not pgsql, try falling back to pgsql
+            if ($conn !== 'pgsql') {
+                try {
+                    $members = \Illuminate\Support\Facades\DB::connection('pgsql')->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $family->lgd_district_code)
+                        ->where('family_id', $familyId)
+                        ->where('is_deleted', false)
+                        ->select([
+                            'id',
+                            'is_hof',
+                            'member_name',
+                            'date_of_birth',
+                            'gender',
+                            'relation_with_head_of_family',
+                            'aadhaar_no',
+                            'mobile_no',
+                            'applying_for_annapurna_bhandar',
+                            'social_category',
+                            'religion',
+                            'epic_no',
+                            'assembly_constituency_no',
+                            'part_no',
+                            'literacy_status',
+                            'highest_educational_qualifications',
+                            'pays_income_or_professional_tax',
+                            'has_pan_card',
+                            'pan_no',
+                            'has_three_pucca_rooms',
+                            'owns_land',
+                            'landholding_size_decimals',
+                            'has_four_wheeler',
+                            'vehicle_count',
+                            'has_health_insurance',
+                            'health_insurance_type',
+                            'insurance_no',
+                            'has_digital_ration_card',
+                            'digital_ration_card_type',
+                            'digital_ration_card_no',
+                            'holds_constitutional_post',
+                            'is_registered_gst',
+                            'gstin',
+                            'caa_application_status',
+                            'sir2026tribunal_status'
+                        ])->get();
+                    $conn = 'pgsql';
+                } catch (\Exception $fallbackEx) {
+                    \Illuminate\Support\Facades\Log::error('Fallback members query failed: ' . $fallbackEx->getMessage());
+                    return null;
+                }
+            } else {
+                return null;
+            }
+        }
 
         $hof = collect($members)->firstWhere('is_hof', true);
         $otherMembers = collect($members)->where('is_hof', false)->values()->all();
@@ -421,14 +483,33 @@ class PdfReceiptHelper
         $allMemberIds = collect($members)->pluck('id')->toArray();
         $docsMap = [];
         if (!empty($allMemberIds)) {
-            $docs = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.family_member_documents')
-                ->where('lgd_district_code', $family->lgd_district_code)
-                ->whereIn('family_member_id', $allMemberIds)
-                ->where('is_deleted', false)
-                ->select(['family_member_id', 'doc_type_id', 'response_id'])
-                ->get();
-            foreach ($docs as $doc) {
-                $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
+            try {
+                $docs = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.family_member_documents')
+                    ->where('lgd_district_code', $family->lgd_district_code)
+                    ->whereIn('family_member_id', $allMemberIds)
+                    ->where('is_deleted', false)
+                    ->select(['family_member_id', 'doc_type_id', 'response_id'])
+                    ->get();
+                foreach ($docs as $doc) {
+                    $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
+                }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning('Documents query failed on connection ' . $conn . ': ' . $e->getMessage() . ', trying fallback connection');
+                if ($conn !== 'pgsql') {
+                    try {
+                        $docs = \Illuminate\Support\Facades\DB::connection('pgsql')->table('dbt_apy.family_member_documents')
+                            ->where('lgd_district_code', $family->lgd_district_code)
+                            ->whereIn('family_member_id', $allMemberIds)
+                            ->where('is_deleted', false)
+                            ->select(['family_member_id', 'doc_type_id', 'response_id'])
+                            ->get();
+                        foreach ($docs as $doc) {
+                            $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
+                        }
+                    } catch (\Exception $fallbackEx) {
+                        \Illuminate\Support\Facades\Log::error('Fallback documents query failed: ' . $fallbackEx->getMessage());
+                    }
+                }
             }
         }
 
@@ -622,4 +703,3 @@ class PdfReceiptHelper
         }, 'AY_Application_' . ($appSerialDisplay ?? $familyId) . '.pdf');
     }
 }
-
