@@ -174,6 +174,7 @@ $menuItems = [
 'route' => 'lot-mis-report',
 'permission' => 'canLotMisReport',  
 ],
+
 ],
 ],
 [

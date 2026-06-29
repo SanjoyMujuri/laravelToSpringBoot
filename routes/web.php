@@ -64,6 +64,7 @@ use App\Livewire\ProcessApplication\VerifierApplicationsList;
 use App\Livewire\ProcessApplication\ApproverApplicationsList;
 use App\Livewire\MisReport\OtherLocationEntriesReport;
 use App\Livewire\MisReport\LotMisReport;
+use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -254,7 +255,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/recommend-enquiry', 'recommendForEnquiry')->name('annapurna-yojana.recommend-enquiry');
     });
 
-     Route::get('annapurna-yojana-lot-generation', [AnnapurnaYojanaLotController::class, 'lotGenerationIndex'])->middleware('permission.redirect:canCreateVerifyLot')->name('ay-lot-generation');
+    Route::get('annapurna-yojana-lot-generation', [AnnapurnaYojanaLotController::class, 'lotGenerationIndex'])->middleware('permission.redirect:canCreateVerifyLot')->name('ay-lot-generation');
     Route::get('annapurna-yojana-lot-approval', [AnnapurnaYojanaLotController::class, 'lotApprovalIndex'])->middleware('permission.redirect:canApproveVerifyLot')->name('ay-lot-approval');
 
 
@@ -286,7 +287,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/verifier-applications-list', VerifierApplicationsList::class)->middleware('permission.redirect:canVerifierApplicationsList')->name('verifier-applications-list');
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
-     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
+    Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
+    Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->name('gp-ward-wise-beneficiary-report');
+    //  ->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport');
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');

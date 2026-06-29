@@ -609,5 +609,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('lot-mis-report', $schemeId);
     }
+    public static function canViewGpWardWiseBeneficiaryReport($schemeId = null): bool
+    {
+        return self::hasPermission('view-gp-ward-wise-beneficiary-report', $schemeId);
+    }
+    
 
 }

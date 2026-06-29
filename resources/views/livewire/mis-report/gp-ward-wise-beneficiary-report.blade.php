@@ -1,0 +1,218 @@
+<div class="w-full space-y-6" wire:loading.class="opacity-75">
+
+    {{-- Loading indicator --}}
+    <div wire:loading.flex wire:target="exportExcel"
+        class="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500
+               animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
+    </div>
+
+    {{-- LGD Filter --}}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 p-6">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="p-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded-xl">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200">Filter Location</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Select LGD parameters to filter the beneficiary records</p>
+            </div>
+        </div>
+        @livewire('filter-lgd-master', ['button_show' => 1])
+    </div>
+
+    {{-- Report Results --}}
+    @if ($showReport)
+        {{-- Summary Cards --}}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-4">
+            {{-- Total Beneficiaries Card --}}
+            <div class="bg-gradient-to-br from-indigo-500 to-indigo-600 dark:from-indigo-600 dark:to-indigo-700 rounded-2xl p-5 text-white shadow-md relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
+                <div class="absolute -right-6 -bottom-6 opacity-10 group-hover:scale-110 transition-transform duration-300">
+                    <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                </div>
+                <p class="text-indigo-100 text-xs font-semibold uppercase tracking-wider">Total Approved Beneficiaries For Annapurna Yojana</p>
+                <h3 class="text-3xl font-black mt-2 tracking-tight">
+                    {{ number_format($beneficiaries->total()) }}
+                </h3>
+                <p class="text-indigo-200 text-xs mt-1">Found in selected GP/Ward</p>
+            </div>
+
+            {{-- Location Card --}}
+            <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-100 dark:border-gray-700/80 shadow-sm relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
+                <div class="absolute -right-4 -bottom-4 text-slate-100 dark:text-gray-700/30 group-hover:scale-110 transition-transform duration-300">
+                    <svg class="w-24 h-24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+                <p class="text-slate-400 dark:text-gray-400 text-xs font-semibold uppercase tracking-wider">Report Location</p>
+                <div class="mt-2.5 space-y-1">
+                    <div class="flex items-center gap-1.5 text-slate-700 dark:text-gray-200 text-sm font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                        {{ $districtsMap[$district_id] ?? $district_id }}
+                    </div>
+                    <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
+                        {{ $blocksMap[$block_mc_code] ?? $block_mc_code }} • {{ $gpsMap[$filterGpWard] ?? $filterGpWard }}
+                    </div>
+                </div>
+            </div>
+
+            {{-- Generated At Card --}}
+            <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-100 dark:border-gray-700/80 shadow-sm relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
+                <div class="absolute -right-4 -bottom-4 text-slate-100 dark:text-gray-700/30 group-hover:scale-110 transition-transform duration-300">
+                    <svg class="w-24 h-24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <p class="text-slate-400 dark:text-gray-400 text-xs font-semibold uppercase tracking-wider">Generation Timestamp</p>
+                <div class="mt-2.5">
+                    <div class="text-slate-700 dark:text-gray-200 text-sm font-bold flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Active Session
+                    </div>
+                    <div class="text-xs text-slate-500 dark:text-gray-400 pl-3 mt-1">
+                        {{ $reportGeneratedAt }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Table Card --}}
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 overflow-hidden mt-6">
+            
+            {{-- Header of table card --}}
+            <div class="px-6 py-5 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50 dark:bg-gray-800/50">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base font-bold text-slate-800 dark:text-gray-200">
+                        Beneficiary Records
+                    </h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100/60 dark:border-indigo-900/50">
+                        Page {{ $beneficiaries->currentPage() }} of {{ $beneficiaries->lastPage() }}
+                    </span>
+                </div>
+                
+                <div class="flex items-center gap-4 flex-wrap">
+                    {{-- Per Page Selector --}}
+                    <div class="flex items-center gap-2">
+                        <label for="perPage" class="text-xs font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Show</label>
+                        <select id="perPage" wire:model.live="perPage" class="text-xs font-semibold bg-white dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 dark:text-gray-200 shadow-sm cursor-pointer hover:border-slate-300 dark:hover:border-gray-500 transition-all duration-150">
+                            <option value="10">10 Rows</option>
+                            <option value="20">20 Rows</option>
+                        </select>
+                    </div>
+
+                    <button
+                        wire:click="exportExcel"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl border border-emerald-500 shadow-sm transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                        </svg>
+                        <span>Export Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Table --}}
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/70 dark:bg-gray-700/40 text-slate-600 dark:text-gray-300 border-b border-gray-100 dark:border-gray-750">
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Sl. No.</th>
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Beneficiary Name</th>
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Mobile No</th>
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Date of Birth</th>
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Gender</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
+                        @forelse($beneficiaries as $index => $row)
+                            @php
+                                $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
+                                $gender = strtoupper($row->gender ?? 'N/A');
+                            @endphp
+                            <tr class="hover:bg-slate-50/50 dark:hover:bg-gray-750/30 transition-colors duration-150">
+                                <td class="px-6 py-4.5 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
+                                    {{ ($beneficiaries->currentPage() - 1) * $beneficiaries->perPage() + $index + 1 }}
+                                </td>
+                                <td class="px-6 py-4.5 whitespace-nowrap font-bold text-slate-800 dark:text-gray-200">
+                                    {{ $row->member_name }}
+                                </td>
+                                <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300 font-medium">
+                                    {{ $row->mobile_no ?? 'N/A' }}
+                                </td>
+                                <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300">
+                                    @if($dob === 'N/A')
+                                        <span class="text-slate-400 dark:text-gray-500 italic">N/A</span>
+                                    @else
+                                        {{ $dob }}
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4.5 whitespace-nowrap">
+                                    @if(in_array($gender, ['M', 'MALE']))
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-100 dark:border-blue-900/30">
+                                            Male
+                                        </span>
+                                    @elseif(in_array($gender, ['F', 'FEMALE']))
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-100 dark:border-rose-900/30">
+                                            Female
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-100 dark:border-purple-900/30">
+                                            {{ $row->gender ?? 'Other' }}
+                                        </span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
+                                    <div class="flex flex-col items-center justify-center space-y-3 max-w-sm mx-auto">
+                                        <div class="p-4 bg-slate-50 dark:bg-gray-700/30 text-slate-400 dark:text-gray-500 rounded-full">
+                                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                                                    d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-sm font-bold text-slate-700 dark:text-gray-300">No Records Found</h4>
+                                            <p class="text-xs text-slate-400 dark:text-gray-500 mt-1">There are no approved beneficiaries matching the selected criteria in this GP/Ward.</p>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- Pagination Footer --}}
+            @if ($beneficiaries->hasPages())
+                <div class="px-6 py-5 border-t border-gray-100 dark:border-gray-750 bg-slate-50/50 dark:bg-gray-800/50">
+                    {{ $beneficiaries->links() }}
+                </div>
+            @endif
+        </div>
+    @else
+        <div class="bg-gradient-to-br from-indigo-50/60 via-slate-50/40 to-blue-50/30 dark:from-gray-800/40 dark:to-gray-900/30 border border-slate-100 dark:border-gray-700/60 rounded-3xl p-12 text-center mt-6 shadow-sm relative overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-100/10 via-transparent to-transparent pointer-events-none"></div>
+            
+            <div class="flex flex-col items-center justify-center space-y-5 max-w-xl mx-auto relative z-10">
+                <div class="p-4 bg-indigo-500/10 dark:bg-indigo-400/10 text-indigo-600 dark:text-indigo-400 rounded-2xl shadow-inner border border-indigo-100/30 dark:border-indigo-900/20 animate-pulse">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-lg font-black text-slate-800 dark:text-gray-150 tracking-tight">GP/Ward Wise Beneficiary Search</h3>
+                    <p class="text-sm text-slate-500 dark:text-gray-400 mt-2 leading-relaxed">
+                        To view list of approved beneficiaries, please select the <strong class="text-slate-700 dark:text-gray-300 font-semibold">District</strong>, <strong class="text-slate-700 dark:text-gray-300 font-semibold">Block/Municipality</strong>, and <strong class="text-slate-700 dark:text-gray-300 font-semibold">Gram Panchayat/Ward</strong> from the location filters card above, and click the search button.
+                    </p>
+                </div>
+            </div>
+        </div>
+    @endif
+</div>

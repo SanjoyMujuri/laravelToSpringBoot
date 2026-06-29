@@ -1,0 +1,262 @@
+<?php
+
+namespace App\Livewire\MisReport;
+
+use App\Exports\DynamicTableExport;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Livewire\WithPagination;
+use Maatwebsite\Excel\Facades\Excel;
+
+class GpWardWiseBeneficiaryReport extends Component
+{
+    use WithPagination;
+
+    public $perPage = 10;
+
+    // Filters from session
+    public $district_id;
+    public $block_mc_code;
+
+    // Filters from LGD filter component
+    public $filterGpWard = null;
+
+    public function updatingPerPage(): void
+    {
+        $this->resetPage();
+    }
+
+    // Maps for resolving names
+    public $districtsMap = [];
+    public $blocksMap = [];
+    public $gpsMap = [];
+
+    public $showReport = false;
+    public $reportGeneratedAt = null;
+    public $tempFilters = [];
+
+    public string $connRead = 'psql_conRead';
+
+    public function mount()
+    {
+        $this->loadLocationMaps();
+        $this->applySessionLgd();
+    }
+
+    private function applySessionLgd(): void
+    {
+        $select_lgd = session('lgd_session');
+        if (!empty($select_lgd['district_id'])) {
+            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+        }
+
+        if (!empty($select_lgd['block_id'])) {
+            $this->block_mc_code = (int) Crypt::decryptString($select_lgd['block_id']);
+        } elseif (!empty($select_lgd['subdivision_id'])) {
+            $this->block_mc_code = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+        }
+    }
+
+    #[On('filtersApplied')]
+    public function handleFiltersApplied(array $filters): void
+    {
+        if (empty($filters['gp_ward'])) {
+            $this->filterGpWard = null;
+            $this->showReport = false;
+            $this->applySessionLgd();
+            $this->resetPage();
+            return;
+        }
+
+        $this->filterGpWard = (int) $filters['gp_ward'];
+
+        if (!empty($filters['district_id'])) {
+            $this->district_id = (int) $filters['district_id'];
+        }
+        if (!empty($filters['blockurban'])) {
+            $this->block_mc_code = (int) $filters['blockurban'];
+        }
+
+        $this->showReport = true;
+        $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
+        $this->resetPage();
+        $this->dispatch('hideLoader');
+    }
+
+    private function getMasterDataArray($filename, $varName)
+    {
+        $filePath = public_path('js/master-data/' . $filename);
+        if (!file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/' . $filename);
+            if (!file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    protected function loadLocationMaps()
+    {
+        try {
+            $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
+            foreach ($rawDistricts as $d) {
+                $this->districtsMap[$d['id']] = strtoupper($d['text']);
+            }
+            $rawBlocks = $this->getMasterDataArray('blocks.js', 'blocks');
+            foreach ($rawBlocks as $b) {
+                $this->blocksMap[$b['id']] = strtoupper($b['text']);
+            }
+
+            $rawUlbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
+            foreach ($rawUlbs as $u) {
+                $this->blocksMap[$u['id']] = strtoupper($u['text']);
+            }
+
+            $rawGps = $this->getMasterDataArray('gps.js', 'gps');
+            foreach ($rawGps as $g) {
+                $this->gpsMap[$g['id']] = strtoupper($g['text']);
+            }
+
+            $rawWards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
+            foreach ($rawWards as $w) {
+                $this->gpsMap[$w['id']] = strtoupper($w['text']);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error loading locations map: ' . $e->getMessage());
+        }
+    }
+
+    private function getBaseQuery()
+    {
+        $query = DB::connection($this->connRead)->table('cross_check.ay_lot_details as d')
+            ->join('cross_check.ay_lot_master as m', function ($join) {
+                $join->on('d.lot_no', '=', 'm.lot_no')
+                    ->on('d.lgd_district_code', '=', 'm.lgd_district_code')
+                    ->on('d.lgd_block_mc_code', '=', 'm.lgd_block_mc_code')
+                    ->on('d.lgd_gp_ward_code', '=', 'm.lgd_gp_ward_code');
+            })
+            ->where('m.lot_status', 2)
+            ->where('d.detail_status', 1)
+            ->where('m.lgd_district_code', $this->district_id)
+            ->where('m.lgd_block_mc_code', $this->block_mc_code);
+
+        if (!empty($this->filterGpWard)) {
+            $query->where('m.lgd_gp_ward_code', $this->filterGpWard);
+        }
+
+        return $query;
+    }
+
+    public function exportExcel()
+    {
+        if (empty($this->district_id) || empty($this->block_mc_code)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'LGD scope is not fully defined.']);
+            return;
+        }
+
+        try {
+            $query = $this->getBaseQuery();
+
+            $results = $query->select([
+                'd.member_name',
+                'd.date_of_birth',
+                'd.mobile_no',
+                'd.gender'
+            ])->orderBy('d.member_name', 'asc')->get();
+
+            if ($results->isEmpty()) {
+                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No beneficiary records found to export.']);
+                return;
+            }
+            $exportData = collect();
+            foreach ($results as $index => $row) {
+                $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
+                $exportData->push([
+                    'sl_no' => $index + 1,
+                    'member_name' => $row->member_name,
+                    'mobile_no' => $row->mobile_no ?? 'N/A',
+                    'date_of_birth' => $dob,
+                    'gender' => $row->gender ?? 'N/A'
+                ]);
+            }
+
+            $headings = [
+                ['Total Approved Beneficiaries For Annapurna Yojana'],
+                ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id)],
+                [
+                    'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code),
+                    'GP/Ward: ' . ($this->gpsMap[$this->filterGpWard] ?? $this->filterGpWard)
+                ],
+                [], // Empty row for spacing
+                [
+                    'Sl. No.',
+                    'Member Name',
+                    'Mobile No',
+                    'Date of Birth',
+                    'Gender'
+                ]
+            ];
+
+            $fileName = 'GP_Ward_Beneficiary_List_' . date('Ymd_His') . '.xlsx';
+            return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
+        } catch (\Exception $e) {
+            Log::error('GP/Ward wise export error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
+        }
+    }
+
+    public function render()
+    {
+        $beneficiaries = collect();
+
+        if ($this->showReport && !empty($this->district_id) && !empty($this->block_mc_code)) {
+            $query = $this->getBaseQuery();
+
+            $total = $query->count(DB::raw('1'));
+
+            $page = $this->getPage();
+            $offset = ($page - 1) * $this->perPage;
+
+            $items = $query->select([
+                'd.member_name',
+                'd.date_of_birth',
+                'd.mobile_no',
+                'd.gender'
+            ])->orderBy('d.member_name', 'asc')
+                ->offset($offset)
+                ->limit($this->perPage)
+                ->get();
+
+            $beneficiaries = new LengthAwarePaginator(
+                $items,
+                $total,
+                $this->perPage,
+                $page,
+                ['path' => request()->url(), 'query' => request()->query()]
+            );
+        }
+
+        return view('livewire.mis-report.gp-ward-wise-beneficiary-report', [
+            'beneficiaries' => $beneficiaries,
+        ]);
+    }
+}
