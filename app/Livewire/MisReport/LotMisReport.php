@@ -209,6 +209,31 @@ class LotMisReport extends Component
         ";
     }
 
+    private function buildRemainingSql(string $groupCol, string $extraWhere = ''): string
+    {
+        $where = $extraWhere ? "AND {$extraWhere}" : '';
+
+        return "
+            SELECT
+                {$groupCol} AS group_code,
+                COUNT(1) AS remaining_ben
+            FROM cross_check.family_members_apy_july_eligible
+            WHERE is_eligible = TRUE AND lot_no = 0 {$where}
+            GROUP BY {$groupCol}
+        ";
+    }
+
+    private function getRemainingCountsMap(string $groupCol, string $extraWhere = '', array $bindings = []): array
+    {
+        $sql = $this->buildRemainingSql($groupCol, $extraWhere);
+        $rows = $this->runQuery($sql, $bindings);
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row->group_code] = (int) $row->remaining_ben;
+        }
+        return $map;
+    }
+
     // ─────────────────────────────────────────────────────────────────────
     // Raw query runner
     // ─────────────────────────────────────────────────────────────────────
@@ -227,7 +252,7 @@ class LotMisReport extends Component
     // Stats builder
     // ─────────────────────────────────────────────────────────────────────
 
-    private function buildStats(iterable $rows): array
+    private function buildStats(iterable $rows, array $remainingMap = []): array
     {
         $stats = [];
         $lotsTracker = [];
@@ -284,6 +309,13 @@ class LotMisReport extends Component
             $stats[$code]['rejected_lots'] = 0;
         }
 
+        foreach ($remainingMap as $code => $remBen) {
+            if (! isset($stats[$code])) {
+                $stats[$code] = $this->emptyStats();
+            }
+            $stats[$code]['remaining_ben']  = $remBen;
+        }
+
         return $stats;
     }
 
@@ -292,6 +324,7 @@ class LotMisReport extends Component
         return [
             'total_lots'     => 0,
             'total_ben'      => 0,
+            'remaining_ben'  => 0,
             'pending_lots'   => 0,
             'pending_ben'    => 0,
             'verified_lots'  => 0,
@@ -328,7 +361,8 @@ class LotMisReport extends Component
     {
         $sql  = $this->buildLotMisSql('d.lgd_district_code');
         $rows = $this->runQuery($sql);
-        $stats = $this->buildStats($rows);
+        $remainingMap = $this->getRemainingCountsMap('lgd_district_code');
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $districts = District::where('is_active', 1)->orderBy('name', 'asc')->get();
 
@@ -352,7 +386,12 @@ class LotMisReport extends Component
             'd.lgd_district_code = ? AND d.local_body_code IS NOT NULL'
         );
         $rows  = $this->runQuery($sql, [$districtId]);
-        $stats = $this->buildStats($rows);
+        $remainingMap = $this->getRemainingCountsMap(
+            'created_by_local_body_code',
+            'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
+            [$districtId]
+        );
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $blocks = Block::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($b) => (object)['location_id' => $b->lgd_code, 'location_name' => strtoupper($b->name) . ' (Block)']);
@@ -373,7 +412,12 @@ class LotMisReport extends Component
             'd.lgd_district_code = ? AND d.local_body_code IS NOT NULL'
         );
         $rows  = $this->runQuery($sql, [$districtId]);
-        $stats = $this->buildStats($rows);
+        $remainingMap = $this->getRemainingCountsMap(
+            'created_by_local_body_code',
+            'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
+            [$districtId]
+        );
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $locations = Block::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($b) => (object)['location_id' => $b->lgd_code, 'location_name' => strtoupper($b->name)])
@@ -390,7 +434,12 @@ class LotMisReport extends Component
             'd.lgd_district_code = ? AND d.local_body_code IS NOT NULL'
         );
         $rows  = $this->runQuery($sql, [$districtId]);
-        $stats = $this->buildStats($rows);
+        $remainingMap = $this->getRemainingCountsMap(
+            'created_by_local_body_code',
+            'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
+            [$districtId]
+        );
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $locations = Subdivision::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($s) => (object)['location_id' => $s->ref_code, 'location_name' => strtoupper($s->name)])
@@ -407,7 +456,12 @@ class LotMisReport extends Component
             'd.lgd_district_code = ? AND d.lgd_block_mc_code IS NOT NULL'
         );
         $rows  = $this->runQuery($sql, [$districtId]);
-        $stats = $this->buildStats($rows);
+        $remainingMap = $this->getRemainingCountsMap(
+            'lgd_block_mc_code',
+            'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_block_mc_code IS NOT NULL',
+            [$districtId, $subdivisionId]
+        );
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $locations = [];
         try {
@@ -436,7 +490,15 @@ class LotMisReport extends Component
 
         $sql  = $this->buildLotMisSql('d.lgd_gp_ward_code', $extraWhere);
         $rows  = $this->runQuery($sql, $bindings);
-        $stats = $this->buildStats($rows);
+
+        $remWhere = 'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL';
+        $remBindings = [$districtId, $blockId];
+        if ($this->gp_ward) {
+            $remWhere .= ' AND lgd_gp_ward_code = ?';
+            $remBindings[] = (int) $this->gp_ward;
+        }
+        $remainingMap = $this->getRemainingCountsMap('lgd_gp_ward_code', $remWhere, $remBindings);
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $locations = [];
         try {
@@ -468,7 +530,15 @@ class LotMisReport extends Component
 
         $sql  = $this->buildLotMisSql('d.lgd_gp_ward_code', $extraWhere);
         $rows  = $this->runQuery($sql, $bindings);
-        $stats = $this->buildStats($rows);
+
+        $remWhere = 'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL';
+        $remBindings = [$districtId, $municipalityId];
+        if ($this->gp_ward) {
+            $remWhere .= ' AND lgd_gp_ward_code = ?';
+            $remBindings[] = (int) $this->gp_ward;
+        }
+        $remainingMap = $this->getRemainingCountsMap('lgd_gp_ward_code', $remWhere, $remBindings);
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $locations = [];
         try {
@@ -539,6 +609,7 @@ class LotMisReport extends Component
         $headings = [
             'Sl. No.',
             $loc,
+            'Remaining Beneficiaries',
             'Total Lots',
             'Total Beneficiaries',
             'Pending Lots',
@@ -554,6 +625,7 @@ class LotMisReport extends Component
             return [
                 'Sl. No.'                  => $i + 1,
                 $loc                       => $row['location_name'],
+                'Remaining Beneficiaries'  => (int) $row['remaining_ben'],
                 'Total Lots'               => (int) $row['total_lots'],
                 'Total Beneficiaries'      => (int) $row['total_ben'],
                 'Pending Lots'             => (int) $row['pending_lots'],
@@ -571,6 +643,7 @@ class LotMisReport extends Component
             $exportData->push([
                 'Sl. No.'                  => '',
                 $loc                       => 'Grand Total',
+                'Remaining Beneficiaries'  => (int) $t['remaining_ben'],
                 'Total Lots'               => (int) $t['total_lots'],
                 'Total Beneficiaries'      => (int) $t['total_ben'],
                 'Pending Lots'             => (int) $t['pending_lots'],

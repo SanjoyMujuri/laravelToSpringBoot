@@ -67,6 +67,19 @@
                             {{ $locationLabel }}
                         </th>
 
+                        {{-- Remaining --}}
+                        <th rowspan="2" class="px-3 py-3 text-center whitespace-nowrap border border-blue-900/30 text-xs font-bold"
+                            style="background-color: #4f46e5 !important; color: #e0e7ff !important; min-width: 140px;">
+                            <div class="flex flex-col items-center justify-center gap-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
+                                <span>Remaining to be Created</span>
+                                <span class="text-[10px] opacity-80">(Beneficiaries)</span>
+                            </div>
+                        </th>
+
                         {{-- Total --}}
                         <th colspan="2" class="px-3 py-3 text-center whitespace-nowrap border border-blue-900/30 text-xs font-bold"
                             style="background-color: #1e40af !important; color: #dbeafe !important;">
@@ -109,14 +122,15 @@
                         </th>
 
                         {{-- Rejected --}}
-                        <th class="px-3 py-3 text-center whitespace-nowrap border border-blue-900/30 text-xs font-bold"
-                            style="background-color: #9f1239 !important; color: #ffe4e6 !important;">
-                            <div class="flex items-center justify-center gap-1">
+                        <th rowspan="2" class="px-3 py-3 text-center whitespace-nowrap border border-blue-900/30 text-xs font-bold"
+                            style="background-color: #9f1239 !important; color: #ffe4e6 !important; min-width: 120px;">
+                            <div class="flex flex-col items-center justify-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                Rejected
+                                <span>Rejected</span>
+                                <span class="text-[10px] opacity-80">(Beneficiaries)</span>
                             </div>
                         </th>
                     </tr>
@@ -162,12 +176,6 @@
                             style="background-color: #15803d !important; color: #dcfce7 !important; min-width: 80px;">
                             Beneficiaries
                         </th>
-
-                        {{-- Rejected --}}
-                        <th class="px-2 py-2 text-center whitespace-nowrap border border-blue-900/30 text-xs font-bold"
-                            style="background-color: #9f1239 !important; color: #ffe4e6 !important; min-width: 80px;">
-                            Beneficiaries
-                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -188,6 +196,11 @@
                         </td>
                         <td class="px-3 py-2 text-center text-xs font-bold text-blue-700 border border-gray-200 bg-blue-50/30">
                             {{ number_format($row['total_ben']) }}
+                        </td>
+
+                        {{-- Remaining --}}
+                        <td class="px-3 py-2 text-center text-xs font-bold text-indigo-700 border border-gray-200 bg-indigo-50/20">
+                            {{ number_format($row['remaining_ben']) }}
                         </td>
 
                         {{-- Pending --}}
@@ -237,6 +250,11 @@
                         </td>
                         <td class="px-3 py-2.5 text-center text-xs font-extrabold text-blue-900 border border-blue-200 bg-blue-100">
                             {{ number_format($totals['total_ben']) }}
+                        </td>
+
+                        {{-- Remaining --}}
+                        <td class="px-3 py-2.5 text-center text-xs font-extrabold text-indigo-900 border border-blue-200 bg-indigo-100">
+                            {{ number_format($totals['remaining_ben']) }}
                         </td>
 
                         {{-- Pending --}}
