@@ -343,22 +343,11 @@ class PdfReceiptHelper
                 }
             }
         } catch (\Exception $e) {
-            dd([
-                'msg' => 'Exception during PdfReceiptHelper family query',
-                'error' => $e->getMessage(),
-                'conn' => $conn,
-                'familyId' => $familyId,
-                'districtCode' => $districtCode
-            ]);
+            \Illuminate\Support\Facades\Log::error('Preview family query error: ' . $e->getMessage());
+            return null;
         }
 
         if (!$family) {
-            dd([
-                'msg' => 'No family found in database',
-                'conn' => $conn,
-                'familyId' => $familyId,
-                'districtCode' => $districtCode
-            ]);
             return null;
         }
 
