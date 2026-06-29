@@ -13,25 +13,6 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 
-/**
- * Lot MIS Report — Annapurna Yojana
- *
- * Aggregates data from cross_check.ay_lot_master grouped by location.
- *
- * Columns:
- *   total_lots         → Total number of lots created
- *   total_ben          → Total beneficiary count (sum of ben_count)
- *   pending_lots       → Lots with lot_status = 0  (Draft / Pending Verification)
- *   pending_ben        → Beneficiaries in pending lots
- *   verified_lots      → Lots with lot_status = 1  (Verified / Submitted to Approver)
- *   verified_ben       → Beneficiaries in verified lots
- *   approved_lots      → Lots with lot_status = 2  (Approved by Approver)
- *   approved_ben       → Beneficiaries in approved lots
- *   rejected_lots      → Lots with lot_status = -3 (Rejected by Approver)
- *   rejected_ben       → Beneficiaries in rejected lots
- *   cancelled_lots     → Lots with lot_status = -4 (Cancelled)
- *   cancelled_ben      → Beneficiaries in cancelled lots
- */
 class LotMisReport extends Component
 {
     // ── LGD Filter values ────────────────────────────────────────────────
@@ -233,10 +214,6 @@ class LotMisReport extends Component
         return $map;
     }
 
-    // ─────────────────────────────────────────────────────────────────────
-    // Raw query runner
-    // ─────────────────────────────────────────────────────────────────────
-
     private function runQuery(string $sql, array $bindings = []): iterable
     {
         try {
@@ -246,10 +223,6 @@ class LotMisReport extends Component
             return collect();
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Stats builder
-    // ─────────────────────────────────────────────────────────────────────
 
     private function buildStats(iterable $rows, array $remainingMap = []): array
     {

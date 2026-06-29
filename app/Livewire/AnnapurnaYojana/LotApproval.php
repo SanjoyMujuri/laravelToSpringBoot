@@ -763,7 +763,7 @@ class LotApproval extends Component
         $wards = [];
         if (!empty($gpCodes)) {
             $gps   = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-            $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+            $wards = Ward::whereIn('id', $gpCodes)->pluck('name', 'id')->toArray();
         }
 
         $csvData = [];
@@ -844,7 +844,7 @@ class LotApproval extends Component
                 $gpCodes = collect($lots)->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
                 if (!empty($gpCodes)) {
                     $gps = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-                    $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+                    $wards = Ward::whereIn('id', $gpCodes)->pluck('name', 'id')->toArray();
                     foreach ($lots->items() as $lot) {
                         $code = $lot->lgd_gp_ward_code;
                         $lot->lgd_gp_ward_name = $gps[$code] ?? ($wards[$code] ?? null);
@@ -872,7 +872,7 @@ class LotApproval extends Component
             $gpCodes = collect($selected_lot_members->items())->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
             if (!empty($gpCodes)) {
                 $gps = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-                $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+                $wards = Ward::whereIn('id', $gpCodes)->pluck('name', 'id')->toArray();
 
                 foreach ($selected_lot_members->items() as $m) {
                     $code = $m->lgd_gp_ward_code;

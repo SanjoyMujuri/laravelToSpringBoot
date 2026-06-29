@@ -828,7 +828,7 @@ class LotGeneration extends Component
         $wards = [];
         if (!empty($gpCodes)) {
             $gps   = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-            $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+            $wards = Ward::whereIn('id', $gpCodes)->pluck('name', 'id')->toArray();
         }
 
         $csvData = [];
@@ -838,7 +838,7 @@ class LotGeneration extends Component
         foreach ($members as $idx => $m) {
             $code = $m->lgd_gp_ward_code;
             $gpName = $gps[$code] ?? ($wards[$code] ?? '');
-            
+
             $aadhaarMasked = '********' . substr($m->aadhaar_no ?? '', -4);
             $status = $m->detail_status == 1 ? 'Active' : 'Rejected';
             $dob = $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : 'N/A';
@@ -944,7 +944,7 @@ class LotGeneration extends Component
             $gpCodes = $draftMembers->pluck('lgd_gp_ward_code')->filter()->unique()->toArray();
             if (!empty($gpCodes)) {
                 $gps   = Panchayat::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
-                $wards = Ward::whereIn('lgd_code', $gpCodes)->pluck('name', 'lgd_code')->toArray();
+                $wards = Ward::whereIn('id', $gpCodes)->pluck('name', 'id')->toArray();
 
                 foreach ($draftMembers as $m) {
                     $code = $m->lgd_gp_ward_code;
