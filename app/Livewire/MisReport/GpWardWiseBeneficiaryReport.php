@@ -65,27 +65,34 @@ class GpWardWiseBeneficiaryReport extends Component
     #[On('filtersApplied')]
     public function handleFiltersApplied(array $filters): void
     {
-        if (empty($filters['district_id'])) {
+        // Hydrate session locks
+        $this->applySessionLgd();
+
+        $districtId = !empty($filters['district_id']) ? $filters['district_id'] : $this->district_id;
+        $blockMcCode = !empty($filters['blockurban']) ? $filters['blockurban'] : $this->block_mc_code;
+        $gpWard = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
+
+        if (empty($districtId)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select District.']);
             $this->dispatch('hideLoader');
             return;
         }
 
-        if (empty($filters['blockurban'])) {
+        if (empty($blockMcCode)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select Block/Municipality.']);
             $this->dispatch('hideLoader');
             return;
         }
 
-        if (empty($filters['gp_ward'])) {
+        if (empty($gpWard)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select Gram Panchayat/Ward.']);
             $this->dispatch('hideLoader');
             return;
         }
 
-        $this->filterGpWard = (int) $filters['gp_ward'];
-        $this->district_id = (int) $filters['district_id'];
-        $this->block_mc_code = (int) $filters['blockurban'];
+        $this->filterGpWard = (int) $gpWard;
+        $this->district_id = (int) $districtId;
+        $this->block_mc_code = (int) $blockMcCode;
 
         $this->showReport = true;
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
