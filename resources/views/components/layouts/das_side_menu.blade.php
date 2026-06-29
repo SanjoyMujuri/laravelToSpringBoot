@@ -271,6 +271,12 @@ $menuItems = [
 'route' => 'other-location-entry-mis',
 'permission' => 'canSeeOtherLocationEntryMis',
 ],
+[
+'label' => 'Beneficiaries List For Annapurna Yojana',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'gp-ward-wise-beneficiary-report',
+'permission' => 'canViewGpWardWiseBeneficiaryReport',
+],
 ];
 
 // Helper to check if any child is active

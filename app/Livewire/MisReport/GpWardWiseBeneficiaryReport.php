@@ -199,14 +199,17 @@ class GpWardWiseBeneficiaryReport extends Component
                 ]);
             }
 
+            $gpWardName = $this->gpsMap[$this->filterGpWard] ?? $this->filterGpWard;
+            if (empty($gpWardName) && !empty($this->filterGpWard)) {
+                $gpWardName = $this->filterGpWard;
+            }
             $headings = [
                 ['Total Approved Beneficiaries For Annapurna Yojana'],
                 ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id)],
                 [
-                    'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code),
-                    'GP/Ward: ' . ($this->gpsMap[$this->filterGpWard] ?? $this->filterGpWard)
+                    'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
                 ],
-                [], // Empty row for spacing
+                [],
                 [
                     'Sl. No.',
                     'Member Name',
