@@ -61,6 +61,8 @@ class FilterLgdMasterLotGen extends Component
             $this->visible['district_dropdown'] = 1;
             $this->visible['rural_urban_dropdown'] = 1;
             $this->visible['subdivision_dropdown'] = 0;
+            $this->visible['block_dropdown'] = 1;
+            $this->visible['gp_ward_dropdown'] = 1;
             $this->districts = $this->getJsData('districts.js');
         }
         if ($login_type === '152') {
