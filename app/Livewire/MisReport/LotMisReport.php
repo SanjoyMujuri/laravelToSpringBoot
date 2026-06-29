@@ -30,6 +30,11 @@ class LotMisReport extends Component
     public ?string $reportHeading     = null;
     public ?string $reportGeneratedAt = null;
 
+    // ── Creator Modal State ──────────────────────────────────────────────
+    public bool    $showCreatorModal  = false;
+    public array   $creatorModalData  = [];
+    public string  $creatorModalTitle = '';
+
     // ── DB connection ────────────────────────────────────────────────────
     public string $connRead = 'psql_conRead';
 
@@ -633,6 +638,167 @@ class LotMisReport extends Component
             . '_' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(new DynamicTableExport($exportData, $headings), $filename);
+    }
+
+    public function openCreatorModal($locationId = null, string $columnType = 'total', string $locationName = ''): void
+    {
+        $this->creatorModalTitle = 'Lots Creator Details — ' . $locationName . ' (' . ucfirst($columnType) . ')';
+        $this->creatorModalData = [];
+
+        try {
+            $query = DB::connection($this->connRead)->table('cross_check.ay_lot_details as d')
+                ->leftJoin('cross_check.ay_lot_master as m', function ($join) {
+                    $join->on('d.lot_no', '=', 'm.lot_no')
+                         ->on('d.lgd_district_code', '=', 'm.lgd_district_code');
+                });
+
+            // Apply location filter based on reportLevel and clicked locationId
+            if ($locationId !== null) {
+                switch ($this->reportLevel) {
+                    case 'state':
+                        $query->where('d.lgd_district_code', $locationId);
+                        break;
+                    case 'block-subdivision':
+                    case 'block':
+                    case 'subdivision':
+                        $query->where('d.local_body_code', $locationId);
+                        break;
+                    case 'municipality':
+                        $query->where('d.lgd_block_mc_code', $locationId);
+                        break;
+                    case 'gp':
+                    case 'ward':
+                    case 'gp_ward_selected':
+                        $query->where('d.lgd_gp_ward_code', $locationId);
+                        break;
+                }
+            } else {
+                // Grand Total: Apply active filters
+                if ($this->district_id) {
+                    $query->where('d.lgd_district_code', $this->district_id);
+                }
+                if ($this->subdivision_id) {
+                    if ($this->reportLevel === 'municipality') {
+                        $municipalities = DB::connection('psql_mis')->table('public.municipalities')
+                            ->where('subdivision_id', $this->subdivision_id)
+                            ->pluck('lgd_code')
+                            ->toArray();
+                        if (!empty($municipalities)) {
+                            $query->whereIn('d.lgd_block_mc_code', $municipalities);
+                        }
+                    }
+                }
+                if ($this->blockurban) {
+                    if ($this->reportLevel === 'gp' || $this->reportLevel === 'ward') {
+                        $query->where('d.lgd_block_mc_code', $this->blockurban);
+                    } else {
+                        $query->where('d.local_body_code', $this->blockurban);
+                    }
+                }
+                if ($this->gp_ward) {
+                    $query->where('d.lgd_gp_ward_code', $this->gp_ward);
+                }
+            }
+
+            // Apply status filter based on detail verification state
+            if ($columnType === 'pending') {
+                $query->whereNull('d.verified_by');
+            } elseif ($columnType === 'verified') {
+                $query->whereNotNull('d.verified_by')
+                      ->whereNull('d.approved_by');
+            } elseif ($columnType === 'approved') {
+                $query->whereNotNull('d.approved_by');
+            }
+
+            // Query rows to aggregate unique lots and beneficiaries
+            $rows = $query->select('d.lot_no', 'm.created_by', 'd.detail_status')->get();
+
+            $creatorStats = [];
+            foreach ($rows as $row) {
+                $creatorId = $row->created_by ?: 0; // Use 0 for unknown/orphaned lots
+                $status = (int) $row->detail_status;
+                $isRejected = ($status === -1 || $status === -3);
+
+                if (!isset($creatorStats[$creatorId])) {
+                    $creatorStats[$creatorId] = [
+                        'lots' => [],
+                        'ben_count' => 0,
+                    ];
+                }
+
+                // In main report, pending lots include rejected members of that lot
+                $creatorStats[$creatorId]['lots'][$row->lot_no] = true;
+
+                // Rejected members are excluded from pending beneficiaries count
+                if (!$isRejected) {
+                    $creatorStats[$creatorId]['ben_count']++;
+                }
+            }
+
+            if (!empty($creatorStats)) {
+                $userIds = array_keys($creatorStats);
+                $realUserIds = array_filter($userIds, fn($id) => $id > 0);
+
+                $users = collect();
+                if (!empty($realUserIds)) {
+                    $users = DB::connection('pgsql')->table('users as u')
+                        ->leftJoin('user_role_scheme_office_mappings as map', function($join) {
+                            $join->on('u.id', '=', 'map.user_id')
+                                 ->where('map.is_active', '=', 1);
+                        })
+                        ->leftJoin('office_masters as om', 'map.office_id', '=', 'om.id')
+                        ->leftJoin('blocks as b', 'om.block_id', '=', 'b.id')
+                        ->leftJoin('subdivisions as s', 'om.subdivision_id', '=', 's.id')
+                        ->whereIn('u.id', $realUserIds)
+                        ->select(
+                            'u.id',
+                            'u.name',
+                            DB::raw("COALESCE(u.mobile_no, 'N/A') as mobile"),
+                            DB::raw("COALESCE(b.name, s.name, om.name, 'N/A') as block")
+                        )
+                        ->get()
+                        ->unique('id');
+                }
+
+                $modalData = [];
+                // Add real users
+                foreach ($users as $u) {
+                    $stats = $creatorStats[$u->id];
+                    $modalData[] = [
+                        'name' => $u->name,
+                        'mobile' => $u->mobile,
+                        'block' => $u->block,
+                        'lots_count' => count($stats['lots']),
+                        'ben_count' => $stats['ben_count'],
+                    ];
+                }
+
+                // Add placeholder for orphaned lots (if any)
+                if (isset($creatorStats[0])) {
+                    $stats = $creatorStats[0];
+                    $modalData[] = [
+                        'name' => 'Unknown / System (Orphaned)',
+                        'mobile' => 'N/A',
+                        'block' => 'N/A',
+                        'lots_count' => count($stats['lots']),
+                        'ben_count' => $stats['ben_count'],
+                    ];
+                }
+
+                $this->creatorModalData = $modalData;
+            }
+        } catch (\Exception $e) {
+            Log::error("Error opening creator modal: " . $e->getMessage());
+        }
+
+        $this->showCreatorModal = true;
+    }
+
+    public function closeCreatorModal(): void
+    {
+        $this->showCreatorModal = false;
+        $this->creatorModalData = [];
+        $this->creatorModalTitle = '';
     }
 
     // ─────────────────────────────────────────────────────────────────────

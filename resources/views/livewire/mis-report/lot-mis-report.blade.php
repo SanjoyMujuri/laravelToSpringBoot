@@ -205,7 +205,16 @@
 
                         {{-- Pending --}}
                         <td class="px-3 py-2 text-center text-xs font-medium text-amber-800 border border-gray-200">
-                            {{ number_format($row['pending_lots']) }}
+                            @if($row['pending_lots'] > 0)
+                                <button type="button" wire:click="openCreatorModal({{ $row['location_id'] }}, 'pending', '{{ addslashes($row['location_name']) }}')" class="hover:underline text-amber-800 hover:text-amber-900 focus:outline-none flex items-center justify-center gap-1 mx-auto font-bold">
+                                    <span>{{ number_format($row['pending_lots']) }}</span>
+                                    <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
+                            @else
+                                0
+                            @endif
                         </td>
                         <td class="px-3 py-2 text-center text-xs font-medium text-amber-700 border border-gray-200">
                             {{ number_format($row['pending_ben']) }}
@@ -259,7 +268,16 @@
 
                         {{-- Pending --}}
                         <td class="px-3 py-2.5 text-center text-xs font-extrabold text-amber-900 border border-blue-200">
-                            {{ number_format($totals['pending_lots']) }}
+                            @if($totals['pending_lots'] > 0)
+                                <button type="button" wire:click="openCreatorModal(null, 'pending', 'Grand Total')" class="hover:underline text-amber-900 hover:text-amber-950 focus:outline-none flex items-center justify-center gap-1 mx-auto font-extrabold">
+                                    <span>{{ number_format($totals['pending_lots']) }}</span>
+                                    <svg class="w-3 h-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
+                            @else
+                                0
+                            @endif
                         </td>
                         <td class="px-3 py-2.5 text-center text-xs font-extrabold text-amber-900 border border-blue-200">
                             {{ number_format($totals['pending_ben']) }}
@@ -325,5 +343,95 @@
         </div>
     </div>
 
+    @endif
+
+    {{-- Creator Details Modal --}}
+    @if ($showCreatorModal)
+    <!-- Modal Backdrop -->
+    <div class="fixed inset-0 z-[9998] transition-opacity duration-300" style="background:rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);"></div>
+
+    <!-- Modal Box -->
+    <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto">
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col max-h-[85vh] transform transition-all duration-300 scale-100 border border-gray-100 dark:border-gray-700">
+            
+            <!-- Modal Header -->
+            <div class="px-6 py-4 flex items-center justify-between border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 text-white rounded-t-2xl">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        {{ $creatorModalTitle }}
+                    </h3>
+                </div>
+                <button type="button" wire:click="closeCreatorModal" class="text-white hover:text-blue-100 bg-blue-950/20 hover:bg-blue-950/40 p-1.5 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-blue-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="p-6 overflow-y-auto flex-1 dark:text-gray-100">
+                @if (empty($creatorModalData))
+                    <div class="py-12 text-center text-gray-500 dark:text-gray-400">
+                        <svg class="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <p class="font-medium text-sm text-gray-500">No creator details found for this selection</p>
+                    </div>
+                @else
+                    <div class="overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-700">
+                        <table class="min-w-full divide-y divide-gray-100 dark:divide-gray-700 text-sm">
+                            <thead class="bg-gray-50 dark:bg-gray-900/50">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 text-center text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Sl. No.</th>
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Creator Name</th>
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mobile Number</th>
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Block / Office</th>
+                                    <th scope="col" class="px-4 py-3 text-center text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pending Lots</th>
+                                    <th scope="col" class="px-4 py-3 text-center text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pending Beneficiaries (For Verifier)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-800">
+                                @foreach ($creatorModalData as $idx => $creator)
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                        <td class="px-4 py-3 text-center text-xs text-gray-500 font-medium">{{ $loop->iteration }}</td>
+                                        <td class="px-4 py-3 text-left text-xs font-bold text-gray-900 dark:text-white">{{ $creator['name'] }}</td>
+                                        <td class="px-4 py-3 text-left text-xs font-mono text-gray-600 dark:text-gray-300">
+                                            @if($creator['mobile'] !== 'N/A')
+                                                <a href="tel:{{ $creator['mobile'] }}" class="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-semibold">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                                    </svg>
+                                                    {{ $creator['mobile'] }}
+                                                </a>
+                                            @else
+                                                <span class="text-gray-400">N/A</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-3 text-left text-xs text-gray-600 dark:text-gray-300 font-semibold">{{ $creator['block'] }}</td>
+                                        <td class="px-4 py-3 text-center text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-50/20">
+                                            {{ $creator['lots_count'] }}
+                                        </td>
+                                        <td class="px-4 py-3 text-center text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50/20">
+                                            {{ number_format($creator['ben_count']) }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-3 bg-gray-50 dark:bg-gray-900/30 border-t border-gray-100 dark:border-gray-700 flex justify-end rounded-b-2xl">
+                <button type="button" wire:click="closeCreatorModal" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs font-bold rounded-lg transition-all focus:outline-none">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
     @endif
 </div>
