@@ -338,7 +338,7 @@ return [
             'driver' => 'pgsql',
             'host' => env('DB_AUTH_READ_HOST', '127.0.0.1'),
             'port' => env('DB_AUTH_READ_PORT', '5432'),
-            'database' => env('DB_AUTH_DATABASE', 'annapurna_consolidate'),
+            'database' => env('DB_AUTH_DATABASE_READ', 'annapurna_consolidate'),
             'username' => env('DB_AUTH_READ_USERNAME', 'postgres'),
             'password' => env('DB_AUTH_READ_PASSWORD', ''),
             'charset' => 'utf8',

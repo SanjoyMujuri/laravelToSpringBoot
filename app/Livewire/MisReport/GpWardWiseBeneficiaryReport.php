@@ -3,6 +3,7 @@
 namespace App\Livewire\MisReport;
 
 use App\Exports\DynamicTableExport;
+use App\Facades\ZoneDB;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -64,22 +65,27 @@ class GpWardWiseBeneficiaryReport extends Component
     #[On('filtersApplied')]
     public function handleFiltersApplied(array $filters): void
     {
+        if (empty($filters['district_id'])) {
+            $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select District.']);
+            $this->dispatch('hideLoader');
+            return;
+        }
+
+        if (empty($filters['blockurban'])) {
+            $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select Block/Municipality.']);
+            $this->dispatch('hideLoader');
+            return;
+        }
+
         if (empty($filters['gp_ward'])) {
-            $this->filterGpWard = null;
-            $this->showReport = false;
-            $this->applySessionLgd();
-            $this->resetPage();
+            $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select Gram Panchayat/Ward.']);
+            $this->dispatch('hideLoader');
             return;
         }
 
         $this->filterGpWard = (int) $filters['gp_ward'];
-
-        if (!empty($filters['district_id'])) {
-            $this->district_id = (int) $filters['district_id'];
-        }
-        if (!empty($filters['blockurban'])) {
-            $this->block_mc_code = (int) $filters['blockurban'];
-        }
+        $this->district_id = (int) $filters['district_id'];
+        $this->block_mc_code = (int) $filters['blockurban'];
 
         $this->showReport = true;
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
@@ -240,6 +246,8 @@ class GpWardWiseBeneficiaryReport extends Component
             $offset = ($page - 1) * $this->perPage;
 
             $items = $query->select([
+                'd.family_id',
+                'd.lgd_district_code',
                 'd.member_name',
                 'd.date_of_birth',
                 'd.mobile_no',
@@ -261,5 +269,79 @@ class GpWardWiseBeneficiaryReport extends Component
         return view('livewire.mis-report.gp-ward-wise-beneficiary-report', [
             'beneficiaries' => $beneficiaries,
         ]);
+    }
+
+    // Properties for Application Preview Modal
+    public $previewModalOpen = false;
+    public $previewFamilyId;
+    public $previewFormData = [];
+    public $previewMembers = [];
+    public $previewAppSerialDisplay;
+    public $previewHofName;
+    public $previewDate;
+    public $uploadedDocuments = [];
+
+    public function openPreviewModal($familyId, $districtCode = null)
+    {
+        try {
+            $districtCode = $districtCode ?: $this->district_id;
+            $data = \App\Helpers\PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
+            if (! $data) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+            $this->previewFormData = $data['formData'];
+            $this->previewMembers = $data['mappedMembers'];
+            $this->previewFamilyId = $familyId;
+            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
+            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
+            $this->previewDate = \Carbon\Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+
+            $this->uploadedDocuments = [];
+            if (!empty($data['formData']['aadhaar_doc'])) {
+                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
+            }
+            if (!empty($data['formData']['epic_doc'])) {
+                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
+            }
+            if (!empty($data['formData']['disability_doc'])) {
+                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
+            }
+            foreach ($data['mappedMembers'] as $idx => $member) {
+                if (!empty($member['aadhaar_doc'])) {
+                    $this->uploadedDocuments['1050_member_' . $idx] = $member['aadhaar_doc'];
+                }
+                if (!empty($member['epic_doc'])) {
+                    $this->uploadedDocuments['102_member_' . $idx] = $member['epic_doc'];
+                }
+                if (!empty($member['disability_doc'])) {
+                    $this->uploadedDocuments['123_member_' . $idx] = $member['disability_doc'];
+                }
+            }
+
+            $this->previewModalOpen = true;
+        } catch (\Exception $e) {
+            Log::error('Preview error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data.']);
+        }
+    }
+
+    public function downloadApplication($familyId, $districtCode = null)
+    {
+        try {
+            $districtCode = $districtCode ?: $this->district_id;
+            return \App\Helpers\PdfReceiptHelper::downloadApplicationPdf(
+                $familyId,
+                $districtCode,
+                $this->previewFamilyId == $familyId ? $this->previewFormData : null,
+                $this->previewFamilyId == $familyId ? $this->previewMembers : null,
+                $this->previewFamilyId == $familyId ? $this->previewAppSerialDisplay : null,
+                $this->previewFamilyId == $familyId ? $this->previewHofName : null,
+                $this->previewFamilyId == $familyId ? $this->previewDate : null
+            );
+        } catch (\Exception $e) {
+            Log::error('PDF download error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download PDF.']);
+        }
     }
 }

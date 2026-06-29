@@ -285,5 +285,352 @@ class PdfReceiptHelper
             'pincode' => $pincode,
         ];
     }
+
+    /**
+     * Fetch application data formatted for preview or PDF generation.
+     */
+    public static function getApplicationDataForPdf($familyId, $districtCode)
+    {
+        $conn = 'pgsql';
+        if ($districtCode) {
+            try {
+                $conn = \App\Facades\ZoneDB::getReadConnection($districtCode);
+            } catch (\Exception $e) {
+                // fall back
+            }
+        }
+
+        try {
+            $family = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->select([
+                    'id',
+                    'tmp_application_id',
+                    'create_mode',
+                    'total_annual_family_income',
+                    'address',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'area_type',
+                    'ulb',
+                    'app_serial',
+                    'created_by_dist_code',
+                    'created_at',
+                ])->first();
+
+            // Fallback to pgsql default read db if not found in resolved connection
+            if (!$family && $conn !== 'pgsql') {
+                $family = \Illuminate\Support\Facades\DB::connection('pgsql')->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->select([
+                        'id',
+                        'tmp_application_id',
+                        'create_mode',
+                        'total_annual_family_income',
+                        'address',
+                        'lgd_district_code',
+                        'lgd_block_mc_code',
+                        'lgd_gp_ward_code',
+                        'area_type',
+                        'ulb',
+                        'app_serial',
+                        'created_by_dist_code',
+                        'created_at',
+                    ])->first();
+                if ($family) {
+                    $conn = 'pgsql';
+                }
+            }
+        } catch (\Exception $e) {
+            dd([
+                'msg' => 'Exception during PdfReceiptHelper family query',
+                'error' => $e->getMessage(),
+                'conn' => $conn,
+                'familyId' => $familyId,
+                'districtCode' => $districtCode
+            ]);
+        }
+
+        if (!$family) {
+            dd([
+                'msg' => 'No family found in database',
+                'conn' => $conn,
+                'familyId' => $familyId,
+                'districtCode' => $districtCode
+            ]);
+            return null;
+        }
+
+        $members = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.family_members')
+            ->where('lgd_district_code', $family->lgd_district_code)
+            ->where('family_id', $familyId)
+            ->where('is_deleted', false)
+            ->select([
+                'id',
+                'is_hof',
+                'member_name',
+                'date_of_birth',
+                'gender',
+                'relation_with_head_of_family',
+                'aadhaar_no',
+                'mobile_no',
+                'applying_for_annapurna_bhandar',
+                'social_category',
+                'religion',
+                'is_disabled',
+                'disability_cert_no',
+                'epic_no',
+                'assembly_constituency_no',
+                'part_no',
+                'literacy_status',
+                'highest_educational_qualifications',
+                'pays_income_or_professional_tax',
+                'has_pan_card',
+                'pan_no',
+                'has_three_pucca_rooms',
+                'owns_land',
+                'landholding_size_decimals',
+                'has_four_wheeler',
+                'vehicle_count',
+                'has_health_insurance',
+                'health_insurance_type',
+                'insurance_no',
+                'has_digital_ration_card',
+                'digital_ration_card_type',
+                'digital_ration_card_no',
+                'holds_constitutional_post',
+                'is_registered_gst',
+                'gstin',
+                'caa_application_status',
+                'sir2026tribunal_status',
+                'name_as_per_aadhaar',
+                'gender_as_per_aadhaar',
+                'date_of_birth_as_per_aadhaar',
+                'disability_percentage'
+            ])->get();
+
+        $hof = collect($members)->firstWhere('is_hof', true);
+        $otherMembers = collect($members)->where('is_hof', false)->values()->all();
+        $formData = (array) $family;
+
+        $addressData = self::parseAddress($family->address ?? '');
+        $formData = array_merge($formData, $addressData);
+
+        $ekycDataMap = [];
+        foreach ($members as $m) {
+            if (!empty($m->aadhaar_no)) {
+                $ekycDataMap[$m->aadhaar_no] = [
+                    'name_as_aadhar' => $m->name_as_per_aadhaar ?? null,
+                    'gender_as_aadhar' => $m->gender_as_per_aadhaar ?? null,
+                    'dob_as_aadhar' => $m->date_of_birth_as_per_aadhaar ?? null,
+                    'data_status' => null,
+                ];
+            }
+        }
+
+        $allMemberIds = collect($members)->pluck('id')->toArray();
+        $docsMap = [];
+        if (!empty($allMemberIds)) {
+            $docs = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.family_member_documents')
+                ->where('lgd_district_code', $family->lgd_district_code)
+                ->whereIn('family_member_id', $allMemberIds)
+                ->where('is_deleted', false)
+                ->select(['family_member_id', 'doc_type_id', 'response_id'])
+                ->get();
+            foreach ($docs as $doc) {
+                $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
+            }
+        }
+
+        if ($hof) {
+            $hofData = self::mapHofData($hof, $family);
+            $formData = array_merge($formData, $hofData);
+            $formData['name_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['name_as_aadhar'] ?? null;
+            $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
+            $formData['dob_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['dob_as_aadhar'] ?? null;
+            $formData['ekyc_data_status'] = $ekycDataMap[$hof->aadhaar_no]['data_status'] ?? null;
+
+            $formData['aadhaar_doc'] = $docsMap[$hof->id][1050] ?? ($docsMap[$hof->id][101] ?? null);
+            $formData['epic_doc'] = $docsMap[$hof->id][102] ?? null;
+            $formData['disability_doc'] = $docsMap[$hof->id][123] ?? null;
+        }
+
+        $mappedMembers = self::mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap, $docsMap);
+
+        $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
+        if (!empty($family->app_serial)) {
+            $distCodePadded = str_pad($family->created_by_dist_code ?? 0, 3, '0', STR_PAD_LEFT);
+            $appSerialDisplay = $distCodePadded . $family->app_serial;
+        }
+
+        $districtsList = collect(self::getMasterDataArray('districts.js', 'districts'));
+        $blocksList = collect(array_merge(self::getMasterDataArray('blocks.js', 'blocks'), self::getMasterDataArray('ulbs.js', 'ulbs')));
+        $gpsList = collect(array_merge(self::getMasterDataArray('gps.js', 'gps'), self::getMasterDataArray('ulb_wards.js', 'ulb_wards')));
+        $assembliesList = collect(self::getMasterDataArray('assemblies.js', 'assemblies'));
+
+        $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
+        $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
+        $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
+        $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
+
+        return [
+            'family' => $family,
+            'hof' => $hof,
+            'formData' => $formData,
+            'mappedMembers' => $mappedMembers,
+            'appSerialDisplay' => $appSerialDisplay,
+            'conn' => $conn,
+        ];
+    }
+
+    private static function mapHofData($hof, $family)
+    {
+        $blankToNull = function ($val) {
+            return ($val === '' || $val === null) ? null : $val;
+        };
+
+        return [
+            'hof_name' => $blankToNull($hof->member_name ?? null),
+            'hof_dob' => $blankToNull($hof->date_of_birth ?? null),
+            'hof_gender' => $blankToNull($hof->gender ?? null),
+            'hof_aadhaar' => $blankToNull($hof->aadhaar_no ?? null),
+            'contact_no' => $blankToNull($hof->mobile_no ?? null),
+            'category' => $blankToNull($hof->social_category ?? null),
+            'religion' => $blankToNull($hof->religion ?? null),
+            'hof_physical_disability' => ($hof->is_disabled ?? false) ? 'Yes' : 'No',
+            'hof_physical_disability_percentage' => $blankToNull($hof->disability_percentage ?? null),
+            'hof_physical_disability_cert_no' => $blankToNull($hof->disability_cert_no ?? null),
+            'hof_applying_for_ay' => ($hof->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',
+            'hof_epic_no' => $blankToNull($hof->epic_no ?? null),
+            'hof_assembly_constituency' => $blankToNull($hof->assembly_constituency_no ?? null),
+            'hof_part_no' => $blankToNull($hof->part_no ?? null),
+            'hof_literate_status' => $blankToNull($hof->literacy_status === 'Literate' ? ($hof->highest_educational_qualifications ?? 'Literate') : $hof->literacy_status),
+            'pays_tax' => is_null($hof->pays_income_or_professional_tax) ? null : ($hof->pays_income_or_professional_tax ? 'Yes' : 'No'),
+            'total_annual_income' => $blankToNull($family->total_annual_family_income ?? null),
+            'has_pan_card' => is_null($hof->has_pan_card) ? null : ($hof->has_pan_card ? 'Yes' : 'No'),
+            'hof_pan_no' => $blankToNull($hof->pan_no ?? null),
+            'has_pucca_rooms' => ($hof->has_three_pucca_rooms ?? false) ? 'Yes' : 'No',
+            'owns_land' => ($hof->owns_land ?? false) ? 'Yes' : 'No',
+            'land_size_decimals' => $blankToNull($hof->landholding_size_decimals ?? null),
+            'owns_4_wheeler' => ($hof->has_four_wheeler ?? false) ? 'Yes' : 'No',
+            'num_vehicles' => $blankToNull($hof->vehicle_count ?? null),
+            'has_health_insurance' => ($hof->has_health_insurance ?? false) ? 'Yes' : 'No',
+            'health_insurance_type' => $blankToNull($hof->health_insurance_type ?? null),
+            'swasthya_sathi_urn' => $blankToNull($hof->insurance_no ?? null),
+            'has_digital_ration_card' => ($hof->has_digital_ration_card || ! empty($hof->digital_ration_card_no)) ? 'Yes' : 'No',
+            'ration_card_type' => $blankToNull($hof->digital_ration_card_type ?? null),
+            'hof_ration_card_id' => $blankToNull($hof->digital_ration_card_no ?? null),
+            'has_constitutional_post' => ($hof->holds_constitutional_post ?? false) ? 'Yes' : 'No',
+            'has_gst_reg' => ($hof->is_registered_gst ?? false) ? 'Yes' : 'No',
+            'gstin' => $blankToNull($hof->gstin ?? null),
+            'hof_caa_applied' => (! empty($hof->caa_application_status) && $hof->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+            'hof_sir_tribunal_pending' => in_array($hof->sir2026tribunal_status ?? '', ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : null,
+            'hof_employment_nature' => '—',
+            'hof_dbt_benefits' => 'No',
+        ];
+    }
+
+    private static function mapMembersData($members, $districtCode, $ekycMap, $docsMap)
+    {
+        $mapped = [];
+        $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+
+        foreach ($members as $idx => $m) {
+            $mapped[] = [
+                'name' => $m->member_name ?? '—',
+                'dob' => !empty($m->date_of_birth) ? \Carbon\Carbon::parse($m->date_of_birth)->format('d-M-Y') : '—',
+                'gender' => $genderMap[strtoupper($m->gender ?? '')] ?? ($m->gender ?? '—'),
+                'relation' => $m->relation_with_head_of_family ?? '—',
+                'aadhaar' => $m->aadhaar_no ?? '—',
+                'mobile' => $m->mobile_no ?? '—',
+                'religion' => $m->religion ?? '—',
+                'applying_for_ay' => ($m->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',
+                'member_type' => 'adult',
+
+                'name_as_aadhar' => $ekycMap[$m->aadhaar_no]['name_as_aadhar'] ?? null,
+                'gender_as_aadhar' => $ekycMap[$m->aadhaar_no]['gender_as_aadhar'] ?? null,
+                'dob_as_aadhar' => $ekycMap[$m->aadhaar_no]['dob_as_aadhar'] ?? null,
+                'ekyc_data_status' => $ekycMap[$m->aadhaar_no]['data_status'] ?? null,
+
+                'aadhaar_doc' => $docsMap[$m->id][1050] ?? ($docsMap[$m->id][101] ?? null),
+                'epic_doc' => $docsMap[$m->id][102] ?? null,
+                'disability_doc' => $docsMap[$m->id][123] ?? null,
+                'disability_percentage' => $m->disability_percentage ?? null,
+                'disability_cert_no' => $m->disability_cert_no ?? null,
+                'is_disabled' => ($m->is_disabled ?? false) ? 'Yes' : 'No',
+            ];
+        }
+        return $mapped;
+    }
+
+    private static function getMasterDataArray($filename, $varName)
+    {
+        $filePath = public_path('js/master-data/' . $filename);
+        if (!file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/' . $filename);
+            if (!file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Stream PDF download response.
+     */
+    public static function downloadApplicationPdf($familyId, $districtCode, $cachedFormData = null, $cachedMembers = null, $cachedAppSerial = null, $cachedHofName = null, $cachedDate = null)
+    {
+        if (!empty($cachedFormData) && !empty($cachedMembers)) {
+            $formData = $cachedFormData;
+            $mappedMembers = $cachedMembers;
+            $appSerialDisplay = $cachedAppSerial;
+            $hofName = $cachedHofName;
+            $submittedDate = $cachedDate;
+            $tmpAppId = $formData['tmp_application_id'] ?? $familyId;
+        } else {
+            $data = self::getApplicationDataForPdf($familyId, $districtCode);
+            if (!$data) {
+                return null;
+            }
+            $formData = $data['formData'];
+            $mappedMembers = $data['mappedMembers'];
+            $appSerialDisplay = $data['appSerialDisplay'];
+            $hofName = $data['hof']->member_name ?? 'N/A';
+            $submittedDate = \Carbon\Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+            $tmpAppId = $data['family']->tmp_application_id ?? $familyId;
+        }
+
+        $payload = self::generatePdfPayload($formData, $mappedMembers);
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.annapurna-application-receipt', [
+            'hofHtml' => $payload['hofHtml'],
+            'addressHtml' => $payload['addressHtml'],
+            'otherDetailsHtml' => $payload['otherDetailsHtml'],
+            'members' => $payload['members'],
+            'temp_app_id' => $tmpAppId,
+            'app_serial' => $appSerialDisplay,
+            'hof_name' => $hofName,
+            'submitted_date' => $submittedDate,
+        ]);
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf->stream();
+        }, 'AY_Application_' . ($appSerialDisplay ?? $familyId) . '.pdf');
+    }
 }
 

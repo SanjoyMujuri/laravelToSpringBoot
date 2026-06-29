@@ -613,6 +613,11 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('view-gp-ward-wise-beneficiary-report', $schemeId);
     }
+    public static function canPreviewApproveBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('preview-approve-beneficiary', $schemeId);
+    }
+    
     
 
 }
