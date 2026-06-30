@@ -192,7 +192,16 @@
 
                         {{-- Remaining --}}
                         <td class="px-3 py-2 text-center text-xs font-bold text-indigo-700 border border-gray-200 bg-indigo-50/20">
-                            {{ number_format($row['remaining_ben']) }}
+                            @if(in_array($reportLevel, ['state', 'block-subdivision', 'block', 'subdivision', 'municipality']) && $row['remaining_ben'] > 0)
+                                <button type="button" wire:click="openRemainingModal({{ $row['location_id'] }}, '{{ addslashes($row['location_name']) }}')" class="hover:underline text-indigo-700 hover:text-indigo-900 focus:outline-none flex items-center justify-center gap-1 mx-auto font-bold">
+                                    <span>{{ number_format($row['remaining_ben']) }}</span>
+                                    <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
+                            @else
+                                {{ number_format($row['remaining_ben']) }}
+                            @endif
                         </td>
 
                         {{-- Total --}}
@@ -428,6 +437,86 @@
             <!-- Modal Footer -->
             <div class="px-6 py-3 bg-gray-50 dark:bg-gray-900/30 border-t border-gray-100 dark:border-gray-700 flex justify-end rounded-b-2xl">
                 <button type="button" wire:click="closeCreatorModal" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs font-bold rounded-lg transition-all focus:outline-none">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Remaining Beneficiaries Breakdown Modal --}}
+    @if ($showRemainingModal)
+    <!-- Modal Backdrop -->
+    <div class="fixed inset-0 z-[9998] transition-opacity duration-300" style="background:rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);"></div>
+
+    <!-- Modal Box -->
+    <div class="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto">
+        <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[85vh] transform transition-all duration-300 scale-100 border border-gray-100 dark:border-gray-700">
+            
+            <!-- Modal Header -->
+            <div class="px-6 py-4 flex items-center justify-between border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-700 text-white rounded-t-2xl">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                        {{ $remainingModalTitle }}
+                    </h3>
+                </div>
+                <button type="button" wire:click="closeRemainingModal" class="text-white hover:text-indigo-100 bg-indigo-950/20 hover:bg-indigo-950/40 p-1.5 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="p-6 overflow-y-auto flex-1 dark:text-gray-100">
+                @if (empty($remainingModalData))
+                    <div class="py-12 text-center text-gray-500 dark:text-gray-400">
+                        <svg class="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <p class="font-medium text-sm text-gray-500">No breakdown details found for this selection</p>
+                    </div>
+                @else
+                    <div class="overflow-x-auto rounded-xl border border-gray-100 dark:border-gray-700">
+                        <table class="min-w-full divide-y divide-gray-100 dark:divide-gray-700 text-sm">
+                            <thead class="bg-gray-50 dark:bg-gray-900/50">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 text-center text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16">Sl. No.</th>
+                                    <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Sub-Location Name</th>
+                                    <th scope="col" class="px-4 py-3 text-center text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-40">Remaining Beneficiaries</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-800">
+                                @foreach ($remainingModalData as $idx => $subLoc)
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                        <td class="px-4 py-3 text-center text-xs text-gray-500 font-medium">{{ $loop->iteration }}</td>
+                                        <td class="px-4 py-3 text-left text-xs font-bold text-gray-900 dark:text-white">{{ $subLoc['name'] }}</td>
+                                        <td class="px-4 py-3 text-center text-xs font-bold text-indigo-700 dark:text-indigo-400 bg-indigo-50/20">
+                                            {{ number_format($subLoc['count']) }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot class="bg-indigo-50/40 dark:bg-indigo-950/20 font-bold">
+                                <tr>
+                                    <td class="px-4 py-3 text-center text-xs text-gray-500"></td>
+                                    <td class="px-4 py-3 text-left text-xs font-extrabold text-gray-900 dark:text-white">Total</td>
+                                    <td class="px-4 py-3 text-center text-xs font-extrabold text-indigo-800 dark:text-indigo-300">
+                                        {{ number_format($remainingModalTotal) }}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-3 bg-gray-50 dark:bg-gray-900/30 border-t border-gray-100 dark:border-gray-700 flex justify-end rounded-b-2xl">
+                <button type="button" wire:click="closeRemainingModal" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs font-bold rounded-lg transition-all focus:outline-none">
                     Close
                 </button>
             </div>

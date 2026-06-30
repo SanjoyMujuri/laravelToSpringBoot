@@ -35,6 +35,13 @@ class LotMisReport extends Component
     public array   $creatorModalData  = [];
     public string  $creatorModalTitle = '';
 
+    // ── Remaining Breakdown Modal State ──────────────────────────────────
+    public bool    $showRemainingModal  = false;
+    public array   $remainingModalData  = [];
+    public string  $remainingModalTitle = '';
+    public int     $remainingModalTotal = 0;
+
+
     // ── DB connection ────────────────────────────────────────────────────
     public string $connRead = 'psql_conRead';
 
@@ -800,6 +807,208 @@ class LotMisReport extends Component
         $this->creatorModalData = [];
         $this->creatorModalTitle = '';
     }
+
+    public function openRemainingModal(int $locationId, string $locationName): void
+    {
+        $this->remainingModalTitle = 'Remaining Beneficiaries Breakdown — ' . $locationName;
+        $this->remainingModalData = [];
+        $this->remainingModalTotal = 0;
+
+        try {
+            $subLocations = [];
+            $remainingMap = [];
+
+            switch ($this->reportLevel) {
+                case 'state':
+                    // Clicked row is a District (locationId is lgd_district_code)
+                    // We break down by Blocks and Subdivisions in this District
+                    $blocks = Block::where('district_id', $locationId)->orderBy('name', 'asc')->get()
+                        ->map(fn($b) => ['id' => (int) $b->lgd_code, 'name' => strtoupper($b->name) . ' (Block)']);
+
+                    $subdivisions = Subdivision::where('district_id', $locationId)->orderBy('name', 'asc')->get()
+                        ->map(fn($s) => ['id' => (int) $s->ref_code, 'name' => strtoupper($s->name) . ' (Sub-Div)']);
+
+                    $subLocations = $blocks->concat($subdivisions)->sortBy('name')->values()->all();
+
+                    // Group by created_by_local_body_code
+                    $remainingMap = $this->getRemainingCountsMap(
+                        'created_by_local_body_code',
+                        'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
+                        [$locationId]
+                    );
+                    break;
+
+                case 'block-subdivision':
+                    // Clicked row can be Block or Subdivision.
+                    // Let's determine which one it is:
+                    $isBlock = Block::where('district_id', $this->district_id)->where('lgd_code', $locationId)->exists();
+                    if ($isBlock) {
+                        // It is a Block. Break down by GP.
+                        try {
+                            $subLocations = DB::connection('psql_mis')->select(
+                                "SELECT lgd_code AS id, name AS name FROM public.panchayats WHERE block_id = ? ORDER BY name",
+                                [$locationId]
+                            );
+                        } catch (\Exception $e) {
+                            Log::error("LotMisReport GP locations for modal: " . $e->getMessage());
+                            try {
+                                $subLocations = DB::connection('pgsql')->select(
+                                    "SELECT lgd_code AS id, name AS name FROM public.panchayats WHERE block_id = ? ORDER BY name",
+                                    [$locationId]
+                                );
+                            } catch (\Exception $eFallback) {
+                                Log::error("LotMisReport GP locations fallback for modal: " . $eFallback->getMessage());
+                            }
+                        }
+
+                        $remainingMap = $this->getRemainingCountsMap(
+                            'lgd_gp_ward_code',
+                            'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL',
+                            [$this->district_id, $locationId]
+                        );
+                    } else {
+                        // It is a Subdivision. Break down by Municipality.
+                        try {
+                            $subLocations = DB::connection('psql_mis')->select(
+                                "SELECT lgd_code AS id, name AS name FROM public.municipalities WHERE subdivision_id = ? ORDER BY name",
+                                [$locationId]
+                            );
+                        } catch (\Exception $e) {
+                            Log::error("LotMisReport Municipality locations for modal: " . $e->getMessage());
+                            try {
+                                $subLocations = DB::connection('pgsql')->select(
+                                    "SELECT lgd_code AS id, name AS name FROM public.municipalities WHERE subdivision_id = ? ORDER BY name",
+                                    [$locationId]
+                                );
+                            } catch (\Exception $eFallback) {
+                                Log::error("LotMisReport Municipality locations fallback for modal: " . $eFallback->getMessage());
+                            }
+                        }
+
+                        $remainingMap = $this->getRemainingCountsMap(
+                            'lgd_block_mc_code',
+                            'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_block_mc_code IS NOT NULL',
+                            [$this->district_id, $locationId]
+                        );
+                    }
+                    break;
+
+                case 'block':
+                    // Clicked row is a Block (locationId is lgd_code). Break down by GP.
+                    try {
+                        $subLocations = DB::connection('psql_mis')->select(
+                            "SELECT lgd_code AS id, name AS name FROM public.panchayats WHERE block_id = ? ORDER BY name",
+                            [$locationId]
+                        );
+                    } catch (\Exception $e) {
+                        Log::error("LotMisReport GP locations for modal: " . $e->getMessage());
+                        try {
+                            $subLocations = DB::connection('pgsql')->select(
+                                "SELECT lgd_code AS id, name AS name FROM public.panchayats WHERE block_id = ? ORDER BY name",
+                                [$locationId]
+                            );
+                        } catch (\Exception $eFallback) {
+                            Log::error("LotMisReport GP locations fallback for modal: " . $eFallback->getMessage());
+                        }
+                    }
+
+                    $remainingMap = $this->getRemainingCountsMap(
+                        'lgd_gp_ward_code',
+                        'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL',
+                        [$this->district_id, $locationId]
+                    );
+                    break;
+
+                case 'subdivision':
+                    // Clicked row is a Subdivision (locationId is ref_code). Break down by Municipality.
+                    try {
+                        $subLocations = DB::connection('psql_mis')->select(
+                            "SELECT lgd_code AS id, name AS name FROM public.municipalities WHERE subdivision_id = ? ORDER BY name",
+                            [$locationId]
+                        );
+                    } catch (\Exception $e) {
+                        Log::error("LotMisReport Municipality locations for modal: " . $e->getMessage());
+                        try {
+                            $subLocations = DB::connection('pgsql')->select(
+                                "SELECT lgd_code AS id, name AS name FROM public.municipalities WHERE subdivision_id = ? ORDER BY name",
+                                [$locationId]
+                            );
+                        } catch (\Exception $eFallback) {
+                            Log::error("LotMisReport Municipality locations fallback for modal: " . $eFallback->getMessage());
+                        }
+                    }
+
+                    $remainingMap = $this->getRemainingCountsMap(
+                        'lgd_block_mc_code',
+                        'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_block_mc_code IS NOT NULL',
+                        [$this->district_id, $locationId]
+                    );
+                    break;
+
+                case 'municipality':
+                    // Clicked row is a Municipality (locationId is lgd_code). Break down by Wards.
+                    try {
+                        $subLocations = DB::connection('psql_mis')->select(
+                            "SELECT lgd_code AS id, name AS name FROM public.wards WHERE municipality_id = ? ORDER BY name",
+                            [$locationId]
+                        );
+                    } catch (\Exception $e) {
+                        Log::error("LotMisReport Ward locations for modal: " . $e->getMessage());
+                        try {
+                            $subLocations = DB::connection('pgsql')->select(
+                                "SELECT lgd_code AS id, name AS name FROM public.wards WHERE municipality_id = ? ORDER BY name",
+                                [$locationId]
+                            );
+                        } catch (\Exception $eFallback) {
+                            Log::error("LotMisReport Ward locations fallback for modal: " . $eFallback->getMessage());
+                        }
+                    }
+
+                    $remainingMap = $this->getRemainingCountsMap(
+                        'lgd_gp_ward_code',
+                        'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL',
+                        [$this->district_id, $locationId]
+                    );
+                    break;
+            }
+
+            $modalData = [];
+            foreach ($subLocations as $sub) {
+                $sub = (array) $sub;
+                $subId = (int) $sub['id'];
+                $count = $remainingMap[$subId] ?? 0;
+                $modalData[] = [
+                    'name' => strtoupper($sub['name']),
+                    'count' => $count
+                ];
+            }
+
+            // Sort by count desc, then name asc
+            usort($modalData, function($a, $b) {
+                if ($b['count'] === $a['count']) {
+                    return strcmp($a['name'], $b['name']);
+                }
+                return $b['count'] <=> $a['count'];
+            });
+
+            $this->remainingModalData = $modalData;
+            $this->remainingModalTotal = array_sum(array_column($modalData, 'count'));
+
+        } catch (\Exception $e) {
+            Log::error("Error opening remaining modal: " . $e->getMessage());
+        }
+
+        $this->showRemainingModal = true;
+    }
+
+    public function closeRemainingModal(): void
+    {
+        $this->showRemainingModal = false;
+        $this->remainingModalData = [];
+        $this->remainingModalTitle = '';
+        $this->remainingModalTotal = 0;
+    }
+
 
     // ─────────────────────────────────────────────────────────────────────
     // Render
