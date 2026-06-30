@@ -1636,11 +1636,6 @@ window.masterDataV2.blocks= [
             "id": 2859,
             "text": "GORUBATHAN"
         },
-        // {
-        //     "district_code": 702,
-        //     "id": 2862,
-        //     "text": "KALIMPONG-II"
-        // },
         {
             "district_code": 702,
             "id": 2862,
