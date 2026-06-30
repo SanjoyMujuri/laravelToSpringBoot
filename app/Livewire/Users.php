@@ -11,6 +11,8 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use App\Attributes\Loggable;
+use Illuminate\Support\Facades\Auth;
+use App\Helpers\WorkFlowPermissionHelper;
 
 class Users extends DataTableComponent
 {
@@ -109,15 +111,17 @@ class Users extends DataTableComponent
                 }),
             Column::make('Actions')
                 ->label(function ($row) {
-                    $canUpdate = \App\Helpers\WorkFlowPermissionHelper::canUpdateUser();
-                    $canDelete = \App\Helpers\WorkFlowPermissionHelper::canDeleteUser();
-                    
+                    $canUpdate = WorkFlowPermissionHelper::canUpdateUser();
+                    $canDelete = WorkFlowPermissionHelper::canDeleteUser();
+                    if (Auth::id() == $row->id) {
+                        $canDelete = false;
+                    }
                     if (!$canUpdate && !$canDelete) {
                         return 'N/A';
                     }
 
                     $html = '<div class="flex items-center justify-center gap-2">';
-                    
+
                     if ($canUpdate) {
                         $html .= view('coulmn_button.actions', [
                             'postAction' => route('users.edit'),
@@ -125,7 +129,7 @@ class Users extends DataTableComponent
                             'tooltip' => 'Edit User',
                         ])->render();
                     }
-                    
+
                     if ($canDelete) {
                         $html .= view('coulmn_button.ConfirmDeleteButton', [
                             'itemId' => $row->id,
@@ -135,7 +139,7 @@ class Users extends DataTableComponent
                             'tooltip' => 'Delete User',
                         ])->render();
                     }
-                    
+
                     $html .= '</div>';
                     return $html;
                 })
