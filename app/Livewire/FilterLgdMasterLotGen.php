@@ -42,19 +42,22 @@ class FilterLgdMasterLotGen extends Component
         if (!empty($select_lgd['district_id'])) {
             try {
                 $this->filter_condition['district_id'] = Crypt::decryptString($select_lgd['district_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if (!empty($select_lgd['block_id'])) {
             try {
                 $this->filter_condition['block_id'] = Crypt::decryptString($select_lgd['block_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
             try {
                 $this->filter_condition['subdivision_id'] = Crypt::decryptString($select_lgd['subdivision_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if ($login_type === '151' || !in_array($login_type, ['152', '153', '154'])) {
@@ -233,7 +236,8 @@ class FilterLgdMasterLotGen extends Component
         if (!empty($select_lgd['office_type_id'])) {
             try {
                 $login_type = Crypt::decryptString($select_lgd['office_type_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if ($login_type === '151' || !in_array($login_type, ['152', '153', '154'])) {
@@ -294,7 +298,7 @@ class FilterLgdMasterLotGen extends Component
                 return collect();
             }
             $content = file_get_contents($path);
-            
+
             $start = strpos($content, '[');
             $end = strrpos($content, ']');
             if ($start !== false && $end !== false) {
@@ -302,14 +306,14 @@ class FilterLgdMasterLotGen extends Component
                 $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z0-9_]+)(\s*:)/', '$1"$2"$3', $jsonStr);
                 $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
                 $data = collect(json_decode($jsonStr, false));
-                
+
                 return $data->map(function ($item) {
                     $item->name = $item->text ?? null;
                     $item->lgd_code = $item->id ?? null;
                     return $item;
                 })->values();
             }
-            
+
             return collect();
         });
     }

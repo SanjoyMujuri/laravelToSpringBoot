@@ -595,12 +595,12 @@ window.masterDataV2.gps= [
             "id": 107797,
             "text": "SAYESTANAGAR-I"
         },
-        // {
-        //     "district_code": 702,
-        //     "block_code": 2862,
-        //     "id": 261027,
-        //     "text": "PEDON"
-        // },
+         {
+             "district_code": 702,
+             "block_code": 2862,
+             "id": 261027,
+             "text": "PEDON"
+         },
         {
             "district_code": 311,
             "block_code": 2886,
@@ -5581,12 +5581,12 @@ window.masterDataV2.gps= [
             "id": 109216,
             "text": "BINSHIRA"
         },
-        // {
-        //     "district_code": 702,
-        //     "block_code": 2862,
-        //     "id": 8888102,
-        //     "text": "Kashyone"
-        // },
+         {
+             "district_code": 702,
+             "block_code": 2862,
+             "id": 8888102,
+             "text": "Kashyone"
+         },
         {
             "district_code": 304,
             "block_code": 2753,
@@ -10489,12 +10489,12 @@ window.masterDataV2.gps= [
             "id": 109706,
             "text": "RAGHUDEVPUR"
         },
-        // {
-        //     "district_code": 702,
-        //     "block_code": 2862,
-        //     "id": 261024,
-        //     "text": "LINGSEYKHA"
-        // },
+         {
+             "district_code": 702,
+             "block_code": 2862,
+             "id": 261024,
+             "text": "LINGSEYKHA"
+         },
         {
             "district_code": 312,
             "block_code": 2889,
@@ -10879,12 +10879,12 @@ window.masterDataV2.gps= [
             "id": 111116,
             "text": "BALITORA"
         },
-        // {
-        //     "district_code": 702,
-        //     "block_code": 2862,
-        //     "id": 261030,
-        //     "text": "SYAKIYONG"
-        // },
+         {
+             "district_code": 702,
+             "block_code": 2862,
+             "id": 261030,
+             "text": "SYAKIYONG"
+         },
         {
             "district_code": 319,
             "block_code": 3010,
@@ -12139,12 +12139,12 @@ window.masterDataV2.gps= [
             "id": 108509,
             "text": "ERUAR"
         },
-        // {
-        //     "district_code": 702,
-        //     "block_code": 2862,
-        //     "id": 8888100,
-        //     "text": "Lingsey"
-        // },
+         {
+             "district_code": 702,
+             "block_code": 2862,
+             "id": 8888100,
+             "text": "Lingsey"
+         },
         {
             "district_code": 319,
             "block_code": 3023,
@@ -15013,12 +15013,12 @@ window.masterDataV2.gps= [
             "id": 110222,
             "text": "SREERAMPUR-II"
         },
-        // {
-        //     "district_code": 702,
-        //     "block_code": 2862,
-        //     "id": 8888101,
-        //     "text": "Paiyong"
-        // },
+         {
+             "district_code": 702,
+             "block_code": 2862,
+             "id": 8888101,
+             "text": "Paiyong"
+         },
         {
             "district_code": 702,
             "block_code": 2862,
@@ -15799,12 +15799,12 @@ window.masterDataV2.gps= [
             "id": 109300,
             "text": "DURGAPUR"
         },
-        // {
-        //     "district_code": 702,
-        //     "block_code": 2862,
-        //     "id": 261021,
-        //     "text": "KAGE"
-        // },
+         {
+             "district_code": 702,
+             "block_code": 2862,
+             "id": 261021,
+             "text": "KAGE"
+         },
         {
             "district_code": 704,
             "block_code": 2826,
