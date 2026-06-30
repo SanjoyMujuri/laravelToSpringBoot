@@ -15016,8 +15016,8 @@ window.masterDataV2.gps= [
         {
             "district_code": 702,
             "block_code": 2862,
-            "id": 8888101,
-            "text": "Paiyong"
+            "id": 261026,
+            "text": "PAIYONG"
         },
         {
             "district_code": 316,
