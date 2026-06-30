@@ -7321,7 +7321,6 @@ window.masterDataV2.gps= [
             "id": 261029,
             "text": "SHANTUK"
         },
-        //#####
         {
             "district_code": 304,
             "block_code": 2745,
@@ -10994,7 +10993,6 @@ window.masterDataV2.gps= [
             "id": 261025,
             "text": "LOLE"
         },
-        //#####
         {
             "district_code": 307,
             "block_code": 2843,
@@ -15027,7 +15025,6 @@ window.masterDataV2.gps= [
             "id": 261026,
             "text": "PAIYONG"
         },
-        //#####
         {
             "district_code": 316,
             "block_code": 2943,
@@ -15796,7 +15793,6 @@ window.masterDataV2.gps= [
             "id": 261020,
             "text": "GITABLING"
         },
-        //#####
         {
             "district_code": 311,
             "block_code": 2883,
@@ -16415,7 +16411,6 @@ window.masterDataV2.gps= [
             "id": 261023,
             "text": "LAVA-GITABEONG"
         },
-        //####
         {
             "district_code": 307,
             "block_code": 2835,
@@ -18228,7 +18223,6 @@ window.masterDataV2.gps= [
             "id": 261028,
             "text": "SHANGSE"
         },
-        //#####
         {
             "district_code": 320,
             "block_code": 3039,
@@ -18571,7 +18565,6 @@ window.masterDataV2.gps= [
             "id": 261019,
             "text": "DALAPCHAND"
         },
-        //####
         {
             "district_code": 303,
             "block_code": 2728,
