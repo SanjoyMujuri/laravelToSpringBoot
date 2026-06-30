@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use App\Attributes\Loggable;
 use Illuminate\Support\Facades\Auth;
-use App\Helpers\WorkFlowPermissionHelper;
 
 class Users extends DataTableComponent
 {
@@ -111,11 +110,9 @@ class Users extends DataTableComponent
                 }),
             Column::make('Actions')
                 ->label(function ($row) {
-                    $canUpdate = WorkFlowPermissionHelper::canUpdateUser();
-                    $canDelete = WorkFlowPermissionHelper::canDeleteUser();
-                    if (Auth::id() == $row->id) {
-                        $canDelete = false;
-                    }
+                    $canUpdate = \App\Helpers\WorkFlowPermissionHelper::canUpdateUser();
+                    $canDelete = \App\Helpers\WorkFlowPermissionHelper::canDeleteUser() && $row->id != Auth::id();
+
                     if (!$canUpdate && !$canDelete) {
                         return 'N/A';
                     }
