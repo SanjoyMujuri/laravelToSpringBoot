@@ -8612,6 +8612,12 @@ window.masterDataV2.gps= [
             "text": "LINGSEYKHA"
         },
         {
+            "district_code": 702,
+            "block_code": 7355,
+            "id": 299521,
+            "text": "LINGSEY"
+        },
+        {
             "district_code": 307,
             "block_code": 2839,
             "id": 108869,
