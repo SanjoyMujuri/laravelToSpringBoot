@@ -173,6 +173,7 @@ class SubmittedApplicationsList extends Component
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
             }
         } catch (\Exception $e) {
+            dd($e);
             Log::error('Error loading locations map: ' . $e->getMessage());
         }
     }
