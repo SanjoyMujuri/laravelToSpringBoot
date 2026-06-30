@@ -97,6 +97,8 @@ class EnableUserTable extends DataTableComponent
                     $roles = $row->mappedRoles->pluck('name')->unique()->implode(', ');
                     return $roles ?: 'N/A';
                 }),
+            Column::make("ID", "id")
+                ->searchable(),
             Column::make("Name", "name")
                 ->searchable(),
             Column::make("Mobile No", "mobile_no")
