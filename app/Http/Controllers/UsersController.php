@@ -15,17 +15,25 @@ class UsersController extends Controller
         if (CheckAuthHelper::isCommonPrivilegedUser()) {
             $this->isAuthorized = true;
         } else {
-             redirect()->route('dashboard')
+            redirect()->route('dashboard')
                 ->with('error', 'Oops! You are not authorized to perform this action.')
                 ->send();
         }
     }
     public function index()
     {
-        if (WorkFlowPermissionHelper::canViewUser()) {      
+        if (WorkFlowPermissionHelper::canViewUser()) {
             return view('users.index');
         }
         $header = 'Oops! You do not have permission to view users.';
         return view('CommonRestictedpage.index', compact('header'));
-     }
+    }
+    public function enableList()
+    {
+        if (WorkFlowPermissionHelper::canCreateUsers() || WorkFlowPermissionHelper::canUpdateUser()) {
+            return view('users.enable-list');
+        }
+        $header = 'Oops! You do not have permission to enable users.';
+        return view('CommonRestictedpage.index', compact('header'));
+    }
 }

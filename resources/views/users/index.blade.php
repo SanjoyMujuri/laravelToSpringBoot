@@ -5,10 +5,18 @@
                 Users
             </h2>
           
+            <div class="flex gap-2">
+                @if(\App\Helpers\WorkFlowPermissionHelper::canCreateUsers() || \App\Helpers\WorkFlowPermissionHelper::canUpdateUser())
+                    <a href="{{ route('users.enable-list') }}"
+                        class="bg-green-600 text-white px-4 py-2 rounded-2xl shadow-md hover:bg-green-700 whitespace-nowrap cursor-pointer">
+                        Enable Users
+                    </a>
+                @endif
                 <a href="{{ route('users') }}"
                     class="bg-blue-500 text-white px-4 py-2 rounded-2xl shadow-md hover:bg-blue-600 whitespace-nowrap cursor-pointer">
                     New Users
                 </a>
+            </div>
                 
         </div>
     </div>

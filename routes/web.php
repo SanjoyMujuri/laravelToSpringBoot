@@ -122,6 +122,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/users/create', UsersCreate::class)->middleware('permission.redirect:canCreateUsers')->name('users');
     Route::match(['get', 'post'], '/users/edit', UsersEdit::class)->middleware('permission.redirect:canUpdateUser')->name('users.edit');
+    Route::get('/users/enable', [UsersController::class, 'enableList'])->middleware('permission.redirect:canCreateUsers')->name('users.enable-list'); //sr add
+
     // Role & Office Mappings
     Route::get('role-office-master-mappings', [RoleOfficeTypeMappingsController::class, 'index'])->middleware('permission.redirect:canRoleMapping')->name('role-office-master-mappings');
 
