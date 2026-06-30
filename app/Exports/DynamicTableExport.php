@@ -34,27 +34,55 @@ class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNull
 
     public function styles(Worksheet $sheet)
     {
-        // Merge cells A1:E1, A2:E2, A3:E3
-        $sheet->mergeCells('A1:E1');
-        $sheet->mergeCells('A2:E2');
-        $sheet->mergeCells('A3:E3');
+        if (empty($this->headings)) {
+            return;
+        }
 
-        // Apply alignment style (Center and Middle)
-        $styleArray = [
-            'alignment' => [
-                'horizontal' => Alignment::HORIZONTAL_CENTER,
-                'vertical' => Alignment::VERTICAL_CENTER,
-            ],
-            'font' => [
-                'bold' => true,
-            ]
-        ];
+        // Check if the headings array is multi-dimensional (2D array)
+        $isMultiDimensional = is_array(reset($this->headings));
 
-        $sheet->getStyle('A1:E1')->applyFromArray($styleArray);
-        $sheet->getStyle('A2:E2')->applyFromArray($styleArray);
-        $sheet->getStyle('A3:E3')->applyFromArray($styleArray);
+        if ($isMultiDimensional) {
+            $headerRowIndex = count($this->headings);
+            $colCount = count(end($this->headings));
+            $colLetter = $this->getColumnLetter($colCount);
 
-        // Optional: Bold the table headers (Row 5 is the headers row)
-        $sheet->getStyle('A5:E5')->getFont()->setBold(true);
+            // Apply alignment style (Center and Middle)
+            $styleArray = [
+                'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
+                'font' => [
+                    'bold' => true,
+                ]
+            ];
+
+            for ($r = 1; $r < $headerRowIndex; $r++) {
+                $rowContent = $this->headings[$r - 1];
+                if (!empty($rowContent) && is_array($rowContent) && !empty(reset($rowContent))) {
+                    $sheet->mergeCells("A{$r}:{$colLetter}{$r}");
+                    $sheet->getStyle("A{$r}:{$colLetter}{$r}")->applyFromArray($styleArray);
+                }
+            }
+
+            // Bold the table headers (the last row of headings)
+            $sheet->getStyle("A{$headerRowIndex}:{$colLetter}{$headerRowIndex}")->getFont()->setBold(true);
+        } else {
+            // Flat headings (1D array) - only bold the first row (the headers row)
+            $colCount = count($this->headings);
+            $colLetter = $this->getColumnLetter($colCount);
+            $sheet->getStyle("A1:{$colLetter}1")->getFont()->setBold(true);
+        }
+    }
+
+    private function getColumnLetter($index)
+    {
+        $letters = '';
+        while ($index > 0) {
+            $code = ($index - 1) % 26;
+            $letters = chr(65 + $code) . $letters;
+            $index = intval(($index - $code) / 26);
+        }
+        return $letters;
     }
 }
