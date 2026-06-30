@@ -15013,6 +15013,12 @@ window.masterDataV2.gps= [
             "id": 110222,
             "text": "SREERAMPUR-II"
         },
+        // {
+        //     "district_code": 702,
+        //     "block_code": 2862,
+        //     "id": 8888101,
+        //     "text": "Paiyong"
+        // },
         {
             "district_code": 702,
             "block_code": 2862,
