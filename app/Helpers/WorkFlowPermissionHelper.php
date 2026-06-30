@@ -617,7 +617,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('preview-approve-beneficiary', $schemeId);
     }
-    
-    
-
+    public static function canEnableUsers($schemeId = null): bool
+    {
+        return self::hasPermission('enable-users', $schemeId);
+    }
 }
