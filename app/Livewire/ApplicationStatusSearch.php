@@ -51,28 +51,29 @@ class ApplicationStatusSearch extends Component
             try {
                 $searchField = $this->searchType === 'aadhaar' ? 'aadhaar_no' : 'mobile_no';
                 
-                // Step 1: Find matching family IDs based ONLY on indexed search field
-                $matchingFamilyIds = DB::connection($connName)->table('dbt_apy.family_members')
-                    ->select('family_id')
+                // Step 1: Find matching family IDs and district codes based ONLY on indexed search field
+                $matches = DB::connection($connName)->table('dbt_apy.family_members')
+                    ->select(['family_id', 'lgd_district_code'])
                     ->where($searchField, $this->searchValue)
                     ->where(function($q) {
                         $q->where('is_deleted', false)
                           ->orWhereNull('is_deleted');
                     })
-                    ->pluck('family_id')
-                    ->filter()
-                    ->unique()
-                    ->values()
-                    ->toArray();
+                    ->get();
 
-                if (empty($matchingFamilyIds)) {
+                if ($matches->isEmpty()) {
                     continue;
                 }
 
-                // Step 2 & 3: Fetch family details and family members for all matched family IDs in one go
+                $matchingFamilyIds = $matches->pluck('family_id')->filter()->unique()->values()->toArray();
+                $matchingDistrictCodes = $matches->pluck('lgd_district_code')->filter()->unique()->values()->toArray();
+
+                // Step 2 & 3: Fetch family details and family members for all matched family IDs in one go (with partition pruning)
                 if (count($matchingFamilyIds) === 1) {
                     $fid = $matchingFamilyIds[0];
-                    $families = DB::connection($connName)->table('dbt_apy.families')
+                    $districtCode = $matchingDistrictCodes[0] ?? null;
+
+                    $familiesQuery = DB::connection($connName)->table('dbt_apy.families')
                         ->select([
                             'id',
                             'created_by',
@@ -82,11 +83,13 @@ class ApplicationStatusSearch extends Component
                             'approval_remarks',
                             'updated_by'
                         ])
-                        ->where('id', $fid)
-                        ->get()
-                        ->keyBy('id');
+                        ->where('id', $fid);
+                    if ($districtCode) {
+                        $familiesQuery->where('lgd_district_code', $districtCode);
+                    }
+                    $families = $familiesQuery->get()->keyBy('id');
 
-                    $members = DB::connection($connName)->table('dbt_apy.family_members')
+                    $membersQuery = DB::connection($connName)->table('dbt_apy.family_members')
                         ->select([
                             'member_name',
                             'aadhaar_no',
@@ -115,7 +118,11 @@ class ApplicationStatusSearch extends Component
                             'lgd_block_mc_code',
                             'family_id'
                         ])
-                        ->where('family_id', $fid)
+                        ->where('family_id', $fid);
+                    if ($districtCode) {
+                        $membersQuery->where('lgd_district_code', $districtCode);
+                    }
+                    $members = $membersQuery
                         ->where(function($q) {
                             $q->where('is_deleted', false)
                               ->orWhereNull('is_deleted');
@@ -136,9 +143,9 @@ class ApplicationStatusSearch extends Component
                             'approval_remarks',
                             'updated_by'
                         ]);
-                    $families = $applyOrConditions($familiesQuery, 'id', $matchingFamilyIds)
-                        ->get()
-                        ->keyBy('id');
+                    $familiesQuery = $applyOrConditions($familiesQuery, 'id', $matchingFamilyIds);
+                    $familiesQuery = $applyOrConditions($familiesQuery, 'lgd_district_code', $matchingDistrictCodes);
+                    $families = $familiesQuery->get()->keyBy('id');
 
                     $membersQuery = DB::connection($connName)->table('dbt_apy.family_members')
                         ->select([
@@ -169,7 +176,9 @@ class ApplicationStatusSearch extends Component
                             'lgd_block_mc_code',
                             'family_id'
                         ]);
-                    $members = $applyOrConditions($membersQuery, 'family_id', $matchingFamilyIds)
+                    $membersQuery = $applyOrConditions($membersQuery, 'family_id', $matchingFamilyIds);
+                    $membersQuery = $applyOrConditions($membersQuery, 'lgd_district_code', $matchingDistrictCodes);
+                    $members = $membersQuery
                         ->where(function($q) {
                             $q->where('is_deleted', false)
                               ->orWhereNull('is_deleted');
@@ -194,6 +203,11 @@ class ApplicationStatusSearch extends Component
                     $member->fm_updated_at = $member->updated_at ?? null;
 
                     $allResults->push($member);
+                }
+
+                // If match found on Aadhaar, break early since Aadhaar is globally unique
+                if ($allResults->isNotEmpty() && $this->searchType === 'aadhaar') {
+                    break;
                 }
             } catch (\Exception $e) {
                 \Log::error("ApplicationStatusSearch error fetching details in conn {$connName}: " . $e->getMessage());
