@@ -370,12 +370,12 @@ class LotMisReport extends Component
             'd.lgd_district_code = ? AND d.local_body_code IS NOT NULL'
         );
         $rows  = $this->runQuery($sql, [$districtId]);
-
-        $rawMap = $this->getRemainingCountsMap(
-            'lgd_block_mc_code',
-            'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
+        $remainingMap = $this->getRemainingCountsMap(
+            'created_by_local_body_code',
+            'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
             [$districtId]
         );
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $blocks = Block::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($b) => (object)['location_id' => $b->lgd_code, 'location_name' => strtoupper($b->name) . ' (Block)']);
@@ -383,35 +383,6 @@ class LotMisReport extends Component
         $subdivisions = Subdivision::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($s) => (object)['location_id' => $s->ref_code, 'location_name' => strtoupper($s->name) . ' (Sub-Div)']);
 
-        $subdivIds = Subdivision::where('district_id', $districtId)->pluck('ref_code')->toArray();
-        $muniToSubdivMap = [];
-        try {
-            $muniToSubdivMap = DB::connection('pgsql')
-                ->table('public.municipalities')
-                ->whereIn('subdivision_id', $subdivIds)
-                ->pluck('subdivision_id', 'lgd_code')
-                ->toArray();
-        } catch (\Exception $e) {
-            Log::error("LotMisReport municipalities mapping error: " . $e->getMessage());
-        }
-
-        $remainingMap = [];
-        foreach ($blocks as $b) {
-            $code = (int)$b->location_id;
-            $remainingMap[$code] = $rawMap[$code] ?? 0;
-        }
-        foreach ($subdivisions as $s) {
-            $code = (int)$s->location_id;
-            $count = 0;
-            foreach ($muniToSubdivMap as $muniLgd => $subdivId) {
-                if ((int)$subdivId === $code) {
-                    $count += $rawMap[(int)$muniLgd] ?? 0;
-                }
-            }
-            $remainingMap[$code] = $count;
-        }
-
-        $stats = $this->buildStats($rows, $remainingMap);
         $locations = $blocks->concat($subdivisions)->sortBy('location_name')->values()->all();
 
         return $this->mergeStats($locations, $stats);
@@ -426,8 +397,8 @@ class LotMisReport extends Component
         );
         $rows  = $this->runQuery($sql, [$districtId]);
         $remainingMap = $this->getRemainingCountsMap(
-            'lgd_block_mc_code',
-            'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
+            'created_by_local_body_code',
+            'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
             [$districtId]
         );
         $stats = $this->buildStats($rows, $remainingMap);
@@ -447,42 +418,16 @@ class LotMisReport extends Component
             'd.lgd_district_code = ? AND d.local_body_code IS NOT NULL'
         );
         $rows  = $this->runQuery($sql, [$districtId]);
-
-        $rawMap = $this->getRemainingCountsMap(
-            'lgd_block_mc_code',
-            'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
+        $remainingMap = $this->getRemainingCountsMap(
+            'created_by_local_body_code',
+            'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
             [$districtId]
         );
+        $stats = $this->buildStats($rows, $remainingMap);
 
         $locations = Subdivision::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($s) => (object)['location_id' => $s->ref_code, 'location_name' => strtoupper($s->name)])
             ->all();
-
-        $subdivIds = collect($locations)->pluck('location_id')->toArray();
-        $muniToSubdivMap = [];
-        try {
-            $muniToSubdivMap = DB::connection('pgsql')
-                ->table('public.municipalities')
-                ->whereIn('subdivision_id', $subdivIds)
-                ->pluck('subdivision_id', 'lgd_code')
-                ->toArray();
-        } catch (\Exception $e) {
-            Log::error("LotMisReport municipalities mapping error: " . $e->getMessage());
-        }
-
-        $remainingMap = [];
-        foreach ($locations as $loc) {
-            $code = (int)$loc->location_id;
-            $count = 0;
-            foreach ($muniToSubdivMap as $muniLgd => $subdivId) {
-                if ((int)$subdivId === $code) {
-                    $count += $rawMap[(int)$muniLgd] ?? 0;
-                }
-            }
-            $remainingMap[$code] = $count;
-        }
-
-        $stats = $this->buildStats($rows, $remainingMap);
 
         return $this->mergeStats($locations, $stats);
     }
@@ -495,30 +440,11 @@ class LotMisReport extends Component
             'd.lgd_district_code = ? AND d.lgd_block_mc_code IS NOT NULL'
         );
         $rows  = $this->runQuery($sql, [$districtId]);
-
-        $muniLgds = [];
-        try {
-            $muniLgds = DB::connection('pgsql')
-                ->table('public.municipalities')
-                ->where('subdivision_id', $subdivisionId)
-                ->pluck('lgd_code')
-                ->map(fn($v) => (int)$v)
-                ->toArray();
-        } catch (\Exception $e) {
-            Log::error("LotMisReport municipalities fetch error: " . $e->getMessage());
-        }
-
-        if (empty($muniLgds)) {
-            $remainingMap = [];
-        } else {
-            $placeholders = implode(',', array_fill(0, count($muniLgds), '?'));
-            $remainingMap = $this->getRemainingCountsMap(
-                'lgd_block_mc_code',
-                "lgd_district_code = ? AND lgd_block_mc_code IN ({$placeholders})",
-                array_merge([$districtId], $muniLgds)
-            );
-        }
-
+        $remainingMap = $this->getRemainingCountsMap(
+            'lgd_block_mc_code',
+            'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_block_mc_code IS NOT NULL',
+            [$districtId, $subdivisionId]
+        );
         $stats = $this->buildStats($rows, $remainingMap);
 
         $locations = [];
@@ -530,15 +456,6 @@ class LotMisReport extends Component
             );
         } catch (\Exception $e) {
             Log::error("LotMisReport Municipality locations: " . $e->getMessage());
-            try {
-                $locations = DB::connection('pgsql')->select(
-                    "SELECT lgd_code AS location_id, name AS location_name
-                     FROM public.municipalities WHERE subdivision_id = ? ORDER BY name",
-                    [$subdivisionId]
-                );
-            } catch (\Exception $eFallback) {
-                Log::error("LotMisReport Municipality locations fallback: " . $eFallback->getMessage());
-            }
         }
 
         return $this->mergeStats($locations, $stats);
@@ -913,42 +830,12 @@ class LotMisReport extends Component
 
                     $subLocations = $blocks->concat($subdivisions)->sortBy('name')->values()->all();
 
-                    // Map municipalities to subdivisions in this district
-                    $subdivIds = Subdivision::where('district_id', $locationId)->pluck('ref_code')->toArray();
-                    $muniToSubdivMap = [];
-                    try {
-                        $muniToSubdivMap = DB::connection('pgsql')
-                            ->table('public.municipalities')
-                            ->whereIn('subdivision_id', $subdivIds)
-                            ->pluck('subdivision_id', 'lgd_code')
-                            ->toArray();
-                    } catch (\Exception $e) {
-                        Log::error("LotMisReport municipalities mapping error: " . $e->getMessage());
-                    }
-
-                    // Group by lgd_block_mc_code
-                    $rawMap = $this->getRemainingCountsMap(
-                        'lgd_block_mc_code',
-                        'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
+                    // Group by created_by_local_body_code
+                    $remainingMap = $this->getRemainingCountsMap(
+                        'created_by_local_body_code',
+                        'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
                         [$locationId]
                     );
-
-                    // Transform rawMap to group by Block/Subdivision LGD/Ref Code
-                    $remainingMap = [];
-                    foreach ($subLocations as $sub) {
-                        $subId = (int)$sub['id'];
-                        $count = 0;
-                        if (stripos($sub['name'], ' (Block)') !== false) {
-                            $count = $rawMap[$subId] ?? 0;
-                        } else {
-                            foreach ($muniToSubdivMap as $muniLgd => $subdivId) {
-                                if ((int)$subdivId === $subId) {
-                                    $count += $rawMap[(int)$muniLgd] ?? 0;
-                                }
-                            }
-                        }
-                        $remainingMap[$subId] = $count;
-                    }
                     break;
 
                 case 'block-subdivision':
@@ -998,17 +885,11 @@ class LotMisReport extends Component
                             }
                         }
 
-                        $muniLgds = collect($subLocations)->pluck('id')->map(fn($v) => (int)$v)->toArray();
-                        if (empty($muniLgds)) {
-                            $remainingMap = [];
-                        } else {
-                            $placeholders = implode(',', array_fill(0, count($muniLgds), '?'));
-                            $remainingMap = $this->getRemainingCountsMap(
-                                'lgd_block_mc_code',
-                                "lgd_district_code = ? AND lgd_block_mc_code IN ({$placeholders})",
-                                array_merge([$this->district_id], $muniLgds)
-                            );
-                        }
+                        $remainingMap = $this->getRemainingCountsMap(
+                            'lgd_block_mc_code',
+                            'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_block_mc_code IS NOT NULL',
+                            [$this->district_id, $locationId]
+                        );
                     }
                     break;
 
@@ -1057,17 +938,11 @@ class LotMisReport extends Component
                         }
                     }
 
-                    $muniLgds = collect($subLocations)->pluck('id')->map(fn($v) => (int)$v)->toArray();
-                    if (empty($muniLgds)) {
-                        $remainingMap = [];
-                    } else {
-                        $placeholders = implode(',', array_fill(0, count($muniLgds), '?'));
-                        $remainingMap = $this->getRemainingCountsMap(
-                            'lgd_block_mc_code',
-                            "lgd_district_code = ? AND lgd_block_mc_code IN ({$placeholders})",
-                            array_merge([$this->district_id], $muniLgds)
-                        );
-                    }
+                    $remainingMap = $this->getRemainingCountsMap(
+                        'lgd_block_mc_code',
+                        'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_block_mc_code IS NOT NULL',
+                        [$this->district_id, $locationId]
+                    );
                     break;
 
                 case 'municipality':
