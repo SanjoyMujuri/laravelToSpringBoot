@@ -32,96 +32,169 @@ class ApplicationStatusSearch extends Component
         $activeZones = ZoneDB::activeZones();
         $allResults = collect();
 
+        // Helper to apply OR conditions instead of whereIn
+        $applyOrConditions = function($query, $column, $values) {
+            if (empty($values)) {
+                return $query->whereRaw('1=0');
+            }
+            return $query->where(function($q) use ($column, $values) {
+                foreach ($values as $val) {
+                    $q->orWhere($column, $val);
+                }
+            });
+        };
+
         foreach ($activeZones as $zone) {
             $connName = config("zone_database.zones.{$zone}.zone_read");
             if (!$connName) continue;
             
             try {
-                // Step 1: Find matching records based ONLY on indexed search field
                 $searchField = $this->searchType === 'aadhaar' ? 'aadhaar_no' : 'mobile_no';
                 
-                $matches = DB::connection($connName)->table('dbt_apy.family_members')
+                // Step 1: Find matching family IDs based ONLY on indexed search field
+                $matchingFamilyIds = DB::connection($connName)->table('dbt_apy.family_members')
+                    ->select('family_id')
                     ->where($searchField, $this->searchValue)
-                    ->get(['id', 'family_id']);
+                    ->where(function($q) {
+                        $q->where('is_deleted', false)
+                          ->orWhereNull('is_deleted');
+                    })
+                    ->pluck('family_id')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->toArray();
 
-                if ($matches->isEmpty()) {
-                    continue; // Skip this zone if no matches found
-                }
-
-                $matchingFamilyIds = $matches->pluck('family_id')->filter()->unique()->values()->toArray();
-                $allMemberIds = collect($matches->pluck('id')->unique()->values()->toArray());
-
-                // Step 2: Fetch ALL member IDs belonging to those families
-                if (!empty($matchingFamilyIds)) {
-                    $familyMemberIds = DB::connection($connName)->table('dbt_apy.family_members')
-                        ->where(function($q) use ($matchingFamilyIds) {
-                            foreach ($matchingFamilyIds as $fid) {
-                                $q->orWhere('family_id', $fid);
-                            }
-                        })
-                        ->pluck('id');
-                    $allMemberIds = $allMemberIds->concat($familyMemberIds)->unique();
-                }
-
-                if ($allMemberIds->isEmpty()) {
+                if (empty($matchingFamilyIds)) {
                     continue;
                 }
 
-                $finalIds = $allMemberIds->values()->toArray();
+                // Step 2 & 3: Fetch family details and family members for all matched family IDs in one go
+                if (count($matchingFamilyIds) === 1) {
+                    $fid = $matchingFamilyIds[0];
+                    $families = DB::connection($connName)->table('dbt_apy.families')
+                        ->select([
+                            'id',
+                            'created_by',
+                            'verification_datetime',
+                            'verification_remarks',
+                            'approval_datetime',
+                            'approval_remarks',
+                            'updated_by'
+                        ])
+                        ->where('id', $fid)
+                        ->get()
+                        ->keyBy('id');
 
-                // Step 3: Fetch the complete dataset with joins using Primary Key IN (extremely fast)
-                $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
-                    ->leftJoin('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
-                    ->select(
-                        'fm.member_name',
-                        'fm.aadhaar_no',
-                        'fm.mobile_no',
-                        'fm.create_mode',
-                        'fm.application_status',
-                        'fm.created_at',
-                        'fm.created_by',
-                        'f.created_by as f_created_by',
-                        'fm.date_of_birth',
-                        'fm.gender',
-                        'fm.relation_with_head_of_family',
-                        'fm.epic_no',
-                        'fm.digital_ration_card_no',
-                        'fm.pan_no',
-                        'fm.applying_for_annapurna_bhandar',
-                        'fm.bank_name',
-                        'fm.bank_account_no',
-                        'fm.is_reverted',
-                        'fm.verification_datetime',
-                        'fm.verification_remarks',
-                        'fm.approval_datetime',
-                        'fm.approval_remarks',
-                        'fm.updated_by as fm_updated_by',
-                        'fm.updated_at as fm_updated_at',
-                        'fm.lgd_district_code',
-                        'fm.lgd_block_mc_code',
-                        'f.verification_datetime as f_verification_datetime',
-                        'f.verification_remarks as f_verification_remarks',
-                        'f.approval_datetime as f_approval_datetime',
-                        'f.approval_remarks as f_approval_remarks',
-                        'f.updated_by as f_updated_by',
-                        'fm.family_id'
-                    )
-                    ->where(function($q) use ($finalIds) {
-                        foreach ($finalIds as $id) {
-                            $q->orWhere('fm.id', $id);
-                        }
-                    })
-                    ->where(function($q) {
-                        $q->whereRaw("UPPER(fm.create_mode) = 'O'")
-                          ->orWhereRaw("UPPER(fm.create_mode) = 'C'");
-                    })
-                    ->where(function($q) {
-                        $q->where('fm.is_deleted', false)
-                          ->orWhereNull('fm.is_deleted');
-                    });
-                    
-                $zoneResults = $query->get();
-                $allResults = $allResults->concat($zoneResults);
+                    $members = DB::connection($connName)->table('dbt_apy.family_members')
+                        ->select([
+                            'member_name',
+                            'aadhaar_no',
+                            'mobile_no',
+                            'create_mode',
+                            'application_status',
+                            'created_at',
+                            'created_by',
+                            'date_of_birth',
+                            'gender',
+                            'relation_with_head_of_family',
+                            'epic_no',
+                            'digital_ration_card_no',
+                            'pan_no',
+                            'applying_for_annapurna_bhandar',
+                            'bank_name',
+                            'bank_account_no',
+                            'is_reverted',
+                            'verification_datetime',
+                            'verification_remarks',
+                            'approval_datetime',
+                            'approval_remarks',
+                            'updated_by',
+                            'updated_at',
+                            'lgd_district_code',
+                            'lgd_block_mc_code',
+                            'family_id'
+                        ])
+                        ->where('family_id', $fid)
+                        ->where(function($q) {
+                            $q->where('is_deleted', false)
+                              ->orWhereNull('is_deleted');
+                        })
+                        ->where(function($q) {
+                            $q->whereRaw("UPPER(create_mode) = 'O'")
+                              ->orWhereRaw("UPPER(create_mode) = 'C'");
+                        })
+                        ->get();
+                } else {
+                    $familiesQuery = DB::connection($connName)->table('dbt_apy.families')
+                        ->select([
+                            'id',
+                            'created_by',
+                            'verification_datetime',
+                            'verification_remarks',
+                            'approval_datetime',
+                            'approval_remarks',
+                            'updated_by'
+                        ]);
+                    $families = $applyOrConditions($familiesQuery, 'id', $matchingFamilyIds)
+                        ->get()
+                        ->keyBy('id');
+
+                    $membersQuery = DB::connection($connName)->table('dbt_apy.family_members')
+                        ->select([
+                            'member_name',
+                            'aadhaar_no',
+                            'mobile_no',
+                            'create_mode',
+                            'application_status',
+                            'created_at',
+                            'created_by',
+                            'date_of_birth',
+                            'gender',
+                            'relation_with_head_of_family',
+                            'epic_no',
+                            'digital_ration_card_no',
+                            'pan_no',
+                            'applying_for_annapurna_bhandar',
+                            'bank_name',
+                            'bank_account_no',
+                            'is_reverted',
+                            'verification_datetime',
+                            'verification_remarks',
+                            'approval_datetime',
+                            'approval_remarks',
+                            'updated_by',
+                            'updated_at',
+                            'lgd_district_code',
+                            'lgd_block_mc_code',
+                            'family_id'
+                        ]);
+                    $members = $applyOrConditions($membersQuery, 'family_id', $matchingFamilyIds)
+                        ->where(function($q) {
+                            $q->where('is_deleted', false)
+                              ->orWhereNull('is_deleted');
+                        })
+                        ->where(function($q) {
+                            $q->whereRaw("UPPER(create_mode) = 'O'")
+                              ->orWhereRaw("UPPER(create_mode) = 'C'");
+                        })
+                        ->get();
+                }
+
+                foreach ($members as $member) {
+                    $family = $families->get($member->family_id);
+                    // Attach family details to members to match the structure of original join results
+                    $member->f_created_by = $family->created_by ?? null;
+                    $member->f_verification_datetime = $family->verification_datetime ?? null;
+                    $member->f_verification_remarks = $family->verification_remarks ?? null;
+                    $member->f_approval_datetime = $family->approval_datetime ?? null;
+                    $member->f_approval_remarks = $family->approval_remarks ?? null;
+                    $member->f_updated_by = $family->updated_by ?? null;
+                    $member->fm_updated_by = $member->updated_by ?? null;
+                    $member->fm_updated_at = $member->updated_at ?? null;
+
+                    $allResults->push($member);
+                }
             } catch (\Exception $e) {
                 \Log::error("ApplicationStatusSearch error fetching details in conn {$connName}: " . $e->getMessage());
             }
@@ -134,28 +207,91 @@ class ApplicationStatusSearch extends Component
 
         $results = $allResults->sortBy('family_id');
 
+        // Gather all unique codes/IDs for bulk pre-fetching (avoids queries in foreach loop)
+        $districtCodes = $results->pluck('lgd_district_code')->filter()->unique()->values()->toArray();
+        $blockCodes = $results->pluck('lgd_block_mc_code')->filter()->unique()->values()->toArray();
+        
+        $userIds = collect();
+        foreach ($results as $res) {
+            if ($res->created_by) $userIds->push($res->created_by);
+            if ($res->f_created_by) $userIds->push($res->f_created_by);
+            if ($res->fm_updated_by) $userIds->push($res->fm_updated_by);
+            if ($res->f_updated_by) $userIds->push($res->f_updated_by);
+        }
+        $userIds = $userIds->filter()->unique()->values()->toArray();
+
+        // 1. Bulk fetch districts
+        $districtMap = [];
+        if (!empty($districtCodes)) {
+            $query = DB::table('districts')
+                ->select(['lgd_code', 'name']);
+            $districtMap = $applyOrConditions($query, 'lgd_code', $districtCodes)
+                ->pluck('name', 'lgd_code')
+                ->toArray();
+        }
+
+        // 2. Bulk fetch blocks and municipalities
+        $blockMap = [];
+        if (!empty($blockCodes)) {
+            $queryBlocks = DB::table('blocks')
+                ->select(['lgd_code', 'name']);
+            $blocks = $applyOrConditions($queryBlocks, 'lgd_code', $blockCodes)
+                ->pluck('name', 'lgd_code')
+                ->toArray();
+
+            $queryMun = DB::table('municipalities')
+                ->select(['lgd_code', 'name']);
+            $municipalities = $applyOrConditions($queryMun, 'lgd_code', $blockCodes)
+                ->pluck('name', 'lgd_code')
+                ->toArray();
+
+            $blockMap = array_replace($municipalities, $blocks);
+        }
+
+        // 3. Bulk fetch users and their offices
+        $userInfoMap = [];
+        if (!empty($userIds)) {
+            $queryUsers = DB::table('users')
+                ->select(['id', 'name']);
+            $users = $applyOrConditions($queryUsers, 'id', $userIds)
+                ->pluck('name', 'id')
+                ->toArray();
+
+            $queryMap = DB::table('user_role_scheme_office_mappings')
+                ->select(['user_id', 'office_id']);
+            $mappings = $applyOrConditions($queryMap, 'user_id', $userIds)
+                ->pluck('office_id', 'user_id')
+                ->toArray();
+
+            $officeIds = array_filter(array_values($mappings));
+
+            $officeMap = [];
+            if (!empty($officeIds)) {
+                $queryOffices = DB::table('office_masters')
+                    ->select(['id', 'name']);
+                $officeMap = $applyOrConditions($queryOffices, 'id', $officeIds)
+                    ->pluck('name', 'id')
+                    ->toArray();
+            }
+
+            foreach ($userIds as $uid) {
+                $userName = $users[$uid] ?? null;
+                if (!$userName) {
+                    $userInfoMap[$uid] = "User ID: " . $uid;
+                    continue;
+                }
+
+                $officeId = $mappings[$uid] ?? null;
+                $officeName = $officeId ? ($officeMap[$officeId] ?? 'Unknown Office') : 'Unknown Office';
+
+                $userInfoMap[$uid] = "{$userName} ({$officeName})";
+            }
+        }
+
         $mapped = [];
         foreach($results as $res) {
-            $districtName = 'Unknown';
-            if (!empty($res->lgd_district_code)) {
-                $d = DB::table('districts')->where('lgd_code', $res->lgd_district_code)->first();
-                if ($d) {
-                    $districtName = $d->name;
-                }
-            }
-            
-            $blockName = 'Unknown';
-            if (!empty($res->lgd_block_mc_code)) {
-                $b = DB::table('blocks')->where('lgd_code', $res->lgd_block_mc_code)->first();
-                if ($b) {
-                    $blockName = $b->name;
-                } else {
-                    $m = DB::table('municipalities')->where('lgd_code', $res->lgd_block_mc_code)->first();
-                    if ($m) {
-                        $blockName = $m->name;
-                    }
-                }
-            }
+            $districtName = !empty($res->lgd_district_code) ? ($districtMap[$res->lgd_district_code] ?? 'Unknown') : 'Unknown';
+            $blockName = !empty($res->lgd_block_mc_code) ? ($blockMap[$res->lgd_block_mc_code] ?? 'Unknown') : 'Unknown';
 
             $source = 'Unknown';
             if (strtoupper($res->create_mode) === 'C') {
@@ -164,21 +300,9 @@ class ApplicationStatusSearch extends Component
                 $source = 'Office';
             }
 
-            // Helper to get User Name & Office
-            $getUserInfo = function($userId) {
+            $getUserInfo = function($userId) use ($userInfoMap) {
                 if (!$userId) return null;
-                $user = DB::table('users')->where('id', $userId)->first();
-                if (!$user) return "User ID: " . $userId;
-                
-                $officeName = 'Unknown Office';
-                $mapping = DB::table('user_role_scheme_office_mappings')->where('user_id', $userId)->first();
-                if ($mapping && !empty($mapping->office_id)) {
-                    $office = DB::table('office_masters')->where('id', $mapping->office_id)->first();
-                    if ($office) {
-                        $officeName = $office->name;
-                    }
-                }
-                return "{$user->name} ({$officeName})";
+                return $userInfoMap[$userId] ?? "User ID: " . $userId;
             };
 
             // Construct Timeline
