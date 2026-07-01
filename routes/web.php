@@ -64,6 +64,7 @@ use App\Livewire\ProcessApplication\VerifierApplicationsList;
 use App\Livewire\ProcessApplication\ApproverApplicationsList;
 use App\Livewire\MisReport\OtherLocationEntriesReport;
 use App\Livewire\MisReport\LotMisReport;
+use App\Livewire\MisReport\LotWiseApproveTrack;
 use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
 
 // Guest Routes
@@ -290,6 +291,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
+    Route::get('lot-wise-approve-track', LotWiseApproveTrack::class)->name('lot-wise-approve-track');
     Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport')->name('gp-ward-wise-beneficiary-report');
 });
 
