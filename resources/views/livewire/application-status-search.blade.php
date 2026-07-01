@@ -22,40 +22,66 @@
     </div>
 
     <!-- Search Form Card (Overlapping) -->
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20" style="margin-top: -5rem;">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20" style="margin-top: -5rem;">
         <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 border border-gray-100 backdrop-blur-xl bg-white/95">
-            <form wire:submit.prevent="search" class="flex flex-col md:flex-row items-end gap-5" x-data>
+            <form wire:submit.prevent="search" class="flex flex-col md:flex-row items-end gap-4" x-data>
                 
-                <div class="w-full md:w-1/3">
+                <!-- District -->
+                <div class="w-full md:w-64 flex-shrink-0">
+                    <label for="selectedDistrict" class="block text-sm font-bold text-gray-700 mb-2 ml-1">District</label>
+                    <div class="relative group">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                        </div>
+                        <select id="selectedDistrict" wire:model="selectedDistrict" class="block w-full pl-10 pr-8 py-3.5 text-base text-gray-900 border-2 border-gray-200 focus:outline-none focus:ring-0 focus:border-[#e06b00] rounded-2xl transition duration-200 bg-gray-50 shadow-inner hover:border-[#e06b00]/50 font-semibold cursor-pointer">
+                            <option value="">Select District</option>
+                            @foreach($districts as $dist)
+                                <option value="{{ $dist['id'] }}">{{ $dist['text'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @error('selectedDistrict') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
+                </div>
+
+                <!-- Search By -->
+                <div class="w-full md:w-48 flex-shrink-0">
                     <label for="searchType" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Search By</label>
                     <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                             <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         </div>
-                        <select id="searchType" wire:model="searchType" x-model="$wire.searchType" class="block w-full pl-11 pr-10 py-3.5 text-base text-gray-900 border-2 border-gray-200 focus:outline-none focus:ring-0 focus:border-[#e06b00] rounded-2xl transition duration-200 bg-gray-50 shadow-inner hover:border-[#e06b00]/50 font-semibold cursor-pointer">
-                            <option value="aadhaar">Aadhaar Number</option>
-                            <option value="phone">Phone Number</option>
+                        <select id="searchType" wire:model="searchType" x-model="$wire.searchType" class="block w-full pl-10 pr-8 py-3.5 text-base text-gray-900 border-2 border-gray-200 focus:outline-none focus:ring-0 focus:border-[#e06b00] rounded-2xl transition duration-200 bg-gray-50 shadow-inner hover:border-[#e06b00]/50 font-semibold cursor-pointer">
+                            <option value="aadhaar">Aadhaar</option>
+                            <option value="phone">Phone</option>
                         </select>
                     </div>
                     @error('searchType') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
                 </div>
 
-                <div class="w-full md:w-1/2">
+                <!-- Aadhaar/Phone Input -->
+                <div class="w-full flex-1">
                     <label for="searchValue" x-text="$wire.searchType === 'aadhaar' ? 'Aadhaar Number' : 'Phone Number'" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Aadhaar Number</label>
                     <div class="relative group">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                             <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
                         </div>
-                        <input type="text" id="searchValue" wire:model="searchValue" :maxlength="$wire.searchType === 'aadhaar' ? 12 : 10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" :placeholder="$wire.searchType === 'aadhaar' ? 'Enter Aadhaar Number' : 'Enter Phone Number'" class="block w-full pl-11 pr-4 py-3.5 text-base text-gray-900 font-bold tracking-wider border-2 border-gray-200 rounded-2xl bg-gray-50 shadow-inner placeholder-gray-400 focus:outline-none focus:ring-0 focus:border-[#e06b00] transition duration-200 hover:border-[#e06b00]/50">
+                        <input type="text" id="searchValue" wire:model="searchValue" :maxlength="$wire.searchType === 'aadhaar' ? 12 : 10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" :placeholder="$wire.searchType === 'aadhaar' ? 'Enter Aadhaar' : 'Enter Phone'" class="block w-full pl-10 pr-3 py-3.5 text-base text-gray-900 font-bold tracking-wider border-2 border-gray-200 rounded-2xl bg-gray-50 shadow-inner placeholder-gray-400 focus:outline-none focus:ring-0 focus:border-[#e06b00] transition duration-200 hover:border-[#e06b00]/50">
                     </div>
                     @error('searchValue') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
                 </div>
 
-                <div class="w-full md:w-auto flex-shrink-0">
-                    <button type="submit" class="w-full md:w-auto inline-flex items-center justify-center px-10 py-3.5 border border-transparent text-lg font-bold rounded-xl text-white bg-gradient-to-r from-[#e06b00] to-[#b34700] hover:from-[#f5a623] hover:to-[#e06b00] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#e06b00] shadow-xl hover:shadow-2xl transition-all duration-300 ease-in-out transform hover:-translate-y-1">
-                        <svg wire:loading.remove wire:target="search" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                        <svg wire:loading wire:target="search" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <!-- Action Buttons -->
+                <div class="w-full md:w-auto flex-shrink-0 flex gap-2">
+                    <button type="submit" class="px-6 py-3.5 inline-flex items-center justify-center border border-transparent text-base font-bold rounded-xl text-white bg-gradient-to-r from-[#e06b00] to-[#b34700] hover:from-[#f5a623] hover:to-[#e06b00] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#e06b00] shadow-xl hover:shadow-2xl transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+                        <svg wire:loading.remove wire:target="search" class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <svg wire:loading wire:target="search" class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                         Search
+                    </button>
+                    <button type="button" wire:click="clearSearch" class="px-6 py-3.5 border-2 border-gray-200 text-base font-bold rounded-xl text-gray-700 bg-gray-50 hover:bg-gray-100 hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 transition-all duration-200">
+                        Clear
                     </button>
                 </div>
             </form>

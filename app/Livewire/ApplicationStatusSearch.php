@@ -11,9 +11,42 @@ class ApplicationStatusSearch extends Component
 {
     public $searchType = 'aadhaar';
     public $searchValue = '';
+    public $selectedDistrict = '';
     public $results = null;
     public $searched = false;
     public $searchTime = null;
+
+    public $districts = [
+        ['id' => 303, 'text' => "24 PARAGANAS NORTH"],
+        ['id' => 304, 'text' => "24 PARAGANAS SOUTH"],
+        ['id' => 664, 'text' => "Alipurduar"],
+        ['id' => 305, 'text' => "BANKURA"],
+        ['id' => 307, 'text' => "BIRBHUM"],
+        ['id' => 308, 'text' => "COOCHBEHAR"],
+        ['id' => 309, 'text' => "DARJEELING"],
+        ['id' => 310, 'text' => "DINAJPUR DAKSHIN"],
+        ['id' => 311, 'text' => "DINAJPUR UTTAR"],
+        ['id' => 312, 'text' => "HOOGHLY"],
+        ['id' => 313, 'text' => "HOWRAH"],
+        ['id' => 314, 'text' => "JALPAIGURI"],
+        ['id' => 703, 'text' => "Jhargram"],
+        ['id' => 702, 'text' => "KALIMPONG"],
+        ['id' => 316, 'text' => "MALDAH"],
+        ['id' => 317, 'text' => "MEDINIPUR EAST"],
+        ['id' => 318, 'text' => "MEDINIPUR WEST"],
+        ['id' => 319, 'text' => "MURSHIDABAD"],
+        ['id' => 320, 'text' => "NADIA"],
+        ['id' => 704, 'text' => "PASCHIM BARDHAMAN"],
+        ['id' => 306, 'text' => "PURBA BARDHAMAN"],
+        ['id' => 321, 'text' => "PURULIA"],
+        ['id' => 315, 'text' => "KMC"]
+    ];
+
+    protected $validationAttributes = [
+        'selectedDistrict' => 'district',
+        'searchValue' => 'search value',
+        'searchType' => 'search type',
+    ];
 
     public function rules()
     {
@@ -22,6 +55,7 @@ class ApplicationStatusSearch extends Component
                 ? 'required|digits:12' 
                 : 'required|digits:10',
             'searchType' => 'required|in:aadhaar,phone',
+            'selectedDistrict' => 'required|integer|in:' . implode(',', array_column($this->districts, 'id')),
         ];
     }
 
@@ -31,7 +65,17 @@ class ApplicationStatusSearch extends Component
         $this->validate();
         $this->searched = true;
         
-        $activeZones = ZoneDB::activeZones();
+        $activeZones = [];
+        if ($this->selectedDistrict) {
+            try {
+                $resolvedZone = ZoneDB::resolveZone((int) $this->selectedDistrict);
+                $activeZones = [$resolvedZone];
+            } catch (\Exception $e) {
+                $activeZones = ZoneDB::activeZones();
+            }
+        } else {
+            $activeZones = ZoneDB::activeZones();
+        }
         $allResults = collect();
 
         // Helper to apply OR conditions instead of whereIn
@@ -57,6 +101,7 @@ class ApplicationStatusSearch extends Component
                 $matches = DB::connection($connName)->table('dbt_apy.family_members')
                     ->select(['family_id', 'lgd_district_code', 'created_by_dist_code'])
                     ->where($searchField, $this->searchValue)
+                    ->where('lgd_district_code', (int) $this->selectedDistrict)
                     ->where(function($q) {
                         $q->where('is_deleted', false)
                           ->orWhereNull('is_deleted');
@@ -623,6 +668,16 @@ class ApplicationStatusSearch extends Component
         }
         $this->results = $mapped;
         $this->searchTime = round(microtime(true) - $startTime, 4);
+    }
+    
+    public function clearSearch()
+    {
+        $this->searchValue = '';
+        $this->selectedDistrict = '';
+        $this->results = null;
+        $this->searched = false;
+        $this->searchTime = null;
+        $this->resetErrorBag();
     }
     
     public function render()
