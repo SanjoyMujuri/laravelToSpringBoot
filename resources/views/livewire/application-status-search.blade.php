@@ -64,6 +64,12 @@
         <!-- Results Section -->
         @if($searched)
             <div wire:loading.remove wire:target="search" class="mt-8">
+                @if($searchTime)
+                    <div class="mb-4 text-sm text-gray-500 font-semibold flex items-center gap-1.5 justify-end">
+                        <svg class="w-4.5 h-4.5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        Search completed in <span class="text-gray-900 font-black">{{ $searchTime }}</span> seconds.
+                    </div>
+                @endif
                 @if(empty($results))
                     <div class="bg-white rounded-2xl shadow-sm p-12 text-center border border-gray-100">
                         <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

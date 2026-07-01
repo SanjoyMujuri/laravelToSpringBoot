@@ -13,6 +13,7 @@ class ApplicationStatusSearch extends Component
     public $searchValue = '';
     public $results = null;
     public $searched = false;
+    public $searchTime = null;
 
     public function rules()
     {
@@ -26,6 +27,7 @@ class ApplicationStatusSearch extends Component
 
     public function search()
     {
+        $startTime = microtime(true);
         $this->validate();
         $this->searched = true;
         
@@ -431,6 +433,7 @@ class ApplicationStatusSearch extends Component
             ];
         }
         $this->results = $mapped;
+        $this->searchTime = round(microtime(true) - $startTime, 4);
     }
     
     public function render()
