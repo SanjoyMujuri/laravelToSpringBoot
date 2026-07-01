@@ -55,7 +55,7 @@ class ApplicationStatusSearch extends Component
                 
                 // Step 1: Find matching family IDs and district codes based ONLY on indexed search field
                 $matches = DB::connection($connName)->table('dbt_apy.family_members')
-                    ->select(['family_id', 'lgd_district_code'])
+                    ->select(['family_id', 'lgd_district_code', 'created_by_dist_code'])
                     ->where($searchField, $this->searchValue)
                     ->where(function($q) {
                         $q->where('is_deleted', false)
@@ -69,11 +69,13 @@ class ApplicationStatusSearch extends Component
 
                 $matchingFamilyIds = $matches->pluck('family_id')->filter()->unique()->values()->toArray();
                 $matchingDistrictCodes = $matches->pluck('lgd_district_code')->filter()->unique()->values()->toArray();
+                $matchingCreatedByDistrictCodes = $matches->pluck('created_by_dist_code')->filter()->unique()->values()->toArray();
 
                 // Step 2 & 3: Fetch family details and family members for all matched family IDs in one go (with partition pruning)
                 if (count($matchingFamilyIds) === 1) {
                     $fid = $matchingFamilyIds[0];
                     $districtCode = $matchingDistrictCodes[0] ?? null;
+                    $createdByDistCode = $matchingCreatedByDistrictCodes[0] ?? null;
 
                     $familiesQuery = DB::connection($connName)->table('dbt_apy.families')
                         ->select([
@@ -83,11 +85,16 @@ class ApplicationStatusSearch extends Component
                             'verification_remarks',
                             'approval_datetime',
                             'approval_remarks',
-                            'updated_by'
+                            'updated_by',
+                            'lgd_district_code',
+                            'created_by_dist_code'
                         ])
                         ->where('id', $fid);
                     if ($districtCode) {
                         $familiesQuery->where('lgd_district_code', $districtCode);
+                    }
+                    if ($createdByDistCode) {
+                        $familiesQuery->where('created_by_dist_code', $createdByDistCode);
                     }
                     $families = $familiesQuery->get()->keyBy('id');
 
@@ -118,11 +125,15 @@ class ApplicationStatusSearch extends Component
                             'updated_at',
                             'lgd_district_code',
                             'lgd_block_mc_code',
-                            'family_id'
+                            'family_id',
+                            'created_by_dist_code'
                         ])
                         ->where('family_id', $fid);
                     if ($districtCode) {
                         $membersQuery->where('lgd_district_code', $districtCode);
+                    }
+                    if ($createdByDistCode) {
+                        $membersQuery->where('created_by_dist_code', $createdByDistCode);
                     }
                     $members = $membersQuery
                         ->where(function($q) {
@@ -143,10 +154,13 @@ class ApplicationStatusSearch extends Component
                             'verification_remarks',
                             'approval_datetime',
                             'approval_remarks',
-                            'updated_by'
+                            'updated_by',
+                            'lgd_district_code',
+                            'created_by_dist_code'
                         ]);
                     $familiesQuery = $applyOrConditions($familiesQuery, 'id', $matchingFamilyIds);
                     $familiesQuery = $applyOrConditions($familiesQuery, 'lgd_district_code', $matchingDistrictCodes);
+                    $familiesQuery = $applyOrConditions($familiesQuery, 'created_by_dist_code', $matchingCreatedByDistrictCodes);
                     $families = $familiesQuery->get()->keyBy('id');
 
                     $membersQuery = DB::connection($connName)->table('dbt_apy.family_members')
@@ -176,10 +190,12 @@ class ApplicationStatusSearch extends Component
                             'updated_at',
                             'lgd_district_code',
                             'lgd_block_mc_code',
-                            'family_id'
+                            'family_id',
+                            'created_by_dist_code'
                         ]);
                     $membersQuery = $applyOrConditions($membersQuery, 'family_id', $matchingFamilyIds);
                     $membersQuery = $applyOrConditions($membersQuery, 'lgd_district_code', $matchingDistrictCodes);
+                    $membersQuery = $applyOrConditions($membersQuery, 'created_by_dist_code', $matchingCreatedByDistrictCodes);
                     $members = $membersQuery
                         ->where(function($q) {
                             $q->where('is_deleted', false)
@@ -203,6 +219,8 @@ class ApplicationStatusSearch extends Component
                     $member->f_updated_by = $family->updated_by ?? null;
                     $member->fm_updated_by = $member->updated_by ?? null;
                     $member->fm_updated_at = $member->updated_at ?? null;
+                    $member->f_lgd_district_code = $family->lgd_district_code ?? null;
+                    $member->f_created_by_dist_code = $family->created_by_dist_code ?? null;
 
                     $allResults->push($member);
                 }
@@ -224,7 +242,13 @@ class ApplicationStatusSearch extends Component
         $results = $allResults->sortBy('family_id');
 
         // Gather all unique codes/IDs for bulk pre-fetching (avoids queries in foreach loop)
-        $districtCodes = $results->pluck('lgd_district_code')->filter()->unique()->values()->toArray();
+        $districtCodes = $results->pluck('lgd_district_code')
+            ->concat($results->pluck('created_by_dist_code'))
+            ->concat($results->pluck('f_created_by_dist_code'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->toArray();
         $blockCodes = $results->pluck('lgd_block_mc_code')->filter()->unique()->values()->toArray();
         
         $userIds = collect();
@@ -308,6 +332,9 @@ class ApplicationStatusSearch extends Component
         foreach($results as $res) {
             $districtName = !empty($res->lgd_district_code) ? ($districtMap[$res->lgd_district_code] ?? 'Unknown') : 'Unknown';
             $blockName = !empty($res->lgd_block_mc_code) ? ($blockMap[$res->lgd_block_mc_code] ?? 'Unknown') : 'Unknown';
+
+            $createdByDistCode = $res->created_by_dist_code ?? $res->f_created_by_dist_code ?? null;
+            $createdByDistName = !empty($createdByDistCode) ? ($districtMap[$createdByDistCode] ?? 'Unknown') : 'Unknown';
 
             $source = 'Unknown';
             if (strtoupper($res->create_mode) === 'C') {
@@ -419,6 +446,9 @@ class ApplicationStatusSearch extends Component
                 'created_by' => $res->created_by,
                 'district' => $districtName,
                 'block' => $blockName,
+                'lgd_district_code' => $res->lgd_district_code ?? $res->f_lgd_district_code ?? null,
+                'created_by_dist_code' => $createdByDistCode,
+                'created_by_district' => $createdByDistName,
                 // Extra Application Details
                 'dob' => $res->date_of_birth ?? 'N/A',
                 'gender' => $res->gender ?? 'N/A',
