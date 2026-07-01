@@ -11,6 +11,9 @@ class LotWiseApproveTrack extends Component
     public $aadhaar_no = '';
     public $trackResult = null;
     public $errorCauses = [];
+    
+    // ── DB connection ────────────────────────────────────────────────────
+    public string $connRead = 'psql_conRead';
 
     protected $rules = [
         'aadhaar_no' => 'required|numeric|digits:12',
@@ -22,32 +25,30 @@ class LotWiseApproveTrack extends Component
         $this->trackResult = null;
         $this->errorCauses = [];
 
-        // DB connection list as per user's prompt
-        $zones = ['zone1_read', 'zone2_read'];
+        // DB connection matching other Lot components
+        $connection = $this->connRead;
         $foundInJuly = null;
-        $foundZone = null;
 
         // 1. Check in cross_check.family_members_apy_july
-        foreach ($zones as $zone) {
-            try {
-                $record = DB::connection($zone)->table('cross_check.family_members_apy_july')
-                    ->where('aadhaar_no', $this->aadhaar_no)
-                    ->first();
-                if ($record) {
-                    $foundInJuly = $record;
-                    $foundZone = $zone;
-                    break;
-                }
-            } catch (\Exception $e) {
-                // Table might not exist or connection failed, skip to next
-                continue;
-            }
+        try {
+            $foundInJuly = DB::connection($connection)->table('cross_check.family_members_apy_july')
+                ->where('aadhaar_no', $this->aadhaar_no)
+                ->first();
+        } catch (\Exception $e) {
+            // Connection failed or table doesn't exist
         }
 
         if (!$foundInJuly) {
             $this->trackResult = [
                 'status' => 'Not Applied',
-                'message' => 'Aadhaar not found in applied list (cross_check.family_members_apy_july) across zones.'
+                'message' => 'Aadhaar not found in applied list (cross_check.family_members_apy_july).',
+                'applied' => false,
+                'eligible' => false,
+                'lot_created' => false,
+                'approved' => false,
+                'zone' => null,
+                'master_details' => null,
+                'lot_no' => null
             ];
             return;
         }
@@ -58,14 +59,14 @@ class LotWiseApproveTrack extends Component
             'eligible' => false,
             'lot_created' => false,
             'approved' => false,
-            'zone' => $foundZone,
+            'zone' => 'Consolidated DB',
             'master_details' => null,
             'lot_no' => null
         ];
 
         // 2. Check in cross_check.family_members_apy_july_eligible
         try {
-            $eligibleRecord = DB::connection($foundZone)->table('cross_check.family_members_apy_july_eligible')
+            $eligibleRecord = DB::connection($connection)->table('cross_check.family_members_apy_july_eligible')
                 ->where('aadhaar_no', $this->aadhaar_no)
                 ->first();
         } catch (\Exception $e) {
@@ -81,13 +82,13 @@ class LotWiseApproveTrack extends Component
             if ($trackData['lot_no'] != 0) {
                 try {
                     // Try with aadhaar_no first
-                    $lotDetail = DB::connection($foundZone)->table('cross_check.ay_lot_details')
+                    $lotDetail = DB::connection($connection)->table('cross_check.ay_lot_details')
                         ->where('aadhaar_no', $this->aadhaar_no)
                         ->first();
 
                     // If not found by aadhaar_no, and if eligibleRecord has family_id, try by family_id
                     if (!$lotDetail && isset($eligibleRecord->family_id)) {
-                        $lotDetail = DB::connection($foundZone)->table('cross_check.ay_lot_details')
+                        $lotDetail = DB::connection($connection)->table('cross_check.ay_lot_details')
                             ->where('family_id', $eligibleRecord->family_id)
                             ->first();
                     }
@@ -99,7 +100,7 @@ class LotWiseApproveTrack extends Component
 
                         // Check in cross_check.ay_lot_master for master details
                         try {
-                            $masterDetail = DB::connection($foundZone)->table('cross_check.ay_lot_master')
+                            $masterDetail = DB::connection($connection)->table('cross_check.ay_lot_master')
                                 ->where('lot_no', $lotDetail->lot_no)
                                 ->first();
                             if ($masterDetail) {

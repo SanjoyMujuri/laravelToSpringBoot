@@ -19,7 +19,7 @@
                     Lot-Wise Approve Track
                 </h2>
                 <p class="text-blue-100 text-xs mt-0.5">
-                    Track application status across zones using Aadhaar Number
+                    Track application status using Aadhaar Number
                 </p>
             </div>
         </div>
@@ -167,13 +167,6 @@
                                     {{ $trackResult['status'] }}
                                 </span>
                             </div>
-
-                            @if($trackResult['zone'])
-                            <div>
-                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Data Zone</span>
-                                <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['zone'] }}</span>
-                            </div>
-                            @endif
 
                             @if($trackResult['lot_no'])
                             <div class="col-span-2">
