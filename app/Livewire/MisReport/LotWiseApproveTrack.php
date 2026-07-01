@@ -48,7 +48,8 @@ class LotWiseApproveTrack extends Component
                 'approved' => false,
                 'zone' => null,
                 'master_details' => null,
-                'lot_no' => null
+                'lot_no' => null,
+                'applicant_details' => null
             ];
             return;
         }
@@ -61,7 +62,16 @@ class LotWiseApproveTrack extends Component
             'approved' => false,
             'zone' => 'Consolidated DB',
             'master_details' => null,
-            'lot_no' => null
+            'lot_no' => null,
+            'applicant_details' => [
+                'member_name' => $foundInJuly->member_name ?? 'N/A',
+                'mobile_no' => $foundInJuly->mobile_no ?? 'N/A',
+                'gender' => $foundInJuly->gender ?? 'N/A',
+                'dob' => $foundInJuly->date_of_birth ?? 'N/A',
+                'epic_no' => $foundInJuly->epic_no ?? 'N/A',
+                'family_id' => $foundInJuly->family_id ?? 'N/A',
+                'ekyc_status' => $foundInJuly->ekyc_status ?? 'N/A'
+            ]
         ];
 
         // 2. Check in cross_check.family_members_apy_july_eligible

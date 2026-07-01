@@ -169,12 +169,52 @@
                             </div>
 
                             @if($trackResult['lot_no'])
-                            <div class="col-span-2">
+                            <div>
                                 <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Lot Number</span>
                                 <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['lot_no'] }}</span>
                             </div>
                             @endif
                         </div>
+                        
+                        @if($trackResult['applicant_details'])
+                        <div class="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+                            <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-3 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                Applicant Details
+                            </span>
+                            
+                            <div class="grid grid-cols-2 gap-y-3 gap-x-4">
+                                <div class="col-span-2 sm:col-span-1">
+                                    <span class="block text-[10px] text-gray-500 font-semibold mb-0.5">Name</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['applicant_details']['member_name'] }}</span>
+                                </div>
+                                <div class="col-span-2 sm:col-span-1">
+                                    <span class="block text-[10px] text-gray-500 font-semibold mb-0.5">Family ID</span>
+                                    <span class="font-medium text-gray-900 dark:text-white text-xs">{{ $trackResult['applicant_details']['family_id'] }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] text-gray-500 font-semibold mb-0.5">Gender</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['applicant_details']['gender'] }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] text-gray-500 font-semibold mb-0.5">DOB</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['applicant_details']['dob'] }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] text-gray-500 font-semibold mb-0.5">Mobile</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['applicant_details']['mobile_no'] }}</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] text-gray-500 font-semibold mb-0.5">EPIC / Voter ID</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['applicant_details']['epic_no'] }}</span>
+                                </div>
+                                <div class="col-span-2">
+                                    <span class="block text-[10px] text-gray-500 font-semibold mb-0.5">eKYC Status</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['applicant_details']['ekyc_status'] }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
 
                         @if($trackResult['master_details'])
                         <div class="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4">
