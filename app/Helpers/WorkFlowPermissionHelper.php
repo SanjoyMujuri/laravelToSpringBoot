@@ -621,4 +621,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('enable-users', $schemeId);
     }
+
+    public static function canLotTrack($schemeId = null): bool
+    {
+        return self::hasPermission('lot-track', $schemeId);
+    }
 }
