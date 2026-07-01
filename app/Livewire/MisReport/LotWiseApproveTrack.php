@@ -87,7 +87,7 @@ class LotWiseApproveTrack extends Component
 
                     // If not found by aadhaar_no, and if eligibleRecord has family_id, try by family_id
                     if (!$lotDetail && isset($eligibleRecord->family_id)) {
-                         $lotDetail = DB::connection($foundZone)->table('cross_check.ay_lot_details')
+                        $lotDetail = DB::connection($foundZone)->table('cross_check.ay_lot_details')
                             ->where('family_id', $eligibleRecord->family_id)
                             ->first();
                     }
@@ -174,7 +174,7 @@ class LotWiseApproveTrack extends Component
 
         if (isset($record->date_of_birth) && isset($record->date_of_birth_as_per_aadhaar)) {
             $dobDb = date('Y-m-d', strtotime($record->date_of_birth));
-            
+
             // Assuming date_of_birth_as_per_aadhaar is DD-MM-YYYY as per query
             $aadhaarDateObj = DateTime::createFromFormat('d-m-Y', $record->date_of_birth_as_per_aadhaar);
             if ($aadhaarDateObj) {
@@ -183,10 +183,10 @@ class LotWiseApproveTrack extends Component
                     $causes[] = "DOB mismatch (DB: {$record->date_of_birth} vs Aadhaar: {$record->date_of_birth_as_per_aadhaar})";
                 }
             } else {
-                 $causes[] = "Could not parse Aadhaar DOB: {$record->date_of_birth_as_per_aadhaar}";
+                $causes[] = "Could not parse Aadhaar DOB: {$record->date_of_birth_as_per_aadhaar}";
             }
         } else {
-             $causes[] = "DOB information is missing for comparison";
+            $causes[] = "DOB information is missing for comparison";
         }
 
         if (isset($record->ekyc_status) && strtoupper(trim($record->ekyc_status)) !== 'EKYC') {
@@ -198,6 +198,6 @@ class LotWiseApproveTrack extends Component
 
     public function render()
     {
-        return view('livewire.mis-report.lot-wise-approve-track')->layout('layouts.app');
+        return view('livewire.mis-report.lot-wise-approve-track');
     }
 }

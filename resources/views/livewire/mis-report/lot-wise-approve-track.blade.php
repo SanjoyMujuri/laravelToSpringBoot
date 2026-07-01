@@ -5,113 +5,232 @@
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4 p-6">
-        <h2 class="text-xl font-bold text-gray-800 dark:text-gray-200 mb-4">Lot-Wise Approve Track</h2>
+    {{-- Main Card --}}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4">
 
-        <form wire:submit.prevent="track" class="flex gap-4 items-end">
-            <div class="w-full max-w-sm">
-                <label for="aadhaar_no" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Aadhaar Number <span class="text-red-500">*</span></label>
-                <input type="text" id="aadhaar_no" wire:model.defer="aadhaar_no" maxlength="12"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-                       placeholder="Enter 12-digit Aadhaar Number" required>
-                @error('aadhaar_no') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+        {{-- Card Header --}}
+        <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3"
+            style="background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 50%, #60a5fa 100%);">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    Lot-Wise Approve Track
+                </h2>
+                <p class="text-blue-100 text-xs mt-0.5">
+                    Track application status across zones using Aadhaar Number
+                </p>
             </div>
-            
-            <button type="submit"
-                    class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md transition-colors duration-200">
-                Track Status
-            </button>
-        </form>
-    </div>
+        </div>
 
-    @if($trackResult)
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4 p-6">
-            <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200 mb-4 border-b pb-2">Tracking Result</h3>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <h4 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Status Overview</h4>
-                    <ul class="space-y-3">
-                        <li class="flex items-center">
-                            @if($trackResult['applied'])
-                                <svg class="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            @else
-                                <svg class="w-5 h-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            @endif
-                            <span class="font-medium text-gray-700 dark:text-gray-300">Applied</span>
-                        </li>
-                        
-                        <li class="flex items-center">
-                            @if($trackResult['eligible'])
-                                <svg class="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            @else
-                                <svg class="w-5 h-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            @endif
-                            <span class="font-medium text-gray-700 dark:text-gray-300">Eligible</span>
-                        </li>
-
-                        @if($trackResult['eligible'])
-                        <li class="flex items-center">
-                            @if($trackResult['lot_created'])
-                                <svg class="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            @else
-                                <svg class="w-5 h-5 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            @endif
-                            <span class="font-medium text-gray-700 dark:text-gray-300">Lot Created</span>
-                        </li>
-                        
-                        <li class="flex items-center">
-                            @if($trackResult['approved'])
-                                <svg class="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                            @else
-                                <svg class="w-5 h-5 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            @endif
-                            <span class="font-medium text-gray-700 dark:text-gray-300">Approved for July Lot Payment</span>
-                        </li>
-                        @endif
-                    </ul>
+        {{-- Form Section --}}
+        <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
+            <form wire:submit.prevent="track" class="flex flex-col md:flex-row gap-4 items-end">
+                <div class="w-full max-w-sm">
+                    <label for="aadhaar_no" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                        Aadhaar Number <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="aadhaar_no" wire:model="aadhaar_no" maxlength="12"
+                        class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
+                        placeholder="Enter 12-digit Aadhaar Number" required>
+                    @error('aadhaar_no') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
                 </div>
-                
+
+                <button type="submit"
+                    class="inline-flex items-center gap-2 px-5 py-2
+                               bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg
+                               shadow-sm transition-all duration-200 transform hover:scale-[1.02]
+                               focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 w-full md:w-auto justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span>Track Status</span>
+                </button>
+            </form>
+        </div>
+
+        {{-- Results Section --}}
+        @if($trackResult)
+        <div class="p-6">
+            <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200 mb-6 flex items-center gap-2">
+                <svg class="w-5 h-5 text-[#2563eb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                Tracking Result
+            </h3>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {{-- Status Timeline --}}
                 <div>
-                    <h4 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Details</h4>
-                    <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 text-sm text-gray-700 dark:text-gray-300">
-                        <p class="mb-2"><span class="font-medium">Current Status:</span> <span class="px-2 py-1 bg-blue-100 text-blue-800 rounded font-semibold">{{ $trackResult['status'] }}</span></p>
-                        
-                        @if($trackResult['zone'])
-                            <p class="mb-2"><span class="font-medium">Zone:</span> {{ $trackResult['zone'] }}</p>
-                        @endif
-                        
-                        @if($trackResult['lot_no'])
-                            <p class="mb-2"><span class="font-medium">Lot No:</span> {{ $trackResult['lot_no'] }}</p>
-                        @endif
+                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Status Journey</h4>
+                    <div class="relative border-l border-gray-200 dark:border-gray-700 ml-3 space-y-6">
+
+                        {{-- Step 1: Applied --}}
+                        <div class="relative pl-6">
+                            @if($trackResult['applied'])
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
+                                <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-900 dark:text-white">Applied</h5>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Found in July Application List</p>
+                            @else
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-red-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-red-900">
+                                <svg class="w-3.5 h-3.5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-900 dark:text-white">Not Applied</h5>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Not found in any active zone.</p>
+                            @endif
+                        </div>
+
+                        {{-- Step 2: Eligible --}}
+                        <div class="relative pl-6">
+                            @if($trackResult['eligible'])
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
+                                <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-900 dark:text-white">Eligible</h5>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Application passed all eligibility criteria</p>
+                            @else
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 {{ $trackResult['applied'] ? 'bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-400' : 'bg-gray-100 dark:bg-gray-700 text-gray-400' }} rounded-full ring-4 ring-white dark:ring-gray-800">
+                                @if($trackResult['applied'])
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                                @else
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                </svg>
+                                @endif
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-900 dark:text-white {{ !$trackResult['applied'] ? 'opacity-50' : '' }}">Eligible</h5>
+                            @endif
+                        </div>
+
+                        {{-- Step 3: Lot Created --}}
+                        <div class="relative pl-6">
+                            @if($trackResult['lot_created'])
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
+                                <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-900 dark:text-white">Lot Created</h5>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Lot No: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $trackResult['lot_no'] }}</span></p>
+                            @else
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-gray-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-gray-700">
+                                <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                </svg>
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-500 dark:text-gray-400">Lot Created</h5>
+                            @endif
+                        </div>
+
+                        {{-- Step 4: Approved --}}
+                        <div class="relative pl-6">
+                            @if($trackResult['approved'])
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
+                                <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-900 dark:text-white">Approved for Payment</h5>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Ready for July lot payment processing</p>
+                            @else
+                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-gray-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-gray-700">
+                                <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                </svg>
+                            </span>
+                            <h5 class="text-sm font-bold text-gray-500 dark:text-gray-400">Approved for Payment</h5>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Details Panel --}}
+                <div>
+                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Metadata & Details</h4>
+                    <div class="bg-[#f8fafc] dark:bg-gray-800/80 rounded-xl p-5 border border-gray-100 dark:border-gray-700 shadow-inner text-sm text-gray-700 dark:text-gray-300">
+
+                        <div class="grid grid-cols-2 gap-y-3 gap-x-4 mb-4">
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Current Status</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                                    {{ $trackResult['status'] }}
+                                </span>
+                            </div>
+
+                            @if($trackResult['zone'])
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Data Zone</span>
+                                <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['zone'] }}</span>
+                            </div>
+                            @endif
+
+                            @if($trackResult['lot_no'])
+                            <div class="col-span-2">
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Lot Number</span>
+                                <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['lot_no'] }}</span>
+                            </div>
+                            @endif
+                        </div>
 
                         @if($trackResult['master_details'])
-                            <p class="mb-1 mt-3 font-medium border-b border-gray-200 dark:border-gray-600 pb-1">Master Lot Details:</p>
-                            <pre class="whitespace-pre-wrap text-xs bg-gray-100 dark:bg-gray-800 p-2 rounded mt-1 max-h-48 overflow-y-auto">{{ json_encode($trackResult['master_details'], JSON_PRETTY_PRINT) }}</pre>
+                        <div class="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+                            <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-2 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                                </svg>
+                                Master Lot Payload
+                            </span>
+                            <div class="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                                <pre class="text-[11px] text-green-400 font-mono leading-relaxed">{{ json_encode($trackResult['master_details'], JSON_PRETTY_PRINT) }}</pre>
+                            </div>
+                        </div>
                         @endif
                     </div>
                 </div>
             </div>
 
+            {{-- Ineligibility Causes Alert --}}
             @if(count($errorCauses) > 0)
-                <div class="mt-6 p-4 border border-red-200 bg-red-50 rounded-lg">
-                    <h4 class="text-red-800 font-bold mb-2 flex items-center">
-                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                        Ineligibility Causes:
-                    </h4>
-                    <ul class="list-disc pl-5 text-red-700 text-sm space-y-1">
+            <div class="mt-8 flex items-start gap-4 p-5 border border-red-200 bg-red-50 dark:bg-red-900/20 dark:border-red-800/30 rounded-xl">
+                <div class="flex-shrink-0 mt-0.5">
+                    <div class="w-8 h-8 flex items-center justify-center rounded-full bg-red-100 dark:bg-red-900/50">
+                        <svg class="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-red-800 dark:text-red-400 mb-2">Ineligibility Causes</h4>
+                    <ul class="list-disc pl-5 text-red-700 dark:text-red-300 text-xs sm:text-sm space-y-1.5 marker:text-red-400">
                         @foreach($errorCauses as $cause)
-                            <li>{{ $cause }}</li>
+                        <li>{{ $cause }}</li>
                         @endforeach
                     </ul>
                 </div>
+            </div>
             @endif
-            
+
+            {{-- Not Applied Alert --}}
             @if(!$trackResult['applied'])
-                <div class="mt-6 p-4 border border-yellow-200 bg-yellow-50 rounded-lg text-yellow-800 text-sm">
-                    {{ $trackResult['message'] }}
-                </div>
+            <div class="mt-8 flex items-center gap-3 p-4 border border-yellow-200 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-800/30 rounded-xl text-yellow-800 dark:text-yellow-400 text-sm">
+                <svg class="w-5 h-5 flex-shrink-0 text-yellow-600 dark:text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <span class="font-medium">{{ $trackResult['message'] }}</span>
+            </div>
             @endif
         </div>
-    @endif
+        @endif
+    </div>
 </div>
