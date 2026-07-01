@@ -108,7 +108,7 @@ class LotApproval extends Component
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lot_no', $targetLot)
                 ->update([
-                    'lot_status' => 2,                   
+                    'lot_status' => 2,
                     'approved_by' => Auth::id(),
                     'approved_at' => now(),
 
@@ -225,7 +225,7 @@ class LotApproval extends Component
             $this->rejectRemarks = ''; // reset
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $targetLot . ' has been rejected.']);
             $this->dispatch('close-reject-lot-modal');
-            
+
             if ($lotNo == null) {
                 $this->closeLotDetails();
             }
@@ -250,12 +250,8 @@ class LotApproval extends Component
     {
         $this->validate([
             'district_id'      => 'required',
-            'local_body_code'  => 'required',
-            'selected_gp_ward' => 'required',
         ], [
             'district_id.required'      => 'Please select a District.',
-            'local_body_code.required'  => 'Please select a Block/Municipality.',
-            'selected_gp_ward.required' => 'Please select GP/Ward.',
         ]);
 
         $this->search_local_body_code = $this->local_body_code;
@@ -773,7 +769,7 @@ class LotApproval extends Component
         foreach ($members as $idx => $m) {
             $code = $m->lgd_gp_ward_code;
             $gpName = $gps[$code] ?? ($wards[$code] ?? '');
-            
+
             $aadhaarMasked = '********' . substr($m->aadhaar_no ?? '', -4);
             $status = $m->detail_status == 1 ? 'Active' : 'Rejected';
             $dob = $m->date_of_birth ? date('d-M-Y', strtotime($m->date_of_birth)) : 'N/A';

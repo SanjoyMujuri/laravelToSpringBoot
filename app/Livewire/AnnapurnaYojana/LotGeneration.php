@@ -110,53 +110,72 @@ class LotGeneration extends Component
         $this->validate([
             'district_id'      => 'required',
             'selected_block_mc_code'  => 'required',
-            'selected_gp_ward' => 'required',
             'lot_count'        => 'required|in:100,500,1000',
         ], [
             'district_id.required'      => 'Please select a District.',
             'selected_block_mc_code.required'  => 'Please select a Block/Municipality.',
-            'selected_gp_ward.required' => 'Please select GP/Ward.',
             'lot_count.required'        => 'Please select Lot Count Limit.',
         ]);
 
         try {
-            $pendingCountResult = DB::connection($this->connWrite)->select(
-                "SELECT cross_check.ay_get_pending_beneficiary_count(?, ?, ?, ?, ?) AS ben_count",
-                [
-                    (int) $this->district_id,
-                    (int) $this->local_body_code,
-                    (int) $this->district_id,
-                    (int) $this->selected_block_mc_code,
-                    (int) $this->selected_gp_ward
-                ]
-            );
 
-            $pendingCount = $pendingCountResult[0]->ben_count ?? 0;
+            DB::connection($this->connWrite)->beginTransaction();
+            // $pendingCountResult = DB::connection($this->connWrite)->select(
+            //     "SELECT cross_check.ay_get_pending_beneficiary_count(?, ?, ?, ?, ?) AS ben_count",
+            //     [
+            //         (int) $this->district_id,
+            //         (int) $this->local_body_code,
+            //         (int) $this->district_id,
+            //         (int) $this->selected_block_mc_code,
+            //         (int) $this->selected_gp_ward
+            //     ]
+            // );
 
-            if ($pendingCount <= 0) {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No Pending']);
-                return;
+            // $pendingCount = $pendingCountResult[0]->ben_count ?? 0;
+
+            // if ($pendingCount <= 0) {
+            //     $this->dispatch('toastr', ['type' => 'info', 'message' => 'No Pending']);
+            //     return;
+            // }
+
+            if ($this->selected_gp_ward) {
+                $result = DB::connection($this->connWrite)->select(
+                    "SELECT cross_check.ay_generate_lot(?, ?, ?, ?, ?, ?, ?) AS lot_no",
+                    [
+                        (int) $this->district_id,
+                        (int) $this->local_body_code,
+                        (int) $this->district_id,
+                        (int) $this->selected_block_mc_code,
+                        (int) $this->selected_gp_ward,
+                        (int) $this->lot_count,
+                        (int) Auth::id()
+                    ]
+                );
+            } else {
+                $result = DB::connection($this->connWrite)->select(
+                    "SELECT cross_check.ay_generate_lot_without_gp_restriction(?, ?, ?, ?, ?, ?) AS lot_no",
+                    [
+                        (int) $this->district_id,
+                        (int) $this->local_body_code,
+                        (int) $this->district_id,
+                        (int) $this->selected_block_mc_code,
+                        (int) $this->lot_count,
+                        (int) Auth::id()
+                    ]
+                );
             }
 
-            $result = DB::connection($this->connWrite)->select(
-                "SELECT cross_check.ay_generate_lot(?, ?, ?, ?, ?, ?, ?) AS lot_no",
-                [
-                    (int) $this->district_id,
-                    (int) $this->local_body_code,
-                    (int) $this->district_id,
-                    (int) $this->selected_block_mc_code,
-                    (int) $this->selected_gp_ward,
-                    (int) $this->lot_count,
-                    (int) Auth::id()
-                ]
-            );
+
 
             $lotNo = $result[0]->lot_no ?? null;
 
             if (empty($lotNo)) {
+                DB::connection($this->connWrite)->rollBack();
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'No eligible members found matching the filters or lot generation failed.']);
                 return;
             }
+
+            DB::connection($this->connWrite)->commit();
 
             $this->current_lot_no      = $lotNo;
             $this->has_generated_draft = true;
@@ -164,6 +183,7 @@ class LotGeneration extends Component
             $this->show_pending_lots   = false;
             $this->dispatch('toastr', ['type' => 'success', 'message' => 'Lot ' . $lotNo . ' generated successfully.']);
         } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollBack();
             Log::error('Lot generation error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error generating lot: ' . $e->getMessage()]);
         }

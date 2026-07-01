@@ -86,7 +86,7 @@
                             wire:loading.attr="disabled"
                             wire:target="generateLot"
                             x-on:click="
-                                    gpWardError = (!$wire.district_id || !$wire.selected_block_mc_code || !$wire.selected_gp_ward) ? 'Please complete all LGD selections (District, Block, GP/Ward).' : '';
+                                    gpWardError = (!$wire.district_id || !$wire.selected_block_mc_code) ? 'Please complete all LGD selections (District, Block).' : '';
                                     lotCountError = !$wire.lot_count ? 'Please select Lot Count Limit.' : '';
                                     if (!gpWardError && !lotCountError) {
                                         $wire.generateLot();

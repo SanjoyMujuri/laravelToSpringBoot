@@ -1,10 +1,10 @@
-<div class="w-full space-y-6 pb-12" 
+<div class="w-full space-y-6 pb-12"
     x-data="{ showConfirmApprove: false, showConfirmReject: false, showProcessModal: false, selectedMemberToReject: null, rejectType: true }"
     @close-approve-lot-modal.window="showConfirmApprove = false; showProcessModal = false;">
 
     {{-- Page Header --}}
     <div class="shadow-lg rounded-2xl px-6 py-5 flex items-center justify-between border border-white/10"
-         style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
+        style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
         <div>
             <h1 class="text-xl font-extrabold text-white tracking-wide">
                 {{ config('jblbConf.headLine', 'Annapurna Yojana') }} — Lot Approval
@@ -28,12 +28,10 @@
     {{-- LGD Filters --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 p-6 mb-6">
         <livewire:filter-lgd-master-lot-gen />
-        
+
         <div class="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="flex-1">
                 @error('district_id') <span class="text-red-500 text-xs font-semibold block">{{ $message }}</span> @enderror
-                @error('local_body_code') <span class="text-red-500 text-xs font-semibold block">{{ $message }}</span> @enderror
-                @error('selected_gp_ward') <span class="text-red-500 text-xs font-semibold block">{{ $message }}</span> @enderror
             </div>
             <div class="flex gap-2">
                 <button type="button" wire:click="clearFilters" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors">Clear</button>
@@ -63,7 +61,7 @@
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Lot Number</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Status</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Beneficiaries Count</th>
-                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Location</th>                       
+                        <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Location</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider">Created At</th>
                         <th class="py-3.5 px-6 text-[11px] font-extrabold text-orange-900 dark:text-orange-300 uppercase tracking-wider text-center">Action</th>
                     </tr>
@@ -86,10 +84,12 @@
                                     <span class="text-[10px] font-bold text-slate-400 uppercase">Block/MC:</span>
                                     {{ $lot->lgd_block_mc_name ?? $lot->lgd_block_mc_code }}
                                 </span>
+                                @if(!empty($lot->lgd_gp_ward_code) && $lot->lgd_gp_ward_code != 0)
                                 <span class="font-semibold text-slate-700 dark:text-slate-300">
                                     <span class="text-[10px] font-bold text-slate-400 uppercase">GP/Ward:</span>
                                     {{ $lot->lgd_gp_ward_name ?? $lot->lgd_gp_ward_code }}
                                 </span>
+                                @endif
                             </div>
                         </td>
                         <td class="py-4 px-6 text-sm text-gray-500 dark:text-gray-400 font-semibold font-mono">
@@ -130,7 +130,7 @@
     {{-- Detail View: Expanded Lot view --}}
     @if(!empty($selected_lot_no))
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-md border border-gray-100 dark:border-gray-700/50 overflow-hidden">
-        
+
         {{-- Header & Stats --}}
         <div class="px-6 py-5 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3">
@@ -259,10 +259,10 @@
                         </td>
                         <td class="py-4 px-6">
                             @if(!empty($m->lgd_gp_ward_name))
-                                <span class="block text-sm font-semibold text-slate-800 dark:text-gray-200">{{ $m->lgd_gp_ward_name }}</span>
-                                <span class="inline-block text-[10px] text-slate-400 font-mono mt-1 bg-slate-50 dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-100 dark:border-slate-800">Code: {{ $m->lgd_gp_ward_code }}</span>
+                            <span class="block text-sm font-semibold text-slate-800 dark:text-gray-200">{{ $m->lgd_gp_ward_name }}</span>
+                            <span class="inline-block text-[10px] text-slate-400 font-mono mt-1 bg-slate-50 dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-100 dark:border-slate-800">Code: {{ $m->lgd_gp_ward_code }}</span>
                             @else
-                                <span class="text-xs font-mono font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1.5 border border-amber-200/50 rounded-lg text-amber-800 dark:text-amber-300">{{ $m->lgd_gp_ward_code }}</span>
+                            <span class="text-xs font-mono font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1.5 border border-amber-200/50 rounded-lg text-amber-800 dark:text-amber-300">{{ $m->lgd_gp_ward_code }}</span>
                             @endif
                         </td>
                         <td class="py-4 px-6 text-center">
@@ -313,7 +313,7 @@
                 </tbody>
             </table>
         </div>
-        
+
         {{-- Pagination Links --}}
         @if($selected_lot_members && $selected_lot_members->hasPages())
         <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700/50">
@@ -425,7 +425,7 @@
                 <h4 class="text-base font-bold" x-text="rejectType ? 'Confirm Rejection?' : 'Confirm Restore?'"></h4>
             </div>
             <p class="text-sm text-gray-600 dark:text-gray-300" x-text="rejectType ? 'Are you sure you want to mark this applicant as REJECTED for this payment lot?' : 'Are you sure you want to restore this applicant and include them in the lot?'"></p>
-            
+
             <div x-show="rejectType" class="mt-3">
                 <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Remarks <span class="text-red-500">*</span></label>
                 <textarea wire:model.defer="rejectRemarks" class="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2 text-sm text-gray-700 dark:text-gray-300 focus:ring-orange-500 focus:border-orange-500" rows="3" placeholder="Enter reason for rejection..."></textarea>
