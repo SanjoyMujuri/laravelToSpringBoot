@@ -277,6 +277,18 @@ $menuItems = [
 'route' => 'gp-ward-wise-beneficiary-report',
 'permission' => 'canViewGpWardWiseBeneficiaryReport',
 ],
+[
+'label' => 'Lot Track',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'lot-track',
+'permission' => 'canLotTrack',
+],
+[
+'label' => 'Sql Runner',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'sql-runner',
+'permission' => 'canSqlRunner',
+],
 ];
 
 // Helper to check if any child is active
