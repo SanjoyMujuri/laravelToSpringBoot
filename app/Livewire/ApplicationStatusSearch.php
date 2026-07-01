@@ -100,6 +100,7 @@ class ApplicationStatusSearch extends Component
 
                     $membersQuery = DB::connection($connName)->table('dbt_apy.family_members')
                         ->select([
+                            'id',
                             'member_name',
                             'aadhaar_no',
                             'mobile_no',
@@ -165,6 +166,7 @@ class ApplicationStatusSearch extends Component
 
                     $membersQuery = DB::connection($connName)->table('dbt_apy.family_members')
                         ->select([
+                            'id',
                             'member_name',
                             'aadhaar_no',
                             'mobile_no',
@@ -208,6 +210,28 @@ class ApplicationStatusSearch extends Component
                         ->get();
                 }
 
+                $logsQuery = DB::connection($connName)->table('dbt_apy.accept_reject_info')
+                    ->select([
+                        'id',
+                        'family_id',
+                        'member_id',
+                        'op_type',
+                        'user_id',
+                        'remarks',
+                        'created_at',
+                        'lgd_district_code'
+                    ]);
+                $logsQuery = $applyOrConditions($logsQuery, 'family_id', $matchingFamilyIds);
+                if (count($matchingFamilyIds) === 1) {
+                    $districtCode = $matchingDistrictCodes[0] ?? null;
+                    if ($districtCode) {
+                        $logsQuery->where('lgd_district_code', $districtCode);
+                    }
+                } else {
+                    $logsQuery = $applyOrConditions($logsQuery, 'lgd_district_code', $matchingDistrictCodes);
+                }
+                $logs = $logsQuery->orderBy('created_at', 'asc')->get();
+
                 foreach ($members as $member) {
                     $family = $families->get($member->family_id);
                     // Attach family details to members to match the structure of original join results
@@ -221,6 +245,12 @@ class ApplicationStatusSearch extends Component
                     $member->fm_updated_at = $member->updated_at ?? null;
                     $member->f_lgd_district_code = $family->lgd_district_code ?? null;
                     $member->f_created_by_dist_code = $family->created_by_dist_code ?? null;
+
+                    // Filter logs for this specific member (where family_id matches, and member_id matches member->id OR member_id is null/empty)
+                    $member->logs = $logs->filter(function($log) use ($member) {
+                        return $log->family_id == $member->family_id &&
+                               (empty($log->member_id) || $log->member_id == $member->id);
+                    })->values()->toArray();
 
                     $allResults->push($member);
                 }
@@ -257,6 +287,13 @@ class ApplicationStatusSearch extends Component
             if ($res->f_created_by) $userIds->push($res->f_created_by);
             if ($res->fm_updated_by) $userIds->push($res->fm_updated_by);
             if ($res->f_updated_by) $userIds->push($res->f_updated_by);
+            if (!empty($res->logs)) {
+                foreach ($res->logs as $log) {
+                    if (!empty($log->user_id)) {
+                        $userIds->push($log->user_id);
+                    }
+                }
+            }
         }
         $userIds = $userIds->filter()->unique()->values()->toArray();
 
@@ -350,90 +387,207 @@ class ApplicationStatusSearch extends Component
 
             // Construct Timeline
             $timeline = [];
-            
             $createdByUserId = $res->created_by ?? $res->f_created_by;
 
-            // 1. Submission
-            $timeline[] = [
-                'title' => 'Application Submitted',
-                'datetime' => $res->created_at ? date('d M Y, h:i A', strtotime($res->created_at)) : 'N/A',
-                'actor' => $source,
-                'user' => strtoupper($res->create_mode) === 'C' ? $res->mobile_no : ($createdByUserId ? $getUserInfo($createdByUserId) : 'System'),
-                'location' => "Block/Municipality: $blockName, District: $districtName",
-                'remarks' => null,
-                'icon' => 'submit'
+            $opTypeMap = [
+                'SUBMITTED' => [
+                    'title' => 'Application Submitted',
+                    'actor' => 'Citizen/Office',
+                    'icon' => 'submit'
+                ],
+                'ACCEPT_FAMILY' => [
+                    'title' => 'Application Accepted (Family Level)',
+                    'actor' => 'Office (Verifier)',
+                    'icon' => 'verify'
+                ],
+                'VERIFY' => [
+                    'title' => 'Application Verified',
+                    'actor' => 'Office (Verifier)',
+                    'icon' => 'verify'
+                ],
+                'APPROVE' => [
+                    'title' => 'Application Approved',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'approve'
+                ],
+                'REJECT' => [
+                    'title' => 'Application Rejected',
+                    'actor' => 'Office',
+                    'icon' => 'reject'
+                ],
+                'REJECT_FAMILY' => [
+                    'title' => 'Application Rejected (Family Level)',
+                    'actor' => 'Office',
+                    'icon' => 'reject'
+                ],
+                'REVERT' => [
+                    'title' => 'Application Reverted',
+                    'actor' => 'Office',
+                    'icon' => 'revert'
+                ],
+                'REVERT_FAMILY' => [
+                    'title' => 'Application Reverted (Family Level)',
+                    'actor' => 'Office',
+                    'icon' => 'revert'
+                ],
+                'RECOMMEND_ENQUIRY' => [
+                    'title' => 'Application Sent for Enquiry',
+                    'actor' => 'Office',
+                    'icon' => 'enquiry'
+                ],
+                'ENQUIRY_PROCESSED' => [
+                    'title' => 'Enquiry Processed',
+                    'actor' => 'Office',
+                    'icon' => 'enquiry'
+                ],
+                'ENQUIRY_REVERTED' => [
+                    'title' => 'Enquiry Reverted',
+                    'actor' => 'Office',
+                    'icon' => 'enquiry'
+                ],
             ];
 
-            // 2. Verification
-            if (!empty($res->verification_datetime)) {
-                $timeline[] = [
-                    'title' => 'Application Verified (Member Level)',
-                    'datetime' => date('d M Y, h:i A', strtotime($res->verification_datetime)),
-                    'actor' => 'Office (Verifier)',
-                    'user' => $res->fm_updated_by ? $getUserInfo($res->fm_updated_by) : null,
-                    'location' => "Block/Municipality: $blockName",
-                    'remarks' => $res->verification_remarks,
-                    'icon' => 'verify'
-                ];
-            } elseif (!empty($res->f_verification_datetime)) {
-                $timeline[] = [
-                    'title' => 'Application Verified (Family Level)',
-                    'datetime' => date('d M Y, h:i A', strtotime($res->f_verification_datetime)),
-                    'actor' => 'Office (Verifier)',
-                    'user' => $res->f_updated_by ? $getUserInfo($res->f_updated_by) : null,
-                    'location' => "Block/Municipality: $blockName",
-                    'remarks' => $res->f_verification_remarks,
-                    'icon' => 'verify'
-                ];
-            }
+            if (!empty($res->logs)) {
+                $hasSubmittedLog = false;
+                foreach ($res->logs as $log) {
+                    if (strtoupper($log->op_type) === 'SUBMITTED') {
+                        $hasSubmittedLog = true;
+                        break;
+                    }
+                }
 
-            // 3. Approval
-            if (!empty($res->approval_datetime)) {
-                $timeline[] = [
-                    'title' => 'Application Approved (Member Level)',
-                    'datetime' => date('d M Y, h:i A', strtotime($res->approval_datetime)),
-                    'actor' => 'Office (Approver)',
-                    'user' => $res->fm_updated_by ? $getUserInfo($res->fm_updated_by) : null,
-                    'location' => "District: $districtName",
-                    'remarks' => $res->approval_remarks,
-                    'icon' => 'approve'
-                ];
-            } elseif (!empty($res->f_approval_datetime)) {
-                $timeline[] = [
-                    'title' => 'Application Approved (Family Level)',
-                    'datetime' => date('d M Y, h:i A', strtotime($res->f_approval_datetime)),
-                    'actor' => 'Office (Approver)',
-                    'user' => $res->f_updated_by ? $getUserInfo($res->f_updated_by) : null,
-                    'location' => "District: $districtName",
-                    'remarks' => $res->f_approval_remarks,
-                    'icon' => 'approve'
-                ];
-            }
+                if (!$hasSubmittedLog) {
+                    $timeline[] = [
+                        'title' => 'Application Submitted',
+                        'datetime' => $res->created_at ? date('d M Y, h:i A', strtotime($res->created_at)) : 'N/A',
+                        'actor' => $source,
+                        'user' => strtoupper($res->create_mode) === 'C' ? $res->mobile_no : ($createdByUserId ? $getUserInfo($createdByUserId) : 'System'),
+                        'location' => "Block/Municipality: $blockName, District: $districtName",
+                        'remarks' => null,
+                        'icon' => 'submit'
+                    ];
+                }
 
-            // 4. Reverted
-            if ($res->is_reverted) {
-                $timeline[] = [
-                    'title' => 'Application Reverted',
-                    'datetime' => 'Unknown',
-                    'actor' => 'Office',
-                    'user' => null,
-                    'location' => 'Unknown',
-                    'remarks' => 'Application sent back for correction.',
-                    'icon' => 'revert'
-                ];
-            }
+                foreach ($res->logs as $log) {
+                    $op = strtoupper($log->op_type);
+                    if ($op === 'SUBMITTED') {
+                        $timeline[] = [
+                            'title' => 'Application Submitted',
+                            'datetime' => $log->created_at ? date('d M Y, h:i A', strtotime($log->created_at)) : 'N/A',
+                            'actor' => $source,
+                            'user' => $log->user_id ? $getUserInfo($log->user_id) : ($res->mobile_no ?: 'System'),
+                            'location' => "Block/Municipality: $blockName, District: $districtName",
+                            'remarks' => $log->remarks,
+                            'icon' => 'submit'
+                        ];
+                        continue;
+                    }
 
-            // 5. Sent for Enquiry
-            if (in_array(strtoupper($res->application_status), ['SENT_FOR_ENQUIRY', 'ENQUIRY_PROCESSED', 'ENQUIRY_REVERTED'])) {
+                    if (isset($opTypeMap[$op])) {
+                        $map = $opTypeMap[$op];
+
+                        $logLocation = "Block/Municipality: $blockName, District: $districtName";
+                        if (in_array($op, ['APPROVE', 'REJECT', 'REJECT_FAMILY'])) {
+                            $logLocation = "District: $districtName";
+                        } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY'])) {
+                            $logLocation = "Block/Municipality: $blockName";
+                        }
+
+                        $timeline[] = [
+                            'title' => $map['title'],
+                            'datetime' => $log->created_at ? date('d M Y, h:i A', strtotime($log->created_at)) : 'N/A',
+                            'actor' => $map['actor'],
+                            'user' => $log->user_id ? $getUserInfo($log->user_id) : null,
+                            'location' => $logLocation,
+                            'remarks' => $log->remarks,
+                            'icon' => $map['icon']
+                        ];
+                    }
+                }
+            } else {
+                // Fallback to original hardcoded timeline logic
+                // 1. Submission
                 $timeline[] = [
-                    'title' => 'Application Sent for Enquiry',
-                    'datetime' => !empty($res->fm_updated_at) ? date('d M Y, h:i A', strtotime($res->fm_updated_at)) : 'Unknown',
-                    'actor' => 'Office',
-                    'user' => null,
-                    'location' => "Block/Municipality: $blockName",
-                    'remarks' => 'Application has been sent for enquiry. Please contact the concerned office.',
-                    'icon' => 'enquiry'
+                    'title' => 'Application Submitted',
+                    'datetime' => $res->created_at ? date('d M Y, h:i A', strtotime($res->created_at)) : 'N/A',
+                    'actor' => $source,
+                    'user' => strtoupper($res->create_mode) === 'C' ? $res->mobile_no : ($createdByUserId ? $getUserInfo($createdByUserId) : 'System'),
+                    'location' => "Block/Municipality: $blockName, District: $districtName",
+                    'remarks' => null,
+                    'icon' => 'submit'
                 ];
+
+                // 2. Verification
+                if (!empty($res->verification_datetime)) {
+                    $timeline[] = [
+                        'title' => 'Application Verified (Member Level)',
+                        'datetime' => date('d M Y, h:i A', strtotime($res->verification_datetime)),
+                        'actor' => 'Office (Verifier)',
+                        'user' => $res->fm_updated_by ? $getUserInfo($res->fm_updated_by) : null,
+                        'location' => "Block/Municipality: $blockName",
+                        'remarks' => $res->verification_remarks,
+                        'icon' => 'verify'
+                    ];
+                } elseif (!empty($res->f_verification_datetime)) {
+                    $timeline[] = [
+                        'title' => 'Application Verified (Family Level)',
+                        'datetime' => date('d M Y, h:i A', strtotime($res->f_verification_datetime)),
+                        'actor' => 'Office (Verifier)',
+                        'user' => $res->f_updated_by ? $getUserInfo($res->f_updated_by) : null,
+                        'location' => "Block/Municipality: $blockName",
+                        'remarks' => $res->f_verification_remarks,
+                        'icon' => 'verify'
+                    ];
+                }
+
+                // 3. Approval
+                if (!empty($res->approval_datetime)) {
+                    $timeline[] = [
+                        'title' => 'Application Approved (Member Level)',
+                        'datetime' => date('d M Y, h:i A', strtotime($res->approval_datetime)),
+                        'actor' => 'Office (Approver)',
+                        'user' => $res->fm_updated_by ? $getUserInfo($res->fm_updated_by) : null,
+                        'location' => "District: $districtName",
+                        'remarks' => $res->approval_remarks,
+                        'icon' => 'approve'
+                    ];
+                } elseif (!empty($res->f_approval_datetime)) {
+                    $timeline[] = [
+                        'title' => 'Application Approved (Family Level)',
+                        'datetime' => date('d M Y, h:i A', strtotime($res->f_approval_datetime)),
+                        'actor' => 'Office (Approver)',
+                        'user' => $res->f_updated_by ? $getUserInfo($res->f_updated_by) : null,
+                        'location' => "District: $districtName",
+                        'remarks' => $res->f_approval_remarks,
+                        'icon' => 'approve'
+                    ];
+                }
+
+                // 4. Reverted
+                if ($res->is_reverted) {
+                    $timeline[] = [
+                        'title' => 'Application Reverted',
+                        'datetime' => 'Unknown',
+                        'actor' => 'Office',
+                        'user' => null,
+                        'location' => 'Unknown',
+                        'remarks' => 'Application sent back for correction.',
+                        'icon' => 'revert'
+                    ];
+                }
+
+                // 5. Sent for Enquiry
+                if (in_array(strtoupper($res->application_status), ['SENT_FOR_ENQUIRY', 'ENQUIRY_PROCESSED', 'ENQUIRY_REVERTED'])) {
+                    $timeline[] = [
+                        'title' => 'Application Sent for Enquiry',
+                        'datetime' => !empty($res->fm_updated_at) ? date('d M Y, h:i A', strtotime($res->fm_updated_at)) : 'Unknown',
+                        'actor' => 'Office',
+                        'user' => null,
+                        'location' => "Block/Municipality: $blockName",
+                        'remarks' => 'Application has been sent for enquiry. Please contact the concerned office.',
+                        'icon' => 'enquiry'
+                    ];
+                }
             }
 
             $mapped[] = [
