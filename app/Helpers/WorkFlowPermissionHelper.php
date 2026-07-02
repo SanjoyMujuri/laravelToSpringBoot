@@ -625,10 +625,5 @@ class WorkFlowPermissionHelper
     public static function canLotTrack($schemeId = null): bool
     {
         return self::hasPermission('lot-track', $schemeId);
-    }
-
-     public static function canLotWiseApproveTrack($schemeId = null): bool
-    {
-        return self::hasPermission('lot-wise-approve-track', $schemeId);
-    }
+    }    
 }
