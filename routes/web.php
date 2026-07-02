@@ -66,6 +66,7 @@ use App\Livewire\MisReport\OtherLocationEntriesReport;
 use App\Livewire\MisReport\LotMisReport;
 use App\Livewire\MisReport\LotWiseApproveTrack;
 use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
+use App\Livewire\MisReport\LotWiseApproveTrackPayment;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -291,8 +292,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
-    Route::get('lot-track', LotWiseApproveTrack::class)->middleware('permission.redirect:canLotTrack')->name('lot-track');
     Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport')->name('gp-ward-wise-beneficiary-report');
+
+
+    Route::get('lot-track-admin-payment-555888', LotWiseApproveTrack::class)->middleware('permission.redirect:canLotTrack')->name('lot-track-admin-payment-555888');
+    Route::get('lot-wise-approve-track', LotWiseApproveTrackPayment::class)->middleware('permission.redirect:canLotWiseApproveTrack')->name('lot-wise-approve-track');
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');

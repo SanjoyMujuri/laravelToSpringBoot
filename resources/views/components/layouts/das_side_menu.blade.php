@@ -1,9 +1,3 @@
-
-
-
-
-
-
 @php
 $user = auth()->user();
 $stage = request()->route('stage');
@@ -121,16 +115,16 @@ $menuItems = [
 'route' => 'annapurna-yojana-approval',
 'permission' => 'canProcessApproveApplication',
 ],
- [
+[
 'label' => 'Verifier In Lot',
- 'route' => 'ay-lot-generation',
- 'permission' => 'canCreateVerifyLot',
- ],
- [
- 'label' => 'Approver In Lot',
- 'route' => 'ay-lot-approval',
- 'permission' => 'canApproveVerifyLot',
- ],
+'route' => 'ay-lot-generation',
+'permission' => 'canCreateVerifyLot',
+],
+[
+'label' => 'Approver In Lot',
+'route' => 'ay-lot-approval',
+'permission' => 'canApproveVerifyLot',
+],
 ],
 ],
 [
@@ -164,7 +158,7 @@ $menuItems = [
 'route' => 'created-users-mis',
 'permission' => 'canViewCreatedUsersMis',
 ],
-    [
+[
 'label' => 'Summarised Report MIS',
 'route' => 'summarised-report-mis',
 'permission' => 'canSummarisedReportMis',
@@ -172,7 +166,7 @@ $menuItems = [
 [
 'label' => 'Lot MIS Report',
 'route' => 'lot-mis-report',
-'permission' => 'canLotMisReport',  
+'permission' => 'canLotMisReport',
 ],
 
 ],
@@ -280,9 +274,16 @@ $menuItems = [
 [
 'label' => 'Lot Track',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
-'route' => 'lot-track',
+'route' => 'lot-track-admin-payment-555888',
 'permission' => 'canLotTrack',
 ],
+[
+'label' => 'Lot Track Payment',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'lot-wise-approve-track',
+'permission' => 'canLotWiseApproveTrack',
+],
+
 [
 'label' => 'Sql Runner',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
