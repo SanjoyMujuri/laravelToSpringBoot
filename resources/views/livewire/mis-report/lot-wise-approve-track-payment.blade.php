@@ -69,7 +69,7 @@
                         {{-- Step 1: Applied --}}
                         <div class="relative pl-6">
                             @if($trackResult['applied'])
-                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
+                            <span style="left: -12px;" class="absolute flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
                                 <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
                                 </svg>
@@ -77,7 +77,7 @@
                             <h5 class="text-sm font-bold text-gray-900 dark:text-white">Applied</h5>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Found in July Application List</p>
                             @else
-                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-red-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-red-900">
+                            <span style="left: -12px;" class="absolute flex items-center justify-center w-6 h-6 bg-red-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-red-900">
                                 <svg class="w-3.5 h-3.5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path>
                                 </svg>
@@ -90,7 +90,7 @@
                         {{-- Step 2: Approved --}}
                         <div class="relative pl-6">
                             @if($trackResult['approved'])
-                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
+                            <span style="left: -12px;" class="absolute flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
                                 <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
                                 </svg>
@@ -98,7 +98,7 @@
                             <h5 class="text-sm font-bold text-gray-900 dark:text-white">Approved for Payment</h5>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Ready for July lot payment processing</p>
                             @else
-                            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-gray-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-gray-700">
+                            <span style="left: -12px;" class="absolute flex items-center justify-center w-6 h-6 bg-gray-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-gray-700">
                                 <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
                                 </svg>
@@ -111,7 +111,7 @@
 
                 {{-- Details Panel --}}
                 <div>
-                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Metadata & Details</h4>
+                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Applications Details</h4>
                     <div class="bg-[#f8fafc] dark:bg-gray-800/80 rounded-xl p-5 border border-gray-100 dark:border-gray-700 shadow-inner text-sm text-gray-700 dark:text-gray-300">
 
                         <div class="grid grid-cols-2 gap-y-3 gap-x-4 mb-4">
@@ -121,13 +121,6 @@
                                     {{ $trackResult['status'] }}
                                 </span>
                             </div>
-
-                            @if($trackResult['lot_no'])
-                            <div>
-                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Lot Number</span>
-                                <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['lot_no'] }}</span>
-                            </div>
-                            @endif
                         </div>
 
                         @if($trackResult['applicant_details'])
