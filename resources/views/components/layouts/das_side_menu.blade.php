@@ -274,7 +274,7 @@ $menuItems = [
 [
 'label' => 'Lot Track',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
-'route' => 'lot-track-admin-payment-555888',
+'route' => 'lot-track-admin-payment-02072026',
 'permission' => 'canLotTrack',
 ],
 [
