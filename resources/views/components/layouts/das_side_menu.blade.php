@@ -284,6 +284,12 @@ $menuItems = [
 'permission' => 'canLotTrack',
 ],
 [
+'label' => 'Lot Track Payment',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'lot-wise-approve-track',
+'permission' => 'canLotWiseApproveTrack',
+],
+[
 'label' => 'Sql Runner',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'route' => 'sql-runner',
