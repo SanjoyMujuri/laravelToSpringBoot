@@ -168,7 +168,7 @@
                             <td class="px-6 py-4 text-gray-800 dark:text-gray-200 font-medium whitespace-nowrap">
                                 <span class="mobile-label">Head of Family</span>
                                 <div class="flex items-center gap-3">
-                                    <div wire:click="toggleFamilyMembers('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}')"
+                                    <div wire:click="toggleFamilyMembers('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}', '{{ $sub->lgd_block_mc_code }}', '{{ $sub->lgd_gp_ward_code }}')"
                                         class="cursor-pointer flex-shrink-0 w-8 h-8 rounded-full bg-orange-50 dark:bg-gray-700 flex items-center justify-center text-orange-500 dark:text-orange-400 border border-orange-100 dark:border-gray-600 transition-all duration-200 {{ $expandedFamilyId === (string) $sub->family_id ? 'rotate-90 bg-orange-100 shadow-sm dark:bg-gray-600' : 'hover:bg-orange-100 dark:hover:bg-gray-600' }}">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
@@ -218,7 +218,7 @@
                             </td>
                             <td class="px-6 py-4 text-center flex items-center justify-center gap-2 whitespace-nowrap">
                                 <span class="mobile-label" style="text-align: left;">Action</span>
-                                <button wire:click.stop="openProcessModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}', '{{ addslashes($sub->hof_name) }}', '{{ $sub->application_id }}', '{{ $sub->hof_aadhaar }}', '{{ $sub->contact_no }}')"
+                                <button wire:click.stop="openProcessModal('{{ $sub->family_id }}', '{{ $sub->lgd_district_code }}', '{{ addslashes($sub->hof_name) }}', '{{ $sub->application_id }}', '{{ $sub->hof_aadhaar }}', '{{ $sub->contact_no }}', '{{ $sub->lgd_block_mc_code }}', '{{ $sub->lgd_gp_ward_code }}')"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none">
                                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
