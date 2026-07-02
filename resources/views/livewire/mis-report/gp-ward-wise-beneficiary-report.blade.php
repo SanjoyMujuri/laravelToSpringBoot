@@ -179,7 +179,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ \App\Helpers\WorkFlowPermissionHelper::canPreviewApproveBeneficiary() ? 6 : 5 }}" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
+                                <td colspan="5" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
                                     <div class="flex flex-col items-center justify-center space-y-3 max-w-sm mx-auto">
                                         <div class="p-4 bg-slate-50 dark:bg-gray-700/30 text-slate-400 dark:text-gray-500 rounded-full">
                                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
