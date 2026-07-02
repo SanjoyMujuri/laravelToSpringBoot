@@ -103,6 +103,27 @@
             });
         }
     </script> --}}
+
+     <script>
+        let sessionTimeout;
+        const sessionLifetimeMs = {{ config('session.lifetime') * 60000 }};
+        
+        function resetSessionTimer() {
+            clearTimeout(sessionTimeout);
+            
+            sessionTimeout = setTimeout(() => {
+                alert('Your Session Has been expired');
+                window.location.href = '{{ route('login') }}';
+            }, sessionLifetimeMs);
+        }
+        
+        window.onload = resetSessionTimer;
+        document.onmousemove = resetSessionTimer;
+        document.onkeypress = resetSessionTimer;
+        document.ontouchstart = resetSessionTimer; 
+        document.onclick = resetSessionTimer;
+        document.onscroll = resetSessionTimer;
+    </script>
 </body>
 
 </html>
