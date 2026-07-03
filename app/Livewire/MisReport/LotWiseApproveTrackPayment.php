@@ -125,11 +125,11 @@ class LotWiseApproveTrackPayment extends Component
 
     public function getPaymentStatusLabel($status)
     {
-        if ($status === '00') {
+        if ($status == '00') {
             return 'Approved for Payment';
-        } elseif ($status === '0') {
+        } elseif ($status == '0') {
             return 'Active for DBT issue';
-        } elseif ($status === '1') {
+        } elseif ($status == '1') {
             return 'Inactive';
         } else {
             return 'Response Pending';
