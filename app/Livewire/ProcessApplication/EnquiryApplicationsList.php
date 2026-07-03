@@ -446,8 +446,7 @@ class EnquiryApplicationsList extends Component
             'vaccination_status',
             'name_as_per_aadhaar',
             'gender_as_per_aadhaar',
-            'date_of_birth_as_per_aadhaar',
-            'data_status'
+            'date_of_birth_as_per_aadhaar'
         ])
             ->get();
         $hof = collect($members)->firstWhere('is_hof', true);
