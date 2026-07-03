@@ -2,7 +2,7 @@
     <x-errors class="mt-6" />
     <x-success class="mt-6" />
 
-    <form class="mt-4 space-y-4" action="{{ route('loginPost') }}" method="POST">
+    <form class="mt-4 space-y-4" action="{{ route('loginPost') }}" method="POST" x-data="{ loading: false }" x-on:submit="loading = true">
         @csrf
         <div>
             <x-publicForm.text-input id="mobile" name="mobile_no" placeholder="Mobile Number" maxlength="10" autofocus
@@ -25,8 +25,16 @@
             <x-publicForm.captcha />
         </div>
         <x-publicForm.button type="submit"
-            class="w-full h-12 bg-[#f56105] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3">Send
-            OTP</x-publicForm.button>
+            x-bind:disabled="loading"
+            class="w-full h-12 bg-[#f56105] text-white text-lg font-semibold rounded-xl shadow-md hover:bg-[#f59f05] flex justify-center items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed">
+            <template x-if="loading">
+                <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </template>
+            <span x-text="loading ? 'Sending OTP...' : 'Send OTP'"></span>
+        </x-publicForm.button>
 
     </form>
     <div class="text-right mt-2 text-blue-600 italic text-sm hover:underline cursor-pointer">
