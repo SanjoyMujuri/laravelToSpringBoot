@@ -995,10 +995,14 @@ class EnquiryApplicationsList extends Component
                 ->where('lgd_district_code', $dId)
                 ->where('lgd_block_mc_code', $blockCode)
                 ->where('lgd_gp_ward_code', $gpCode)
-                ->where('id', $this->processFamilyId);
+                ->where('id', $this->processFamilyId)
+                ->where('is_deleted', false);
             $family = $familyQuery->select([
+                'id',
                 'tmp_application_id',
                 'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
                 'created_by_dist_code',
                 'created_by_local_body_code',
                 'app_serial',
@@ -1026,15 +1030,16 @@ class EnquiryApplicationsList extends Component
                 'enquiry_remarks' => $this->processRemarks,
                 'enquiry_datetime' => now(),
                 'enquiry_conducted_by' => Auth::id(),
-                'updated_at' => now(),
-                'updated_by' => Auth::id(),
+                // 'updated_at' => now(),
+                // 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
             ];
             $familyUpdateQuery = DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
                 ->where('lgd_block_mc_code', $blockCode)
                 ->where('lgd_gp_ward_code', $gpCode)
-                ->where('id', $this->processFamilyId);
+                ->where('id', $this->processFamilyId)
+                ->where('is_deleted', false);
             $familyUpdateQuery->update($familyUpdate);
             $memberSelectQuery = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
@@ -1047,15 +1052,16 @@ class EnquiryApplicationsList extends Component
             $memberUpdate = [
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
-                'updated_at' => now(),
-                'updated_by' => Auth::id(),
+                // 'updated_at' => now(),
+                // 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
             ];
             $memberUpdateQuery = DB::connection($this->connWrite)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
                 ->where('lgd_block_mc_code', $blockCode)
                 ->where('lgd_gp_ward_code', $gpCode)
-                ->where('family_id', $this->processFamilyId);
+                ->where('family_id', $this->processFamilyId)
+                ->where('is_deleted', false);
 
             $memberUpdateQuery->update($memberUpdate);
             $old_data = [
@@ -1204,7 +1210,9 @@ class EnquiryApplicationsList extends Component
                 ->where('lgd_block_mc_code', $blockCode)
                 ->where('lgd_gp_ward_code', $gpCode)
                 ->where('id', $this->revertFamilyId)
+                ->where('is_deleted', false)
                 ->select([
+                    'id',
                     'create_mode',
                     'next_level_role_id',
                     'application_status',
@@ -1310,8 +1318,8 @@ class EnquiryApplicationsList extends Component
                 'enquiry_remarks' => $this->revertRemark,
                 'enquiry_datetime' => now(),
                 'enquiry_conducted_by' => Auth::id(),
-                'updated_at' => now(),
-                'updated_by' => Auth::id(),
+                // 'updated_at' => now(),
+                // 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
             ];
 
@@ -1321,6 +1329,7 @@ class EnquiryApplicationsList extends Component
                 ->where('lgd_gp_ward_code', $gpCode)
                 ->where('id', $this->revertFamilyId)
                 ->where('created_by_dist_code', $family->created_by_dist_code)
+                ->where('is_deleted', false)
                 ->update($familyUpdate);
 
             $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
@@ -1336,8 +1345,8 @@ class EnquiryApplicationsList extends Component
                 'lgd_district_code' => $dId,
                 'next_level_role_id' => $nextLevelRoleId,
                 'application_status' => 'ENQUIRY_REVERTED',
-                'updated_at' => now(),
-                'updated_by' => Auth::id(),
+                // 'updated_at' => now(),
+                // 'updated_by' => Auth::id(),
                 'ip_address' => request()->ip(),
             ];
 
@@ -1346,6 +1355,7 @@ class EnquiryApplicationsList extends Component
                 ->where('lgd_block_mc_code', $blockCode)
                 ->where('lgd_gp_ward_code', $gpCode)
                 ->where('family_id', $this->revertFamilyId)
+                ->where('is_deleted', false)
                 ->update($memberUpdate);
 
             $old_data = [

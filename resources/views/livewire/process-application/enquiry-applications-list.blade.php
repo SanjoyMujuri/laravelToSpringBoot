@@ -588,12 +588,8 @@
                     class="px-5 py-2.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 font-semibold rounded-lg shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200">
                     Cancel
                 </button>
-                <button wire:click="executeProcess" wire:loading.attr="disabled" type="button"
-                    class="group relative px-6 py-2.5 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 overflow-hidden flex items-center gap-2
-                    {{ $processAction === 'send_to_verifier' ? 'bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 focus:ring-blue-500' : '' }}
-                    {{ $processAction === 'revert' ? 'bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-700 hover:to-orange-800 focus:ring-amber-500' : '' }}
-                    {{ $processAction === 'edit' ? 'bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black focus:ring-gray-700' : '' }}
-                    ">
+                <button wire:click.prevent="executeProcess" wire:loading.attr="disabled" type="button"
+                    class="group relative px-6 py-2.5 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 overflow-hidden flex items-center gap-2 {{ $processAction === 'send_to_verifier' ? 'bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 focus:ring-blue-500' : ($processAction === 'revert' ? 'bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-700 hover:to-orange-800 focus:ring-amber-500' : 'bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black focus:ring-gray-700') }}">
                     <div class="absolute inset-0 w-full h-full bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"></div>
                     <span class="relative z-10 flex items-center gap-2" wire:loading.remove wire:target="executeProcess">
                         @if($processAction === 'send_to_verifier')
