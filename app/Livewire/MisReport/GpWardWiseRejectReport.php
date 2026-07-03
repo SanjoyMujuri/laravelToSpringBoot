@@ -20,6 +20,10 @@ class GpWardWiseRejectReport extends Component
     use WithPagination;
 
     public $perPage = 10;
+    public $search = '';
+    public $reject_type = 'all';
+    public $report_category = 'rejected';
+
     // Filters from session
     public $district_id;
     public $block_mc_code;
@@ -27,6 +31,21 @@ class GpWardWiseRejectReport extends Component
     public $filterGpWard = null;
 
     public function updatingPerPage(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingRejectType(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingReportCategory(): void
     {
         $this->resetPage();
     }
@@ -145,15 +164,30 @@ class GpWardWiseRejectReport extends Component
     private function getBaseQuery()
     {
         $query = DB::connection($this->connRead)->table('cross_check.family_members_apy_july as d')
-            ->where(function ($q) {
-                $q->where(function ($q) {
-                    $q->where('d.is_eligible', false)
-                        ->whereNull('d.ekyc_issue');
-                })
-                    ->orWhere('d.detail_status', -1);
-            })
             ->where('d.lgd_district_code', $this->district_id)
             ->where('d.lgd_block_mc_code', $this->block_mc_code);
+
+        // Apply Report Category filter
+        if ($this->report_category === 'rejected') {
+            if ($this->reject_type === 'all') {
+                $query->where(function ($q) {
+                    $q->where(function ($sq) {
+                        $sq->where('d.is_eligible', false)
+                            ->whereNull('d.ekyc_issue');
+                    })
+                    ->orWhere('d.detail_status', -1);
+                });
+            } elseif ($this->reject_type === 'not_eligible') {
+                $query->where('d.is_eligible', false)
+                      ->whereNull('d.ekyc_issue');
+            } elseif ($this->reject_type === 'wrong_input') {
+                $query->where('d.detail_status', -1);
+            }
+        } else {
+            // Payment Failed List
+            $query->where('d.aadhaar_seeding_status', 'in', ['0', '00']) // fmj.aadhaar_seeding_status IN ('0','00')
+                  ->where('d.is_eligible', true);                       // fmj.is_eligible = true
+        }
 
         if (!empty($this->filterGpWard)) {
             $query->where('d.lgd_gp_ward_code', $this->filterGpWard);
@@ -172,9 +206,7 @@ class GpWardWiseRejectReport extends Component
             $results = $query->select([
                 'd.app_serial',
                 'd.member_name',
-                'd.date_of_birth',
                 'd.mobile_no',
-                'd.gender',
                 'd.aadhaar_no'
             ])->orderBy('d.member_name', 'asc')->get();
 
@@ -184,16 +216,13 @@ class GpWardWiseRejectReport extends Component
             }
             $exportData = collect();
             foreach ($results as $index => $row) {
-                $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
                 $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
                 $exportData->push([
                     'sl_no' => $index + 1,
                     'app_serial' => $row->app_serial,
                     'member_name' => $row->member_name,
                     'mobile_no' => $row->mobile_no ?? 'N/A',
-                    'aadhaar_no' => $maskedAadhaar,
-                    'date_of_birth' => $dob,
-                    'gender' => $row->gender ?? 'N/A'
+                    'aadhaar_no' => $maskedAadhaar
                 ]);
             }
 
@@ -201,8 +230,13 @@ class GpWardWiseRejectReport extends Component
             if (empty($gpWardName) && !empty($this->filterGpWard)) {
                 $gpWardName = $this->filterGpWard;
             }
+
+            $reportTitle = $this->report_category === 'rejected' 
+                ? 'Total Rejected Applicants For Annapurna Yojana' 
+                : 'Total Payment Failed Applicants For Annapurna Yojana';
+
             $headings = [
-                ['Total Rejected Applicants For Annapurna Yojana'],
+                [$reportTitle],
                 ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id)],
                 [
                     'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
@@ -213,13 +247,12 @@ class GpWardWiseRejectReport extends Component
                     'Application Serial',
                     'Member Name',
                     'Mobile No',
-                    'Aadhaar No',
-                    'Date of Birth',
-                    'Gender'
+                    'Aadhaar No'
                 ]
             ];
 
-            $fileName = 'GP_Ward_Reject_List_' . date('Ymd_His') . '.xlsx';
+            $fileNamePrefix = $this->report_category === 'rejected' ? 'GP_Ward_Reject_List_' : 'GP_Ward_Payment_Failed_List_';
+            $fileName = $fileNamePrefix . date('Ymd_His') . '.xlsx';
             return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
         } catch (\Exception $e) {
             Log::error('GP/Ward wise export error: ' . $e->getMessage());
@@ -241,9 +274,7 @@ class GpWardWiseRejectReport extends Component
                 'd.lgd_district_code',
                 'd.app_serial',
                 'd.member_name',
-                'd.date_of_birth',
                 'd.mobile_no',
-                'd.gender',
                 'd.aadhaar_no'
             ])->orderBy('d.member_name', 'asc')
                 ->offset($offset)
