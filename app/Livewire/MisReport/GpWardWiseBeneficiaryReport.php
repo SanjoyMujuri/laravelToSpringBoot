@@ -16,90 +16,72 @@ use Maatwebsite\Excel\Facades\Excel;
 class GpWardWiseBeneficiaryReport extends Component
 {
     use WithPagination;
-
     public $perPage = 10;
-
     // Filters from session
     public $district_id;
     public $block_mc_code;
-
     // Filters from LGD filter component
     public $filterGpWard = null;
-
     public function updatingPerPage(): void
     {
         $this->resetPage();
     }
-
     // Maps for resolving names
     public $districtsMap = [];
     public $blocksMap = [];
     public $gpsMap = [];
-
     public $showReport = false;
     public $reportGeneratedAt = null;
     public $tempFilters = [];
-
     public string $connRead = 'psql_conRead';
-
     public function mount()
     {
         $this->loadLocationMaps();
         $this->applySessionLgd();
     }
-
     private function applySessionLgd(): void
     {
         $select_lgd = session('lgd_session');
         if (!empty($select_lgd['district_id'])) {
             $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
         }
-
         if (!empty($select_lgd['block_id'])) {
             $this->block_mc_code = (int) Crypt::decryptString($select_lgd['block_id']);
         } elseif (!empty($select_lgd['subdivision_id'])) {
             $this->block_mc_code = (int) Crypt::decryptString($select_lgd['subdivision_id']);
         }
     }
-
     #[On('filtersApplied')]
     public function handleFiltersApplied(array $filters): void
     {
         // Hydrate session locks
         $this->applySessionLgd();
-
         $districtId = !empty($filters['district_id']) ? $filters['district_id'] : $this->district_id;
         $blockMcCode = !empty($filters['blockurban']) ? $filters['blockurban'] : $this->block_mc_code;
         $gpWard = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
-
         if (empty($districtId)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select District.']);
             $this->dispatch('hideLoader');
             return;
         }
-
         if (empty($blockMcCode)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select Block/Municipality.']);
             $this->dispatch('hideLoader');
             return;
         }
-
         if (empty($gpWard)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select Gram Panchayat/Ward.']);
             $this->dispatch('hideLoader');
             return;
         }
-
         $this->filterGpWard = (int) $gpWard;
         $this->district_id = (int) $districtId;
         $this->block_mc_code = (int) $blockMcCode;
-
         $this->showReport = true;
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
         $this->resetPage();
         $this->dispatch('hideLoader');
     }
-
     private function getMasterDataArray($filename, $varName)
     {
         $filePath = public_path('js/master-data/' . $filename);
@@ -109,7 +91,6 @@ class GpWardWiseBeneficiaryReport extends Component
                 return [];
             }
         }
-
         $content = file_get_contents($filePath);
         $startPos = strpos($content, '[');
         $endPos = strrpos($content, ']');
