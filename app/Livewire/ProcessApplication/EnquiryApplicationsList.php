@@ -326,15 +326,15 @@ class EnquiryApplicationsList extends Component
             CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) as application_id
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code and fm.lgd_block_mc_code = f.lgd_block_mc_code and fm.lgd_gp_ward_code = f.lgd_gp_ward_code
-            WHERE " . $districtCond . $whereCon . " and fm.is_hof = true AND fm.is_deleted = false";
+            WHERE 1=1 " . $districtCond . $whereCon . " and fm.is_hof = true AND fm.is_deleted = false";
 
         $countSql = "SELECT COUNT(1) as total
             FROM dbt_apy.families as f
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code and fm.lgd_block_mc_code = f.lgd_block_mc_code and fm.lgd_gp_ward_code = f.lgd_gp_ward_code
-            WHERE " . $districtCond . $whereCon . " and fm.is_hof = true AND fm.is_deleted = false";
+            WHERE 1=1 " . $districtCond . $whereCon . " and fm.is_hof = true AND fm.is_deleted = false";
 
-        dump($baseSql);
-        dd($countSql);
+        // dump($baseSql);
+        // dd($countSql);
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
         // Paginated results

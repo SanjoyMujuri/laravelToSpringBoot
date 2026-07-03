@@ -210,7 +210,7 @@ class LotMisReport extends Component
             SELECT
                 {$groupCol} AS group_code
             FROM cross_check.family_members_apy_july_eligible
-            WHERE is_eligible = TRUE AND lot_no = 0 {$where}
+            WHERE is_eligible = true AND lot_no = 0 {$where}
         ";
     }
 
@@ -656,7 +656,7 @@ class LotMisReport extends Component
             $query = DB::connection($this->connRead)->table('cross_check.ay_lot_details as d')
                 ->leftJoin('cross_check.ay_lot_master as m', function ($join) {
                     $join->on('d.lot_no', '=', 'm.lot_no')
-                         ->on('d.lgd_district_code', '=', 'm.lgd_district_code');
+                        ->on('d.lgd_district_code', '=', 'm.lgd_district_code');
                 });
 
             // Apply location filter based on reportLevel and clicked locationId
@@ -712,7 +712,7 @@ class LotMisReport extends Component
                 $query->whereNull('d.verified_by');
             } elseif ($columnType === 'verified') {
                 $query->whereNotNull('d.verified_by')
-                      ->whereNull('d.approved_by');
+                    ->whereNull('d.approved_by');
             } elseif ($columnType === 'approved') {
                 $query->whereNotNull('d.approved_by');
             }
@@ -749,9 +749,9 @@ class LotMisReport extends Component
                 $users = collect();
                 if (!empty($realUserIds)) {
                     $users = DB::connection('pgsql')->table('users as u')
-                        ->leftJoin('user_role_scheme_office_mappings as map', function($join) {
+                        ->leftJoin('user_role_scheme_office_mappings as map', function ($join) {
                             $join->on('u.id', '=', 'map.user_id')
-                                 ->where('map.is_active', '=', 1);
+                                ->where('map.is_active', '=', 1);
                         })
                         ->leftJoin('office_masters as om', 'map.office_id', '=', 'om.id')
                         ->leftJoin('blocks as b', 'om.block_id', '=', 'b.id')
@@ -984,7 +984,7 @@ class LotMisReport extends Component
             }
 
             // Sort by count desc, then name asc
-            usort($modalData, function($a, $b) {
+            usort($modalData, function ($a, $b) {
                 if ($b['count'] === $a['count']) {
                     return strcmp($a['name'], $b['name']);
                 }
@@ -993,7 +993,6 @@ class LotMisReport extends Component
 
             $this->remainingModalData = $modalData;
             $this->remainingModalTotal = array_sum(array_column($modalData, 'count'));
-
         } catch (\Exception $e) {
             Log::error("Error opening remaining modal: " . $e->getMessage());
         }
