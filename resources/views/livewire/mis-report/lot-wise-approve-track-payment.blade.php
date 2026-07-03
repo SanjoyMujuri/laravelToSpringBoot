@@ -111,6 +111,7 @@
                             <th scope="col" class="px-6 py-3">Name</th>
                             <th scope="col" class="px-6 py-3">Mobile No</th>
                             <th scope="col" class="px-6 py-3">Eligibility</th>
+                            <th scope="col" class="px-6 py-3">eKYC Issue</th>
                             <th scope="col" class="px-6 py-3">Status</th>
                         </tr>
                     </thead>
@@ -137,7 +138,7 @@
                                     {{ $result['eligibility_label'] }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 flex items-center gap-2">
+                            <td class="px-6 py-4">
                                 @php
                                     $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
                                     if ($result['payment_status'] === '00') {
@@ -149,15 +150,23 @@
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $statusClass }}">
                                     {{ $result['status_label'] }}
                                 </span>
-
+                            </td>
+                            <td class="px-6 py-4">
                                 @if(!empty($result['ekyc_issue']))
-                                <button type="button" wire:click="showEkycIssue('{{ addslashes($result['ekyc_issue']) }}')" 
-                                    class="inline-flex items-center justify-center p-1 rounded-full text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30 focus:outline-none transition-colors"
-                                    title="View eKYC Issue Details">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                    </svg>
-                                </button>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-red-600 dark:text-red-400 font-semibold text-xs bg-red-50 dark:bg-red-950/20 px-2 py-0.5 rounded border border-red-100 dark:border-red-900/30 max-w-[200px] truncate" title="{{ $result['ekyc_issue'] }}">
+                                            {{ $result['ekyc_issue'] }}
+                                        </span>
+                                        <button type="button" wire:click="showEkycIssue('{{ addslashes($result['ekyc_issue']) }}')" 
+                                            class="inline-flex items-center justify-center p-0.5 rounded-full text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30 focus:outline-none transition-colors"
+                                            title="View eKYC Issue Details">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                @else
+                                    <span class="text-gray-400 dark:text-gray-500 font-mono text-xs">N/A</span>
                                 @endif
                             </td>
                         </tr>
