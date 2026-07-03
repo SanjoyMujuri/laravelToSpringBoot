@@ -162,7 +162,7 @@ class EnquiryApplicationsList extends Component
             if (! empty($selectLgd['panchayat_id'])) {
                 $this->filterGpWard = (int) Crypt::decryptString($selectLgd['panchayat_id']);
             }
-            dd($this->filterDistrict, $this->filterBlockUrban, $this->filterSubdivision, $this->filterGpWard);
+            // dd($this->filterDistrict, $this->filterBlockUrban, $this->filterSubdivision, $this->filterGpWard);
         }
     }
 
@@ -333,6 +333,8 @@ class EnquiryApplicationsList extends Component
             INNER JOIN dbt_apy.family_members as fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code and fm.lgd_block_mc_code = f.lgd_block_mc_code and fm.lgd_gp_ward_code = f.lgd_gp_ward_code
             WHERE " . $districtCond . $whereCon . " and fm.is_hof = true AND fm.is_deleted = false";
 
+        dump($baseSql);
+        dd($countSql);
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
         // Paginated results
