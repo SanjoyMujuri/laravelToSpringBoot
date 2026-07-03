@@ -168,15 +168,15 @@ class GpWardWiseRejectReport extends Component
                     $sq->where('d.is_eligible', false)
                         ->whereNull('d.ekyc_issue');
                 })
-                ->orWhere('d.detail_status', -1);
+                    ->orWhere('d.detail_status', -1);
             });
         } else {
             // Payment Failed List
             $query->where(function ($q) {
-                $q->where('d.aadhaar_seeding_status', '0')
-                  ->orWhere('d.aadhaar_seeding_status', '00');
+                $q->where('d.aadhaar_seeding_status', 0)
+                    ->orWhere('d.aadhaar_seeding_status', 00);
             })
-            ->where('d.is_eligible', true);
+                ->where('d.is_eligible', true);
         }
 
         if (!empty($this->filterGpWard)) {
@@ -221,8 +221,8 @@ class GpWardWiseRejectReport extends Component
                 $gpWardName = $this->filterGpWard;
             }
 
-            $reportTitle = $this->report_category === 'rejected' 
-                ? 'Total Rejected Applicants For Annapurna Yojana' 
+            $reportTitle = $this->report_category === 'rejected'
+                ? 'Total Rejected Applicants For Annapurna Yojana'
                 : 'Total Payment Failed Applicants For Annapurna Yojana';
 
             $headings = [
@@ -289,6 +289,4 @@ class GpWardWiseRejectReport extends Component
             'beneficiaries' => $beneficiaries,
         ]);
     }
-
-
 }

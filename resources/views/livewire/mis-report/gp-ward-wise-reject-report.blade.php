@@ -112,20 +112,6 @@
                             <option value="payment_failed">Payment Failed List</option>
                         </select>
                     </div>
-
-
-                    {{-- Search Input Box --}}
-                    <div class="relative w-60">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                        </span>
-                        <input type="text"
-                            wire:model.live.debounce.300ms="search"
-                            placeholder="Search Name, Mobile, Aadhaar..."
-                            class="w-full pl-9 pr-4 py-1.5 text-xs bg-white dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-700 dark:text-gray-200 shadow-sm cursor-text hover:border-slate-300 dark:hover:border-gray-500 transition-all duration-150" />
-                    </div>
                 </div>
                 
                 <div class="flex items-center gap-4 flex-wrap">
