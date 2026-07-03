@@ -162,7 +162,7 @@ class EnquiryApplicationsList extends Component
             if (! empty($selectLgd['panchayat_id'])) {
                 $this->filterGpWard = (int) Crypt::decryptString($selectLgd['panchayat_id']);
             }
-            // dd($this->filterDistrict, $this->filterBlockUrban, $this->filterSubdivision, $this->filterGpWard);
+            dd($this->filterDistrict, $this->filterBlockUrban, $this->filterSubdivision, $this->filterGpWard);
         }
     }
 
