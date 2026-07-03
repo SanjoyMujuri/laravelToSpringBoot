@@ -20,104 +20,58 @@ use Livewire\WithPagination;
 class EnquiryApplicationsList extends Component
 {
     use WithFileUploads, WithPagination;
-
     public $search = '';
-
     public $processDistrictId = null;
-
     public $createMode = 'o';
-
     public $perPage = 10;
-
     // Filter properties
     public $filterDistrict = null;
-
     public $filterRuralUrban = null;
-
     public $filterSubdivision = null;
-
     public $filterBlockUrban = null;
-
+    public $filterBlock = null;
     public $filterGpWard = null;
-
     public $filterEntryBy = 'All';
-
     // Location names mapping
     public $districtsMap = [];
-
     public $blocksMap = [];
-
     public $gpsMap = [];
-
     public $expandedFamilyId = null;
-
     public $familyMembers = [];
-
     public $revertRemark = '';
-
     public $revertReasonId = '';
-
     public array $reasons = [];
-
     public $revertFamilyId = null;
-
     public $revertModalOpen = false;
-
     // File Upload properties
     public $singleDocument;
-
     public $showUploadModal = false;
-
     public $currentDocId = null;
-
     public $currentDocMinSize = '';
-
     public $currentDocMaxSize = '';
-
     public $currentDocExtensions = '';
-
     public $uploadedDocuments = [];
-
     protected $conn;
     protected $connWrite;
     public $revertDocName = '';
-
     public $revertDocMaxSizeStr = '';
-
     public $revertDocExtensionsStr = '';
-
-     public $previewModalOpen = false;
-
+    public $previewModalOpen = false;
     public $previewFamilyId = null;
-
     public $previewFormData = [];
-
     public $previewMembers = [];
-
     public $previewAppSerialDisplay = '';
-
     public $previewHofName = '';
-
     public $previewDate = '';
-
-     public $processModalOpen = false;
-
+    public $processModalOpen = false;
     public $processFamilyId = null;
-
     public $processBlockMcCode = null;
-
     public $processGpWardCode = null;
-
     public $processAction = 'send_to_verifier';
-
     public $processRemarks = '';
-
     public $processHofName = '';
-
     public $processApplicationId = '';
-
     public $processHofAadhaar = '';
-
     public $processContactNo = '';
 
     public function toggleFamilyMembers($familyId, $districtId = null, $blockMcCode = null, $gpWardCode = null)
@@ -174,7 +128,7 @@ class EnquiryApplicationsList extends Component
             $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
             $this->connWrite = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_write', 'pgsql');
         }
-    }   
+    }
 
     public function mount()
     {
@@ -182,6 +136,7 @@ class EnquiryApplicationsList extends Component
         $this->reasons = config('enquiry_reasons.revert', []);
         $this->loadRevertDocumentInfo();
         $selectLgd = session('lgd_session');
+        // dd($selectLgd);
         if (! empty($selectLgd)) {
             if (! empty($selectLgd['district_id'])) {
                 $this->filterDistrict = (int) Crypt::decryptString($selectLgd['district_id']);
@@ -193,6 +148,7 @@ class EnquiryApplicationsList extends Component
             }
             if (! empty($selectLgd['block_id'])) {
                 $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['block_id']);
+                $this->filterBlock = $this->filterBlockUrban;
             }
             if (! empty($selectLgd['subdivision_id'])) {
                 $this->filterSubdivision = (int) Crypt::decryptString($selectLgd['subdivision_id']);
@@ -206,6 +162,7 @@ class EnquiryApplicationsList extends Component
             if (! empty($selectLgd['panchayat_id'])) {
                 $this->filterGpWard = (int) Crypt::decryptString($selectLgd['panchayat_id']);
             }
+            // dd($this->filterDistrict, $this->filterBlockUrban, $this->filterSubdivision, $this->filterGpWard);
         }
     }
 
@@ -316,7 +273,7 @@ class EnquiryApplicationsList extends Component
         $joinSql = '';
 
         if ($this->filterDistrict) {
-            $whereCon .= ' and f.created_by_dist_code = ' . (int) $this->filterDistrict;
+            $whereCon .= ' and f.created_by_dist_code = ' . (int) $this->filterDistrict . ' and f.lgd_district_code = ' . (int) $this->filterDistrict;
         }
         if ($this->filterSubdivision) {
             $whereCon .= ' and f.created_by_local_body_code = ' . (int) $this->filterSubdivision;
@@ -409,10 +366,13 @@ class EnquiryApplicationsList extends Component
                 // fall back
             }
         }
+        $blockCode = $this->processBlockMcCode ?: $this->filterBlockUrban;
+        $gpCode = $this->processGpWardCode ?: $this->filterGpWard;
+
         $familyQuery = DB::connection($this->conn)->table('dbt_apy.families')
             ->where('lgd_district_code', $districtCode)
-            ->where('lgd_block_mc_code', $this->processBlockMcCode)
-            ->where('lgd_gp_ward_code', $this->processGpWardCode)
+            ->where('lgd_block_mc_code', $blockCode)
+            ->where('lgd_gp_ward_code', $gpCode)
             ->where('id', $familyId)
             ->select([
                 'id',
@@ -434,8 +394,8 @@ class EnquiryApplicationsList extends Component
         $family = $familyQuery->first();
         $memberQuery = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('lgd_district_code', $family->lgd_district_code)
-            ->where('lgd_block_mc_code', $this->processBlockMcCode)
-            ->where('lgd_gp_ward_code', $this->processGpWardCode)
+            ->where('lgd_block_mc_code', $blockCode)
+            ->where('lgd_gp_ward_code', $gpCode)
             ->where('family_id', $familyId)
             ->where('is_deleted', false);
 
@@ -953,7 +913,7 @@ class EnquiryApplicationsList extends Component
         }
 
         return $mappedMembers;
-    }   
+    }
 
     public function openProcessModal($familyId, $districtId = null, $hofName = '', $applicationId = '', $hofAadhaar = '', $contactNo = '', $blockMcCode = null, $gpWardCode = null)
     {
@@ -1021,6 +981,9 @@ class EnquiryApplicationsList extends Component
 
         try {
             $dId = $this->processDistrictId ?: $this->filterDistrict;
+            $blockCode = $this->processBlockMcCode ?: $this->filterBlockUrban;
+            $gpCode = $this->processGpWardCode ?: $this->filterGpWard;
+
             if ($dId) {
                 $this->conn = ZoneDB::getReadConnection($dId);
                 $this->connWrite = ZoneDB::getWriteConnection($dId);
@@ -1029,19 +992,19 @@ class EnquiryApplicationsList extends Component
 
             $familyQuery = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('id', $this->processFamilyId);
             $family = $familyQuery->select([
-                    'tmp_application_id',
-                    'lgd_district_code',
-                    'created_by_dist_code',
-                    'created_by_local_body_code',
-                    'app_serial',
-                    'next_level_role_id',
-                    'application_status',
-                    'create_mode',
-                ])
+                'tmp_application_id',
+                'lgd_district_code',
+                'created_by_dist_code',
+                'created_by_local_body_code',
+                'app_serial',
+                'next_level_role_id',
+                'application_status',
+                'create_mode',
+            ])
                 ->first();
             if (! $family) {
                 DB::connection($this->connWrite)->rollBack();
@@ -1068,14 +1031,14 @@ class EnquiryApplicationsList extends Component
             ];
             $familyUpdateQuery = DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('id', $this->processFamilyId);
             $familyUpdateQuery->update($familyUpdate);
             $memberSelectQuery = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('family_id', $this->processFamilyId)
                 ->where('is_deleted', false);
             $affectedMembers = $memberSelectQuery->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
@@ -1089,8 +1052,8 @@ class EnquiryApplicationsList extends Component
             ];
             $memberUpdateQuery = DB::connection($this->connWrite)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('family_id', $this->processFamilyId);
 
             $memberUpdateQuery->update($memberUpdate);
@@ -1226,6 +1189,9 @@ class EnquiryApplicationsList extends Component
 
         try {
             $dId = $this->processDistrictId ?: $this->filterDistrict;
+            $blockCode = $this->processBlockMcCode ?: $this->filterBlockUrban;
+            $gpCode = $this->processGpWardCode ?: $this->filterGpWard;
+
             if ($dId) {
                 $this->conn = ZoneDB::getReadConnection($dId);
                 $this->connWrite = ZoneDB::getWriteConnection($dId);
@@ -1234,8 +1200,8 @@ class EnquiryApplicationsList extends Component
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('id', $this->revertFamilyId)
                 ->select([
                     'create_mode',
@@ -1281,8 +1247,8 @@ class EnquiryApplicationsList extends Component
                 // Insert into family_member_documents
                 $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $dId)
-                    ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                    ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                    ->where('lgd_block_mc_code', $blockCode)
+                    ->where('lgd_gp_ward_code', $gpCode)
                     ->where('family_id', $this->revertFamilyId)
                     ->where('is_deleted', false)
                     ->where('is_hof', true)
@@ -1291,8 +1257,8 @@ class EnquiryApplicationsList extends Component
                 if (! $hofMember) {
                     $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('lgd_district_code', $dId)
-                        ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                        ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                        ->where('lgd_block_mc_code', $blockCode)
+                        ->where('lgd_gp_ward_code', $gpCode)
                         ->where('family_id', $this->revertFamilyId)
                         ->where('is_deleted', false)
                         ->orderBy('id', 'asc') // Get HOF
@@ -1350,16 +1316,16 @@ class EnquiryApplicationsList extends Component
 
             DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('id', $this->revertFamilyId)
                 ->where('created_by_dist_code', $family->created_by_dist_code)
                 ->update($familyUpdate);
 
             $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('family_id', $this->revertFamilyId)
                 ->where('is_deleted', false)
                 ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
@@ -1376,8 +1342,8 @@ class EnquiryApplicationsList extends Component
 
             DB::connection($this->connWrite)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
-                ->where('lgd_block_mc_code', $this->processBlockMcCode)
-                ->where('lgd_gp_ward_code', $this->processGpWardCode)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
                 ->where('family_id', $this->revertFamilyId)
                 ->update($memberUpdate);
 
