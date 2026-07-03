@@ -1,7 +1,7 @@
 <div class="w-full space-y-4" wire:loading.class="opacity-60">
     {{-- Loading bar --}}
     <div wire:loading.flex wire:target="track"
-        class="h-1 w-full bg-gradient-to-r from-[#1e3a5f] via-[#2563eb] to-[#60a5fa]
+        class="h-1 w-full bg-gradient-to-r from-[#b45309] via-[#e28c1c] to-[#fdba74]
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
@@ -10,7 +10,7 @@
 
         {{-- Card Header --}}
         <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3"
-            style="background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 50%, #60a5fa 100%);">
+            style="background: linear-gradient(135deg, #c2410c 0%, #e28a16 50%, #f97316 100%);">
             <div>
                 <h2 class="text-base font-bold text-white flex items-center gap-2">
                     <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -18,7 +18,7 @@
                     </svg>
                     Lot-Wise Approve Track
                 </h2>
-                <p class="text-blue-100 text-xs mt-0.5">
+                <p class="text-amber-100 text-xs mt-0.5">
                     Track application status using Aadhaar Number
                 </p>
             </div>
@@ -34,7 +34,7 @@
                             Search By
                         </label>
                         <select id="search_type" wire:model.live="search_type"
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e28a16] focus:border-[#e28a16] dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
                             <option value="aadhaar_no">Aadhaar Number</option>
                             <option value="mobile_no">Mobile Number</option>
                             <option value="application_id">Application ID</option>
@@ -54,7 +54,7 @@
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
                             @if($search_type === 'aadhaar_no') maxlength="12" @elseif($search_type === 'mobile_no') maxlength="10" @endif
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e28a16] focus:border-[#e28a16] dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                             placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
                     </div>
@@ -64,9 +64,9 @@
                 <div class="flex flex-wrap gap-3 pt-2">
                     <button type="submit" wire:loading.attr="disabled"
                         class="inline-flex items-center gap-2 px-5 py-2
-                                   bg-blue-600 hover:bg-blue-700 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
+                                   bg-[#e28a16] hover:bg-[#c2720d] disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
                                    shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                                   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 justify-center">
+                                   focus:outline-none focus:ring-2 focus:ring-[#e28a16] focus:ring-offset-2 justify-center">
                         <!-- Loading Spinner -->
                         <svg wire:loading wire:target="track" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -96,80 +96,81 @@
         {{-- Results Section --}}
         @if($trackResult && count($trackResult) > 0)
         <div class="p-6">
-            <h3 class="text-base font-bold text-gray-800 dark:text-gray-200 mb-6 flex items-center gap-2">
-                <svg class="w-5 h-5 text-[#2563eb]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                Tracking Results
-            </h3>
+            <div class="flex items-center gap-3 mb-6">
+                <span class="w-1 h-6 bg-[#e28a16] rounded-full"></span>
+                <h3 class="text-base font-extrabold text-gray-800 dark:text-gray-100 tracking-wide">
+                    TRACKING RESULTS
+                </h3>
+            </div>
 
-            <div class="overflow-x-auto bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+            <div class="overflow-hidden bg-white dark:bg-gray-800 rounded-xl border border-amber-100/40 dark:border-gray-700/50 shadow-md">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs text-gray-500 dark:text-gray-400 uppercase font-semibold">
+                    <thead class="bg-[#eef2f6] dark:bg-gray-700/60 text-xs text-[#1e3a5f] dark:text-blue-300 uppercase font-bold tracking-wider border-b-2 border-gray-200 dark:border-gray-700" style="background-color: #eef2f6 !important;">
                         <tr>
-                            <th scope="col" class="px-6 py-3">Application ID</th>
-                            <th scope="col" class="px-6 py-3">Name</th>
-                            <th scope="col" class="px-6 py-3">Mobile No</th>
-                            <!-- <th scope="col" class="px-6 py-3">Eligibility</th> -->
-                            <th scope="col" class="px-6 py-3">Issue</th>
-                            <th scope="col" class="px-6 py-3">Status</th>
+                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Application ID</th>
+                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Name</th>
+                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Mobile No</th>
+                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Issue</th>
+                            <th scope="col" class="px-6 py-3.5 text-center" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                         @foreach($trackResult as $result)
-                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                            <td class="px-6 py-4 font-mono font-medium text-gray-900 dark:text-white">
-                                {{ $result['application_id'] }}
+                        <tr class="hover:bg-amber-50/10 dark:hover:bg-amber-950/5 transition-colors duration-150">
+                            <td class="px-6 py-4">
+                                <span class="font-mono text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 px-2.5 py-1 rounded border border-gray-200/60 dark:border-gray-700/40">
+                                    {{ $result['application_id'] }}
+                                </span>
                             </td>
-                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-white">
+                            <td class="px-6 py-4 font-bold text-gray-900 dark:text-white">
                                 {{ $result['member_name'] }}
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400">
                                 {{ $result['mobile_no'] }}
                             </td>
-                            <!-- <td class="px-6 py-4">
-                                @php
-                                    $eligibilityClass = 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
-                                    if ($result['is_eligible'] == 1) {
-                                        $eligibilityClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                    }
-                                @endphp
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $eligibilityClass }}">
-                                    {{ $result['eligibility_label'] }}
-                                </span>
-                            </td> -->
-                              <td class="px-6 py-4">
+                            <td class="px-6 py-4">
                                 @if(!empty($result['ekyc_issue']))
                                     <div class="flex items-center gap-1.5">
-                                        <span class="text-red-600 dark:text-red-400 font-semibold text-xs bg-red-50 dark:bg-red-950/20 px-2 py-0.5 rounded border border-red-100 dark:border-red-900/30 max-w-[200px] truncate" title="{{ $result['ekyc_issue'] }}">
+                                        <span class="inline-flex items-center gap-1 text-red-700 dark:text-red-300 font-bold text-xs bg-red-50 dark:bg-red-950/20 px-2.5 py-1 rounded border border-red-100 dark:border-red-900/30 max-w-[200px] truncate" title="{{ $result['ekyc_issue'] }}">
+                                            <svg class="w-3.5 h-3.5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                            </svg>
                                             {{ $result['ekyc_issue'] }}
                                         </span>
                                         <button type="button" wire:click="showEkycIssue('{{ addslashes($result['ekyc_issue']) }}')" 
-                                            class="inline-flex items-center justify-center p-0.5 rounded-full text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30 focus:outline-none transition-colors"
+                                            class="inline-flex items-center justify-center p-1 rounded-full text-[#e28a16] hover:bg-amber-100/50 dark:text-amber-400 dark:hover:bg-amber-950/30 focus:outline-none transition-colors"
                                             title="View Issue Details">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                             </svg>
                                         </button>
                                     </div>
                                 @else
-                                    <span class="text-gray-400 dark:text-gray-500 font-mono text-xs">N/A</span>
+                                    <span class="inline-flex items-center text-gray-400 dark:text-gray-500 font-mono text-xs bg-gray-50 dark:bg-gray-900/30 px-2.5 py-0.5 rounded border border-gray-100/50 dark:border-gray-800">N/A</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 text-center">
                                 @php
                                     $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
+                                    $dotClass = 'bg-gray-400';
+                                    
                                     if ($result['status_label'] === 'Approved' || $result['status_label'] === 'Approve') {
                                         $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
                                     } elseif ($result['status_label'] === 'Payment Failed') {
                                         $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
                                     } elseif ($result['status_label'] === 'In Process') {
                                         $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                        $dotClass = 'bg-blue-500';
                                     } elseif ($result['status_label'] === 'Rejected') {
                                         $statusClass = 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
+                                        $dotClass = 'bg-red-500';
                                     }
                                 @endphp
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $statusClass }}">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
                                     {{ $result['status_label'] }}
                                 </span>
                             </td>                          
@@ -192,14 +193,14 @@
         <div class="relative w-full max-w-lg mx-auto my-6 z-10 px-4">
             <div class="relative flex flex-col w-full bg-white dark:bg-gray-800 border-0 rounded-2xl shadow-xl outline-none focus:outline-none overflow-hidden">
                 <!-- Header -->
-                <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-blue-600 to-indigo-600">
+                <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-[#e28a16] to-[#c2410c]">
                     <h3 class="text-base font-bold text-white flex items-center gap-2">
-                        <svg class="w-5 h-5 text-blue-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5 text-amber-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         Issue Details
                     </h3>
-                    <button type="button" wire:click="closeEkycModal" class="text-white hover:text-blue-100 transition-colors focus:outline-none">
+                    <button type="button" wire:click="closeEkycModal" class="text-white hover:text-amber-100 transition-colors focus:outline-none">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>
