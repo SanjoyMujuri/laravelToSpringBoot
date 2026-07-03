@@ -77,7 +77,7 @@ class ElasticSearchTester extends Component
             } else {
                 $this->connectionError = 'Connection failed: Ping returned false';
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->connectionError = 'Connection failed: ' . $e->getMessage();
         }
     }
@@ -110,7 +110,7 @@ class ElasticSearchTester extends Component
 
             $this->singleResult = $response->asArray();
             $this->timeTaken = round((microtime(true) - $start) * 1000, 2);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->errorMessage = $e->getMessage();
         }
     }
@@ -234,7 +234,7 @@ class ElasticSearchTester extends Component
                     if (isset($resArray['hits']['hits'])) {
                         $allHits = array_merge($allHits, $resArray['hits']['hits']);
                     }
-                } catch (Exception $e) {
+                } catch (\Throwable $e) {
                     // Ignore transient chunk failures to proceed with next chunks
                 }
             }
@@ -260,7 +260,7 @@ class ElasticSearchTester extends Component
 
             $this->bulkResults = $mappedResults;
             $this->timeTaken = round((microtime(true) - $start) * 1000, 2);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->errorMessage = $e->getMessage();
         } finally {
             $this->isProcessing = false;
