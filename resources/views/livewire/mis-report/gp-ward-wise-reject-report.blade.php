@@ -191,7 +191,7 @@
 
             {{-- Pagination Footer --}}
             @if ($beneficiaries->hasPages())
-                <div class="px-6 py-5 border-t border-gray-100 dark:border-gray-750 bg-slate-50/50 dark:bg-gray-800/50">
+                <div class="px-8 py-6 bg-gray-50/50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700">
                     {{ $beneficiaries->links() }}
                 </div>
             @endif
