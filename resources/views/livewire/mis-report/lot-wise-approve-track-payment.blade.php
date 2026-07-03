@@ -138,20 +138,7 @@
                                     {{ $result['eligibility_label'] }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4">
-                                @php
-                                    $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
-                                    if ($result['payment_status'] === '00') {
-                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                    } elseif ($result['payment_status'] === '0') {
-                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
-                                    }
-                                @endphp
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $statusClass }}">
-                                    {{ $result['status_label'] }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
+                              <td class="px-6 py-4">
                                 @if(!empty($result['ekyc_issue']))
                                     <div class="flex items-center gap-1.5">
                                         <span class="text-red-600 dark:text-red-400 font-semibold text-xs bg-red-50 dark:bg-red-950/20 px-2 py-0.5 rounded border border-red-100 dark:border-red-900/30 max-w-[200px] truncate" title="{{ $result['ekyc_issue'] }}">
@@ -169,6 +156,19 @@
                                     <span class="text-gray-400 dark:text-gray-500 font-mono text-xs">N/A</span>
                                 @endif
                             </td>
+                            <td class="px-6 py-4">
+                                @php
+                                    $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
+                                    if ($result['payment_status'] === '00') {
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                    } elseif ($result['payment_status'] === '0') {
+                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                    }
+                                @endphp
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $statusClass }}">
+                                    {{ $result['status_label'] }}
+                                </span>
+                            </td>                          
                         </tr>
                         @endforeach
                     </tbody>
