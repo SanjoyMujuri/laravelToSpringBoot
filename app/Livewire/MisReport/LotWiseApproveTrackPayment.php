@@ -244,14 +244,14 @@ class LotWiseApproveTrackPayment extends Component
         $isEligibleBool = ($isEligible === true || $isEligible == 1 || $isEligible === 'true');
 
         if ($isEligibleBool) {
-            if ($statusStr === '00' || $statusStr === '0') {
+            if ($statusStr == '00' || $statusStr == '0') {
                 return 'Approve';
-            } else {
+            } elseif ($statusStr != '00' || $statusStr != '0') {
                 return 'Payment Failed';
+            } else {
+                return 'Response Pending';
             }
-        }
-
-        return 'Response Pending';
+        }        
     }
 
     /**
