@@ -113,17 +113,6 @@
                         </select>
                     </div>
 
-                    {{-- Reject Type Dropdown (Only show if Rejected List is selected) --}}
-                    @if ($report_category === 'rejected')
-                        <div class="flex items-center">
-                            <select wire:model.live="reject_type" 
-                                class="text-xs font-semibold bg-white dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-700 dark:text-gray-200 shadow-sm cursor-pointer hover:border-slate-300 dark:hover:border-gray-500 transition-all duration-150">
-                                <option value="all">All Rejected</option>
-                                <option value="not_eligible">Not Eligible</option>
-                                <option value="wrong_input">Wrong Input</option>
-                            </select>
-                        </div>
-                    @endif
 
                     {{-- Search Input Box --}}
                     <div class="relative w-60">
