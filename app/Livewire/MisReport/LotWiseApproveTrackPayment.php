@@ -228,7 +228,7 @@ class LotWiseApproveTrackPayment extends Component
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
             'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
             'payment_status' => $paymentStatus,
-            'status_label' => $this->getPaymentStatusLabel($paymentStatus),
+            'status_label' => $this->getPaymentStatusLabel($paymentStatus, $isEligible),
             'is_eligible' => $isEligible,
             'eligibility_label' => ($isEligible == 1) ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => $row['ekyc_issue'] ?? null,
@@ -238,14 +238,20 @@ class LotWiseApproveTrackPayment extends Component
     /**
      * Returns the human-readable payment status label.
      */
-    public function getPaymentStatusLabel($status): string
+    public function getPaymentStatusLabel($status, $isEligible = null): string
     {
-        return match ((string) $status) {
-            '00' => 'Approved for Payment',
-            '0' => 'Active for DBT issue',
-            '1' => 'Inactive',
-            default => 'Response Pending',
-        };
+        $statusStr = (string) $status;
+        $isEligibleBool = ($isEligible === true || $isEligible == 1 || $isEligible === 'true');
+
+        if ($isEligibleBool) {
+            if ($statusStr === '00' || $statusStr === '0') {
+                return 'Approve';
+            } else {
+                return 'Payment Failed';
+            }
+        }
+
+        return 'Response Pending';
     }
 
     /**
