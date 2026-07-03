@@ -578,7 +578,8 @@ class EnquiryApplicationsList extends Component
 
             $this->previewModalOpen = true;
         } catch (\Exception $e) {
-            Log::error('Preview error: ' . $e->getMessage());
+            dd($e);
+            // Log::error('Preview error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data.']);
         }
     }
