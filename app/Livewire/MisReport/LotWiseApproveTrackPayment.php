@@ -129,8 +129,10 @@ class LotWiseApproveTrackPayment extends Component
             return 'Approved for Payment';
         } elseif ($status === '0') {
             return 'Active for DBT issue';
-        } else {
+        } elseif ($status === '1') {
             return 'Inactive';
+        } else {
+            return 'Response Pending';
         }
     }
 
