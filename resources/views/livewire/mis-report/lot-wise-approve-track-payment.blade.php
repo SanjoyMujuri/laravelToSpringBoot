@@ -111,7 +111,7 @@
                             <th scope="col" class="px-6 py-3">Name</th>
                             <th scope="col" class="px-6 py-3">Mobile No</th>
                             <th scope="col" class="px-6 py-3">Eligibility</th>
-                            <th scope="col" class="px-6 py-3">eKYC Issue</th>
+                            <th scope="col" class="px-6 py-3">Issue</th>
                             <th scope="col" class="px-6 py-3">Status</th>
                         </tr>
                     </thead>
