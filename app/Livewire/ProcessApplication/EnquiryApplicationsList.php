@@ -447,6 +447,7 @@ class EnquiryApplicationsList extends Component
             'name_as_per_aadhaar',
             'gender_as_per_aadhaar',
             'date_of_birth_as_per_aadhaar',
+            'data_status'
         ])
             ->get();
         $hof = collect($members)->firstWhere('is_hof', true);
@@ -466,7 +467,7 @@ class EnquiryApplicationsList extends Component
                     'name_as_aadhar' => $m->name_as_per_aadhaar ?? null,
                     'gender_as_aadhar' => $m->gender_as_per_aadhaar ?? null,
                     'dob_as_aadhar' => $m->date_of_birth_as_per_aadhaar ?? null,
-                    'data_status' => null,
+                    'data_status' => $m->data_status ?? null,
                 ];
             }
         }
