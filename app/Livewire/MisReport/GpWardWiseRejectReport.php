@@ -160,8 +160,6 @@ class GpWardWiseRejectReport extends Component
         $query = DB::connection($this->connRead)->table('cross_check.family_members_apy_july as d')
             ->where('d.lgd_district_code', $this->district_id)
             ->where('d.lgd_block_mc_code', $this->block_mc_code);
-
-        // Apply Report Category filter
         if ($this->report_category === 'rejected') {
             $query->where(function ($q) {
                 $q->where(function ($sq) {
@@ -171,18 +169,13 @@ class GpWardWiseRejectReport extends Component
                     ->orWhere('d.detail_status', -1);
             });
         } else {
-            // Payment Failed List
-            $query->where(function ($q) {
-                $q->where('d.aadhaar_seeding_status', 0)
-                    ->orWhere('d.aadhaar_seeding_status', 00);
-            })
+            $query->whereNotIn('d.aadhaar_seeding_status', ['0', '00'])
+                ->whereNotNull('d.aadhaar_seeding_status')
                 ->where('d.is_eligible', true);
         }
-
         if (!empty($this->filterGpWard)) {
             $query->where('d.lgd_gp_ward_code', $this->filterGpWard);
         }
-
         return $query;
     }
     public function exportExcel()
