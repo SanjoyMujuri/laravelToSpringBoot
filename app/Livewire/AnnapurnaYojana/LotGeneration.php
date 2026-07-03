@@ -110,10 +110,12 @@ class LotGeneration extends Component
         $this->validate([
             'district_id'      => 'required',
             'selected_block_mc_code'  => 'required',
+            'selected_gp_ward'  => 'required',
             'lot_count'        => 'required|in:100,500,1000',
         ], [
             'district_id.required'      => 'Please select a District.',
             'selected_block_mc_code.required'  => 'Please select a Block/Municipality.',
+            'selected_gp_ward.required'  => 'Please select a GP/Ward.',
             'lot_count.required'        => 'Please select Lot Count Limit.',
         ]);
 
