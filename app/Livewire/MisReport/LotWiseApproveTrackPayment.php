@@ -42,84 +42,143 @@ class LotWiseApproveTrackPayment extends Component
                 return;
             }
         }
+        // Elasticsearch query configuration
+        $elkHost = 'http://172.25.145.141:9200';
+        $index = 'apy_july';
+        $url = "{$elkHost}/{$index}/_search";
 
-        $connection = $this->connRead;
+        $field = $type === 'application_id' ? 'app_serial' : $type;
 
-        // Check if ekyc_issue column exists
-        $hasEkycIssue = false;
-        try {
-            $columns = DB::connection($connection)->select("
-                SELECT 1 FROM information_schema.columns 
-                WHERE table_schema = 'cross_check' 
-                  AND table_name = 'family_members_apy_july' 
-                  AND column_name = 'ekyc_issue'
-            ");
-            $hasEkycIssue = !empty($columns);
-        } catch (\Exception $e) {
-            // Ignore
-        }
-
-        $selectColumns = [
-            'id',
-            'member_name',
-            'mobile_no',
-            'aadhaar_no',
-            'payment_status',
-            'created_by_dist_code',
-            'app_serial',
-            'is_eligible'
+        $payload = [
+            'size' => 100,
+            'query' => [
+                'match' => [
+                    $field => $value
+                ]
+            ]
         ];
 
-        if ($hasEkycIssue) {
-            $selectColumns[] = 'ekyc_issue';
-        } else {
-            $selectColumns[] = DB::raw('NULL as ekyc_issue');
-        }
-
-        $query = DB::connection($connection)->table('cross_check.family_members_apy_july')
-            ->select($selectColumns);
-
-        if ($type === 'aadhaar_no') {
-            $query->where('aadhaar_no', $value);
-        } elseif ($type === 'mobile_no') {
-            $query->where('mobile_no', $value);
-        } elseif ($type === 'application_id') {
-            if (is_numeric($value)) {
-                $query->where('app_serial', (int)$value);
-            } else {
-                $query->whereRaw("app_serial::text = ?", [$value]);
-            }
-        }
+        $formattedResults = [];
+        $searchSuccess = false;
 
         try {
-            $results = $query->limit(100)->get();
+            $response = \Illuminate\Support\Facades\Http::timeout(5)
+                ->withHeaders([
+                'Content-Type' => 'application/json'
+            ])->post($url, $payload);
 
-            $formattedResults = [];
-            foreach ($results as $row) {
-                $appSerial = $row->app_serial ?? 'N/A';
-                $formattedAppId = $appSerial;
+            if ($response->successful()) {
+                $data = $response->json();
+                $hits = $data['hits']['hits'] ?? [];
 
-                $formattedResults[] = [
-                    'application_id' => $formattedAppId,
-                    'member_name' => $row->member_name ?? 'N/A',
-                    'mobile_no' => $row->mobile_no ?? 'N/A',
-                    'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
-                    'payment_status' => $row->payment_status,
-                    'status_label' => $this->getPaymentStatusLabel($row->payment_status),
-                    'is_eligible' => $row->is_eligible,
-                    'eligibility_label' => ($row->is_eligible == 1) ? 'Eligible' : 'Not Eligible',
-                    'ekyc_issue' => $row->ekyc_issue
-                ];
-            }
+                foreach ($hits as $hit) {
+                    $row = $hit['_source'] ?? [];
 
-            $this->trackResult = $formattedResults;
+                    $appSerial = $row['app_serial'] ?? $row['appaserial'] ?? 'N/A';
+                    $paymentStatus = $row['payment_status'] ?? '';
+                    $isEligible = $row['is_eligible'] ?? null;
 
-            if (empty($formattedResults)) {
-                $this->addError('search_value', 'No records found matching the search criteria.');
+                    $formattedResults[] = [
+                        'application_id' => $appSerial,
+                        'member_name' => $row['member_name'] ?? $row['membername'] ?? 'N/A',
+                        'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
+                        'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
+                        'payment_status' => $paymentStatus,
+                        'status_label' => $this->getPaymentStatusLabel($paymentStatus),
+                        'is_eligible' => $isEligible,
+                        'eligibility_label' => ($isEligible == 1) ? 'Eligible' : 'Not Eligible',
+                        'ekyc_issue' => $row['ekyc_issue'] ?? null
+                    ];
+                }
+                if (!empty($formattedResults)) {
+                    $searchSuccess = true;
+                }
+            } else {
+                \Illuminate\Support\Facades\Log::warning("Elasticsearch search failed with status: " . $response->status());
             }
         } catch (\Exception $e) {
-            $this->addError('search_value', 'An error occurred while tracking: ' . $e->getMessage());
-            $this->trackResult = [];
+            \Illuminate\Support\Facades\Log::warning("Elasticsearch query error: " . $e->getMessage());
+        }
+
+        // Database Fallback if Elasticsearch failed or returned no hits
+        if (!$searchSuccess) {
+            try {
+                $connection = $this->connRead;
+
+                // Check if ekyc_issue column exists
+                $hasEkycIssue = false;
+                try {
+                    DB::connection($connection)->select("SELECT ekyc_issue FROM cross_check.family_members_apy_july LIMIT 1");
+                    $hasEkycIssue = true;
+                } catch (\Exception $e) {
+                    // Ignore
+                }
+
+                $selectColumns = [
+                    'id',
+                    'member_name',
+                    'mobile_no',
+                    'aadhaar_no',
+                    'payment_status',
+                    'created_by_dist_code',
+                    'app_serial',
+                    'is_eligible'
+                ];
+
+                if ($hasEkycIssue) {
+                    $selectColumns[] = 'ekyc_issue';
+                } else {
+                    $selectColumns[] = DB::raw('NULL as ekyc_issue');
+                }
+
+                $query = DB::connection($connection)->table('cross_check.family_members_apy_july')
+                    ->select($selectColumns);
+
+                if ($type === 'aadhaar_no') {
+                    $query->where('aadhaar_no', $value);
+                } elseif ($type === 'mobile_no') {
+                    $query->where('mobile_no', $value);
+                } elseif ($type === 'application_id') {
+                    if (is_numeric($value)) {
+                        $query->where('app_serial', (int)$value);
+                    } else {
+                        $query->whereRaw("app_serial::text = ?", [$value]);
+                    }
+                }
+
+                $results = $query->limit(100)->get();
+
+                foreach ($results as $row) {
+                    $appSerial = $row->app_serial ?? 'N/A';
+                    $paymentStatus = $row->payment_status ?? '';
+                    $isEligible = $row->is_eligible ?? null;
+
+                    $formattedResults[] = [
+                        'application_id' => $appSerial,
+                        'member_name' => $row->member_name ?? 'N/A',
+                        'mobile_no' => $row->mobile_no ?? 'N/A',
+                        'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
+                        'payment_status' => $paymentStatus,
+                        'status_label' => $this->getPaymentStatusLabel($paymentStatus),
+                        'is_eligible' => $isEligible,
+                        'eligibility_label' => ($isEligible == 1) ? 'Eligible' : 'Not Eligible',
+                        'ekyc_issue' => $row->ekyc_issue ?? null
+                    ];
+                }
+            } catch (\Exception $dbException) {
+                \Illuminate\Support\Facades\Log::error("Database fallback failed: " . $dbException->getMessage());
+                if (empty($formattedResults)) {
+                    $this->addError('search_value', 'An error occurred while tracking: ' . $dbException->getMessage());
+                    $this->trackResult = [];
+                    return;
+                }
+            }
+        }
+
+        $this->trackResult = $formattedResults;
+
+        if (empty($formattedResults)) {
+            $this->addError('search_value', 'No records found matching the search criteria.');
         }
     }
 
