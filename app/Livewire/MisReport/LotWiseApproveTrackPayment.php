@@ -170,17 +170,30 @@ class LotWiseApproveTrackPayment extends Component
             // ekyc_issue column does not exist or table is inaccessible
         }
 
+        // Check if aadhaar_seeding_status column exists
+        $hasAadhaarSeedingStatus = false;
+        try {
+            DB::connection($connection)->select('SELECT aadhaar_seeding_status FROM cross_check.family_members_apy_july LIMIT 1');
+            $hasAadhaarSeedingStatus = true;
+        } catch (\Exception $e) {
+        }
+
         $selectColumns = [
             'id',
             'member_name',
             'mobile_no',
             'aadhaar_no',
-            'payment_status',
             'created_by_dist_code',
             'app_serial',
             'is_eligible',
             'detail_status',
         ];
+
+        if ($hasAadhaarSeedingStatus) {
+            $selectColumns[] = 'aadhaar_seeding_status';
+        } else {
+            $selectColumns[] = 'payment_status';
+        }
 
         if ($hasEkycIssue) {
             $selectColumns[] = 'ekyc_issue';
@@ -220,7 +233,7 @@ class LotWiseApproveTrackPayment extends Component
     protected function formatResultRow(array $row): array
     {
         $appSerial = $row['app_serial'] ?? $row['appaserial'] ?? 'N/A';
-        $paymentStatus = $row['payment_status'] ?? '';
+        $paymentStatus = $row['aadhaar_seeding_status'] ?? $row['payment_status'] ?? '';
         $isEligible = $row['is_eligible'] ?? null;
         $ekycIssue = $row['ekyc_issue'] ?? null;
         $detailStatus = $row['detail_status'] ?? null;
@@ -233,7 +246,7 @@ class LotWiseApproveTrackPayment extends Component
             'payment_status' => $paymentStatus,
             'status_label' => $this->getPaymentStatusLabel($paymentStatus, $isEligible, $ekycIssue, $detailStatus),
             'is_eligible' => $isEligible,
-            'eligibility_label' => ($isEligible == 1) ? 'Eligible' : 'Not Eligible',
+            'eligibility_label' => ($isEligible == 1 || $isEligible === true || $isEligible === 'true' || $isEligible === 't') ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => $ekycIssue,
         ];
     }
@@ -241,58 +254,39 @@ class LotWiseApproveTrackPayment extends Component
     /**
      * Returns the human-readable payment status label.
      */
-        public function getPaymentStatusLabel($status, $isEligible = null, $ekycIssue = null, $detailStatus = null): string
-        {
-            $statusStr = ($status !== null && $status !== '') ? (string)$status : null;
-            $isEligibleBool = filter_var($isEligible, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    public function getPaymentStatusLabel($status, $isEligible = null, $ekycIssue = null, $detailStatus = null): string
+    {
+        $statusStr = ($status !== null && $status !== '') ? (string) $status : null;
+        $isEligibleBool = ($isEligible === true || $isEligible == 1 || $isEligible === 'true' || $isEligible === 't');
 
-            // Handle numeric values like 0/1
-            if ($isEligible === 1 || $isEligible === '1') {
-                $isEligibleBool = true;
-            } elseif ($isEligible === 0 || $isEligible === '0') {
-                $isEligibleBool = false;
-            }
-
-            // 1. Approved
-            // aadhaar_seeding_status IN ('0','00') AND is_eligible = TRUE
-            if ($isEligibleBool && in_array($statusStr, ['0', '00'], true)) {
-                return 'Approved';
-            }
-
-            // 2. Payment Failed
-            // aadhaar_seeding_status NOT IN ('0','00')
-            // AND aadhaar_seeding_status IS NOT NULL
-            // AND is_eligible = TRUE
-            if (
-                $isEligibleBool &&
-                $statusStr !== null &&
-                !in_array($statusStr, ['0', '00'], true)
-            ) {
-                return 'Payment Failed';
-            }
-
-            // 3. In Process
-            // (ekyc_issue IS NOT NULL AND is_eligible = FALSE)
-            // OR (is_eligible = TRUE AND aadhaar_seeding_status IS NULL)
-            if (
-                (!$isEligibleBool && !empty($ekycIssue)) ||
-                ($isEligibleBool && $statusStr === null)
-            ) {
-                return 'In Process';
-            }
-
-            // 4. Rejected
-            // detail_status = -1
-            // OR (is_eligible = FALSE AND ekyc_issue IS NULL)
-            if (
-                ($detailStatus !== null && (int)$detailStatus === -1) ||
-                (!$isEligibleBool && empty($ekycIssue))
-            ) {
-                return 'Rejected';
-            }
-
-            return 'Response Pending';
+        // 1. Approved: fmj.aadhaar_seeding_status IN ('0','00') AND fmj.is_eligible =true
+        if ($isEligibleBool && ($statusStr === '0' || $statusStr === '00')) {
+            return 'Approved';
         }
+
+        // 2. Payment Failure: fmj.aadhaar_seeding_status NOT IN ('0','00') AND fmj.aadhaar_seeding_status IS NOT NULL AND fmj.is_eligible =TRUE
+        if ($isEligibleBool && $statusStr !== null && $statusStr !== '0' && $statusStr !== '00') {
+            return 'Payment Failed';
+        }
+
+        // 3. In Process: (fmj.ekyc_issue IS not NULL AND fmj.is_eligible =FALSE) OR (fmj.is_eligible =TRUE AND fmj.aadhaar_seeding_status IS NULL)
+        if (
+            (!empty($ekycIssue) && !$isEligibleBool) ||
+            ($isEligibleBool && $statusStr === null)
+        ) {
+            return 'In Process';
+        }
+
+        // 4. Rejected: ( fmj.is_eligible =FALSE AND fmj.ekyc_issue IS NULL ) OR fmj.detail_status=-1
+        if (
+            (!$isEligibleBool && empty($ekycIssue)) ||
+            ($detailStatus !== null && (int) $detailStatus === -1)
+        ) {
+            return 'Rejected';
+        }
+
+        return 'Response Pending';
+    }
 
     /**
      * Sets the selected eKYC issue text for modal display.
