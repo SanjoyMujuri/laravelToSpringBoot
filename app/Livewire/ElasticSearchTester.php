@@ -26,7 +26,6 @@ class ElasticSearchTester extends Component
 
     public function mount()
     {
-        // Try to get default configurations from services if available
         if (config('services.elk.host')) {
             $this->elkHost = config('services.elk.host');
         }
@@ -52,14 +51,14 @@ class ElasticSearchTester extends Component
 
         try {
             $url = rtrim($this->elkHost, '/') . '/';
-            
+
             $request = Http::withoutVerifying();
             if (!empty($this->elkUsername)) {
                 $request = $request->withBasicAuth($this->elkUsername, $this->elkPassword);
             }
-            
+
             $response = $request->get($url);
-            
+
             if ($response->successful()) {
                 $data = $response->json();
                 $tagline = $data['tagline'] ?? 'Elasticsearch';
@@ -88,12 +87,12 @@ class ElasticSearchTester extends Component
 
         try {
             $url = rtrim($this->elkHost, '/') . '/' . trim($this->elkIndex, '/') . '/_search';
-            
+
             $request = Http::withoutVerifying();
             if (!empty($this->elkUsername)) {
                 $request = $request->withBasicAuth($this->elkUsername, $this->elkPassword);
             }
-            
+
             $response = $request->post($url, [
                 'query' => [
                     'match' => [
