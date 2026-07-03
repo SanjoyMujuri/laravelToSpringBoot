@@ -4619,7 +4619,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2861,
             "id": 261002,
-            "text": "DR. GRAHAMS HOMES"
+            "text": "DR. GRAHAMS"
         },
         {
             "district_code": 319,
@@ -4841,7 +4841,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 7355,
             "id": 261030,
-            "text": "SYAKIYONG"
+            "text": "SAKYONG"
         },
         {
             "district_code": 319,
@@ -7025,7 +7025,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2859,
             "id": 260972,
-            "text": "AAHALEY"
+            "text": "AHALAY"
         },
         {
             "district_code": 316,
@@ -7307,7 +7307,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2862,
             "id": 261029,
-            "text": "SHANTUK"
+            "text": "SANTOOK"
         },
         {
             "district_code": 304,
@@ -10973,7 +10973,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2862,
             "id": 261025,
-            "text": "LOLE"
+            "text": "LOLAY"
         },
         {
             "district_code": 307,
@@ -11633,7 +11633,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2861,
             "id": 261015,
-            "text": "TISTA"
+            "text": "TEESTA"
         },
         {
             "district_code": 318,
@@ -11933,7 +11933,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2861,
             "id": 261004,
-            "text": "KAFER KANKE BONG"
+            "text": "KAFFER KANGEBONG"
         },
         {
             "district_code": 303,
@@ -13043,7 +13043,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 7355,
             "id": 261027,
-            "text": "PEDON"
+            "text": "PEDONG"
         },
         {
             "district_code": 321,
@@ -13151,7 +13151,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 7355,
             "id": 261021,
-            "text": "KAGE"
+            "text": "KAGAY"
         },
         {
             "district_code": 305,
@@ -15761,7 +15761,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2862,
             "id": 261020,
-            "text": "GITABLING"
+            "text": "GITDABLING"
         },
         {
             "district_code": 311,
@@ -16373,7 +16373,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2862,
             "id": 261023,
-            "text": "LAVA-GITABEONG"
+            "text": "LAVA-GITBEONG"
         },
         {
             "district_code": 307,
@@ -16901,7 +16901,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2859,
             "id": 260982,
-            "text": "TODEYTANGTA"
+            "text": "TODAY TANGTA"
         },
         {
             "district_code": 309,
@@ -17591,7 +17591,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2859,
             "id": 260979,
-            "text": "POKHREYBONG"
+            "text": "POKHRIABONG"
         },
         {
             "district_code": 320,
@@ -19361,7 +19361,7 @@ window.masterDataV2.gps= [
             "district_code": 702,
             "block_code": 2859,
             "id": 260978,
-            "text": "PATENGODAK"
+            "text": "PATEN GODAK"
         },
         {
             "district_code": 317,
