@@ -236,6 +236,12 @@ class LotWiseApproveTrackPayment extends Component
         $paymentStatus = $row['aadhaar_seeding_status'] ?? $row['payment_status'] ?? '';
         $isEligible = $row['is_eligible'] ?? null;
         $ekycIssue = $row['ekyc_issue'] ?? null;
+        
+        if ($ekycIssue !== null) {
+            $ekycIssue = str_ireplace(['EKYC Available -', 'EKYC'], '', $ekycIssue);
+            $ekycIssue = trim($ekycIssue, " -");
+        }
+
         $detailStatus = $row['detail_status'] ?? null;
 
         return [

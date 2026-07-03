@@ -110,7 +110,7 @@
                             <th scope="col" class="px-6 py-3">Application ID</th>
                             <th scope="col" class="px-6 py-3">Name</th>
                             <th scope="col" class="px-6 py-3">Mobile No</th>
-                            <th scope="col" class="px-6 py-3">Eligibility</th>
+                            <!-- <th scope="col" class="px-6 py-3">Eligibility</th> -->
                             <th scope="col" class="px-6 py-3">Issue</th>
                             <th scope="col" class="px-6 py-3">Status</th>
                         </tr>
@@ -127,7 +127,7 @@
                             <td class="px-6 py-4">
                                 {{ $result['mobile_no'] }}
                             </td>
-                            <td class="px-6 py-4">
+                            <!-- <td class="px-6 py-4">
                                 @php
                                     $eligibilityClass = 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
                                     if ($result['is_eligible'] == 1) {
@@ -137,7 +137,7 @@
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $eligibilityClass }}">
                                     {{ $result['eligibility_label'] }}
                                 </span>
-                            </td>
+                            </td> -->
                               <td class="px-6 py-4">
                                 @if(!empty($result['ekyc_issue']))
                                     <div class="flex items-center gap-1.5">
@@ -146,7 +146,7 @@
                                         </span>
                                         <button type="button" wire:click="showEkycIssue('{{ addslashes($result['ekyc_issue']) }}')" 
                                             class="inline-flex items-center justify-center p-0.5 rounded-full text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30 focus:outline-none transition-colors"
-                                            title="View eKYC Issue Details">
+                                            title="View Issue Details">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                             </svg>
@@ -197,7 +197,7 @@
                         <svg class="w-5 h-5 text-blue-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
-                        eKYC Issue Details
+                        Issue Details
                     </h3>
                     <button type="button" wire:click="closeEkycModal" class="text-white hover:text-blue-100 transition-colors focus:outline-none">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
