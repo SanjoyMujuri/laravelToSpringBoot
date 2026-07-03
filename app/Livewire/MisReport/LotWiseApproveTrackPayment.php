@@ -251,7 +251,9 @@ class LotWiseApproveTrackPayment extends Component
             } else {
                 return 'Response Pending';
             }
-        }        
+        } else {
+            return 'Response Pending';
+        }
     }
 
     /**
