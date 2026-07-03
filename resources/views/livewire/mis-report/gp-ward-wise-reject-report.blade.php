@@ -1,22 +1,31 @@
+@php
+    $reportLabel = $report_category === 'rejected' ? 'Rejected' : 'Payment Failed';
+    $cardBg = $report_category === 'rejected' ? 'from-red-500 to-red-600 dark:from-red-600 dark:to-red-700' : 'from-amber-500 to-amber-600 dark:from-amber-600 dark:to-amber-700';
+    $badgeBg = $report_category === 'rejected' ? 'bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border-red-100/60 dark:border-red-900/50' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-100/60 dark:border-amber-900/50';
+    $dotBg = $report_category === 'rejected' ? 'bg-red-500' : 'bg-amber-500';
+    $loadingGradient = $report_category === 'rejected' ? 'from-red-500 via-orange-500 to-yellow-500' : 'from-amber-500 via-yellow-500 to-orange-500';
+    $iconColor = $report_category === 'rejected' ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400';
+@endphp
+
 <div class="w-full space-y-6" wire:loading.class="opacity-75">
 
     {{-- Loading indicator --}}
     <div wire:loading.flex wire:target="exportExcel"
-        class="h-1.5 w-full bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500
+        class="h-1.5 w-full bg-gradient-to-r {{ $loadingGradient }}
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
     {{-- LGD Filter --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 p-6">
         <div class="flex items-center gap-3 mb-4">
-            <div class="p-2 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-xl">
+            <div class="p-2 {{ $iconColor }} rounded-xl">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                 </svg>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200">Filter Location</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Select LGD parameters to filter the rejected records</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Select LGD parameters to filter the {{ strtolower($reportLabel) }} records</p>
             </div>
         </div>
         @livewire('filter-lgd-master', ['button_show' => 1])
@@ -26,14 +35,14 @@
     @if ($showReport)
         {{-- Summary Cards --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-4">
-            {{-- Total Rejected Card --}}
-            <div class="bg-gradient-to-br from-red-500 to-red-600 dark:from-red-600 dark:to-red-700 rounded-2xl p-5 text-white shadow-md relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
+            {{-- Total Count Card --}}
+            <div class="bg-gradient-to-br {{ $cardBg }} rounded-2xl p-5 text-white shadow-md relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
                 <div class="absolute -right-6 -bottom-6 opacity-10 group-hover:scale-110 transition-transform duration-300">
                     <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
                     </svg>
                 </div>
-                <p class="text-red-100 text-xs font-semibold uppercase tracking-wider">Total Rejected Applicants For Annapurna Yojana</p>
+                <p class="text-red-100 text-xs font-semibold uppercase tracking-wider">Total {{ $reportLabel }} Applicants For Annapurna Yojana</p>
                 <h3 class="text-3xl font-black mt-2 tracking-tight">
                     {{ number_format($beneficiaries->total()) }}
                 </h3>
@@ -51,7 +60,7 @@
                 <p class="text-slate-400 dark:text-gray-400 text-xs font-semibold uppercase tracking-wider">Report Location</p>
                 <div class="mt-2.5 space-y-1">
                     <div class="flex items-center gap-1.5 text-slate-700 dark:text-gray-200 text-sm font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                        <span class="w-1.5 h-1.5 rounded-full {{ $dotBg }}"></span>
                         {{ $districtsMap[$district_id] ?? $district_id }}
                     </div>
                     <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
@@ -88,23 +97,21 @@
                 <div class="flex items-center gap-4 flex-wrap">
                     <div class="flex items-center gap-2">
                         <h2 class="text-base font-bold text-slate-800 dark:text-gray-200">
-                            Rejected Records
+                            {{ $reportLabel }} Records
                         </h2>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-100/60 dark:border-red-900/50">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $badgeBg }}">
                             Page {{ $beneficiaries->currentPage() }} of {{ $beneficiaries->lastPage() }}
                         </span>
                     </div>
 
-                    {{-- Search Input Box --}}
-                    {{-- Reject Type Dropdown --}}
-                    {{-- <div class="flex items-center">
-                        <select wire:model.live="reject_type" 
+                    {{-- Report Category Dropdown --}}
+                    <div class="flex items-center">
+                        <select wire:model.live="report_category" 
                             class="text-xs font-semibold bg-white dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-700 dark:text-gray-200 shadow-sm cursor-pointer hover:border-slate-300 dark:hover:border-gray-500 transition-all duration-150">
-                            <option value="all">All Rejected</option>
-                            <option value="not_eligible">Not Eligible</option>
-                            <option value="wrong_input">Wrong Input</option>
+                            <option value="rejected">Rejected List</option>
+                            <option value="payment_failed">Payment Failed List</option>
                         </select>
-                    </div> --}}
+                    </div>
                 </div>
                 
                 <div class="flex items-center gap-4 flex-wrap">
@@ -148,16 +155,10 @@
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Applicant Name</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Mobile No</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Aadhaar No</th>
-                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Date of Birth</th>
-                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Gender</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
                         @forelse($beneficiaries as $index => $row)
-                            @php
-                                $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
-                                $gender = strtoupper($row->gender ?? 'N/A');
-                            @endphp
                             <tr class="hover:bg-slate-50/50 dark:hover:bg-gray-750/30 transition-colors duration-150">
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
                                     {{ ($beneficiaries->currentPage() - 1) * $beneficiaries->perPage() + $index + 1 }}
@@ -174,33 +175,10 @@
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300 font-mono text-xs">
                                     {{ $row->aadhaar_no }}
                                 </td>
-                                <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300">
-                                    @if($dob === 'N/A')
-                                        <span class="text-slate-400 dark:text-gray-500 italic">N/A</span>
-                                    @else
-                                        {{ $dob }}
-                                    @endif
-                                </td>
-                                <td class="px-6 py-4.5 whitespace-nowrap">
-                                    @if(in_array($gender, ['M', 'MALE']))
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-100 dark:border-blue-900/30">
-                                            Male
-                                        </span>
-                                    @elseif(in_array($gender, ['F', 'FEMALE']))
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-100 dark:border-rose-900/30">
-                                            Female
-                                        </span>
-                                    @else
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-100 dark:border-purple-900/30">
-                                            {{ $row->gender ?? 'Other' }}
-                                        </span>
-                                    @endif
-                                </td>
-                                
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
+                                <td colspan="5" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
                                     <div class="flex flex-col items-center justify-center space-y-3 max-w-sm mx-auto">
                                         <div class="p-4 bg-slate-50 dark:bg-gray-700/30 text-slate-400 dark:text-gray-500 rounded-full">
                                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -210,7 +188,7 @@
                                         </div>
                                         <div>
                                             <h4 class="text-sm font-bold text-slate-700 dark:text-gray-300">No Records Found</h4>
-                                            <p class="text-xs text-slate-400 dark:text-gray-500 mt-1">There are no rejected applicants matching the selected criteria in this GP/Ward.</p>
+                                            <p class="text-xs text-slate-400 dark:text-gray-500 mt-1">There are no {{ strtolower($reportLabel) }} records matching the selected criteria in this GP/Ward.</p>
                                         </div>
                                     </div>
                                 </td>
@@ -228,26 +206,23 @@
             @endif
         </div>
     @else
-        <div class="bg-gradient-to-br from-red-50/60 via-slate-50/40 to-orange-50/30 dark:from-gray-800/40 dark:to-gray-900/30 border border-slate-100 dark:border-gray-700/60 rounded-3xl p-12 text-center mt-6 shadow-sm relative overflow-hidden">
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-red-100/10 via-transparent to-transparent pointer-events-none"></div>
+        <div class="bg-gradient-to-br from-slate-50/60 via-slate-50/40 to-slate-100/30 dark:from-gray-800/40 dark:to-gray-900/30 border border-slate-100 dark:border-gray-700/60 rounded-3xl p-12 text-center mt-6 shadow-sm relative overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-100/10 via-transparent to-transparent pointer-events-none"></div>
             
             <div class="flex flex-col items-center justify-center space-y-5 max-w-xl mx-auto relative z-10">
-                <div class="p-4 bg-red-500/10 dark:bg-red-400/10 text-red-600 dark:text-red-400 rounded-2xl shadow-inner border border-red-100/30 dark:border-red-900/20 animate-pulse">
+                <div class="p-4 bg-indigo-500/10 dark:bg-indigo-400/10 text-indigo-600 dark:text-indigo-400 rounded-2xl shadow-inner border border-indigo-100/30 dark:border-indigo-900/20 animate-pulse">
                     <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-lg font-black text-slate-800 dark:text-gray-150 tracking-tight">GP/Ward Wise Reject Search</h3>
+                    <h3 class="text-lg font-black text-slate-800 dark:text-gray-150 tracking-tight">GP/Ward Wise Search</h3>
                     <p class="text-sm text-slate-500 dark:text-gray-400 mt-2 leading-relaxed">
-                        To view list of rejected applicants, please select the <strong class="text-slate-700 dark:text-gray-300 font-semibold">District</strong>, <strong class="text-slate-700 dark:text-gray-300 font-semibold">Block/Municipality</strong>, and <strong class="text-slate-700 dark:text-gray-300 font-semibold">Gram Panchayat/Ward</strong> from the location filters card above, and click the search button.
+                        To view list of applicants, please select the <strong class="text-slate-700 dark:text-gray-300 font-semibold">District</strong>, <strong class="text-slate-700 dark:text-gray-300 font-semibold">Block/Municipality</strong>, and <strong class="text-slate-700 dark:text-gray-300 font-semibold">Gram Panchayat/Ward</strong> from the location filters card above, and click the search button.
                     </p>
                 </div>
             </div>
         </div>
     @endif
-
-    {{-- Application Preview Modal --}}
-    @include('livewire.process-application.partials.application-preview-modal')
 </div>

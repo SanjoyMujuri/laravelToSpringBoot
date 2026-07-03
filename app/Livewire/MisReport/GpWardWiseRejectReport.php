@@ -20,6 +20,9 @@ class GpWardWiseRejectReport extends Component
     use WithPagination;
 
     public $perPage = 10;
+    public $search = '';
+    public $report_category = 'rejected';
+
     // Filters from session
     public $district_id;
     public $block_mc_code;
@@ -27,6 +30,16 @@ class GpWardWiseRejectReport extends Component
     public $filterGpWard = null;
 
     public function updatingPerPage(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingReportCategory(): void
     {
         $this->resetPage();
     }
@@ -145,20 +158,24 @@ class GpWardWiseRejectReport extends Component
     private function getBaseQuery()
     {
         $query = DB::connection($this->connRead)->table('cross_check.family_members_apy_july as d')
-            ->where(function ($q) {
-                $q->where(function ($q) {
-                    $q->where('d.is_eligible', false)
+            ->where('d.lgd_district_code', $this->district_id)
+            ->where('d.lgd_block_mc_code', $this->block_mc_code);
+        if ($this->report_category === 'rejected') {
+            $query->where(function ($q) {
+                $q->where(function ($sq) {
+                    $sq->where('d.is_eligible', false)
                         ->whereNull('d.ekyc_issue');
                 })
                     ->orWhere('d.detail_status', -1);
-            })
-            ->where('d.lgd_district_code', $this->district_id)
-            ->where('d.lgd_block_mc_code', $this->block_mc_code);
-
+            });
+        } else {
+            $query->whereNotIn('d.aadhaar_seeding_status', ['0', '00'])
+                ->whereNotNull('d.aadhaar_seeding_status')
+                ->where('d.is_eligible', true);
+        }
         if (!empty($this->filterGpWard)) {
             $query->where('d.lgd_gp_ward_code', $this->filterGpWard);
         }
-
         return $query;
     }
     public function exportExcel()
@@ -172,9 +189,7 @@ class GpWardWiseRejectReport extends Component
             $results = $query->select([
                 'd.app_serial',
                 'd.member_name',
-                'd.date_of_birth',
                 'd.mobile_no',
-                'd.gender',
                 'd.aadhaar_no'
             ])->orderBy('d.member_name', 'asc')->get();
 
@@ -184,16 +199,13 @@ class GpWardWiseRejectReport extends Component
             }
             $exportData = collect();
             foreach ($results as $index => $row) {
-                $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
                 $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
                 $exportData->push([
                     'sl_no' => $index + 1,
                     'app_serial' => $row->app_serial,
                     'member_name' => $row->member_name,
                     'mobile_no' => $row->mobile_no ?? 'N/A',
-                    'aadhaar_no' => $maskedAadhaar,
-                    'date_of_birth' => $dob,
-                    'gender' => $row->gender ?? 'N/A'
+                    'aadhaar_no' => $maskedAadhaar
                 ]);
             }
 
@@ -201,8 +213,13 @@ class GpWardWiseRejectReport extends Component
             if (empty($gpWardName) && !empty($this->filterGpWard)) {
                 $gpWardName = $this->filterGpWard;
             }
+
+            $reportTitle = $this->report_category === 'rejected'
+                ? 'Total Rejected Applicants For Annapurna Yojana'
+                : 'Total Payment Failed Applicants For Annapurna Yojana';
+
             $headings = [
-                ['Total Rejected Applicants For Annapurna Yojana'],
+                [$reportTitle],
                 ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id)],
                 [
                     'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
@@ -213,13 +230,12 @@ class GpWardWiseRejectReport extends Component
                     'Application Serial',
                     'Member Name',
                     'Mobile No',
-                    'Aadhaar No',
-                    'Date of Birth',
-                    'Gender'
+                    'Aadhaar No'
                 ]
             ];
 
-            $fileName = 'GP_Ward_Reject_List_' . date('Ymd_His') . '.xlsx';
+            $fileNamePrefix = $this->report_category === 'rejected' ? 'GP_Ward_Reject_List_' : 'GP_Ward_Payment_Failed_List_';
+            $fileName = $fileNamePrefix . date('Ymd_His') . '.xlsx';
             return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
         } catch (\Exception $e) {
             Log::error('GP/Ward wise export error: ' . $e->getMessage());
@@ -241,9 +257,7 @@ class GpWardWiseRejectReport extends Component
                 'd.lgd_district_code',
                 'd.app_serial',
                 'd.member_name',
-                'd.date_of_birth',
                 'd.mobile_no',
-                'd.gender',
                 'd.aadhaar_no'
             ])->orderBy('d.member_name', 'asc')
                 ->offset($offset)
@@ -267,79 +281,5 @@ class GpWardWiseRejectReport extends Component
         return view('livewire.mis-report.gp-ward-wise-reject-report', [
             'beneficiaries' => $beneficiaries,
         ]);
-    }
-
-    // Properties for Application Preview Modal
-    public $previewModalOpen = false;
-    public $previewFamilyId;
-    public $previewFormData = [];
-    public $previewMembers = [];
-    public $previewAppSerialDisplay;
-    public $previewHofName;
-    public $previewDate;
-    public $uploadedDocuments = [];
-
-    public function openPreviewModal($familyId, $districtCode = null)
-    {
-        try {
-            $districtCode = $districtCode ?: $this->district_id;
-            $data = \App\Helpers\PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
-            if (! $data) {
-                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
-                return;
-            }
-            $this->previewFormData = $data['formData'];
-            $this->previewMembers = $data['mappedMembers'];
-            $this->previewFamilyId = $familyId;
-            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
-            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
-            $this->previewDate = \Carbon\Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
-
-            $this->uploadedDocuments = [];
-            if (!empty($data['formData']['aadhaar_doc'])) {
-                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
-            }
-            if (!empty($data['formData']['epic_doc'])) {
-                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
-            }
-            if (!empty($data['formData']['disability_doc'])) {
-                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
-            }
-            foreach ($data['mappedMembers'] as $idx => $member) {
-                if (!empty($member['aadhaar_doc'])) {
-                    $this->uploadedDocuments['1050_member_' . $idx] = $member['aadhaar_doc'];
-                }
-                if (!empty($member['epic_doc'])) {
-                    $this->uploadedDocuments['102_member_' . $idx] = $member['epic_doc'];
-                }
-                if (!empty($member['disability_doc'])) {
-                    $this->uploadedDocuments['123_member_' . $idx] = $member['disability_doc'];
-                }
-            }
-
-            $this->previewModalOpen = true;
-        } catch (\Exception $e) {
-            Log::error('Preview error: ' . $e->getMessage());
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data.']);
-        }
-    }
-
-    public function downloadApplication($familyId, $districtCode = null)
-    {
-        try {
-            $districtCode = $districtCode ?: $this->district_id;
-            return \App\Helpers\PdfReceiptHelper::downloadApplicationPdf(
-                $familyId,
-                $districtCode,
-                $this->previewFamilyId == $familyId ? $this->previewFormData : null,
-                $this->previewFamilyId == $familyId ? $this->previewMembers : null,
-                $this->previewFamilyId == $familyId ? $this->previewAppSerialDisplay : null,
-                $this->previewFamilyId == $familyId ? $this->previewHofName : null,
-                $this->previewFamilyId == $familyId ? $this->previewDate : null
-            );
-        } catch (\Exception $e) {
-            Log::error('PDF download error: ' . $e->getMessage());
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download PDF.']);
-        }
     }
 }
