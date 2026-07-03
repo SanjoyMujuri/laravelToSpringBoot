@@ -296,7 +296,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
     Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport')->name('gp-ward-wise-beneficiary-report');
-    Route::get('gp-ward-wise-reject-report', GpWardWiseRejectReport::class)->name('gp-ward-wise-reject-report');
+    Route::get('gp-ward-wise-reject-report', GpWardWiseRejectReport::class)->middleware('permission.redirect:canViewGpWardWiseRejectReport')->name('gp-ward-wise-reject-report');
 
 
     Route::get('lot-track-admin-payment-02072026', LotWiseApproveTrack::class)->middleware('permission.redirect:canLotTrack')->name('lot-track-admin-payment-02072026');

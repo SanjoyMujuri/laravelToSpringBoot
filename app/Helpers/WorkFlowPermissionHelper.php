@@ -631,4 +631,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('lot-wise-approve-track', $schemeId);
     }
+    public static function canViewGpWardWiseRejectReport($schemeId = null): bool
+    {
+        return self::hasPermission('view-gp-ward-wise-reject-report', $schemeId);
+    }
 }

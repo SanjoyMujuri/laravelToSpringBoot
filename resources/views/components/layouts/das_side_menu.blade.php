@@ -272,6 +272,12 @@ $menuItems = [
 'permission' => 'canViewGpWardWiseBeneficiaryReport',
 ],
 [
+'label' => 'Rejected Applications List',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'gp-ward-wise-reject-report',
+'permission' => 'canViewGpWardWiseRejectReport',
+],
+[
 'label' => 'Lot Track',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'route' => 'lot-track-admin-payment-02072026',

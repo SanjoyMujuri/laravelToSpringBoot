@@ -1,31 +1,22 @@
-@php
-    $reportLabel = $report_category === 'rejected' ? 'Rejected' : 'Payment Failed';
-    $cardBg = $report_category === 'rejected' ? 'from-red-500 to-red-600 dark:from-red-600 dark:to-red-700' : 'from-amber-500 to-amber-600 dark:from-amber-600 dark:to-amber-700';
-    $badgeBg = $report_category === 'rejected' ? 'bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border-red-100/60 dark:border-red-900/50' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-100/60 dark:border-amber-900/50';
-    $dotBg = $report_category === 'rejected' ? 'bg-red-500' : 'bg-amber-500';
-    $loadingGradient = $report_category === 'rejected' ? 'from-red-500 via-orange-500 to-yellow-500' : 'from-amber-500 via-yellow-500 to-orange-500';
-    $iconColor = $report_category === 'rejected' ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400';
-@endphp
-
 <div class="w-full space-y-6" wire:loading.class="opacity-75">
 
     {{-- Loading indicator --}}
     <div wire:loading.flex wire:target="exportExcel"
-        class="h-1.5 w-full bg-gradient-to-r {{ $loadingGradient }}
+        class="h-1.5 w-full bg-gradient-to-r from-red-500 via-orange-500 to-yellow-500
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
     {{-- LGD Filter --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 p-6">
         <div class="flex items-center gap-3 mb-4">
-            <div class="p-2 {{ $iconColor }} rounded-xl">
+            <div class="p-2 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 rounded-xl">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                 </svg>
             </div>
             <div>
                 <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200">Filter Location</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Select LGD parameters to filter the {{ strtolower($reportLabel) }} records</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Select LGD parameters to filter the records</p>
             </div>
         </div>
         @livewire('filter-lgd-master', ['button_show' => 1])
@@ -36,13 +27,13 @@
         {{-- Summary Cards --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-4">
             {{-- Total Count Card --}}
-            <div class="bg-gradient-to-br {{ $cardBg }} rounded-2xl p-5 text-white shadow-md relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
+            <div class="bg-gradient-to-br from-red-500 to-red-600 dark:from-red-600 dark:to-red-700 rounded-2xl p-5 text-white shadow-md relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
                 <div class="absolute -right-6 -bottom-6 opacity-10 group-hover:scale-110 transition-transform duration-300">
                     <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
                     </svg>
                 </div>
-                <p class="text-red-100 text-xs font-semibold uppercase tracking-wider">Total {{ $reportLabel }} Applicants For Annapurna Yojana</p>
+                <p class="text-red-100 text-xs font-semibold uppercase tracking-wider">Total Applicants For Annapurna Yojana</p>
                 <h3 class="text-3xl font-black mt-2 tracking-tight">
                     {{ number_format($beneficiaries->total()) }}
                 </h3>
@@ -60,7 +51,7 @@
                 <p class="text-slate-400 dark:text-gray-400 text-xs font-semibold uppercase tracking-wider">Report Location</p>
                 <div class="mt-2.5 space-y-1">
                     <div class="flex items-center gap-1.5 text-slate-700 dark:text-gray-200 text-sm font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full {{ $dotBg }}"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                         {{ $districtsMap[$district_id] ?? $district_id }}
                     </div>
                     <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
@@ -97,9 +88,9 @@
                 <div class="flex items-center gap-4 flex-wrap">
                     <div class="flex items-center gap-2">
                         <h2 class="text-base font-bold text-slate-800 dark:text-gray-200">
-                            {{ $reportLabel }} Records
+                            Records List
                         </h2>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $badgeBg }}">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-100/60 dark:border-red-900/50">
                             Page {{ $beneficiaries->currentPage() }} of {{ $beneficiaries->lastPage() }}
                         </span>
                     </div>
@@ -188,7 +179,7 @@
                                         </div>
                                         <div>
                                             <h4 class="text-sm font-bold text-slate-700 dark:text-gray-300">No Records Found</h4>
-                                            <p class="text-xs text-slate-400 dark:text-gray-500 mt-1">There are no {{ strtolower($reportLabel) }} records matching the selected criteria in this GP/Ward.</p>
+                                            <p class="text-xs text-slate-400 dark:text-gray-500 mt-1">There are no records matching the selected criteria in this GP/Ward.</p>
                                         </div>
                                     </div>
                                 </td>
