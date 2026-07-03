@@ -411,6 +411,8 @@ class EnquiryApplicationsList extends Component
         }
         $familyQuery = DB::connection($this->conn)->table('dbt_apy.families')
             ->where('lgd_district_code', $districtCode)
+            ->where('lgd_block_mc_code', $this->processBlockMcCode)
+            ->where('lgd_gp_ward_code', $this->processGpWardCode)
             ->where('id', $familyId)
             ->select([
                 'id',
@@ -432,6 +434,8 @@ class EnquiryApplicationsList extends Component
         $family = $familyQuery->first();
         $memberQuery = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('lgd_district_code', $family->lgd_district_code)
+            ->where('lgd_block_mc_code', $this->processBlockMcCode)
+            ->where('lgd_gp_ward_code', $this->processGpWardCode)
             ->where('family_id', $familyId)
             ->where('is_deleted', false);
 
@@ -1230,6 +1234,8 @@ class EnquiryApplicationsList extends Component
 
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $this->processBlockMcCode)
+                ->where('lgd_gp_ward_code', $this->processGpWardCode)
                 ->where('id', $this->revertFamilyId)
                 ->select([
                     'create_mode',
@@ -1275,6 +1281,8 @@ class EnquiryApplicationsList extends Component
                 // Insert into family_member_documents
                 $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $dId)
+                    ->where('lgd_block_mc_code', $this->processBlockMcCode)
+                    ->where('lgd_gp_ward_code', $this->processGpWardCode)
                     ->where('family_id', $this->revertFamilyId)
                     ->where('is_deleted', false)
                     ->where('is_hof', true)
@@ -1283,6 +1291,8 @@ class EnquiryApplicationsList extends Component
                 if (! $hofMember) {
                     $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('lgd_district_code', $dId)
+                        ->where('lgd_block_mc_code', $this->processBlockMcCode)
+                        ->where('lgd_gp_ward_code', $this->processGpWardCode)
                         ->where('family_id', $this->revertFamilyId)
                         ->where('is_deleted', false)
                         ->orderBy('id', 'asc') // Get HOF
@@ -1340,12 +1350,16 @@ class EnquiryApplicationsList extends Component
 
             DB::connection($this->connWrite)->table('dbt_apy.families')
                 ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $this->processBlockMcCode)
+                ->where('lgd_gp_ward_code', $this->processGpWardCode)
                 ->where('id', $this->revertFamilyId)
                 ->where('created_by_dist_code', $family->created_by_dist_code)
                 ->update($familyUpdate);
 
             $affectedMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $this->processBlockMcCode)
+                ->where('lgd_gp_ward_code', $this->processGpWardCode)
                 ->where('family_id', $this->revertFamilyId)
                 ->where('is_deleted', false)
                 ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
@@ -1362,6 +1376,8 @@ class EnquiryApplicationsList extends Component
 
             DB::connection($this->connWrite)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $this->processBlockMcCode)
+                ->where('lgd_gp_ward_code', $this->processGpWardCode)
                 ->where('family_id', $this->revertFamilyId)
                 ->update($memberUpdate);
 
