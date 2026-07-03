@@ -47,9 +47,10 @@
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">
         <!-- Integrated Header & Toolbar -->
         <div class="px-6 py-4 border-b border-gray-150 dark:border-gray-750 bg-amber-50/20 dark:bg-gray-900/20">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">              
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <!-- Search Input -->
-                <div class="relative w-full md:w-96"
+                {{-- Search Input Group --}}
+                <div class="group/search flex items-center w-full md:w-96 rounded-full border border-orange-200 bg-white dark:bg-gray-900 shadow-sm hover:shadow-md hover:border-amber-300 dark:hover:border-amber-700 focus-within:border-amber-400 dark:focus-within:border-amber-500 focus-within:shadow-md outline-none transition-all duration-300"
                     x-data="{
                         localSearch: '{{ str_replace('\'', '\\\\\'', $search) }}',
                         checkSearch() {
@@ -67,16 +68,27 @@
                             }
                         }
                     }">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <svg class="h-4 w-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24"
-                            stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    {{-- Left Icon --}}
+                    <div class="pl-4 flex items-center pointer-events-none shrink-0">
+                        <svg class="h-4 w-4 text-amber-400 dark:text-amber-500 group-focus-within/search:text-amber-500 transition-colors duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <input x-model="localSearch" @input.debounce.300ms="checkSearch" type="text"
-                        class="block w-full pl-9 pr-3 py-2 border border-orange-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all duration-150 shadow-sm"
-                        placeholder="Search by Name, Aadhaar or Mobile..." />
+                    {{-- Input --}}
+                    <input x-model="localSearch" @keydown.enter="checkSearch" type="text"
+                        class="flex-grow min-w-0 px-3 py-2 text-sm bg-transparent text-gray-800 dark:text-white placeholder-gray-400 border-0 focus:ring-0 focus:outline-none outline-none"
+                        placeholder="Search Name, Aadhaar, Mobile..." />
+                    {{-- Search Button --}}
+                    <div class="pr-1.5 shrink-0">
+                        <button @click="checkSearch" class="relative overflow-hidden flex items-center gap-1.5 px-4 py-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold tracking-wide rounded-full shadow-md hover:shadow-amber-400/40 active:scale-95 focus:outline-none transition-all duration-300 whitespace-nowrap">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <span class="relative z-10">Search</span>
+                            {{-- Shimmer --}}
+                            <span class="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover/search:translate-x-full transition-transform duration-700 ease-in-out rounded-full"></span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Rows Per Page & Showing Counts -->
@@ -123,7 +135,7 @@
                     <div class="h-4 w-[1px] bg-orange-200 dark:bg-gray-700 hidden sm:block"></div>
 
                     <div
-                        class="bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 px-3 py-1.5 rounded-lg text-xs font-semibold border border-orange-200/50 dark:border-orange-900/50 shadow-sm flex items-center gap-1.5">
+                        class="bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 px-3 py-1.5 rounded-lg text-xs font-semibold border border-orange-200/50 dark:border-orange-900/50 shadow-sm flex items-center gap-1.5 shrink-0">
                         <span class="w-1.5 h-1.5 bg-amber-500 dark:bg-amber-400 rounded-full"></span>
                         Showing
                         <span>{{ $submissions->firstItem() ?? 0 }}</span>–<span>{{ $submissions->lastItem() ?? 0 }}</span>
