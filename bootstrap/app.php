@@ -64,17 +64,16 @@ return Application::configure(basePath: dirname(__DIR__))
     })
 
     ->withExceptions(function (Exceptions $exceptions) {
-        // $exceptions->render(function (\Throwable $e, $request) {
-
-        //     dd([
-        //         'message' => $e->getMessage(),
-        //         'code' => $e->getCode(),
-        //         'file' => $e->getFile(),
-        //         'line' => $e->getLine(),
-        //         'trace' => $e->getTrace(),
-        //         'previous' => $e->getPrevious(),
-        //         'full' => $e,   // entire exception object
-        //     ]);
-        // });
+        $exceptions->render(function (\Throwable $e, $request) {
+            dd([
+                'message' => $e->getMessage(),
+                'code'    => $e->getCode(),
+                'file'    => $e->getFile(),
+                'line'    => $e->getLine(),
+                'class'   => get_class($e),
+                'previous' => $e->getPrevious() ? $e->getPrevious()->getMessage() : null,
+                'trace'   => $e->getTraceAsString(),
+            ]);
+        });
     })
     ->create();
