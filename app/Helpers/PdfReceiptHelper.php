@@ -534,15 +534,26 @@ class PdfReceiptHelper
             $appSerialDisplay = $distCodePadded . $family->app_serial;
         }
 
+        $formData['district_id'] = $family->lgd_district_code ?? null;
+        $formData['blockurban'] = (($family->area_type ?? '') === 'URBAN') ? ($family->ulb ?? null) : ($family->lgd_block_mc_code ?? null);
+        $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
+
         $districtsList = collect(self::getMasterDataArray('districts.js', 'districts'));
         $blocksList = collect(array_merge(self::getMasterDataArray('blocks.js', 'blocks'), self::getMasterDataArray('ulbs.js', 'ulbs')));
         $gpsList = collect(array_merge(self::getMasterDataArray('gps.js', 'gps'), self::getMasterDataArray('ulb_wards.js', 'ulb_wards')));
         $assembliesList = collect(self::getMasterDataArray('assemblies.js', 'assemblies'));
 
-        $formData['district_id'] = $districtsList->firstWhere('id', $formData['district_id'])['text'] ?? $formData['district_id'];
-        $formData['blockurban'] = $blocksList->firstWhere('id', $formData['blockurban'])['text'] ?? $formData['blockurban'];
-        $formData['gpward'] = $gpsList->firstWhere('id', $formData['gpward'])['text'] ?? $formData['gpward'];
-        $formData['hof_assembly_constituency'] = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'])['text'] ?? $formData['hof_assembly_constituency'];
+        $districtItem = $districtsList->firstWhere('id', $formData['district_id']);
+        $formData['district_id'] = is_array($districtItem) ? ($districtItem['text'] ?? $formData['district_id']) : $formData['district_id'];
+
+        $blockItem = $blocksList->firstWhere('id', $formData['blockurban']);
+        $formData['blockurban'] = is_array($blockItem) ? ($blockItem['text'] ?? $formData['blockurban']) : $formData['blockurban'];
+
+        $gpItem = $gpsList->firstWhere('id', $formData['gpward']);
+        $formData['gpward'] = is_array($gpItem) ? ($gpItem['text'] ?? $formData['gpward']) : $formData['gpward'];
+
+        $assemblyItem = $assembliesList->firstWhere('id', $formData['hof_assembly_constituency'] ?? null);
+        $formData['hof_assembly_constituency'] = is_array($assemblyItem) ? ($assemblyItem['text'] ?? ($formData['hof_assembly_constituency'] ?? null)) : ($formData['hof_assembly_constituency'] ?? null);
 
         return [
             'family' => $family,
