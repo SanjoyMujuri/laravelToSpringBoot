@@ -320,8 +320,8 @@ class GpWardWiseRejectReport extends Component
                 $this->previewFamilyId == $familyId ? $this->previewDate : null
             );
         } catch (\Exception $e) {
-            Log::error('Download error: ' . $e->getMessage());
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application.']);
+            Log::error('Download error: ' . $e->getMessage(), ['exception' => $e]);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application: ' . $e->getMessage()]);
         }
     }
 
