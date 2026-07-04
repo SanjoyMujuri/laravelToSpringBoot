@@ -415,7 +415,25 @@
                                         class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                         <span class="text-xs font-semibold text-gray-600 block mb-1">Aadhaar
                                             Document</span>
-                                        <x-upload-button doc-id="1050_hof" :readonly="true" />
+                                        <div class="mt-3 flex flex-col items-start gap-2">
+                                            <div class="flex items-center gap-4">
+                                                <a href="{{ route('annapurna-yojana.document', [$previewFormData['aadhaar_doc'], $previewFormData['lgd_district_code']]) }}" target="_blank"
+                                                    class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                    </svg>
+                                                    View
+                                                </a>
+                                                <a href="{{ route('annapurna-yojana.document', [$previewFormData['aadhaar_doc'], $previewFormData['lgd_district_code']]) }}" download
+                                                    class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                    </svg>
+                                                    Download
+                                                </a>
+                                            </div>
+                                        </div>
                                     </div>
                                     @endif
                                     @if (!empty($previewFormData['epic_doc']))
@@ -423,7 +441,25 @@
                                         class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                         <span class="text-xs font-semibold text-gray-600 block mb-1">Voter ID (EPIC)
                                             Document</span>
-                                        <x-upload-button doc-id="102_hof" :readonly="true" />
+                                        <div class="mt-3 flex flex-col items-start gap-2">
+                                            <div class="flex items-center gap-4">
+                                                <a href="{{ route('annapurna-yojana.document', [$previewFormData['epic_doc'], $previewFormData['lgd_district_code']]) }}" target="_blank"
+                                                    class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                    </svg>
+                                                    View
+                                                </a>
+                                                <a href="{{ route('annapurna-yojana.document', [$previewFormData['epic_doc'], $previewFormData['lgd_district_code']]) }}" download
+                                                    class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                    </svg>
+                                                    Download
+                                                </a>
+                                            </div>
+                                        </div>
                                     </div>
                                     @endif
                                     @if (!empty($previewFormData['disability_doc']))
@@ -431,7 +467,25 @@
                                         class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                         <span class="text-xs font-semibold text-gray-600 block mb-1">Disability
                                             Document</span>
-                                        <x-upload-button doc-id="123_hof" :readonly="true" />
+                                        <div class="mt-3 flex flex-col items-start gap-2">
+                                            <div class="flex items-center gap-4">
+                                                <a href="{{ route('annapurna-yojana.document', [$previewFormData['disability_doc'], $previewFormData['lgd_district_code']]) }}" target="_blank"
+                                                    class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                    </svg>
+                                                    View
+                                                </a>
+                                                <a href="{{ route('annapurna-yojana.document', [$previewFormData['disability_doc'], $previewFormData['lgd_district_code']]) }}" download
+                                                    class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                    </svg>
+                                                    Download
+                                                </a>
+                                            </div>
+                                        </div>
                                     </div>
                                     @endif
                                 </div>
@@ -745,8 +799,25 @@
                                             class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                             <span class="text-xs font-semibold text-gray-600 block mb-1">Aadhaar
                                                 Document</span>
-                                            <x-upload-button doc-id="1050_member_{{ $idx }}"
-                                                :readonly="true" />
+                                            <div class="mt-3 flex flex-col items-start gap-2">
+                                                <div class="flex items-center gap-4">
+                                                    <a href="{{ route('annapurna-yojana.document', [$member['aadhaar_doc'], $previewFormData['lgd_district_code']]) }}" target="_blank"
+                                                        class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                        </svg>
+                                                        View
+                                                    </a>
+                                                    <a href="{{ route('annapurna-yojana.document', [$member['aadhaar_doc'], $previewFormData['lgd_district_code']]) }}" download
+                                                        class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                        </svg>
+                                                        Download
+                                                    </a>
+                                                </div>
+                                            </div>
                                         </div>
                                         @endif
                                         @if (!empty($member['epic_doc']))
@@ -754,8 +825,25 @@
                                             class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                             <span class="text-xs font-semibold text-gray-600 block mb-1">Voter ID
                                                 (EPIC) Document</span>
-                                            <x-upload-button doc-id="102_member_{{ $idx }}"
-                                                :readonly="true" />
+                                            <div class="mt-3 flex flex-col items-start gap-2">
+                                                <div class="flex items-center gap-4">
+                                                    <a href="{{ route('annapurna-yojana.document', [$member['epic_doc'], $previewFormData['lgd_district_code']]) }}" target="_blank"
+                                                        class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                        </svg>
+                                                        View
+                                                    </a>
+                                                    <a href="{{ route('annapurna-yojana.document', [$member['epic_doc'], $previewFormData['lgd_district_code']]) }}" download
+                                                        class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                        </svg>
+                                                        Download
+                                                    </a>
+                                                </div>
+                                            </div>
                                         </div>
                                         @endif
                                         @if (!empty($member['disability_doc']))
@@ -763,8 +851,25 @@
                                             class="bg-white dark:bg-slate-800 rounded p-3 border border-blue-100 dark:border-blue-800">
                                             <span class="text-xs font-semibold text-gray-600 block mb-1">Disability
                                                 Document</span>
-                                            <x-upload-button doc-id="123_member_{{ $idx }}"
-                                                :readonly="true" />
+                                            <div class="mt-3 flex flex-col items-start gap-2">
+                                                <div class="flex items-center gap-4">
+                                                    <a href="{{ route('annapurna-yojana.document', [$member['disability_doc'], $previewFormData['lgd_district_code']]) }}" target="_blank"
+                                                        class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                                        </svg>
+                                                        View
+                                                    </a>
+                                                    <a href="{{ route('annapurna-yojana.document', [$member['disability_doc'], $previewFormData['lgd_district_code']]) }}" download
+                                                        class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                                        </svg>
+                                                        Download
+                                                    </a>
+                                                </div>
+                                            </div>
                                         </div>
                                         @endif
                                     </div>
