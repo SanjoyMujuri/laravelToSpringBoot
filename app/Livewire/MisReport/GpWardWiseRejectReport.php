@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\DynamicTableExport;
+use App\Helpers\WorkFlowPermissionHelper;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class GpWardWiseRejectReport extends Component
@@ -255,7 +256,7 @@ class GpWardWiseRejectReport extends Component
 
     public function openPreviewModal($familyId, $districtCode = null)
     {
-        if (!\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication()) {
+        if (!WorkFlowPermissionHelper::canPreviewRejectedApplication()) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'You do not have permission to preview applications.']);
             return;
         }
@@ -323,6 +324,83 @@ class GpWardWiseRejectReport extends Component
             Log::error('Download error: ' . $e->getMessage(), ['exception' => $e]);
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application: ' . $e->getMessage()]);
         }
+    }
+
+    public function getSecureDocumentUrl($docId)
+    {
+        $actualDocId = $this->uploadedDocuments[$docId] ?? $docId;
+        if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
+            return ['success' => false, 'message' => 'Document is not available.'];
+        }
+
+        try {
+            $documentService = app(\App\Services\DocumentService::class);
+            $response = $documentService->downloadDocument($actualDocId);
+            if ($response->successful()) {
+                $fileData = $response->body();
+                $contentType = $response->header('Content-Type');
+                $base64 = base64_encode($fileData);
+                $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
+                return [
+                    'success' => true,
+                    'data' => "data:{$typeString};base64,{$base64}",
+                    'type' => $typeString,
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::error('Secure doc url error: ' . $e->getMessage());
+        }
+
+        return ['success' => false, 'message' => 'Failed to retrieve document.'];
+    }
+
+    public function downloadDocument($docId)
+    {
+        $actualDocId = $this->uploadedDocuments[$docId] ?? $docId;
+        if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Document is not available.']);
+            return;
+        }
+
+        try {
+            $documentService = app(\App\Services\DocumentService::class);
+            $response = $documentService->downloadDocument($actualDocId);
+            if ($response->successful()) {
+                $contentType = $response->header('Content-Type');
+                $contentDisposition = $response->header('Content-Disposition');
+                $filename = 'downloaded_file';
+
+                if ($contentDisposition && preg_match('/filename="?([^"; ]+)"?/', $contentDisposition, $matches)) {
+                    $filename = trim($matches[1]);
+                } else {
+                    $extensions = [
+                        'application/msword' => '.doc',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '.docx',
+                        'application/pdf' => '.pdf',
+                        'image/jpeg' => '.jpg',
+                        'image/png' => '.png',
+                        'application/vnd.ms-excel' => '.xls',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => '.xlsx',
+                        'text/plain' => '.txt',
+                        'application/zip' => '.zip',
+                    ];
+
+                    $typeString = is_array($contentType) ? ($contentType[0] ?? '') : ($contentType ?? '');
+                    $ext = $extensions[$typeString] ?? '';
+                    $filename .= $ext;
+                }
+
+                return response()->streamDownload(function () use ($response) {
+                    echo $response->body();
+                }, $filename, [
+                    'Content-Type' => is_array($contentType) ? ($contentType[0] ?? 'application/octet-stream') : ($contentType ?? 'application/octet-stream'),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Download document error: ' . $e->getMessage());
+        }
+
+        $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download document.']);
     }
 
     public function render()
