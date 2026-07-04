@@ -703,10 +703,13 @@ class PdfReceiptHelper
             'addressHtml' => $payload['addressHtml'],
             'otherDetailsHtml' => $payload['otherDetailsHtml'],
             'members' => $payload['members'],
-            'temp_app_id' => $tmpAppId,
-            'app_serial' => $appSerialDisplay,
-            'hof_name' => $hofName,
-            'submitted_date' => $submittedDate,
+            'submittedAppId' => $appSerialDisplay,
+            'submittedHofName' => $hofName,
+            'submittedDate' => $submittedDate,
+            'name_as_aadhar' => $formData['name_as_aadhar'] ?? null,
+            'gender_as_aadhar' => $formData['gender_as_aadhar'] ?? null,
+            'dob_as_aadhar' => $formData['dob_as_aadhar'] ?? null,
+            'ekyc_data_status' => $formData['ekyc_data_status'] ?? null,
         ]);
 
         return response()->streamDownload(function () use ($pdf) {
