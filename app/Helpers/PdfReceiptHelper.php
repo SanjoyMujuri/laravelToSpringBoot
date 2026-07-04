@@ -304,6 +304,7 @@ class PdfReceiptHelper
         // First try the resolved connection
         try {
             $family = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $districtCode)
                 ->where('id', $familyId)
                 ->select([
                     'id',
@@ -328,6 +329,7 @@ class PdfReceiptHelper
         if (!$family && $conn !== 'pgsql') {
             try {
                 $family = \Illuminate\Support\Facades\DB::connection('pgsql')->table('dbt_apy.families')
+                    ->where('lgd_district_code', $districtCode)
                     ->where('id', $familyId)
                     ->select([
                         'id',
@@ -403,7 +405,12 @@ class PdfReceiptHelper
                     'name_as_per_aadhaar',
                     'gender_as_per_aadhaar',
                     'date_of_birth_as_per_aadhaar',
-                    'disability_percentage'
+                    'disability_percentage',
+                    'is_child',
+                    'school_grade',
+                    'school_name',
+                    'school_type',
+                    'vaccination_status'
                 ])->get();
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::warning('Members query failed on connection ' . $conn . ': ' . $e->getMessage() . ', trying fallback connection');
@@ -449,7 +456,18 @@ class PdfReceiptHelper
                             'is_registered_gst',
                             'gstin',
                             'caa_application_status',
-                            'sir2026tribunal_status'
+                            'sir2026tribunal_status',
+                            'is_disabled',
+                            'disability_cert_no',
+                            'disability_percentage',
+                            'name_as_per_aadhaar',
+                            'gender_as_per_aadhaar',
+                            'date_of_birth_as_per_aadhaar',
+                            'is_child',
+                            'school_grade',
+                            'school_name',
+                            'school_type',
+                            'vaccination_status'
                         ])->get();
                     $conn = 'pgsql';
                 } catch (\Exception $fallbackEx) {
@@ -482,6 +500,9 @@ class PdfReceiptHelper
 
         $allMemberIds = collect($members)->pluck('id')->toArray();
         $docsMap = [];
+        $employmentMap = [];
+        $schemesMap = [];
+
         if (!empty($allMemberIds)) {
             try {
                 $docs = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.family_member_documents')
@@ -511,10 +532,62 @@ class PdfReceiptHelper
                     }
                 }
             }
+
+            // Fetch employment natures
+            try {
+                $employmentNatures = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.member_employment_natures')
+                    ->whereIn('family_member_id', $allMemberIds)
+                    ->where('is_deleted', false)
+                    ->get();
+                foreach ($employmentNatures as $emp) {
+                    $employmentMap[$emp->family_member_id] = $emp;
+                }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning('Employment query failed on connection ' . $conn . ': ' . $e->getMessage());
+                if ($conn !== 'pgsql') {
+                    try {
+                        $employmentNatures = \Illuminate\Support\Facades\DB::connection('pgsql')->table('dbt_apy.member_employment_natures')
+                            ->whereIn('family_member_id', $allMemberIds)
+                            ->where('is_deleted', false)
+                            ->get();
+                        foreach ($employmentNatures as $emp) {
+                            $employmentMap[$emp->family_member_id] = $emp;
+                        }
+                    } catch (\Exception $fallbackEx) {
+                        \Illuminate\Support\Facades\Log::error('Fallback employment query failed: ' . $fallbackEx->getMessage());
+                    }
+                }
+            }
+
+            // Fetch government schemes
+            try {
+                $govtSchemes = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.member_govt_schemes')
+                    ->whereIn('family_member_id', $allMemberIds)
+                    ->where('is_deleted', false)
+                    ->get();
+                foreach ($govtSchemes as $scheme) {
+                    $schemesMap[$scheme->family_member_id][] = $scheme;
+                }
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning('Govt schemes query failed on connection ' . $conn . ': ' . $e->getMessage());
+                if ($conn !== 'pgsql') {
+                    try {
+                        $govtSchemes = \Illuminate\Support\Facades\DB::connection('pgsql')->table('dbt_apy.member_govt_schemes')
+                            ->whereIn('family_member_id', $allMemberIds)
+                            ->where('is_deleted', false)
+                            ->get();
+                        foreach ($govtSchemes as $scheme) {
+                            $schemesMap[$scheme->family_member_id][] = $scheme;
+                        }
+                    } catch (\Exception $fallbackEx) {
+                        \Illuminate\Support\Facades\Log::error('Fallback govt schemes query failed: ' . $fallbackEx->getMessage());
+                    }
+                }
+            }
         }
 
         if ($hof) {
-            $hofData = self::mapHofData($hof, $family);
+            $hofData = self::mapHofData($hof, $family, $employmentMap, $schemesMap);
             $formData = array_merge($formData, $hofData);
             $formData['name_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['name_as_aadhar'] ?? null;
             $formData['gender_as_aadhar'] = $ekycDataMap[$hof->aadhaar_no]['gender_as_aadhar'] ?? null;
@@ -526,7 +599,7 @@ class PdfReceiptHelper
             $formData['disability_doc'] = $docsMap[$hof->id][123] ?? null;
         }
 
-        $mappedMembers = self::mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap, $docsMap);
+        $mappedMembers = self::mapMembersData($otherMembers, $family->lgd_district_code, $ekycDataMap, $docsMap, $employmentMap, $schemesMap);
 
         $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
         if (!empty($family->app_serial)) {
@@ -565,11 +638,43 @@ class PdfReceiptHelper
         ];
     }
 
-    private static function mapHofData($hof, $family)
+    private static function mapHofData($hof, $family, $employmentMap = [], $schemesMap = [])
     {
         $blankToNull = function ($val) {
             return ($val === '' || $val === null) ? null : $val;
         };
+
+        $hofEmp = $employmentMap[$hof->id] ?? null;
+        $natures = [];
+        if ($hofEmp) {
+            $empNatureCols = [
+                'government_sector' => 'Government Sector',
+                'private_sector' => 'Salaried in Private',
+                'formal_self_employed' => 'Formal Sector Self-Employed',
+                'part_time' => 'Part-time job',
+                'informal_self_employed' => 'Informal Sector Self-Employed',
+                'migrant_labourer' => 'Migrant Labourer',
+                'unemployed' => 'Unemployed',
+                'others' => 'Others',
+            ];
+            foreach ($empNatureCols as $col => $label) {
+                if (!empty($hofEmp->$col)) {
+                    $natures[] = $label;
+                }
+            }
+        }
+
+        $hofSchemes = [];
+        if (!empty($schemesMap[$hof->id])) {
+            foreach ($schemesMap[$hof->id] as $s) {
+                if (!empty($s->scheme_name)) {
+                    $hofSchemes[] = [
+                        'scheme_name' => $s->scheme_name,
+                        'opt_out' => $s->opt_out,
+                    ];
+                }
+            }
+        }
 
         return [
             'hof_name' => $blankToNull($hof->member_name ?? null),
@@ -607,17 +712,53 @@ class PdfReceiptHelper
             'gstin' => $blankToNull($hof->gstin ?? null),
             'hof_caa_applied' => (! empty($hof->caa_application_status) && $hof->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
             'hof_sir_tribunal_pending' => in_array($hof->sir2026tribunal_status ?? '', ['Yes', 'No', 'Not Applicable']) ? $hof->sir2026tribunal_status : null,
-            'hof_employment_nature' => '—',
-            'hof_dbt_benefits' => 'No',
+            'hof_employment_nature' => $natures,
+            'hof_dbt_benefits' => $hofSchemes,
+            'hof_has_dbt_benefits' => !empty($hofSchemes) ? 'Yes' : 'No',
         ];
     }
 
-    private static function mapMembersData($members, $districtCode, $ekycMap, $docsMap)
+    private static function mapMembersData($members, $districtCode, $ekycMap, $docsMap, $employmentMap = [], $schemesMap = [])
     {
         $mapped = [];
         $genderMap = ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'];
+        $blankToNull = function ($val) {
+            return ($val === '' || $val === null) ? null : $val;
+        };
 
         foreach ($members as $idx => $m) {
+            $mEmp = $employmentMap[$m->id] ?? null;
+            $natures = [];
+            if ($mEmp) {
+                $empNatureCols = [
+                    'government_sector' => 'Government Sector',
+                    'private_sector' => 'Salaried in Private',
+                    'formal_self_employed' => 'Formal Sector Self-Employed',
+                    'part_time' => 'Part-time job',
+                    'informal_self_employed' => 'Informal Sector Self-Employed',
+                    'migrant_labourer' => 'Migrant Labourer',
+                    'unemployed' => 'Unemployed',
+                    'others' => 'Others',
+                ];
+                foreach ($empNatureCols as $col => $label) {
+                    if (!empty($mEmp->$col)) {
+                        $natures[] = $label;
+                    }
+                }
+            }
+
+            $mSchemes = [];
+            if (!empty($schemesMap[$m->id])) {
+                foreach ($schemesMap[$m->id] as $s) {
+                    if (!empty($s->scheme_name)) {
+                        $mSchemes[] = [
+                            'scheme_name' => $s->scheme_name,
+                            'opt_out' => $s->opt_out,
+                        ];
+                    }
+                }
+            }
+
             $mapped[] = [
                 'name' => $m->member_name ?? '—',
                 'dob' => !empty($m->date_of_birth) ? \Carbon\Carbon::parse($m->date_of_birth)->format('d-M-Y') : '—',
@@ -625,9 +766,10 @@ class PdfReceiptHelper
                 'relation' => $m->relation_with_head_of_family ?? '—',
                 'aadhaar' => $m->aadhaar_no ?? '—',
                 'mobile' => $m->mobile_no ?? '—',
+                'contact_no' => $blankToNull($m->mobile_no ?? null),
                 'religion' => $m->religion ?? '—',
                 'applying_for_ay' => ($m->applying_for_annapurna_bhandar ?? false) ? 'Yes' : 'No',
-                'member_type' => 'adult',
+                'member_type' => ($m->is_child ?? false) ? 'child' : 'adult',
 
                 'name_as_aadhar' => $ekycMap[$m->aadhaar_no]['name_as_aadhar'] ?? null,
                 'gender_as_aadhar' => $ekycMap[$m->aadhaar_no]['gender_as_aadhar'] ?? null,
@@ -640,6 +782,28 @@ class PdfReceiptHelper
                 'disability_percentage' => $m->disability_percentage ?? null,
                 'disability_cert_no' => $m->disability_cert_no ?? null,
                 'is_disabled' => ($m->is_disabled ?? false) ? 'Yes' : 'No',
+                'epic_no' => $blankToNull($m->epic_no ?? null),
+                'physical_disability' => ($m->is_disabled ?? false) ? 'Yes' : 'No',
+                'physical_disability_percentage' => $blankToNull($m->disability_percentage ?? null),
+                'physical_disability_cert_no' => $blankToNull($m->disability_cert_no ?? null),
+                'has_digital_ration_card' => ($m->has_digital_ration_card || !empty($m->digital_ration_card_no)) ? 'Yes' : 'No',
+                'ration_card_no' => $blankToNull($m->digital_ration_card_no ?? null),
+                'ration_card_type' => $blankToNull($m->digital_ration_card_type ?? null),
+                'has_health_insurance' => ($m->has_health_insurance ?? false) ? 'Yes' : 'No',
+                'health_insurance_type' => $blankToNull($m->health_insurance_type ?? null),
+                'swasthya_sathi_urn' => $blankToNull($m->insurance_no ?? null),
+                'literate_status' => $blankToNull($m->literacy_status === 'Literate' ? ($m->highest_educational_qualifications ?? 'Literate') : $m->literacy_status),
+                'employment_nature' => $natures,
+                'dbt_benefits' => $mSchemes,
+                'has_dbt_benefits' => !empty($mSchemes) ? 'Yes' : 'No',
+                'has_pan_card' => is_null($m->has_pan_card) ? null : ($m->has_pan_card ? 'Yes' : 'No'),
+                'pan_no' => $blankToNull($m->pan_no ?? null),
+                'caa_applied' => (! empty($m->caa_application_status) && $m->caa_application_status !== 'Not Applicable') ? 'Yes' : 'No',
+                'sir_tribunal_pending' => in_array($m->sir2026tribunal_status ?? '', ['Yes', 'No', 'Not Applicable']) ? $m->sir2026tribunal_status : null,
+                'school_grade' => $blankToNull($m->school_grade ?? null),
+                'school_name' => $blankToNull($m->school_name ?? null),
+                'school_type' => $blankToNull($m->school_type ?? null),
+                'vaccination_status' => $blankToNull($m->vaccination_status ?? null),
             ];
         }
         return $mapped;
