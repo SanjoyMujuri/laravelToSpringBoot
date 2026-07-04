@@ -305,11 +305,11 @@ class LotWiseApproveTrackPayment extends Component
                     $query = DB::connection($this->connRead)
                         ->table('cross_check.enquery_queue')
                         ->where('id', $recordId);
-                    
+
                     if ($lgdDistrictCode !== null) {
                         $query->where('lgd_district_code', (int) $lgdDistrictCode);
                     }
-                    
+
                     $this->isAlreadyClaimed = $query->exists();
                 } catch (\Exception $e) {
                     Log::error('Error checking if already claimed: ' . $e->getMessage());
@@ -360,7 +360,9 @@ class LotWiseApproveTrackPayment extends Component
 
             $recordId = $rawData['id'] ?? null;
             $fullData = $rawData;
-            dd($rawData);
+
+            dump($rawData);
+            dd($recordId && !array_key_exists('family_id', $rawData) && !array_key_exists('lgd_district_code', $rawData));
             if ($recordId && !array_key_exists('family_id', $rawData) && !array_key_exists('lgd_district_code', $rawData)) {
                 $dbRow = DB::connection($this->connRead)
                     ->table('cross_check.family_members_apy_july')
