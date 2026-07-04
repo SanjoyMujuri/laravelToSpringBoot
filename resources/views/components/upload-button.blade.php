@@ -71,21 +71,30 @@
     docUrl: '',
     docType: '',
     errorMessage: '',
+    getDownloadUrl() {
+        const actualDocId = $wire.uploadedDocuments['{{ $docId }}'] || '{{ $docId }}';
+        let districtCode = '{{ $districtCode }}';
+        if (!districtCode) {
+            districtCode = ($wire.previewFormData ? $wire.previewFormData.lgd_district_code : null)
+                || $wire.district_id 
+                || ($wire.formData ? $wire.formData.lgd_district_code : null);
+        }
+        let routeUrl = '{{ route("annapurna-yojana.document", ["documentId" => "DOC_ID", "lgd_district_code" => "DIST_CODE"]) }}';
+        return routeUrl.replace('DOC_ID', actualDocId).replace('DIST_CODE', districtCode);
+    },
     async viewDoc() {
         this.loading = true;
         this.errorMessage = '';
         try {
-            const result = await $wire.getSecureDocumentUrl('{{ $docId }}');
-            if (result.success) {
-                const response = await fetch(result.data);
-                const blob = await response.blob();
-                this.docUrl = URL.createObjectURL(blob);
-                this.docType = result.type;
-                this.viewing = true;
-            } else {
-                this.errorMessage = result.message;
-                window.dispatchEvent(new CustomEvent('toastr', { detail: [{ type: 'error', message: this.errorMessage }] }));
+            const downloadUrl = this.getDownloadUrl();
+            const response = await fetch(downloadUrl);
+            if (!response.ok) {
+                throw new Error('Failed to retrieve document from server.');
             }
+            const blob = await response.blob();
+            this.docUrl = URL.createObjectURL(blob);
+            this.docType = response.headers.get('Content-Type') || 'application/pdf';
+            this.viewing = true;
         } catch (error) {
             console.error(error);
             window.dispatchEvent(new CustomEvent('toastr', { detail: [{ type: 'error', message: 'An error occurred while loading the document.' }] }));
@@ -168,7 +177,7 @@
                 Loading...
             </span>
         </button>
-        <button type="button" wire:click="downloadDocument('{{ $docId }}')"
+        <a :href="getDownloadUrl()" download target="_blank"
             class="text-blue-600 underline hover:text-blue-700 text-xs font-medium flex items-center gap-1">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg">
@@ -176,7 +185,7 @@
                     d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
             </svg>
             Download
-        </button>
+        </a>
     </div>
 
     <!-- View Modal -->
