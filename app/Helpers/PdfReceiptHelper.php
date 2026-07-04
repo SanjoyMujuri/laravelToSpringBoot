@@ -313,7 +313,7 @@ class PdfReceiptHelper
                     'created_by_dist_code',
                     'created_at',
                 ])->first();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('[families] ' . $e->getMessage());
         }
 
@@ -375,7 +375,7 @@ class PdfReceiptHelper
                     'school_type',
                     'vaccination_status'
                 ])->get();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('[family_members] ' . $e->getMessage());
             return null;
         }
@@ -415,7 +415,7 @@ class PdfReceiptHelper
                 foreach ($docs as $doc) {
                     $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error('[family_member_documents] ' . $e->getMessage());
             }
 
@@ -429,7 +429,7 @@ class PdfReceiptHelper
                 foreach ($employmentNatures as $emp) {
                     $employmentMap[$emp->family_member_id] = $emp;
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error('[member_employment_natures] ' . $e->getMessage());
             }
 
@@ -443,7 +443,7 @@ class PdfReceiptHelper
                 foreach ($govtSchemes as $scheme) {
                     $schemesMap[$scheme->family_member_id][] = $scheme;
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error('[member_govt_schemes] ' . $e->getMessage());
             }
         }
