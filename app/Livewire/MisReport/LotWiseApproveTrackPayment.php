@@ -57,6 +57,11 @@ class LotWiseApproveTrackPayment extends Component
             return;
         }
 
+        // If searching by application_id with a 12-digit value, use only the last 9 digits
+        if ($type === 'application_id' && strlen($value) === 12) {
+            $value = substr($value, 3);
+        }
+
         // 1. Attempt query via Elasticsearch
         $results = $this->queryElasticsearch($type, $value);
 

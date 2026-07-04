@@ -53,9 +53,9 @@
                             @endif
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
-                            @if($search_type === 'aadhaar_no') maxlength="12" @elseif($search_type === 'mobile_no') maxlength="10" @endif
+                            @if($search_type === 'aadhaar_no') maxlength="12" @elseif($search_type === 'mobile_no') maxlength="10" @elseif($search_type === 'application_id') maxlength="12" @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e28a16] focus:border-[#e28a16] dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
+                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : '9 or 12-digit Application ID') }}">
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
                     </div>
                 </div>
@@ -103,81 +103,83 @@
                 </h3>
             </div>
 
-            <div class="overflow-hidden bg-white dark:bg-gray-800 rounded-xl border border-amber-100/40 dark:border-gray-700/50 shadow-md">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
-                    <thead class="bg-[#eef2f6] dark:bg-gray-700/60 text-xs text-[#1e3a5f] dark:text-blue-300 uppercase font-bold tracking-wider border-b-2 border-gray-200 dark:border-gray-700" style="background-color: #eef2f6 !important;">
-                        <tr>
-                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Application ID</th>
-                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Name</th>
-                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Mobile No</th>
-                            <th scope="col" class="px-6 py-3.5" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Issue</th>
-                            <th scope="col" class="px-6 py-3.5 text-center" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                        @foreach($trackResult as $result)
-                        <tr class="hover:bg-amber-50/10 dark:hover:bg-amber-950/5 transition-colors duration-150">
-                            <td class="px-6 py-4">
-                                <span class="font-mono text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 px-2.5 py-1 rounded border border-gray-200/60 dark:border-gray-700/40">
-                                    {{ $result['application_id'] }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 font-bold text-gray-900 dark:text-white">
-                                {{ $result['member_name'] }}
-                            </td>
-                            <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400">
-                                {{ $result['mobile_no'] }}
-                            </td>
-                            <td class="px-6 py-4">
-                                @if(!empty($result['ekyc_issue']))
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="inline-flex items-center gap-1 text-red-700 dark:text-red-300 font-bold text-xs bg-red-50 dark:bg-red-950/20 px-2.5 py-1 rounded border border-red-100 dark:border-red-900/30 max-w-[200px] truncate" title="{{ $result['ekyc_issue'] }}">
-                                            <svg class="w-3.5 h-3.5 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-                                            </svg>
-                                            {{ $result['ekyc_issue'] }}
-                                        </span>
-                                        <button type="button" wire:click="showEkycIssue('{{ addslashes($result['ekyc_issue']) }}')" 
-                                            class="inline-flex items-center justify-center p-1 rounded-full text-[#e28a16] hover:bg-amber-100/50 dark:text-amber-400 dark:hover:bg-amber-950/30 focus:outline-none transition-colors"
-                                            title="View Issue Details">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                @else
-                                    <span class="inline-flex items-center text-gray-400 dark:text-gray-500 font-mono text-xs bg-gray-50 dark:bg-gray-900/30 px-2.5 py-0.5 rounded border border-gray-100/50 dark:border-gray-800">N/A</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 text-center">
-                                @php
-                                    $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
-                                    $dotClass = 'bg-gray-400';
-                                    
-                                    if ($result['status_label'] === 'Approved' || $result['status_label'] === 'Approve') {
-                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                        $dotClass = 'bg-emerald-500';
-                                    } elseif ($result['status_label'] === 'Payment Failed') {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
-                                    } elseif ($result['status_label'] === 'In Process') {
-                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
-                                        $dotClass = 'bg-blue-500';
-                                    } elseif ($result['status_label'] === 'Rejected') {
-                                        $statusClass = 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
-                                        $dotClass = 'bg-red-500';
-                                    }
-                                @endphp
-                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
-                                    {{ $result['status_label'] }}
-                                </span>
-                            </td>                          
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div class="overflow-x-auto -mx-6 px-6 sm:mx-0 sm:px-0">
+                <div class="overflow-hidden bg-white dark:bg-gray-800 rounded-xl border border-amber-100/40 dark:border-gray-700/50 shadow-md min-w-full">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
+                        <thead class="bg-[#eef2f6] dark:bg-gray-700/60 text-xs text-[#1e3a5f] dark:text-blue-300 uppercase font-bold tracking-wider border-b-2 border-gray-200 dark:border-gray-700" style="background-color: #eef2f6 !important;">
+                            <tr>
+                                <th scope="col" class="px-4 py-3.5 whitespace-nowrap" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Application ID</th>
+                                <th scope="col" class="px-4 py-3.5 whitespace-nowrap" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Name</th>
+                                <th scope="col" class="px-4 py-3.5 whitespace-nowrap" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Mobile No</th>
+                                <th scope="col" class="px-4 py-3.5 whitespace-nowrap" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Issue</th>
+                                <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap" style="background-color: #eef2f6 !important; color: #1e3a5f !important;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                            @foreach($trackResult as $result)
+                            <tr class="hover:bg-amber-50/10 dark:hover:bg-amber-950/5 transition-colors duration-150">
+                                <td class="px-4 py-4 whitespace-nowrap">
+                                    <span class="font-mono text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 px-2.5 py-1 rounded border border-gray-200/60 dark:border-gray-700/40">
+                                        {{ $result['application_id'] }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-4 font-bold text-gray-900 dark:text-white min-w-[140px]">
+                                    {{ $result['member_name'] }}
+                                </td>
+                                <td class="px-4 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                    {{ $result['mobile_no'] }}
+                                </td>
+                                <td class="px-4 py-4">
+                                    @if(!empty($result['ekyc_issue']))
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="inline-flex items-center gap-1 text-red-700 dark:text-red-300 font-bold text-xs bg-red-50 dark:bg-red-950/20 px-2.5 py-1 rounded border border-red-100 dark:border-red-900/30 max-w-[160px] truncate" title="{{ $result['ekyc_issue'] }}">
+                                                <svg class="w-3.5 h-3.5 text-red-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                                </svg>
+                                                {{ $result['ekyc_issue'] }}
+                                            </span>
+                                            <button type="button" wire:click="showEkycIssue('{{ addslashes($result['ekyc_issue']) }}')" 
+                                                class="inline-flex items-center justify-center p-1 rounded-full text-[#e28a16] hover:bg-amber-100/50 dark:text-amber-400 dark:hover:bg-amber-950/30 focus:outline-none transition-colors flex-shrink-0"
+                                                title="View Issue Details">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    @else
+                                        <span class="inline-flex items-center text-gray-400 dark:text-gray-500 font-mono text-xs bg-gray-50 dark:bg-gray-900/30 px-2.5 py-0.5 rounded border border-gray-100/50 dark:border-gray-800">N/A</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-4 text-center whitespace-nowrap">
+                                    @php
+                                        $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
+                                        $dotClass = 'bg-gray-400';
+                                        
+                                        if ($result['status_label'] === 'Approved' || $result['status_label'] === 'Approve') {
+                                            $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                            $dotClass = 'bg-emerald-500';
+                                        } elseif ($result['status_label'] === 'Payment Failed') {
+                                            $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                            $dotClass = 'bg-rose-500';
+                                        } elseif ($result['status_label'] === 'In Process') {
+                                            $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                            $dotClass = 'bg-blue-500';
+                                        } elseif ($result['status_label'] === 'Rejected') {
+                                            $statusClass = 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
+                                            $dotClass = 'bg-red-500';
+                                        }
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
+                                        {{ $result['status_label'] }}
+                                    </span>
+                                </td>                          
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
         @endif
