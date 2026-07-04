@@ -293,12 +293,6 @@ class PdfReceiptHelper
     {
         $conn = \App\Facades\ZoneDB::getReadConnection($districtCode);
 
-        dd([
-            'familyId'     => $familyId,
-            'districtCode' => $districtCode,
-            'conn'         => $conn,
-        ]);
-
         $family = null;
         try {
             $family = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.families')
@@ -451,6 +445,18 @@ class PdfReceiptHelper
             } catch (\Exception $e) {
                 dd($e->getMessage());
             }
+
+            dd([
+                'conn'           => $conn,
+                'districtCode'   => $districtCode,
+                'familyId'       => $familyId,
+                'family'         => $family,
+                'members'        => $members,
+                'allMemberIds'   => $allMemberIds,
+                'docsMap'        => $docsMap,
+                'employmentMap'  => $employmentMap,
+                'schemesMap'     => $schemesMap,
+            ]);
         }
 
         if ($hof) {

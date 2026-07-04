@@ -273,11 +273,6 @@ class GpWardWiseBeneficiaryReport extends Component
     {
         try {
             $districtCode = $districtCode ?: $this->district_id;
-            dd([
-                'familyId'     => $familyId,
-                'districtCode' => $districtCode,
-                'district_id'  => $this->district_id,
-            ]);
             $data = \App\Helpers\PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
             if (! $data) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
