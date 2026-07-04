@@ -254,26 +254,14 @@ class LotWiseApproveTrackPayment extends Component
 
         return 'Response Pending';
     }
-
-    /**
-     * Sets the selected eKYC issue text for modal display.
-     */
     public function showEkycIssue(?string $text): void
     {
         $this->selectedEkycIssue = $text;
     }
-
-    /**
-     * Closes the eKYC modal.
-     */
     public function closeEkycModal(): void
     {
         $this->selectedEkycIssue = null;
     }
-
-    /**
-     * Resets the search inputs and state.
-     */
     public function resetSearch(): void
     {
         $this->search_type = 'aadhaar_no';
@@ -283,10 +271,6 @@ class LotWiseApproveTrackPayment extends Component
         $this->selectedEkycIssue = null;
         $this->resetErrorBag();
     }
-
-    /**
-     * Renders the component view.
-     */
     public function render(): View
     {
         return view('livewire.mis-report.lot-wise-approve-track-payment');
