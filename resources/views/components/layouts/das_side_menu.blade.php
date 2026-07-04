@@ -272,7 +272,7 @@ $menuItems = [
 'permission' => 'canViewGpWardWiseBeneficiaryReport',
 ],
 [
-'label' => 'Under Enquiry Applications List',
+'label' => 'Rejected Applications List',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'route' => 'gp-ward-wise-reject-report',
 'permission' => 'canViewGpWardWiseRejectReport',
