@@ -877,7 +877,7 @@ class PdfReceiptHelper
         ]);
 
         return response()->streamDownload(function () use ($pdf) {
-            echo $pdf->stream();
+            echo $pdf->output();
         }, 'AY_Application_' . ($appSerialDisplay ?? $familyId) . '.pdf');
     }
 }
