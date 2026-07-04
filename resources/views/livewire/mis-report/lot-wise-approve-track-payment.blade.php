@@ -53,9 +53,9 @@
                             @endif
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
-                            @if($search_type === 'aadhaar_no') maxlength="12" @elseif($search_type === 'mobile_no') maxlength="10" @elseif($search_type === 'application_id') maxlength="12" @endif
+                            @if($search_type === 'aadhaar_no') maxlength="12" @elseif($search_type === 'mobile_no') maxlength="10" @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#e28a16] focus:border-[#e28a16] dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : '9 or 12-digit Application ID') }}">
+                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
                     </div>
                 </div>
@@ -95,16 +95,19 @@
 
         {{-- Results Section --}}
         @if($trackResult && count($trackResult) > 0)
-        <div class="p-6">
-            <div class="flex items-center gap-3 mb-6">
+        <div>
+            {{-- Results heading --}}
+            <div class="flex items-center gap-3 px-6 pt-6 pb-4">
                 <span class="w-1 h-6 bg-[#e28a16] rounded-full"></span>
                 <h3 class="text-base font-extrabold text-gray-800 dark:text-gray-100 tracking-wide">
                     TRACKING RESULTS
                 </h3>
             </div>
 
-            <div class="overflow-x-auto -mx-6 px-6 sm:mx-0 sm:px-0">
-                <div class="overflow-hidden bg-white dark:bg-gray-800 rounded-xl border border-amber-100/40 dark:border-gray-700/50 shadow-md min-w-full">
+            {{-- Scrollable table wrapper — sits flush against card edges so scroll works on all widths --}}
+            <div class="overflow-x-auto w-full">
+                <div class="inline-block min-w-full align-middle">
+                <div class="overflow-hidden border-t border-gray-100 dark:border-gray-700">
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
                         <thead class="bg-[#eef2f6] dark:bg-gray-700/60 text-xs text-[#1e3a5f] dark:text-blue-300 uppercase font-bold tracking-wider border-b-2 border-gray-200 dark:border-gray-700" style="background-color: #eef2f6 !important;">
                             <tr>
@@ -179,6 +182,7 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
                 </div>
             </div>
         </div>
