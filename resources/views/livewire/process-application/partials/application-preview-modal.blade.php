@@ -19,18 +19,19 @@
                         {{ $previewDate }}</p>
                 </div>
             </div>
-            <button
+             <button
                 wire:click="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')"
                 wire:loading.attr="disabled"
+                wire:target="downloadApplication"
                 class="inline-flex justify-center items-center gap-2 w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-amber-50 text-amber-800 text-sm font-bold rounded-lg shadow hover:shadow-md transition-all disabled:opacity-75 focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-amber-800">
                 <svg wire:loading.remove
-                    wire:target="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')"
+                    wire:target="downloadApplication"
                     class="w-5 h-5 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
                 <svg wire:loading
-                    wire:target="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')"
+                    wire:target="downloadApplication"
                     class="animate-spin w-5 h-5 text-amber-700" xmlns="http://www.w3.org/2000/svg" fill="none"
                     viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
@@ -40,10 +41,10 @@
                     </path>
                 </svg>
                 <span wire:loading.remove
-                    wire:target="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')">Download
+                    wire:target="downloadApplication">Download
                     PDF</span>
                 <span wire:loading
-                    wire:target="downloadApplication('{{ $previewFamilyId }}', '{{ $previewFormData['lgd_district_code'] ?? '' }}')">Downloading...</span>
+                    wire:target="downloadApplication">Downloading...</span>
             </button>
         </div>
     </x-slot>
