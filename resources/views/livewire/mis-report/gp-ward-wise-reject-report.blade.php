@@ -146,6 +146,9 @@
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Applicant Name</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Mobile No</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Aadhaar No</th>
+                            @if(\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication())
+                                <th class="px-6 py-3.5 text-center font-bold text-xs uppercase tracking-wider">Action</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
@@ -166,10 +169,27 @@
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300 font-mono text-xs">
                                     {{ $row->aadhaar_no }}
                                 </td>
+                                @if(\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication())
+                                    <td class="px-6 py-4.5 whitespace-nowrap text-center">
+                                        @if(!empty($row->family_id))
+                                            <button type="button" wire:click="openPreviewModal('{{ $row->family_id }}', '{{ $row->lgd_district_code ?? '' }}')"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                title="Preview Application">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                                </svg>
+                                                Preview
+                                            </button>
+                                        @else
+                                            <span class="text-xs text-gray-400">—</span>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
+                                <td colspan="{{ \App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication() ? 6 : 5 }}" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
                                     <div class="flex flex-col items-center justify-center space-y-3 max-w-sm mx-auto">
                                         <div class="p-4 bg-slate-50 dark:bg-gray-700/30 text-slate-400 dark:text-gray-500 rounded-full">
                                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -216,4 +236,7 @@
             </div>
         </div>
     @endif
+
+    {{-- Application Preview Modal --}}
+    @include('livewire.process-application.partials.application-preview-modal')
 </div>

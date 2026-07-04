@@ -2,11 +2,14 @@
 
 namespace App\Livewire\MisReport;
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Component;
+use App\Helpers\WorkFlowPermissionHelper;
 
 class LotWiseApproveTrackPayment extends Component
 {
@@ -16,6 +19,13 @@ class LotWiseApproveTrackPayment extends Component
     public array $errorCauses = [];
     public ?string $selectedEkycIssue = null;
     public string $connRead = 'psql_conRead';
+
+    // Claim Feature Properties
+    public ?int $claimIndex = null;
+    public string $remarks = '';
+    public string $claim_referance_number = '';
+    public bool $isClaimModalOpen = false;
+    public bool $isAlreadyClaimed = false;
     public function track(): void
     {
         $this->resetErrorBag();
@@ -38,9 +48,9 @@ class LotWiseApproveTrackPayment extends Component
             try {
                 $results = $this->queryDatabaseFallback($type, $value);
             } catch (\Exception $dbException) {
-                Log::error('Database fallback failed in LotWiseApproveTrackPayment: '.$dbException->getMessage());
+                Log::error('Database fallback failed in LotWiseApproveTrackPayment: ' . $dbException->getMessage());
 
-                $this->addError('search_value', 'An error occurred while tracking: '.$dbException->getMessage());
+                $this->addError('search_value', 'An error occurred while tracking: ' . $dbException->getMessage());
                 $this->trackResult = [];
 
                 return;
@@ -120,7 +130,7 @@ class LotWiseApproveTrackPayment extends Component
             }
         } catch (\Exception $e) {
             $this->dispatch('error', 'Something Went Wrong! Please Try Again.');
-            Log::warning('Elasticsearch query error in LotWiseApproveTrackPayment: '.$e->getMessage());
+            Log::warning('Elasticsearch query error in LotWiseApproveTrackPayment: ' . $e->getMessage());
         }
 
         return [];
@@ -204,7 +214,7 @@ class LotWiseApproveTrackPayment extends Component
         $paymentStatus = $row['aadhaar_seeding_status'] ?? $row['payment_status'] ?? '';
         $isEligible = $row['is_eligible'] ?? null;
         $ekycIssue = $row['ekyc_issue'] ?? null;
-        
+
         if ($ekycIssue !== null) {
             $ekycIssue = str_ireplace(['EKYC Available -', 'EKYC'], '', $ekycIssue);
             $ekycIssue = trim($ekycIssue, " -");
@@ -222,6 +232,7 @@ class LotWiseApproveTrackPayment extends Component
             'is_eligible' => $isEligible,
             'eligibility_label' => ($isEligible == 1 || $isEligible === true || $isEligible === 'true' || $isEligible === 't') ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => $ekycIssue,
+            'raw_data' => $row,
         ];
     }
 
@@ -269,7 +280,208 @@ class LotWiseApproveTrackPayment extends Component
         $this->trackResult = null;
         $this->errorCauses = [];
         $this->selectedEkycIssue = null;
+        $this->claimIndex = null;
+        $this->remarks = '';
+        $this->claim_referance_number = '';
+        $this->isClaimModalOpen = false;
+        $this->isAlreadyClaimed = false;
         $this->resetErrorBag();
+    }
+
+    public function openClaimModal(int $index): void
+    {
+        $this->resetErrorBag();
+        $this->claimIndex = $index;
+        $this->remarks = '';
+        $this->claim_referance_number = '';
+
+        $this->isAlreadyClaimed = false;
+        if (isset($this->trackResult[$index])) {
+            $rawData = $this->trackResult[$index]['raw_data'] ?? [];
+            $recordId = $rawData['id'] ?? null;
+            if ($recordId) {
+                try {
+                    $lgdDistrictCode = $rawData['lgd_district_code'] ?? $rawData['created_by_dist_code'] ?? null;
+                    $query = DB::connection($this->connRead)
+                        ->table('cross_check.enquery_queue')
+                        ->where('id', $recordId);
+                    
+                    if ($lgdDistrictCode !== null) {
+                        $query->where('lgd_district_code', (int) $lgdDistrictCode);
+                    }
+                    
+                    $this->isAlreadyClaimed = $query->exists();
+                } catch (\Exception $e) {
+                    Log::error('Error checking if already claimed: ' . $e->getMessage());
+                }
+            }
+        }
+
+        $this->isClaimModalOpen = true;
+    }
+
+    public function closeClaimModal(): void
+    {
+        $this->isClaimModalOpen = false;
+        $this->claimIndex = null;
+        $this->remarks = '';
+        $this->claim_referance_number = '';
+        $this->isAlreadyClaimed = false;
+    }
+
+    public function submitClaim(): void
+    {
+        if (!WorkFlowPermissionHelper::canClaimRejectedApplication()) {
+            $this->addError('remarks', 'You do not have permission to claim rejected applications.');
+            return;
+        }
+
+        $this->resetErrorBag();
+        if ($this->isAlreadyClaimed) {
+            $this->addError('remarks', 'This application has already been claimed.');
+            return;
+        }
+        if (empty(trim($this->remarks))) {
+            $this->addError('remarks', 'Please enter remarks.');
+            return;
+        }
+        if ($this->claimIndex === null || !isset($this->trackResult[$this->claimIndex])) {
+            $this->addError('remarks', 'Invalid claim index.');
+            return;
+        }
+        $row = $this->trackResult[$this->claimIndex];
+        $rawData = $row['raw_data'] ?? [];
+
+        if (empty($rawData)) {
+            $this->addError('remarks', 'No raw data found for this application to claim.');
+            return;
+        }
+        try {
+
+            $recordId = $rawData['id'] ?? null;
+            $fullData = $rawData;
+            dd($rawData);
+            if ($recordId && !array_key_exists('family_id', $rawData) && !array_key_exists('lgd_district_code', $rawData)) {
+                $dbRow = DB::connection($this->connRead)
+                    ->table('cross_check.family_members_apy_july')
+                    ->select([
+                        'id',
+                        'family_id',
+                        'head_of_family_id',
+                        'lgd_district_code',
+                        'lgd_block_mc_code',
+                        'lgd_gp_ward_code',
+                        'member_name',
+                        'aadhaar_no',
+                        'mobile_no',
+                        'create_mode',
+                        'app_serial',
+                        'aadhaar_seeding_status',
+                        'family_serial',
+                        'ekyc_issue',
+                        'social_category',
+                        'is_eligible',
+                        'is_hof',
+                        'ekyc_status',
+                        'not_in_asdd',
+                        'detail_status',
+                        'date_of_birth',
+                        'religion',
+                        'payment_status',
+                        'created_at',
+                    ])
+                    ->where('id', $recordId)
+                    ->first();
+                if ($dbRow) {
+                    $fullData = (array) $dbRow;
+                }
+            }
+            $insertData = [];
+            $fields = [
+                'id',
+                'family_id',
+                'head_of_family_id',
+                'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
+                'member_name',
+                'aadhaar_no',
+                'mobile_no',
+                'create_mode',
+                'app_serial',
+                'aadhaar_seeding_status',
+                'family_serial',
+                'ekyc_issue',
+                'social_category',
+                'is_eligible',
+                'is_hof',
+                'ekyc_status',
+                'not_in_asdd',
+                'detail_status',
+                'date_of_birth',
+                'religion',
+                'payment_status',
+            ];
+
+            foreach ($fields as $field) {
+                $val = $fullData[$field] ?? null;
+                // standard boolean conversions
+                if (in_array($field, ['is_eligible', 'is_hof', 'not_in_asdd'])) {
+                    if ($val === 'true' || $val === 't' || $val === 1 || $val === '1' || $val === true) {
+                        $val = true;
+                    } elseif ($val === 'false' || $val === 'f' || $val === 0 || $val === '0' || $val === false) {
+                        $val = false;
+                    } else {
+                        $val = null;
+                    }
+                }
+                $insertData[$field] = $val;
+            }
+            // Map created_at column
+            $createdAtVal = $fullData['created_at'] ?? null;
+            if (!empty($createdAtVal)) {
+                try {
+                    $insertData['created_at'] = \Illuminate\Support\Carbon::parse($createdAtVal);
+                } catch (\Exception $ex) {
+                    $insertData['created_at'] = null;
+                }
+            } else {
+                $insertData['created_at'] = null;
+            }
+
+            // Claim metadata fields
+            $insertData['claim_referance_number'] = $this->claim_referance_number;
+            $insertData['remarks'] = !empty(trim($this->remarks)) ? trim($this->remarks) : null;
+            $insertData['claim_date'] = now();
+            $insertData['claim_by'] = Auth::user()->id ?? null;
+
+            // Insert on connection connRead since the table is created in cross_check schema there with transaction
+            DB::connection($this->connRead)->beginTransaction();
+
+            DB::connection($this->connRead)
+                ->table('cross_check.enquery_queue')
+                ->insert($insertData);
+
+            DB::connection($this->connRead)->commit();
+
+            $this->closeClaimModal();
+
+            $this->dispatch('toastr', [
+                'type' => 'success',
+                'message' => 'Application claimed successfully!',
+            ]);
+        } catch (\Exception $e) {
+            try {
+                DB::connection($this->connRead)->rollBack();
+            } catch (\Exception $rollbackEx) {
+                // Ignore rollback exceptions if transaction wasn't started
+            }
+            // Log::error('Claim submission failed: ' . $e->getMessage(), ['exception' => $e]);
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Failed to submit claim: ' . $e->getMessage(),
+            ]);
+        }
     }
     public function render(): View
     {

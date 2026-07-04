@@ -23,6 +23,16 @@ class GpWardWiseRejectReport extends Component
     public $search = '';
     public $report_category = 'rejected';
 
+    // Properties for Application Preview Modal
+    public $previewModalOpen = false;
+    public $previewFamilyId;
+    public $previewFormData = [];
+    public $previewMembers = [];
+    public $previewAppSerialDisplay;
+    public $previewHofName;
+    public $previewDate;
+    public $uploadedDocuments = [];
+
     // Filters from session
     public $district_id;
     public $block_mc_code;
@@ -240,6 +250,78 @@ class GpWardWiseRejectReport extends Component
         } catch (\Exception $e) {
             Log::error('GP/Ward wise export error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
+        }
+    }
+
+    public function openPreviewModal($familyId, $districtCode = null)
+    {
+        if (!\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication()) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'You do not have permission to preview applications.']);
+            return;
+        }
+        try {
+            $districtCode = $districtCode ?: $this->district_id;
+            $data = PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
+            if (! $data) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+            $this->previewFormData = $data['formData'];
+            $this->previewMembers = $data['mappedMembers'];
+            $this->previewFamilyId = $familyId;
+            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
+            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
+            $this->previewDate = \Carbon\Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+
+            $this->uploadedDocuments = [];
+            if (!empty($data['formData']['aadhaar_doc'])) {
+                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
+            }
+            if (!empty($data['formData']['epic_doc'])) {
+                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
+            }
+            if (!empty($data['formData']['disability_doc'])) {
+                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
+            }
+            foreach ($data['mappedMembers'] as $idx => $member) {
+                if (!empty($member['aadhaar_doc'])) {
+                    $this->uploadedDocuments['1050_member_' . $idx] = $member['aadhaar_doc'];
+                }
+                if (!empty($member['epic_doc'])) {
+                    $this->uploadedDocuments['102_member_' . $idx] = $member['epic_doc'];
+                }
+                if (!empty($member['disability_doc'])) {
+                    $this->uploadedDocuments['123_member_' . $idx] = $member['disability_doc'];
+                }
+            }
+
+            $this->previewModalOpen = true;
+        } catch (\Exception $e) {
+            // Log::error('Preview error: ' . $e->getMessage(), ['exception' => $e]);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data: ' . $e->getMessage()]);
+        }
+    }
+
+    public function downloadApplication($familyId, $districtCode = null)
+    {
+        if (!\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication()) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'You do not have permission to download applications.']);
+            return;
+        }
+        try {
+            $districtCode = $districtCode ?: $this->district_id;
+            return PdfReceiptHelper::downloadApplicationPdf(
+                $familyId,
+                $districtCode,
+                $this->previewFamilyId == $familyId ? $this->previewFormData : null,
+                $this->previewFamilyId == $familyId ? $this->previewMembers : null,
+                $this->previewFamilyId == $familyId ? $this->previewAppSerialDisplay : null,
+                $this->previewFamilyId == $familyId ? $this->previewHofName : null,
+                $this->previewFamilyId == $familyId ? $this->previewDate : null
+            );
+        } catch (\Exception $e) {
+            Log::error('Download error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application.']);
         }
     }
 

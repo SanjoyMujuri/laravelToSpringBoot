@@ -635,4 +635,12 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('view-gp-ward-wise-reject-report', $schemeId);
     }
+    public static function canClaimRejectedApplication($schemeId = null): bool
+    {
+        return self::hasPermission('claim-rejected-application', $schemeId);
+    }
+    public static function canPreviewRejectedApplication($schemeId = null): bool
+    {
+        return self::hasPermission('preview-rejected-application', $schemeId);
+    }
 }

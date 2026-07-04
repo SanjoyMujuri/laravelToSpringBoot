@@ -173,10 +173,19 @@
                                             $dotClass = 'bg-red-500';
                                         }
                                     @endphp
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
-                                        {{ $result['status_label'] }}
-                                    </span>
+                                    <div class="flex items-center justify-center gap-2">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
+                                            <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
+                                            {{ $result['status_label'] }}
+                                        </span>
+                                        @if ($result['status_label'] === 'Rejected' && \App\Helpers\WorkFlowPermissionHelper::canClaimRejectedApplication())
+                                                <button type="button" wire:click="openClaimModal({{ $loop->index }})"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-500"
+                                                    title="Claim Application">
+                                                    Claim
+                                                </button>
+                                        @endif
+                                    </div>
                                 </td>                          
                             </tr>
                             @endforeach
@@ -225,6 +234,97 @@
                         Close
                     </button>
                 </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Modal Overlay for Claim --}}
+    @if($isClaimModalOpen)
+    <div class="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden overflow-y-auto outline-none focus:outline-none">
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-black/50 transition-opacity" wire:click="closeClaimModal"></div>
+
+        <!-- Modal Content -->
+        <div class="relative w-full max-w-lg mx-auto my-6 z-10 px-4">
+            <div class="relative flex flex-col w-full bg-white dark:bg-gray-800 border-0 rounded-2xl shadow-xl outline-none focus:outline-none overflow-hidden">
+                <!-- Header -->
+                <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-amber-500 to-orange-600">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-amber-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        Claim Rejected Application
+                    </h3>
+                    <button type="button" wire:click="closeClaimModal" class="text-white hover:text-amber-100 transition-colors focus:outline-none">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <!-- Body -->
+                <form wire:submit.prevent="submitClaim">
+                    <div class="relative p-6 flex-auto text-sm text-gray-700 dark:text-gray-300 space-y-4">
+                        @if($claimIndex !== null && isset($trackResult[$claimIndex]))
+                            <div class="bg-amber-50 dark:bg-amber-950/20 p-4 rounded-xl border border-amber-100 dark:border-amber-900/50 space-y-1">
+                                <p class="text-xs text-amber-800 dark:text-amber-300 font-bold uppercase tracking-wider">Application Details</p>
+                                <div class="grid grid-cols-2 gap-2 text-xs font-semibold text-gray-600 dark:text-gray-400">
+                                    <div>Applicant Name:</div>
+                                    <div class="text-gray-900 dark:text-white">{{ $trackResult[$claimIndex]['member_name'] }}</div>
+                                    <div>Application ID:</div>
+                                    <div class="text-gray-900 dark:text-white font-mono">{{ $trackResult[$claimIndex]['application_id'] }}</div>
+                                    <div>Aadhaar No:</div>
+                                    <div class="text-gray-900 dark:text-white font-mono">{{ $trackResult[$claimIndex]['aadhaar_no'] }}</div>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if($isAlreadyClaimed)
+                            <div class="p-6 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/40 rounded-xl text-center space-y-2">
+                                <div class="inline-flex p-3 bg-red-100 dark:bg-red-900/30 rounded-full text-red-600 dark:text-red-400">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                    </svg>
+                                </div>
+                                <h4 class="text-sm font-bold text-red-800 dark:text-red-300">Application Already Claimed</h4>
+                                <p class="text-xs text-red-600 dark:text-red-400 font-medium">This application record has already been claimed and exists in the enquery queue.</p>
+                            </div>
+                        @else
+                            <div class="space-y-1">
+                                <label for="claim_referance_number" class="block text-xs font-bold text-gray-700 dark:text-gray-300">
+                                    Claim Ref No <span class="text-gray-400 font-normal">(Optional)</span>
+                                </label>
+                                <input type="text" id="claim_referance_number" wire:model="claim_referance_number"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
+                                    placeholder="Enter Claim Reference Number (optional)">
+                                @error('claim_referance_number') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div class="space-y-1">
+                                <label for="remarks" class="block text-xs font-bold text-gray-700 dark:text-gray-300">
+                                    Remarks <span class="text-red-500">*</span>
+                                </label>
+                                <textarea id="remarks" wire:model="remarks" rows="4"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
+                                    placeholder="Enter remarks/reason for claiming this application..."></textarea>
+                                @error('remarks') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
+                            </div>
+                        @endif
+                    </div>
+                    <!-- Footer -->
+                    <div class="flex items-center justify-end p-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 gap-2">
+                        <button type="button" wire:click="closeClaimModal"
+                            class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-gray-400">
+                            Cancel
+                        </button>
+                        @if(!$isAlreadyClaimed)
+                            <button type="submit"
+                                class="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-bold rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                Submit Claim
+                            </button>
+                        @endif
+                    </div>
+                </form>
             </div>
         </div>
     </div>
