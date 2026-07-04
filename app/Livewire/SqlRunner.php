@@ -42,7 +42,17 @@ class SqlRunner extends Component
         try {
             $start = microtime(true);
 
-            $isSelect = stripos(trim($queryToRun), 'select') === 0 || stripos(trim($queryToRun), 'show') === 0 || stripos(trim($queryToRun), 'explain') === 0 || stripos(trim($queryToRun), 'with') === 0;
+            // Strip multi-line comments (/* ... */)
+            $cleanQuery = preg_replace('!/\*.*?\*/!s', '', $queryToRun);
+            // Strip single-line comments (-- or #)
+            $cleanQuery = preg_replace('/(--|#)[^\r\n]*/', '', $cleanQuery);
+            // Trim any remaining whitespace or newlines
+            $cleanQuery = trim($cleanQuery);
+
+            $isSelect = stripos($cleanQuery, 'select') === 0
+                || stripos($cleanQuery, 'show') === 0
+                || stripos($cleanQuery, 'explain') === 0
+                || stripos($cleanQuery, 'with') === 0;
 
             if (!$isSelect) {
                 $this->error = 'Only SELECT queries are allowed.';

@@ -10,54 +10,22 @@ use Livewire\Component;
 
 class LotWiseApproveTrackPayment extends Component
 {
-    /**
-     * The type of search being performed.
-     * Supported values: 'aadhaar_no', 'mobile_no', 'application_id'.
-     */
     public string $search_type = 'aadhaar_no';
-
-    /**
-     * The search input value entered by the user.
-     */
     public string $search_value = '';
-
-    /**
-     * The list of search results retrieved.
-     */
     public ?array $trackResult = null;
-
-    /**
-     * List of error causes (retained for compatibility).
-     */
     public array $errorCauses = [];
-
-    /**
-     * The currently selected eKYC issue content for modal display.
-     */
     public ?string $selectedEkycIssue = null;
-
-    /**
-     * The database connection name for read operations.
-     */
     public string $connRead = 'psql_conRead';
-
-    /**
-     * Performs tracking search via Elasticsearch with database fallback.
-     */
     public function track(): void
     {
         $this->resetErrorBag();
         $this->trackResult = null;
         $this->errorCauses = [];
-
         $type = $this->search_type;
         $value = trim($this->search_value);
-
         if (! $this->validateInput($type, $value)) {
             return;
         }
-
-        // If searching by application_id with a 12-digit value, use only the last 9 digits
         if ($type === 'application_id' && strlen($value) === 12) {
             $value = substr($value, 3);
         }
@@ -150,22 +118,17 @@ class LotWiseApproveTrackPayment extends Component
 
                 return $results;
             }
-
-            Log::warning('Elasticsearch search failed with status: '.$response->status());
         } catch (\Exception $e) {
+            $this->dispatch('error', 'Something Went Wrong! Please Try Again.');
             Log::warning('Elasticsearch query error in LotWiseApproveTrackPayment: '.$e->getMessage());
         }
 
         return [];
     }
 
-    /**
-     * Queries the database read connection as fallback.
-     */
     protected function queryDatabaseFallback(string $type, string $value): array
     {
         $connection = $this->connRead;
-
         // Check if ekyc_issue column exists
         $hasEkycIssue = false;
         try {
@@ -262,24 +225,18 @@ class LotWiseApproveTrackPayment extends Component
         ];
     }
 
-    /**
-     * Returns the human-readable payment status label.
-     */
     public function getPaymentStatusLabel($status, $isEligible = null, $ekycIssue = null, $detailStatus = null): string
     {
         $statusStr = ($status !== null && $status !== '') ? (string) $status : null;
         $isEligibleBool = ($isEligible === true || $isEligible == 1 || $isEligible === 'true' || $isEligible === 't');
-
         // 1. Approved: fmj.aadhaar_seeding_status IN ('0','00') AND fmj.is_eligible =true
         if ($isEligibleBool && ($statusStr === '0' || $statusStr === '00')) {
             return 'Approved';
         }
-
         // 2. Payment Failure: fmj.aadhaar_seeding_status NOT IN ('0','00') AND fmj.aadhaar_seeding_status IS NOT NULL AND fmj.is_eligible =TRUE
         if ($isEligibleBool && $statusStr !== null && $statusStr !== '0' && $statusStr !== '00') {
             return 'Payment Failed';
         }
-
         // 3. In Process: (fmj.ekyc_issue IS not NULL AND fmj.is_eligible =FALSE) OR (fmj.is_eligible =TRUE AND fmj.aadhaar_seeding_status IS NULL)
         if (
             (!empty($ekycIssue) && !$isEligibleBool) ||
@@ -287,7 +244,6 @@ class LotWiseApproveTrackPayment extends Component
         ) {
             return 'In Process';
         }
-
         // 4. Rejected: ( fmj.is_eligible =FALSE AND fmj.ekyc_issue IS NULL ) OR fmj.detail_status=-1
         if (
             (!$isEligibleBool && empty($ekycIssue)) ||
