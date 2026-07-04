@@ -225,7 +225,7 @@ class GpWardWiseRejectReport extends Component
             }
 
             $reportTitle = $this->report_category === 'rejected'
-                ? 'Total Rejected Applicants For Annapurna Yojana'
+                ? 'Total Under Enquiry Applicants For Annapurna Yojana'
                 : 'Total Payment Failed Applicants For Annapurna Yojana';
 
             $headings = [
@@ -244,7 +244,7 @@ class GpWardWiseRejectReport extends Component
                 ]
             ];
 
-            $fileNamePrefix = $this->report_category === 'rejected' ? 'GP_Ward_Reject_List_' : 'GP_Ward_Payment_Failed_List_';
+            $fileNamePrefix = $this->report_category === 'rejected' ? 'GP_Ward_under_enquiry_List_' : 'GP_Ward_Payment_Failed_List_';
             $fileName = $fileNamePrefix . date('Ymd_His') . '.xlsx';
             return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
         } catch (\Exception $e) {

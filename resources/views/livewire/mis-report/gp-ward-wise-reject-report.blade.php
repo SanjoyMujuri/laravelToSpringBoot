@@ -99,7 +99,7 @@
                     <div class="flex items-center">
                         <select wire:model.live="report_category" 
                             class="text-xs font-semibold bg-white dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-700 dark:text-gray-200 shadow-sm cursor-pointer hover:border-slate-300 dark:hover:border-gray-500 transition-all duration-150">
-                            <option value="rejected">Rejected List</option>
+                            <option value="rejected">Under Enquiry List</option>
                             <option value="payment_failed">Payment Failed List</option>
                         </select>
                     </div>

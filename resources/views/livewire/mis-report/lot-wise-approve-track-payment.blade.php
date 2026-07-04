@@ -169,14 +169,14 @@
                                             $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
                                             $dotClass = 'bg-blue-500';
                                         } elseif ($result['status_label'] === 'Rejected') {
-                                            $statusClass = 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
-                                            $dotClass = 'bg-red-500';
+                                            $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                            $dotClass = 'bg-amber-500';
                                         }
                                     @endphp
                                     <div class="flex items-center justify-center gap-2">
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
                                             <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
-                                            {{ $result['status_label'] }}
+                                            {{ $result['status_label'] === 'Rejected' ? 'Under Enquiry' : $result['status_label'] }}
                                         </span>
                                         @if ($result['status_label'] === 'Rejected' && \App\Helpers\WorkFlowPermissionHelper::canClaimRejectedApplication())
                                                 <button type="button" wire:click="openClaimModal({{ $loop->index }})"
