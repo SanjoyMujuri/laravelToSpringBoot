@@ -291,14 +291,13 @@ class PdfReceiptHelper
      */
     public static function getApplicationDataForPdf($familyId, $districtCode)
     {
-        $conn = 'pgsql';
-        if ($districtCode) {
-            try {
-                $conn = \App\Facades\ZoneDB::getReadConnection($districtCode);
-            } catch (\Exception $e) {
-                // fall back
-            }
-        }
+        $conn = \App\Facades\ZoneDB::getReadConnection($districtCode);
+
+        dd([
+            'familyId'     => $familyId,
+            'districtCode' => $districtCode,
+            'conn'         => $conn,
+        ]);
 
         $family = null;
         try {
