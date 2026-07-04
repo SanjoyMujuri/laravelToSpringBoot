@@ -120,16 +120,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // TEMPORARY DEBUG ROUTE — REMOVE AFTER DEBUGGING
-    Route::get('/debug-pdf-helper/{familyId}/{districtCode}', function ($familyId, $districtCode) {
-        try {
-            $data = \App\Helpers\PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
-            dd(['status' => 'SUCCESS', 'data_keys' => array_keys($data ?? []), 'formData_keys' => array_keys($data['formData'] ?? []), 'member_count' => count($data['mappedMembers'] ?? [])]);
-        } catch (\Throwable $e) {
-            dd(['status' => 'ERROR', 'class' => get_class($e), 'message' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine(), 'trace' => $e->getTraceAsString()]);
-        }
-    })->name('debug.pdf.helper');
-    // END TEMPORARY DEBUG ROUTE
 
     Route::get('/application', DraftApplicationView::class)->name('draft-application.view');
 

@@ -693,9 +693,27 @@
                                         'label' => 'If Deleted in SIR 2026, whether case pending in Tribunal ?',
                                         'value' => $member['sir_tribunal_pending'] ?? '—',
                                     ])
+                                    @php
+                                        $memberDbt = $member['has_dbt_benefits'] ?? null;
+                                        if (is_array($member['dbt_benefits'] ?? null)) {
+                                            $schemes = [];
+                                            foreach ($member['dbt_benefits'] as $mIdx => $benefit) {
+                                                if (!empty($benefit['scheme_name'])) {
+                                                    $optOutStr = (filter_var($benefit['opt_out'] ?? false, FILTER_VALIDATE_BOOLEAN) || strtolower(trim($benefit['opt_out'] ?? '')) === 'yes') ? 'Yes' : 'No';
+                                                    $schemes[] = ($mIdx + 1) . '. ' . $benefit['scheme_name'] . " (Opt-out: " . $optOutStr . ")";
+                                                }
+                                            }
+                                            if (! empty($schemes)) {
+                                                $schemesStr = implode("\n", $schemes);
+                                                $memberDbt = ($memberDbt === 'Yes') ? "Yes\n$schemesStr" : $schemesStr;
+                                            }
+                                        } elseif (is_string($member['dbt_benefits'] ?? null) && ! empty($member['dbt_benefits'])) {
+                                            $memberDbt = $member['dbt_benefits'];
+                                        }
+                                    @endphp
                                     @include('livewire.partials.preview-row', [
                                         'label' => 'Receiving DBT Benefits?',
-                                        'value' => $member['dbt_benefits'] ?? '—',
+                                        'value' => $memberDbt ?? '—',
                                     ])
                                 @else
                                     @include('livewire.partials.preview-row', [

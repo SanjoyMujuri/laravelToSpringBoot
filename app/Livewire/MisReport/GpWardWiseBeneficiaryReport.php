@@ -309,12 +309,15 @@ class GpWardWiseBeneficiaryReport extends Component
 
             $this->previewModalOpen = true;
         } catch (\Throwable $e) {
-            throw new \RuntimeException(
-                '[openPreviewModal] ' . get_class($e) . ': ' . $e->getMessage() .
-                ' in ' . $e->getFile() . ':' . $e->getLine(),
-                0,
-                $e
-            );
+            file_put_contents(storage_path('app/debug_error.txt'), implode("\n", [
+                'CLASS: ' . get_class($e),
+                'MESSAGE: ' . $e->getMessage(),
+                'FILE: ' . $e->getFile(),
+                'LINE: ' . $e->getLine(),
+                'TRACE:',
+                $e->getTraceAsString(),
+            ]));
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Error logged. Visit /debug-read-error to see details.']);
         }
     }
 
