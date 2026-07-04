@@ -309,7 +309,8 @@ class GpWardWiseBeneficiaryReport extends Component
 
             $this->previewModalOpen = true;
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Preview error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data.']);
         }
     }
 

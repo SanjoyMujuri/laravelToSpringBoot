@@ -296,7 +296,7 @@ class PdfReceiptHelper
         $family = null;
         try {
             $family = \Illuminate\Support\Facades\DB::connection($conn)->table('dbt_apy.families')
-                ->where('lgd_district_code', $districtCode)
+                ->where('lgd_district_code', (int) $districtCode)
                 ->where('id', $familyId)
                 ->select([
                     'id',
@@ -314,7 +314,7 @@ class PdfReceiptHelper
                     'created_at',
                 ])->first();
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            \Illuminate\Support\Facades\Log::error('[families] ' . $e->getMessage());
         }
 
         if (!$family) {
@@ -376,7 +376,8 @@ class PdfReceiptHelper
                     'vaccination_status'
                 ])->get();
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            \Illuminate\Support\Facades\Log::error('[family_members] ' . $e->getMessage());
+            return null;
         }
 
         $hof = collect($members)->firstWhere('is_hof', true);
@@ -415,7 +416,7 @@ class PdfReceiptHelper
                     $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
                 }
             } catch (\Exception $e) {
-                dd($e->getMessage());
+                \Illuminate\Support\Facades\Log::error('[family_member_documents] ' . $e->getMessage());
             }
 
             // Fetch employment natures
@@ -429,7 +430,7 @@ class PdfReceiptHelper
                     $employmentMap[$emp->family_member_id] = $emp;
                 }
             } catch (\Exception $e) {
-                dd($e->getMessage());
+                \Illuminate\Support\Facades\Log::error('[member_employment_natures] ' . $e->getMessage());
             }
 
             // Fetch government schemes
@@ -443,20 +444,8 @@ class PdfReceiptHelper
                     $schemesMap[$scheme->family_member_id][] = $scheme;
                 }
             } catch (\Exception $e) {
-                dd($e->getMessage());
+                \Illuminate\Support\Facades\Log::error('[member_govt_schemes] ' . $e->getMessage());
             }
-
-            dd([
-                'conn'           => $conn,
-                'districtCode'   => $districtCode,
-                'familyId'       => $familyId,
-                'family'         => $family,
-                'members'        => $members,
-                'allMemberIds'   => $allMemberIds,
-                'docsMap'        => $docsMap,
-                'employmentMap'  => $employmentMap,
-                'schemesMap'     => $schemesMap,
-            ]);
         }
 
         if ($hof) {
