@@ -174,7 +174,7 @@
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300 font-mono text-xs">
                                     {{ $row->epic_no ?? 'N/A' }}
                                 </td>
-                                <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300 font-mono text-xs">
+                                <td class="px-6 py-4.5 text-slate-600 dark:text-gray-300 text-xs min-w-[250px] max-w-sm whitespace-normal break-words">
                                     {{ $row->address ?? 'N/A' }}
                                 </td>
                                 @if(\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication())
