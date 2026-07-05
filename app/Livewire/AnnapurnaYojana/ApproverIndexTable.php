@@ -34,9 +34,12 @@ class ApproverIndexTable extends Component
     public int    $perPage = 10;
     public $conn = null;
     public bool $canBulkApprove = false;
+    public $enquiry_conn = true;
+    public int    $approver_filter = 1; // 1 => Under Enquiry Verified, 2 => After Verification
 
     protected $queryString = [
-        'search' => ['except' => ''],
+        'search'          => ['except' => ''],
+        'approver_filter' => ['except' => 1],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -53,6 +56,11 @@ class ApproverIndexTable extends Component
     }
 
     public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedApproverFilter(): void
     {
         $this->resetPage();
     }
@@ -84,6 +92,7 @@ class ApproverIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search            = '';
+        $this->approver_filter   = 1;
         $this->district_id       = null;
         $this->rural_urban       = null;
         $this->subdivision_id    = null;
@@ -135,6 +144,10 @@ class ApproverIndexTable extends Component
     {
         $conditions = [];
         $bindings   = [];
+
+        if ($this->approver_filter == 1 && $this->enquiry_conn) {
+            $conditions[] = '(f.under_enquery = TRUE AND fm.under_enquery = TRUE)';
+        }
 
         $conditions[] = 'f.next_level_role_id = 18';
         $conditions[] = 'fm.next_level_role_id = 20';

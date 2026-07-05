@@ -31,14 +31,16 @@ class VerifierIndexTable extends Component
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search  = '';
     public int    $perPage = 15;
-    public int    $verifier_filter = 1; // 1=>After Enquiry · 2=>After Accepting
+    public int    $verifier_filter = 1; // 1=>Under Enquiry · 2=>After Enquiry · 3=>After Accepting
     public string $create_mode_filter = ''; // '' => All, 'online' => C, 'office' => O/o
 
     public $conn = null;
 
+    public $enquiry_conn = true;
+
     protected $queryString = [
         'search'              => ['except' => ''],
-        'verifier_filter'     => ['except' => 0],
+        'verifier_filter'     => ['except' => 1],
         'create_mode_filter'  => ['except' => ''],
     ];
 
@@ -181,19 +183,25 @@ class VerifierIndexTable extends Component
         $bindings   = [];
 
         // Verifier tab filter:
-        if ($this->verifier_filter == 1) {
-            // Tab 1: Pending after Enquiry (next_level_role_id = 15)
-            $conditions[] = "f.next_level_role_id = 15 AND fm.next_level_role_id = 15";
+        if ($this->verifier_filter == 1 && $this->enquiry_conn) {
+            // Tab 1: Under Enquiry
+            $conditions[] = "f.under_enquery = TRUE AND fm.under_enquery = TRUE";
         } elseif ($this->verifier_filter == 2) {
-            // Tab 2: After Accepting the Application (role=18)
+            // Tab 2: Pending after Enquiry (next_level_role_id = 15)
+            $conditions[] = "f.next_level_role_id = 15 AND fm.next_level_role_id = 15";
+        } elseif ($this->verifier_filter == 3) {
+            // Tab 3: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
         } else {
-            // Default: show both
-            $conditions[] = "(
-                (f.next_level_role_id = 15 AND fm.next_level_role_id = 15)
-                OR
-                (f.next_level_role_id = 18 AND fm.next_level_role_id = 18)
-            )";
+            // Default: show both or all applicable
+            $defaultConds = [
+                "(f.next_level_role_id = 15 AND fm.next_level_role_id = 15)",
+                "(f.next_level_role_id = 18 AND fm.next_level_role_id = 18)"
+            ];
+            if ($this->enquiry_conn) {
+                $defaultConds[] = "(f.under_enquery = TRUE AND fm.under_enquery = TRUE)";
+            }
+            $conditions[] = "(" . implode(" OR ", $defaultConds) . ")";
         }
 
         // Application Entry Mode filter
@@ -241,7 +249,7 @@ class VerifierIndexTable extends Component
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
                               OR hof.member_name ILIKE ?
                               OR hof.mobile_no   ILIKE ?)';
-            
+
             $term = '%' . $this->search . '%';
             $appSerialTerm = $term;
 

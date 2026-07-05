@@ -143,7 +143,7 @@ return $parts ? implode(' / ', $parts) : '—';
                     Clear Filters
                 </button>
                 @endif
-    
+
                 <button wire:click="exportExcel"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm dark:bg-emerald-500 dark:hover:bg-emerald-600">
                     <svg wire:loading.remove wire:target="exportExcel" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -197,6 +197,31 @@ return $parts ? implode(' / ', $parts) : '—';
 
     {{-- ── Table ─────────────────────────────────────────────────────────── --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+
+        <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
+            <div class="flex">
+                @if($enquiry_conn)
+                {{-- Tab 1: Under Enquiry Verified --}}
+                <button wire:click="$set('approver_filter', 1)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $approver_filter == 1
+                        ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
+                        : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-clock mr-1.5 text-[10px]"></i>
+                    Under Enquiry Verified
+                </button>
+                @endif
+                {{-- Tab 2: After Verification --}}
+                <button wire:click="$set('approver_filter', 2)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $approver_filter == 2
+                        ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
+                        : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
+                    Verified
+                </button>
+            </div>
+        </div>
 
         {{-- Loading bar --}}
         <div wire:loading.delay
@@ -269,20 +294,20 @@ return $parts ? implode(' / ', $parts) : '—';
                         {{-- Checkboxes: one per eligible member stacked vertically --}}
                         <td class="px-4 py-3 text-center align-top">
                             @if($canBulkApprove)
-                                @forelse ($eligibleMembers as $em)
-                                @php $memberLabel = $distCodePadded . ($em->family_serial ?? ''); @endphp
-                                <div class="flex items-center justify-center py-0.5"
+                            @forelse ($eligibleMembers as $em)
+                            @php $memberLabel = $distCodePadded . ($em->family_serial ?? ''); @endphp
+                            <div class="flex items-center justify-center py-0.5"
                                 title="Family: {{ $familyLabel }} | Member: {{ $memberLabel }}">
                                 <input type="checkbox"
                                     class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
                                     :checked="isChecked('{{ $familyId }}', '{{ $em->member_id }}')"
                                     @click="toggle('{{ $familyId }}', '{{ $em->member_id }}', '{{ $familyLabel }}', '{{ $memberLabel }}', '{{ $em->app_serial }}', '{{ $em->family_serial }}', '{{ addslashes($hofName) }}', '{{ addslashes($em->member_name) }}')" />
-                                </div>
-                                @empty
-                                <span class="text-[10px] text-gray-300">&#8212;</span>
-                                @endforelse
+                            </div>
+                            @empty
+                            <span class="text-[10px] text-gray-300">&#8212;</span>
+                            @endforelse
                             @else
-                                <span class="text-[10px] text-gray-300">&#8212;</span>
+                            <span class="text-[10px] text-gray-300">&#8212;</span>
                             @endif
                         </td>
 

@@ -110,26 +110,37 @@ return $parts ? implode(' / ', $parts) : '—';
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4">
         <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
             <div class="flex">
-            {{-- Tab 1: Pending for Verification after Enquiry --}}
-            <button wire:click="$set('verifier_filter', 1)"
-                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                @if($enquiry_conn)
+                {{-- Tab 1: Under Enquiry --}}
+                <button wire:click="$set('verifier_filter', 1)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $verifier_filter == 1
                         ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
                         : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
-                <i class="fas fa-search mr-1.5 text-[10px]"></i>
-                After Enquiry
-            </button>
-            {{-- Tab 2: Pending for Verification after Accepting --}}
-            <button wire:click="$set('verifier_filter', 2)"
-                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    <i class="fas fa-clock mr-1.5 text-[10px]"></i>
+                    Under Enquiry Processed
+                </button>
+                @endif
+                {{-- Tab 2: Pending for Verification after Enquiry --}}
+                <button wire:click="$set('verifier_filter', 2)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $verifier_filter == 2
                         ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
                         : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
-                <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
-                After Accepting
-            </button>
+                    <i class="fas fa-search mr-1.5 text-[10px]"></i>
+                    Enquiry Processed
+                </button>
+                {{-- Tab 3: Pending for Verification after Accepting --}}
+                <button wire:click="$set('verifier_filter', 3)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 3
+                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
+                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
+                    Accepted Applications
+                </button>
             </div>
-            
+
             {{-- Export Button Aligned to Right --}}
             <div class="px-4 py-2">
                 <button wire:click="exportExcel"
