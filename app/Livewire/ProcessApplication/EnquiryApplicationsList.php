@@ -22,7 +22,7 @@ class EnquiryApplicationsList extends Component
     use WithFileUploads, WithPagination;
     public $search = '';
     public $processDistrictId = null;
-    public $createMode = 'o';
+    public $createMode = 'under_enquiry';
     public $perPage = 10;
     // Filter properties
     public $filterDistrict = null;
@@ -286,15 +286,18 @@ class EnquiryApplicationsList extends Component
         }
 
         // Apply Create Mode Filter
-        if (strtolower($this->createMode) === 'o') {
-            $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o')";
+        if (strtolower($this->createMode) === 'under_enquiry') {
+            $whereCon .= " and f.under_enquery = true";
+            $roleId = 10;
+        } elseif (strtolower($this->createMode) === 'o') {
+            $whereCon .= " and (f.create_mode = 'O' or f.create_mode = 'o') and f.under_enquery = false";
             $roleId = 10;
         } elseif (strtolower($this->createMode) === 'c') {
-            $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
+            $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c') and f.under_enquery = false";
             $roleId = 10;
         } elseif (strtolower($this->createMode) === 'ay') {
             $ccDistrictFilter = $this->filterDistrict ? ' AND cc.lgd_district_code = ' . (int) $this->filterDistrict : '';
-            $whereCon .= " AND EXISTS (SELECT 1 FROM cross_check.lb_data_paid_apy as cc WHERE cc.family_id = f.id AND cc.lgd_district_code = f.lgd_district_code" . $ccDistrictFilter . ")";
+            $whereCon .= " AND EXISTS (SELECT 1 FROM cross_check.lb_data_paid_apy as cc WHERE cc.family_id = f.id AND cc.lgd_district_code = f.lgd_district_code" . $ccDistrictFilter . ") and f.under_enquery = false";
             $roleId = 10;
         } else {
             $roleId = 10;
