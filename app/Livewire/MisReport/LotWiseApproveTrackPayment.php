@@ -255,10 +255,9 @@ class LotWiseApproveTrackPayment extends Component
         ) {
             return 'In Process';
         }
-        // 4. Rejected: ( fmj.is_eligible =FALSE AND fmj.ekyc_issue IS NULL ) OR fmj.detail_status=-1
+        // 4. Rejected: ( fmj.is_eligible =FALSE ) OR fmj.detail_status=-1
         if (
-            (!$isEligibleBool && empty($ekycIssue)) ||
-            ($detailStatus !== null && (int) $detailStatus === -1)
+            !$isEligibleBool || ($detailStatus !== null && (int) $detailStatus === -1)
         ) {
             return 'Rejected';
         }

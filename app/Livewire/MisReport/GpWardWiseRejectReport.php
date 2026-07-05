@@ -173,10 +173,7 @@ class GpWardWiseRejectReport extends Component
             ->where('d.lgd_block_mc_code', $this->block_mc_code);
         if ($this->report_category === 'rejected') {
             $query->where(function ($q) {
-                $q->where(function ($sq) {
-                    $sq->where('d.is_eligible', false)
-                        ->whereNull('d.ekyc_issue');
-                })
+                $q->where('d.is_eligible', false)
                     ->orWhere('d.detail_status', -1);
             });
         } else {
@@ -201,7 +198,9 @@ class GpWardWiseRejectReport extends Component
                 'd.app_serial',
                 'd.member_name',
                 'd.mobile_no',
-                'd.aadhaar_no'
+                'd.aadhaar_no',
+                'd.address',
+                'd.epic_no'
             ])->orderBy('d.member_name', 'asc')->get();
 
             if ($results->isEmpty()) {
@@ -216,7 +215,9 @@ class GpWardWiseRejectReport extends Component
                     'app_serial' => $row->app_serial,
                     'member_name' => $row->member_name,
                     'mobile_no' => $row->mobile_no ?? 'N/A',
-                    'aadhaar_no' => $maskedAadhaar
+                    'aadhaar_no' => $maskedAadhaar,
+                    'epic_no' => $row->epic_no ?? 'N/A',
+                    'address' => $row->address ?? 'N/A'
                 ]);
             }
 
@@ -241,7 +242,9 @@ class GpWardWiseRejectReport extends Component
                     'Application Serial',
                     'Member Name',
                     'Mobile No',
-                    'Aadhaar No'
+                    'Aadhaar No',
+                    'EPIC No',
+                    'Address'
                 ]
             ];
 
@@ -418,7 +421,9 @@ class GpWardWiseRejectReport extends Component
                 'd.app_serial',
                 'd.member_name',
                 'd.mobile_no',
-                'd.aadhaar_no'
+                'd.aadhaar_no',
+                'd.address',
+                'd.epic_no'
             ])->orderBy('d.member_name', 'asc')
                 ->offset($offset)
                 ->limit($this->perPage)
