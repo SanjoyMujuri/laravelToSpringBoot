@@ -60,6 +60,8 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     protected function showDetailsPage(Request $request, $family_id, ?bool $isApprover = null)
     {
+        //temporary stoped
+        return redirect()->route('dashboard')->with('error', 'Verification / Approval Temporarily stoped.');
         if (! Str::isUuid($family_id)) {
             return redirect()->route('annapurna-yojana-verification')
                 ->with('error', 'Invalid Family ID format.');
