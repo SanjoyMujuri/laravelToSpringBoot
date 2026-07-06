@@ -32,6 +32,28 @@ class AnnapurnaYojanaVerificationController extends Controller
         $this->connRead = ZoneDB::getWriteConnection();
         $this->connWrite = ZoneDB::getWriteConnection();
     }
+
+    private function resolveLgdCodes(): array
+    {
+        $lgd = session('lgd_session', []);
+        $distCode = ! empty($lgd['district_id'])
+            ? (int) Crypt::decryptString($lgd['district_id'])
+            : null;
+
+        if (empty($distCode)) {
+            abort(403, 'Unauthorized access: Invalid session or missing district context.');
+        }
+
+        $localBodyCode = null;
+        if (! empty($lgd['block_id'])) {
+            $localBodyCode = (int) Crypt::decryptString($lgd['block_id']);
+        } elseif (! empty($lgd['subdivision_id'])) {
+            $localBodyCode = (int) Crypt::decryptString($lgd['subdivision_id']);
+        }
+
+        return [$distCode, $localBodyCode];
+    }
+
     // ── Index Pages ──────────────────────────────────────────────────────────
 
     public function verifierIndex(Request $request)
@@ -97,13 +119,8 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE id = ?::uuid AND is_deleted = false';
-        $familyParams = [$family_id];
-        if ($distCode) {
-            $familyQuery .= ' AND lgd_district_code = ? AND created_by_dist_code = ?';
-            $familyParams[] = $distCode;
-            $familyParams[] = $distCode;
-        }
+        $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE lgd_district_code = ? AND created_by_dist_code = ? AND id = ?::uuid AND is_deleted = false';
+        $familyParams = [$distCode, $distCode, $family_id];
 
         $family = DB::connection($this->connRead)->selectOne($familyQuery, $familyParams);
         $lgd_district_code = $family->lgd_district_code ?? null;
@@ -169,13 +186,8 @@ class AnnapurnaYojanaVerificationController extends Controller
         }
 
         // Fetch all family members
-        $membersQuery = "SELECT is_child, id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code, digital_ration_card_no as ration_card_no, digital_ration_card_type as ration_card_type, has_digital_ration_card, lifting_monthly_ration, insurance_no as swasthya_sathi_urn, highest_educational_qualifications as highest_qualification, caa_application_status as caa_status, sir2026tribunal_status as sir_status, school_name, school_grade, school_type, school_type_other, vaccination_card_id, vaccination_status, vaccination_skip_reason_or_date, religion, is_disabled, disability_percentage, disability_cert_no, caa_application_no, caa_certificate_no, sir2026case_details, name_as_per_aadhaar, gender_as_per_aadhaar, date_of_birth_as_per_aadhaar FROM dbt_apy.family_members WHERE family_id = ?::uuid AND is_deleted = false";
-        $memberParams = [$family_id];
-        if ($distCode) {
-            $membersQuery .= ' AND lgd_district_code = ? AND created_by_dist_code = ?';
-            $memberParams[] = $distCode;
-            $memberParams[] = $distCode;
-        }
+        $membersQuery = "SELECT is_child, id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code, digital_ration_card_no as ration_card_no, digital_ration_card_type as ration_card_type, has_digital_ration_card, lifting_monthly_ration, insurance_no as swasthya_sathi_urn, highest_educational_qualifications as highest_qualification, caa_application_status as caa_status, sir2026tribunal_status as sir_status, school_name, school_grade, school_type, school_type_other, vaccination_card_id, vaccination_status, vaccination_skip_reason_or_date, religion, is_disabled, disability_percentage, disability_cert_no, caa_application_no, caa_certificate_no, sir2026case_details, name_as_per_aadhaar, gender_as_per_aadhaar, date_of_birth_as_per_aadhaar FROM dbt_apy.family_members WHERE lgd_district_code = ? AND created_by_dist_code = ? AND family_id = ?::uuid AND is_deleted = false";
+        $memberParams = [$distCode, $distCode, $family_id];
 
         $members = collect(DB::connection($this->connRead)->select(
             $membersQuery . ' ORDER BY is_hof DESC, id ASC',
@@ -292,13 +304,13 @@ class AnnapurnaYojanaVerificationController extends Controller
             $dbDocs = DB::connection($this->connRead)
                 ->table('dbt_apy.family_member_documents')
                 ->select('family_member_id', 'doc_type_id', 'response_id')
+                ->where('lgd_district_code', $lgd_district_code)
                 ->where(function ($q) use ($memberIds) {
                     foreach ($memberIds as $id) {
                         $q->orWhere('family_member_id', $id);
                     }
                 })
                 ->where('is_deleted', false)
-                ->where('lgd_district_code', $lgd_district_code)
                 ->get();
             foreach ($dbDocs as $doc) {
                 $memberDocuments[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
@@ -306,13 +318,13 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $dbEmp = DB::connection($this->connRead)->table('dbt_apy.member_employment_natures')
                 ->select('family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
+                ->where('lgd_district_code', $lgd_district_code)
                 ->where(function ($q) use ($memberIds) {
                     foreach ($memberIds as $id) {
                         $q->orWhere('family_member_id', $id);
                     }
                 })
                 ->where('is_deleted', false)
-                ->where('lgd_district_code', $lgd_district_code)
                 ->get();
             foreach ($dbEmp as $emp) {
                 $memberEmploymentNatures[$emp->family_member_id] = $emp;
@@ -320,13 +332,13 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $dbSchemes = DB::connection($this->connRead)->table('dbt_apy.member_govt_schemes')
                 ->select('family_member_id', 'scheme_name', 'opt_out')
+                ->where('lgd_district_code', $lgd_district_code)
                 ->where(function ($q) use ($memberIds) {
                     foreach ($memberIds as $id) {
                         $q->orWhere('family_member_id', $id);
                     }
                 })
                 ->where('is_deleted', false)
-                ->where('lgd_district_code', $lgd_district_code)
                 ->get();
             foreach ($dbSchemes as $scheme) {
                 $memberGovtSchemes[$scheme->family_member_id][] = $scheme;
@@ -334,13 +346,13 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $dbOtherIds = DB::connection($this->connRead)->table('dbt_apy.member_other_ids')
                 ->select('family_member_id', 'id_type', 'id_no', 'issue_date', 'issuing_authority')
+                ->where('lgd_district_code', $lgd_district_code)
                 ->where(function ($q) use ($memberIds) {
                     foreach ($memberIds as $id) {
                         $q->orWhere('family_member_id', $id);
                     }
                 })
                 ->where('is_deleted', false)
-                ->where('lgd_district_code', $lgd_district_code)
                 ->get();
             foreach ($dbOtherIds as $otherId) {
                 $memberOtherIds[$otherId->family_member_id][] = $otherId;
@@ -548,26 +560,6 @@ class AnnapurnaYojanaVerificationController extends Controller
     /**
      * Resolve LGD district and local body codes from the session.
      */
-    private function resolveLgdCodes(): array
-    {
-        $lgd = session('lgd_session', []);
-        $distCode = ! empty($lgd['district_id'])
-            ? (int) Crypt::decryptString($lgd['district_id'])
-            : null;
-
-        if (empty($distCode)) {
-            abort(403, 'Unauthorized access: Invalid session or missing district context.');
-        }
-
-        $localBodyCode = null;
-        if (! empty($lgd['block_id'])) {
-            $localBodyCode = (int) Crypt::decryptString($lgd['block_id']);
-        } elseif (! empty($lgd['subdivision_id'])) {
-            $localBodyCode = (int) Crypt::decryptString($lgd['subdivision_id']);
-        }
-
-        return [$distCode, $localBodyCode];
-    }
 
     private function snapshotFamilyData(string $familyId, ?string $memberId = null): array
     {
@@ -658,8 +650,8 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $familyQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.families')
-                ->where('id', $familyId)
                 ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('id', $familyId)
                 ->where('is_deleted', false);
             $is_saved = $familyQuery->update($familyUpdate);
 
@@ -669,16 +661,16 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
             $memberQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
                 ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('family_id', $familyId)
                 ->where('is_deleted', false);
             $memberQuery->update($memberUpdate);
 
             // Log per-member rows for batch member update
             $affectedMembersQuery = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
                 ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('family_id', $familyId)
                 ->where('is_deleted', false);
 
             $affectedMembers = $affectedMembersQuery
@@ -845,9 +837,9 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
                 DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('family_id', $familyId)
                     ->where('is_deleted', false)
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($memberUpdate);
 
                 // Log all members
@@ -890,8 +882,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
                 $familyQuery = DB::connection($this->connWrite)
                     ->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->where('lgd_district_code', $lgdDistrictCode);
+                    ->where('lgd_district_code', $lgdDistrictCode)
+                    ->where('id', $familyId);
 
                 $familyQuery->update($familyUpdate);
 
@@ -975,13 +967,12 @@ class AnnapurnaYojanaVerificationController extends Controller
                         throw new \Exception("Invalid decision operation type: {$opType}");
                     }
 
-                    // Update member
                     DB::connection($this->connWrite)
                         ->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('is_deleted', false)
                         ->where('id', $eid)
                         ->where('family_id', $familyId)
-                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->update($new_data);
 
                     // Create log
@@ -1074,9 +1065,9 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $familyQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.families')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('id', $familyId);
             $familyQuery->update($familyUpdate);
 
             // Reject all family members too
@@ -1088,17 +1079,17 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $memberQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('family_id', $familyId);
             $memberQuery->update($memberUpdate);
 
             // Log per-member rows for batch member update
             $affectedMembersQuery = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('family_id', $familyId);
 
             $affectedMembers = $affectedMembersQuery
                 ->select('id', 'family_serial', 'lgd_district_code')
@@ -1199,9 +1190,9 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $familyQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.families')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('id', $familyId);
             $is_saved = $familyQuery->update($familyUpdate);
 
             $memberUpdate = [
@@ -1211,17 +1202,17 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
             $memberQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('family_id', $familyId);
             $memberQuery->update($memberUpdate);
 
             // Log per-member rows for batch member update
             $affectedMembersQuery = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('family_id', $familyId);
             $affectedMembers = $affectedMembersQuery
                 ->select('id', 'family_serial', 'lgd_district_code')
                 ->get();
@@ -1347,10 +1338,10 @@ class AnnapurnaYojanaVerificationController extends Controller
             // Update member
             $is_saved = DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
                 ->where('id', $memberId)
                 ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode)
                 ->update($memberUpdate);
 
             $isLogSaved = DB::connection($this->connWrite)
@@ -1447,10 +1438,10 @@ class AnnapurnaYojanaVerificationController extends Controller
             // Update member
             $is_saved = DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
                 ->where('id', $memberId)
                 ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode)
                 ->update($memberUpdate);
 
             // // Promote family to approved level
@@ -1568,17 +1559,17 @@ class AnnapurnaYojanaVerificationController extends Controller
                 // Revert all members
                 DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
                     ->where('family_id', $familyId)
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($new_data);
 
                 // Revert family
                 DB::connection($this->connWrite)
                     ->table('dbt_apy.families')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
                     ->where('id', $familyId)
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update([
                         'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED',
@@ -1599,17 +1590,17 @@ class AnnapurnaYojanaVerificationController extends Controller
                 // Update all members
                 DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
                     ->where('family_id', $familyId)
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($new_data);
 
                 // Update family
                 $is_saved = DB::connection($this->connWrite)
                     ->table('dbt_apy.families')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
                     ->where('id', $familyId)
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update([
                         'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED',
@@ -1619,9 +1610,9 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $affectedMembersQuery = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_id', $familyId)
-                ->where('is_deleted', false)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('is_deleted', false);
             $affectedMembers = $affectedMembersQuery
                 ->select('id', 'family_serial', 'lgd_district_code')
                 ->get();
@@ -1753,10 +1744,10 @@ class AnnapurnaYojanaVerificationController extends Controller
 
                 $is_saved = DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
                     ->where('id', $memberId)
                     ->where('family_id', $familyId)
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($update);
             } else {
                 // Verifier rejects member
@@ -1769,10 +1760,10 @@ class AnnapurnaYojanaVerificationController extends Controller
 
                 $is_saved = DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
                     ->where('id', $memberId)
                     ->where('family_id', $familyId)
-                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->update($update);
             }
 
@@ -1908,9 +1899,9 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $familyQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.families')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('id', $familyId);
 
             $is_saved = $familyQuery->update($familyUpdate);
 
@@ -1921,17 +1912,17 @@ class AnnapurnaYojanaVerificationController extends Controller
             ];
             $memberQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('family_id', $familyId);
             $memberQuery->update($memberUpdate);
 
             // Log per-member rows for batch member update
             $affectedMembersQuery = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('is_deleted', false)
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistrictCode);
+                ->where('family_id', $familyId);
 
             $affectedMembers = $affectedMembersQuery
                 ->select('id', 'family_serial', 'lgd_district_code')

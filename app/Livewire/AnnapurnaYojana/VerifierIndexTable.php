@@ -182,6 +182,13 @@ class VerifierIndexTable extends Component
         $conditions = [];
         $bindings   = [];
 
+        if ($this->district_id) {
+            $conditions[] = 'f.lgd_district_code = ?';
+            $bindings[]   = $this->district_id;
+            $conditions[] = 'f.created_by_dist_code = ?';
+            $bindings[]   = $this->district_id;
+        }
+
         // Verifier tab filter:
         if ($this->verifier_filter == 1 && $this->enquiry_conn) {
             // Tab 1: Under Enquiry
@@ -189,9 +196,15 @@ class VerifierIndexTable extends Component
         } elseif ($this->verifier_filter == 2) {
             // Tab 2: Pending after Enquiry (next_level_role_id = 15)
             $conditions[] = "f.next_level_role_id = 15 AND fm.next_level_role_id = 15";
+            if ($this->enquiry_conn) {
+                $conditions[] = "(f.under_enquery = FALSE AND fm.under_enquery = FALSE)";
+            }
         } elseif ($this->verifier_filter == 3) {
             // Tab 3: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
+            if ($this->enquiry_conn) {
+                $conditions[] = "(f.under_enquery = FALSE AND fm.under_enquery = FALSE)";
+            }
         } else {
             // Default: show both or all applicable
             $defaultConds = [
@@ -211,12 +224,7 @@ class VerifierIndexTable extends Component
             $conditions[] = "(f.create_mode = 'O' OR f.create_mode = 'o') AND (fm.create_mode = 'O' OR fm.create_mode = 'o')";
         }
 
-        if ($this->district_id) {
-            $conditions[] = 'f.lgd_district_code = ?';
-            $bindings[]   = $this->district_id;
-            $conditions[] = 'f.created_by_dist_code = ?';
-            $bindings[]   = $this->district_id;
-        }
+
 
         if ($this->subdivision_id) {
             $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
@@ -329,12 +337,13 @@ class VerifierIndexTable extends Component
         }
         $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
         $districtFilter = "";
-        $memberBindings = $familyIds;
+        $memberBindings = [];
         if ($this->district_id) {
-            $districtFilter = "AND f.lgd_district_code = ? AND fm.lgd_district_code = ?";
+            $districtFilter = "f.lgd_district_code = ? AND fm.lgd_district_code = ? AND ";
             $memberBindings[] = $this->district_id;
             $memberBindings[] = $this->district_id;
         }
+        $memberBindings = array_merge($memberBindings, $familyIds);
 
         $membersSql = "
             SELECT
@@ -365,8 +374,8 @@ class VerifierIndexTable extends Component
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm 
                    ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            WHERE  f.id IN ({$placeholders}) 
-              {$districtFilter}
+            WHERE  {$districtFilter}
+                   f.id IN ({$placeholders}) 
               AND fm.is_deleted = false 
               AND f.is_deleted = false
             ORDER  BY f.created_at DESC, f.id ASC, fm.is_hof DESC, fm.id ASC

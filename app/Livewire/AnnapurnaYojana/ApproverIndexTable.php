@@ -145,13 +145,6 @@ class ApproverIndexTable extends Component
         $conditions = [];
         $bindings   = [];
 
-        if ($this->approver_filter == 1 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquery = TRUE AND fm.under_enquery = TRUE)';
-        }
-
-        $conditions[] = 'f.next_level_role_id = 18';
-        $conditions[] = 'fm.next_level_role_id = 20';
-        $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         if ($this->district_id) {
             $conditions[] = 'f.lgd_district_code = ?';
             $bindings[]   = $this->district_id;
@@ -159,6 +152,15 @@ class ApproverIndexTable extends Component
             $bindings[]   = $this->district_id;
         }
 
+        if ($this->approver_filter == 1 && $this->enquiry_conn) {
+            $conditions[] = '(f.under_enquery = TRUE AND fm.under_enquery = TRUE)';
+        } elseif ($this->approver_filter == 2 && $this->enquiry_conn) {
+            $conditions[] = '(f.under_enquery = FALSE AND fm.under_enquery = FALSE)';
+        }
+
+        $conditions[] = 'f.next_level_role_id = 18';
+        $conditions[] = 'fm.next_level_role_id = 20';
+        $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         if ($this->subdivision_id) {
             $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
         }
@@ -271,12 +273,13 @@ class ApproverIndexTable extends Component
         $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
 
         $districtFilter = "";
-        $memberBindings = $familyIds;
+        $memberBindings = [];
         if ($this->district_id) {
-            $districtFilter = "AND f.lgd_district_code = ? AND fm.lgd_district_code = ?";
+            $districtFilter = "f.lgd_district_code = ? AND fm.lgd_district_code = ? AND ";
             $memberBindings[] = $this->district_id;
             $memberBindings[] = $this->district_id;
         }
+        $memberBindings = array_merge($memberBindings, $familyIds);
 
         $membersSql = "
             SELECT
@@ -317,8 +320,8 @@ class ApproverIndexTable extends Component
                   AND hof.lgd_district_code = f.lgd_district_code 
                   AND COALESCE(hof.is_hof, false) = true 
                   AND hof.is_deleted = false
-            WHERE  f.id IN ({$placeholders}) 
-              {$districtFilter}
+            WHERE  {$districtFilter}
+                   f.id IN ({$placeholders}) 
               AND fm.is_deleted = false 
               AND f.is_deleted = false
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
