@@ -1058,7 +1058,6 @@ class EnquiryApplicationsList extends Component
                 if (empty($apiDocumentId)) {
                     throw new \Exception('Failed to obtain Document ID from Central Storage Service.');
                 }
-
                 $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $dId)
                     ->where('lgd_block_mc_code', $blockCode)
@@ -1096,9 +1095,7 @@ class EnquiryApplicationsList extends Component
                         'is_deleted' => 0,
                         'deleted_by' => null,
                         'created_at' => now(),
-                        'updated_at' => now(),
                         'created_by' => Auth::id(),
-                        'updated_by' => Auth::id(),
                     ]);
                 }
             }
@@ -1314,9 +1311,7 @@ class EnquiryApplicationsList extends Component
                         'is_deleted' => 0,
                         'deleted_by' => null,
                         'created_at' => now(),
-                        'updated_at' => now(),
                         'created_by' => Auth::id(),
-                        'updated_by' => Auth::id(),
                     ]);
                 }
             }
@@ -1591,9 +1586,7 @@ class EnquiryApplicationsList extends Component
                         'is_deleted' => 0,
                         'deleted_by' => null,
                         'created_at' => now(),
-                        'updated_at' => now(),
                         'created_by' => Auth::id(),
-                        'updated_by' => Auth::id(),
                     ]);
                 }
             }
