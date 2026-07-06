@@ -153,9 +153,9 @@ class ApproverIndexTable extends Component
         }
 
         if ($this->approver_filter == 1 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquery = TRUE AND fm.under_enquery = TRUE)';
+            $conditions[] = '(f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE)';
         } elseif ($this->approver_filter == 2 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquery = FALSE AND fm.under_enquery = FALSE)';
+            $conditions[] = '(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)';
         }
 
         $conditions[] = 'f.next_level_role_id = 18';

@@ -28,6 +28,7 @@ return $parts ? implode(' / ', $parts) : '—';
         selected: [],
         showModal: false,
         remarks: '',
+        isSubmitting: false,
 
         toggle(familyId, memberId, familyLabel, memberLabel, appSerial, familySerial, hofName, memberName) {
             const key = familyId + '::' + memberId;
@@ -61,6 +62,8 @@ return $parts ? implode(' / ', $parts) : '—';
         },
 
         submitBulkApprove() {
+            this.isSubmitting = true;
+            this.$dispatch('showloader');
             document.getElementById('bulkApproveForm').submit();
         }
     }">
@@ -398,6 +401,7 @@ return $parts ? implode(' / ', $parts) : '—';
                         <td class="px-4 py-3 text-center whitespace-nowrap align-top">
                             <a href="{{ route('annapurna-yojana.details', ['family_id' => $firstMember->family_id, 'type' => 'approver']) }}"
                                 title="View Application & Process Members"
+                                x-on:click="$dispatch('showloader')"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
                                            rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
                                            dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
@@ -589,11 +593,15 @@ return $parts ? implode(' / ', $parts) : '—';
                             Cancel
                         </button>
                         <button type="button" @click="submitBulkApprove()"
-                            class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                            </svg>
-                            Confirm Bulk Approve
+                            :disabled="isSubmitting"
+                            class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg hover:from-emerald-700 hover:to-teal-700 shadow-sm transition disabled:opacity-75 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">
+                                <svg class="w-3.5 h-3.5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                                Confirm Bulk Approve
+                            </span>
+                            <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
                 </form>

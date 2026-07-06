@@ -267,6 +267,13 @@ return $parts ? implode(' / ', $parts) : '—';
 
                         <td class="px-4 py-3 align-top text-xs w-64">
                             <div class="flex flex-col gap-2">
+                                @if(isset($firstMember->family_role_id) && $firstMember->family_role_id == 13)
+                                <div class="px-1 pt-1">
+                                    <span class="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded bg-red-100 text-red-700 border border-red-200 inline-block mb-1">
+                                        Recommended for Rejection
+                                    </span>
+                                </div>
+                                @endif
                                 {{-- Remarks & Date --}}
                                 <div class="pl-1">
                                     <div class="mb-1.5">
@@ -312,6 +319,7 @@ return $parts ? implode(' / ', $parts) : '—';
                         <td class="px-4 py-3 text-center whitespace-nowrap align-top">
                             <a href="{{ route('annapurna-yojana.details', ['family_id' => $firstMember->family_id, 'type' => 'verifier']) }}"
                                 title="View Full Application"
+                                x-on:click="$dispatch('showloader')"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
                                            rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50
                                            dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950/20 transition-colors">

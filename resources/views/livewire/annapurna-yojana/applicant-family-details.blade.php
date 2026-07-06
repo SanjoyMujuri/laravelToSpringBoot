@@ -205,9 +205,14 @@
                     <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest border rounded-full {{ $statusColor($verificationStatus) }}">
                         {{ $verificationStatus }}
                     </span>
+                    @if (isset($family->next_level_role_id) && $family->next_level_role_id == 13)
+                    <span
+                        class="px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest uppercase rounded bg-rose-100 text-rose-700 border border-rose-200 animate-pulse shadow-sm flex items-center gap-1">
+                        <i class="fas fa-exclamation-triangle"></i> Recommended for Rejection
+                    </span>
+                    @endif
                 </div>
             </div>
-
             <a href="{{ $isApprover ? route('annapurna-yojana-approval') : route('annapurna-yojana-verification') }}"
                 class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-gray-900 transition-all shadow-sm focus:ring-2 focus:ring-offset-2 focus:ring-gray-200">
                 <i class="fas fa-arrow-left"></i>
@@ -265,98 +270,112 @@
         </div>
 
         {{-- Bottom Row: Enquiry Details --}}
-        <div class="bg-gray-50/80 dark:bg-gray-800/80 rounded-lg p-3 border border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-start sm:items-center gap-x-4 gap-y-2 text-[11px]">
-            <div class="flex items-center gap-1.5 shrink-0 border-b sm:border-b-0 sm:border-r border-gray-200 dark:border-gray-700 pb-2 sm:pb-0 sm:pr-4 w-full sm:w-auto">
+        <div class="bg-gray-50/80 dark:bg-gray-800/80 rounded-lg p-3 border border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row items-start gap-x-4 gap-y-3 text-[11px]">
+            <div class="flex items-center gap-1.5 shrink-0 border-b sm:border-b-0 sm:border-r border-gray-200 dark:border-gray-700 pb-2 sm:pb-0 sm:pr-4 w-full sm:w-auto mt-1">
                 <i class="fas fa-clipboard-check text-violet-500"></i>
                 <span class="text-gray-500 uppercase font-bold tracking-wider">Enquiry Details</span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 flex-1">
-                <div class="flex items-center gap-1">
-                    <span class="text-gray-400 uppercase tracking-wider">Officer:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $enquiry_offier_name ?? 'N/A' }}</span>
+            <div class="flex flex-col gap-2.5 flex-1 w-full">
+                {{-- Line 1: Metadata --}}
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <div class="flex items-center gap-1">
+                        <span class="text-gray-400 uppercase tracking-wider">Officer:</span>
+                        <span class="font-bold text-gray-800 dark:text-gray-200">{{ $enquiry_offier_name ?? 'N/A' }}</span>
+                    </div>
+                    <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
+                    <div class="flex items-center gap-1">
+                        <span class="text-gray-400 uppercase tracking-wider">Designation:</span>
+                        <span class="font-bold text-gray-800 dark:text-gray-200">{{ $enquiry_offier_designation ?? 'N/A' }}</span>
+                    </div>
+                    <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
+                    <div class="flex items-center gap-1">
+                        <span class="text-gray-400 uppercase tracking-wider">Conducted On:</span>
+                        <span class="font-bold text-gray-800 dark:text-gray-200">{{ $family->enquiry_datetime ? \Carbon\Carbon::parse($family->enquiry_datetime)->format('d M Y, h:i A') : 'N/A' }}</span>
+                    </div>
                 </div>
-                <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
-                <div class="flex items-center gap-1">
-                    <span class="text-gray-400 uppercase tracking-wider">Designation:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $enquiry_offier_designation ?? 'N/A' }}</span>
-                </div>
-                <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
-                <div class="flex items-center gap-1">
-                    <span class="text-gray-400 uppercase tracking-wider">Conducted On:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $family->enquiry_datetime ? \Carbon\Carbon::parse($family->enquiry_datetime)->format('d M Y, h:i A') : 'N/A' }}</span>
-                </div>
-                <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
-                <div class="flex items-start gap-1 flex-1 min-w-0" x-data="{ expanded: false }">
-                    <span class="text-gray-400 uppercase tracking-wider mt-0.5 whitespace-nowrap">Remarks:</span>
+
+                {{-- Line 2: Prominent Remarks --}}
+                <div class="flex items-start gap-2 bg-yellow-50 dark:bg-yellow-900/20 p-2.5 rounded border border-yellow-200 dark:border-yellow-700 w-full shadow-sm">
+                    <span class="text-yellow-700 dark:text-yellow-500 uppercase font-extrabold tracking-wider mt-0.5 whitespace-nowrap">Remarks:</span>
                     <div class="flex-1 min-w-0">
-                        <span class="font-bold text-gray-800 dark:text-gray-200 italic break-all" :class="expanded ? '' : 'line-clamp-1'">
+                        <span class="font-extrabold text-gray-900 dark:text-gray-100 text-[12px] break-words leading-relaxed">
                             "{{ $family->enquiry_remarks ?? 'N/A' }}"
                         </span>
-                        @if(!empty($family->enquiry_remarks) && strlen($family->enquiry_remarks) > 60)
-                            <button type="button" @click="expanded = !expanded" class="text-violet-600 hover:text-violet-800 font-bold text-[10px] uppercase tracking-wider mt-0.5 focus:outline-none">
-                                <span x-show="!expanded"><i class="fas fa-chevron-down mr-1"></i>Show Full</span>
-                                <span x-show="expanded"><i class="fas fa-chevron-up mr-1"></i>Show Minimized</span>
-                            </button>
-                        @endif
                     </div>
                 </div>
             </div>
         </div>
+
+        {{-- Enquiry Attachment --}}
+        @if(!empty($enquiryAttachmentUrl))
+        <div class="mt-2 flex items-center gap-2 px-1">
+            <i class="fas fa-paperclip text-violet-500 text-xs"></i>
+            <span class="text-[11px] text-gray-500 uppercase font-bold tracking-wider">Enquiry Attachment:</span>
+            <button type="button" @click.prevent="openDocViewer('{{ $enquiryAttachmentUrl }}')"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold
+                      bg-violet-50 text-violet-700 border border-violet-200
+                      hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
+                <i class="fas fa-file-alt text-[10px]"></i>
+                View Attachment
+                <i class="fas fa-external-link-alt text-[10px] ml-0.5 opacity-70"></i>
+            </button>
+        </div>
+        @endif
     </div>
 
 
     {{-- Family demographics & Income details --}}
-    <div class="rounded-xl py-3 px-5 text-white flex flex-wrap items-center justify-between gap-4 text-sm shadow-sm"
+    <div class="rounded-xl py-2 px-3 text-white flex flex-row items-center justify-between gap-1 shadow-sm overflow-hidden whitespace-nowrap"
         style="background: {{ $isApprover
             ? 'linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f766e 100%)'
             : 'linear-gradient(135deg, #1e1b4b 0%, #2e1065 50%, #4c1d95 100%)' }}; border: 1px solid rgba(255,255,255,0.08);">
 
-        <div class="flex items-center gap-2">
-            <span
-                class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[10px] font-semibold uppercase tracking-wider">Total
-                Members:</span>
-            <span class="font-extrabold text-base">{{ $family->total_family_members ?? count($members) }}</span>
+        <div class="flex items-center gap-1">
+            <span class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[9px] font-semibold uppercase tracking-wider">Pays Tax(Any Member):</span>
+            <span class="font-extrabold text-sm">{{ !empty($family->pays_tax) ? 'Yes' : 'No' }}</span>
         </div>
 
-        <div class="hidden md:block w-px h-4 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
+        <div class="hidden md:block w-px h-3 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
 
-        <div class="flex items-center gap-2">
-            <span
-                class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[10px] font-semibold uppercase tracking-wider">≥3
-                Pucca Rooms:</span>
-            <span
-                class="font-extrabold text-base">{{ $family->has_three_pucca_rooms ?? false ? 'Yes' : 'No' }}</span>
+        <div class="flex items-center gap-1">
+            <span class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[9px] font-semibold uppercase tracking-wider">GSTIN(Any Member):</span>
+            <span class="font-extrabold text-sm">{{ !empty($family->has_gstin) ? 'Yes' : 'No' }}</span>
         </div>
 
-        <div class="hidden md:block w-px h-4 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
+        <div class="hidden md:block w-px h-3 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
 
-        <div class="flex items-center gap-2">
-            <span
-                class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[10px] font-semibold uppercase tracking-wider">Does any Family Member own 4-Wheeler?:</span>
-            <span class="font-extrabold text-base">
-                {{ $family->has_four_wheeler ?? false ? 'Yes' : 'No' }}
-            </span>
+        <div class="flex items-center gap-1">
+            <span class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[9px] font-semibold uppercase tracking-wider">Land Hold > 50:</span>
+            <span class="font-extrabold text-sm">{{ !empty($family->land_holding_gt_50) ? 'Yes' : 'No' }}</span>
         </div>
 
-        <div class="hidden md:block w-px h-4 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
+        <div class="hidden md:block w-px h-3 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
 
-        <div class="flex items-center gap-2">
-            <span
-                class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[10px] font-semibold uppercase tracking-wider">Annual
-                Income:</span>
-            <span
-                class="font-extrabold text-base text-emerald-300">₹{{ number_format($family->total_annual_family_income ?? 0) }}</span>
+        <div class="flex items-center gap-1">
+            <span class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[9px] font-semibold uppercase tracking-wider">≥3 Pucca Rooms:</span>
+            <span class="font-extrabold text-sm">{{ !empty($family->has_three_pucca_rooms) ? 'Yes' : 'No' }}</span>
         </div>
 
-        <div class="hidden md:block w-px h-4 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
+        <div class="hidden md:block w-px h-3 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1">
+            <span class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[9px] font-semibold uppercase tracking-wider">Own 4-Wheeler(Any)?:</span>
+            <span class="font-extrabold text-sm">{{ !empty($family->has_four_wheeler) ? 'Yes' : 'No' }}</span>
+        </div>
 
-            <span
-                class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[10px] font-semibold uppercase tracking-wider">Applied
-                For Annapurna Yojona:</span>
-            <span class="font-extrabold text-base">{{ $appliedCount }}</span>
+        <div class="hidden md:block w-px h-3 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
+
+        <div class="flex items-center gap-1">
+            <span class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[9px] font-semibold uppercase tracking-wider">Annual Income:</span>
+            <span class="font-extrabold text-sm text-emerald-300">₹{{ number_format($family->total_annual_family_income ?? 0) }}</span>
+        </div>
+
+        <div class="hidden md:block w-px h-3 {{ $isApprover ? 'bg-teal-700/50' : 'bg-violet-700/50' }}"></div>
+
+        <div class="flex items-center gap-1">
+            <span class="{{ $isApprover ? 'text-teal-200' : 'text-violet-200' }} text-[9px] font-semibold uppercase tracking-wider">Applied For Annapurna:</span>
+            <span class="font-extrabold text-sm">{{ $appliedCount }}</span>
         </div>
     </div>
 
@@ -402,6 +421,12 @@
                                 class="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded bg-pink-100 text-pink-700 border border-pink-200 animate-pulse">
                                 Annapurna Yojona Applicant
                             </span>
+                            @if (isset($m->next_level_role_id) && $m->next_level_role_id == 13)
+                            <span
+                                class="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded bg-red-100 text-red-700 border border-red-200">
+                                Recommended for Rejection
+                            </span>
+                            @endif
                             <template x-if="memberDecisions['{{ $m->id }}']">
                                 <span
                                     class="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded border animate-pulse"
@@ -1261,7 +1286,8 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
             <div class="relative w-full max-w-md mx-4">
                 <form action="{{ route('annapurna-yojana.recommend-enquiry') }}" method="POST"
-                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
+                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden"
+                    x-data="{ isSubmitting: false }" @submit="if(confirm('Are you sure you want to recommend this application for Enquiry?')) { isSubmitting = true; $dispatch('showloader'); } else { $event.preventDefault(); }">
                     @csrf
                     <input type="hidden" name="family_id" value="{{ $family_id }}">
                     <input type="hidden" name="lgd_district_code" value="{{ $family->lgd_district_code ?? '' }}">
@@ -1307,9 +1333,10 @@
                             Cancel
                         </button>
                         <button type="submit"
-                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700"
-                            onclick="return confirm('Are you sure you want to recommend this application for Enquiry?')">
-                            Confirm & Send to Enquiry
+                            :disabled="isSubmitting"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 disabled:opacity-75 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">Confirm & Send to Enquiry</span>
+                            <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
                 </form>
@@ -1322,7 +1349,8 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
             <div class="relative w-full max-w-md mx-4">
                 <form action="{{ route('annapurna-yojana.accept-family') }}" method="POST"
-                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
+                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden"
+                    x-data="{ isSubmitting: false }" @submit="isSubmitting = true; $dispatch('showloader')">
                     @csrf
                     <input type="hidden" name="family_id" value="{{ $family_id }}">
                     <input type="hidden" name="lgd_district_code" value="{{ $family->lgd_district_code ?? '' }}">
@@ -1361,8 +1389,10 @@
                             Cancel
                         </button>
                         <button type="submit"
-                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700">
-                            Confirm Accept
+                            :disabled="isSubmitting"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 disabled:opacity-75 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">Confirm Accept</span>
+                            <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
                 </form>
@@ -1374,7 +1404,8 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
             <div class="relative w-full max-w-md mx-4">
                 <form action="{{ route('annapurna-yojana.reject-family') }}" method="POST"
-                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
+                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden"
+                    x-data="{ isSubmitting: false }" @submit="if(confirm('Are you SURE you want to REJECT this entire family application?')) { isSubmitting = true; $dispatch('showloader'); } else { $event.preventDefault(); }">
                     @csrf
                     <input type="hidden" name="family_id" value="{{ $family_id }}">
                     <input type="hidden" name="lgd_district_code" value="{{ $family->lgd_district_code ?? '' }}">
@@ -1422,9 +1453,10 @@
                             Cancel
                         </button>
                         <button type="submit"
-                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700"
-                            onclick="return confirm('Are you SURE you want to REJECT this entire family application?')">
-                            Confirm Reject
+                            :disabled="isSubmitting"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 disabled:opacity-75 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">Confirm Reject</span>
+                            <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
                 </form>
@@ -1436,7 +1468,8 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
             <div class="relative w-full max-w-md mx-4">
                 <form action="{{ route('annapurna-yojana.revert-family') }}" method="POST"
-                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
+                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden"
+                    x-data="{ isSubmitting: false }" @submit="isSubmitting = true; $dispatch('showloader')">
                     @csrf
                     <input type="hidden" name="family_id" value="{{ $family_id }}">
                     <input type="hidden" name="lgd_district_code" value="{{ $family->lgd_district_code ?? '' }}">
@@ -1483,8 +1516,10 @@
                             Cancel
                         </button>
                         <button type="submit"
-                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700">
-                            Confirm Revert
+                            :disabled="isSubmitting"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 disabled:opacity-75 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">Confirm Revert</span>
+                            <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
                 </form>
@@ -1677,7 +1712,8 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
             <div class="relative w-full max-w-lg mx-4">
                 <form action="{{ route('annapurna-yojana.confirm-verification') }}" method="POST"
-                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
+                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden"
+                    x-data="{ isSubmitting: false }" @submit="isSubmitting = true; $dispatch('showloader')">
                     @csrf
                     <input type="hidden" name="family_id" value="{{ $family_id }}">
                     <input type="hidden" name="decisions" :value="JSON.stringify(memberDecisions)">
@@ -1755,8 +1791,10 @@
                             Cancel
                         </button>
                         <button type="submit"
-                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700">
-                            Confirm and Submit
+                            :disabled="isSubmitting"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 disabled:opacity-75 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">Confirm and Submit</span>
+                            <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
                 </form>

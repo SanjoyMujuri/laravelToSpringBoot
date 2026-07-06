@@ -25,6 +25,7 @@ class VerifierIndexTable extends Component
     public $district_id    = null;
     public $rural_urban    = null; // 1 = Urban · 2 = Rural
     public $subdivision_id = null;
+    public $block_id       = null;
     public $blockurban     = null; // block_id (Rural) or municipality_id (Urban)
     public $gp_ward        = null; // panchayat_id (Rural) or ward_id (Urban)
 
@@ -74,7 +75,7 @@ class VerifierIndexTable extends Component
         }
 
         if (!empty($select_lgd['block_id'])) {
-            $this->blockurban  = (int) Crypt::decryptString($select_lgd['block_id']);
+            $this->block_id  = (int) Crypt::decryptString($select_lgd['block_id']);
             $this->rural_urban = 2;
         }
 
@@ -189,21 +190,28 @@ class VerifierIndexTable extends Component
             $bindings[]   = $this->district_id;
         }
 
+        if ($this->subdivision_id) {
+            $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
+        }
+        if ($this->block_id) {
+            $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->block_id;
+        }
+
         // Verifier tab filter:
         if ($this->verifier_filter == 1 && $this->enquiry_conn) {
             // Tab 1: Under Enquiry
-            $conditions[] = "f.under_enquery = TRUE AND fm.under_enquery = TRUE";
+            $conditions[] = "f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE";
         } elseif ($this->verifier_filter == 2) {
             // Tab 2: Pending after Enquiry (next_level_role_id = 15)
-            $conditions[] = "f.next_level_role_id = 15 AND fm.next_level_role_id = 15";
+            $conditions[] = "(f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13)";
             if ($this->enquiry_conn) {
-                $conditions[] = "(f.under_enquery = FALSE AND fm.under_enquery = FALSE)";
+                $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
             }
         } elseif ($this->verifier_filter == 3) {
             // Tab 3: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
             if ($this->enquiry_conn) {
-                $conditions[] = "(f.under_enquery = FALSE AND fm.under_enquery = FALSE)";
+                $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
             }
         } else {
             // Default: show both or all applicable
@@ -212,7 +220,7 @@ class VerifierIndexTable extends Component
                 "(f.next_level_role_id = 18 AND fm.next_level_role_id = 18)"
             ];
             if ($this->enquiry_conn) {
-                $defaultConds[] = "(f.under_enquery = TRUE AND fm.under_enquery = TRUE)";
+                $defaultConds[] = "(f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE)";
             }
             $conditions[] = "(" . implode(" OR ", $defaultConds) . ")";
         }
@@ -226,9 +234,7 @@ class VerifierIndexTable extends Component
 
 
 
-        if ($this->subdivision_id) {
-            $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
-        }
+
 
         if ($this->rural_urban == 1) {
             // Urban
@@ -295,7 +301,7 @@ class VerifierIndexTable extends Component
             WHERE  {$where} 
               AND  fm.is_deleted = false 
               AND  f.is_deleted = false 
-              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
         ";
 
         $total = (int) DB::connection($this->conn)
@@ -315,7 +321,7 @@ class VerifierIndexTable extends Component
             WHERE  {$where} 
               AND  fm.is_deleted = false 
               AND  f.is_deleted = false 
-              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
             ORDER  BY f.created_at DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
