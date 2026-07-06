@@ -98,9 +98,10 @@
                         <div class="relative inline-block">
                             <select wire:model.live="createMode"
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
+                                <option value="under_enquiry">Under Enquiry</option>
                                 <option value="o">Office (O)</option>
-                                <option value="c">Citizen (C)</option>
-                                <option value="ay">Disbursed AY in June2026 (Any Member)</option>
+                                {{-- <option value="c">Citizen (C)</option>
+                                <option value="ay">Disbursed AY in June2026 (Any Member)</option> --}}
                             </select>
                             <div
                                 class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-amber-600 dark:text-amber-500">
@@ -450,13 +451,30 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                                     </svg>
                                 </div>
-                                <h4 class="font-bold text-gray-800 dark:text-gray-200">Send to Verifier</h4>
+                                <h4 class="font-bold text-gray-800 dark:text-gray-200">Send to Verifier For Verification</h4>
                             </div>
                             <p class="text-xs text-gray-500 dark:text-gray-400">Approve and forward this application to the verification stage.</p>
                         </div>
                     </label>
 
-                    <!-- Revert -->
+                    <!-- Send to Verifier for Reject -->
+                    <label class="cursor-pointer relative">
+                        <input type="radio" wire:model.live="processAction" value="send_to_verifier_reject" class="peer sr-only">
+                        <div class="h-full rounded-xl border-2 border-gray-200 dark:border-gray-700 p-4 transition-all hover:border-red-300 dark:hover:border-red-600 peer-checked:border-red-500 peer-checked:bg-red-50 dark:peer-checked:bg-red-900/30 peer-checked:shadow-sm">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="p-2 rounded-lg bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <h4 class="font-bold text-gray-800 dark:text-gray-200">Send to Verifier for Reject</h4>
+                            </div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Recommend rejection and forward to the verifier.</p>
+                        </div>
+                    </label>
+
+                    <!-- Revert (Disabled/Commented Out) -->
+                    <!--
                     <label class="cursor-pointer relative">
                         <input type="radio" wire:model.live="processAction" value="revert" class="peer sr-only">
                         <div class="h-full rounded-xl border-2 border-gray-200 dark:border-gray-700 p-4 transition-all hover:border-amber-300 dark:hover:border-amber-600 peer-checked:border-amber-500 peer-checked:bg-amber-50 dark:peer-checked:bg-amber-900/30 peer-checked:shadow-sm">
@@ -471,8 +489,8 @@
                             <p class="text-xs text-gray-500 dark:text-gray-400">Send the application back with remarks and document.</p>
                         </div>
                     </label>
+                    -->
 
-                    <!-- Edit -->
                     <!--
                     <label class="cursor-pointer relative">
                         <input type="radio" wire:model.live="processAction" value="edit" class="peer sr-only">
@@ -494,21 +512,89 @@
                 <!-- Dynamic Content Area -->
                 <div class="mt-6 border-t border-gray-100 dark:border-gray-800 pt-6">
                     @if($processAction === 'send_to_verifier')
-                        <div class="bg-blue-50/50 dark:bg-gray-800/60 p-5 rounded-xl border border-blue-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md">
-                            <div class="flex items-center gap-2 mb-3">
-                                <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">Process Remarks <span class="text-xs font-normal text-gray-500">(Required)</span></label>
-                            </div>
-                            <textarea wire:model="processRemarks" rows="3"
-                                class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow placeholder-gray-400"
-                                placeholder="Enter remarks for the verifier..."></textarea>
-                            @error('processRemarks')
-                                <div class="flex items-center gap-1 mt-2 text-red-500 text-xs font-semibold bg-red-50 p-2 rounded">
-                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
-                                    </svg>
-                                    {{ $message }}
+                        <div class="space-y-6">
+                            <div class="bg-blue-50/50 dark:bg-gray-800/60 p-5 rounded-xl border border-blue-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">Process Remarks <span class="text-xs font-normal text-gray-500">(Required)</span></label>
                                 </div>
-                            @enderror
+                                <textarea wire:model="processRemarks" rows="3"
+                                    class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow placeholder-gray-400"
+                                    placeholder="Enter remarks for the verifier..."></textarea>
+                                @error('processRemarks')
+                                    <div class="flex items-center gap-1 mt-2 text-red-500 text-xs font-semibold bg-red-50 p-2 rounded">
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        {{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Document Upload Field -->
+                            <div class="bg-gray-50 dark:bg-gray-800/60 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">{{ $revertDocName }}
+                                        <span class="text-xs font-normal text-gray-500">(Required: {{ $revertDocExtensionsStr }} max {{ $revertDocMaxSizeStr }})</span></label>
+                                </div>
+                                <x-upload-button doc-id="124" />
+                            </div>
+                        </div>
+                    @elseif($processAction === 'send_to_verifier_reject')
+                        <div class="space-y-6">
+                            <!-- Select Reason Field -->
+                            <div class="bg-amber-50/50 dark:bg-gray-800/60 p-5 rounded-xl border border-amber-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md hover:border-amber-200">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">Primary Reason</label>
+                                </div>
+                                <select wire:model.live="revertReasonId" class="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow">
+                                    <option value="">-- Click to choose a reason --</option>
+                                    @foreach ($reasons as $id => $name)
+                                        <option value="{{ $id }}">{{ $name }}</option>
+                                    @endforeach
+                                </select>
+                                @error('revertReasonId')
+                                    <div class="flex items-center gap-1 mt-2 text-red-500 text-xs font-semibold bg-red-50 p-2 rounded">
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        {{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Remarks Field -->
+                            <div class="bg-gray-50 dark:bg-gray-800/60 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">
+                                        Additional Remarks 
+                                        @if((string)$revertReasonId === 'RJO')
+                                            <span class="text-xs font-normal text-red-500">(Required)</span>
+                                        @else
+                                            <span class="text-xs font-normal text-gray-500">(Optional)</span>
+                                        @endif
+                                    </label>
+                                </div>
+                                <textarea wire:model="revertRemark" rows="3"
+                                    class="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-shadow placeholder-gray-400"
+                                    placeholder="Please elaborate on the exact issue..."></textarea>
+                                @error('revertRemark')
+                                    <div class="flex items-center gap-1 mt-2 text-red-500 text-xs font-semibold bg-red-50 p-2 rounded">
+                                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        {{ $message }}
+                                    </div>
+                                @enderror
+                            </div>
+
+                            <!-- Document Upload Field -->
+                            <div class="bg-gray-50 dark:bg-gray-800/60 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm transition-all hover:shadow-md">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">{{ $revertDocName }}
+                                        <span class="text-xs font-normal text-gray-500">(Required: {{ $revertDocExtensionsStr }} max {{ $revertDocMaxSizeStr }})</span></label>
+                                </div>
+                                <x-upload-button doc-id="124" />
+                            </div>
                         </div>
                     @elseif($processAction === 'revert')
                         <div class="space-y-6">
@@ -589,7 +675,7 @@
                     Cancel
                 </button>
                 <button wire:click.prevent="executeProcess" wire:loading.attr="disabled" type="button"
-                    class="group relative px-6 py-2.5 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 overflow-hidden flex items-center gap-2 {{ $processAction === 'send_to_verifier' ? 'bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 focus:ring-blue-500' : ($processAction === 'revert' ? 'bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-700 hover:to-orange-800 focus:ring-amber-500' : 'bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black focus:ring-gray-700') }}">
+                    class="group relative px-6 py-2.5 text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 overflow-hidden flex items-center gap-2 {{ $processAction === 'send_to_verifier' ? 'bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 focus:ring-blue-500' : ($processAction === 'send_to_verifier_reject' ? 'bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 focus:ring-red-500' : ($processAction === 'revert' ? 'bg-gradient-to-r from-amber-600 to-orange-700 hover:from-amber-700 hover:to-orange-800 focus:ring-amber-500' : 'bg-gradient-to-r from-gray-700 to-gray-900 hover:from-gray-800 hover:to-black focus:ring-gray-700')) }}">
                     <div class="absolute inset-0 w-full h-full bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"></div>
                     <span class="relative z-10 flex items-center gap-2" wire:loading.remove wire:target="executeProcess">
                         @if($processAction === 'send_to_verifier')
@@ -597,6 +683,11 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                             </svg>
                             Submit to Verifier
+                        @elseif($processAction === 'send_to_verifier_reject')
+                            <svg class="w-4 h-4 text-red-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Confirm Reject Recommendation
                         @elseif($processAction === 'revert')
                             <svg class="w-4 h-4 text-amber-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />

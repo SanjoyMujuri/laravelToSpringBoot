@@ -208,9 +208,9 @@
     },
     {
         "doc_type_id": 124,
-        "doc_name": "Revert Document",
-        "maxSize": 200,
-        "minSize": 10,
+        "doc_name": "Supporting Document",
+        "maxSize": 400,
+        "minSize": 50,
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Document / নথি আপলোড করুন"

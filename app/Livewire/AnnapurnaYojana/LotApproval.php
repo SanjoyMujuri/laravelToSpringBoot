@@ -94,6 +94,9 @@ class LotApproval extends Component
 
     public function approveLot($lotNo = null)
     {
+        $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Lot approval is temporarily disabled.']);
+        return;
+
         $targetLot = $lotNo ?: $this->selected_lot_no;
         if (empty($targetLot)) {
             return;

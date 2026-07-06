@@ -146,6 +146,8 @@
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Applicant Name</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Mobile No</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Aadhaar No</th>
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">EPIC No</th>
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Address</th>
                             @if(\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication())
                                 <th class="px-6 py-3.5 text-center font-bold text-xs uppercase tracking-wider">Action</th>
                             @endif
@@ -168,6 +170,12 @@
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300 font-mono text-xs">
                                     {{ $row->aadhaar_no }}
+                                </td>
+                                <td class="px-6 py-4.5 whitespace-nowrap text-slate-600 dark:text-gray-300 font-mono text-xs">
+                                    {{ $row->epic_no ?? 'N/A' }}
+                                </td>
+                                <td class="px-6 py-4.5 text-slate-600 dark:text-gray-300 text-xs min-w-[250px] max-w-sm whitespace-normal break-words">
+                                    {{ $row->address ?? 'N/A' }}
                                 </td>
                                 @if(\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication())
                                     <td class="px-6 py-4.5 whitespace-nowrap text-center">
@@ -198,7 +206,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ \App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication() ? 6 : 5 }}" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
+                                <td colspan="{{ \App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication() ? 8 : 7 }}" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
                                     <div class="flex flex-col items-center justify-center space-y-3 max-w-sm mx-auto">
                                         <div class="p-4 bg-slate-50 dark:bg-gray-700/30 text-slate-400 dark:text-gray-500 rounded-full">
                                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
