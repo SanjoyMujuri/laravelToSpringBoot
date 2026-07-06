@@ -200,7 +200,7 @@ class VerifierIndexTable extends Component
         // Verifier tab filter:
         if ($this->verifier_filter == 1 && $this->enquiry_conn) {
             // Tab 1: Under Enquiry
-            $conditions[] = "f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE AND (f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13)";
+            $conditions[] = "f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE AND ((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
         } elseif ($this->verifier_filter == 2) {
             // Tab 2: Pending after Enquiry (next_level_role_id = 15)
             $conditions[] = "(f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13)";
