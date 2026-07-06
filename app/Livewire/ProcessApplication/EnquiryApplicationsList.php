@@ -1047,13 +1047,17 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
-            // Save document to storage and get path
-            $docPath = null;
+            // Upload document to central storage server using DocumentService
+            $apiDocumentId = null;
             if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
                 $file = $this->uploadedDocuments['124'];
-                $ext = $file->getClientOriginalExtension();
-                $filename = $this->processFamilyId;
-                $docPath = $file->storeAs('revert_documents', $filename, 'public');
+                $documentService = app(\App\Services\DocumentService::class);
+                $uploadRes = $documentService->uploadDocument($file);
+                $apiDocumentId = $uploadRes['result']['documentId'] ?? null;
+
+                if (empty($apiDocumentId)) {
+                    throw new \Exception('Failed to obtain Document ID from Central Storage Service.');
+                }
 
                 $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $dId)
@@ -1088,7 +1092,7 @@ class EnquiryApplicationsList extends Component
                         'family_member_id' => $hofMember->id,
                         'lgd_district_code' => $family->lgd_district_code ?? $dId ?? null,
                         'doc_type_id' => 124,
-                        'response_id' => $filename,
+                        'response_id' => $apiDocumentId,
                         'is_deleted' => 0,
                         'deleted_by' => null,
                         'created_at' => now(),
@@ -1261,13 +1265,17 @@ class EnquiryApplicationsList extends Component
                 return;
             }
 
-            // Save document to storage and get path
-            $docPath = null;
+            // Upload document to central storage server using DocumentService
+            $apiDocumentId = null;
             if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
                 $file = $this->uploadedDocuments['124'];
-                $ext = $file->getClientOriginalExtension();
-                $filename = $this->processFamilyId;
-                $docPath = $file->storeAs('revert_documents', $filename, 'public');
+                $documentService = app(\App\Services\DocumentService::class);
+                $uploadRes = $documentService->uploadDocument($file);
+                $apiDocumentId = $uploadRes['result']['documentId'] ?? null;
+
+                if (empty($apiDocumentId)) {
+                    throw new \Exception('Failed to obtain Document ID from Central Storage Service.');
+                }
 
                 $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $dId)
@@ -1302,7 +1310,7 @@ class EnquiryApplicationsList extends Component
                         'family_member_id' => $hofMember->id,
                         'lgd_district_code' => $family->lgd_district_code ?? $dId ?? null,
                         'doc_type_id' => 124,
-                        'response_id' => $filename,
+                        'response_id' => $apiDocumentId,
                         'is_deleted' => 0,
                         'deleted_by' => null,
                         'created_at' => now(),
@@ -1534,13 +1542,17 @@ class EnquiryApplicationsList extends Component
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Revert Document is required.']);
                 return;
             }
-            // Save document to storage and get path
-            $docPath = null;
+            // Upload document to central storage server using DocumentService
+            $apiDocumentId = null;
             if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
                 $file = $this->uploadedDocuments['124'];
-                $ext = $file->getClientOriginalExtension();
-                $filename = $this->revertFamilyId;
-                $docPath = $file->storeAs('revert_documents', $filename, 'public');
+                $documentService = app(\App\Services\DocumentService::class);
+                $uploadRes = $documentService->uploadDocument($file);
+                $apiDocumentId = $uploadRes['result']['documentId'] ?? null;
+
+                if (empty($apiDocumentId)) {
+                    throw new \Exception('Failed to obtain Document ID from Central Storage Service.');
+                }
 
                 $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $dId)
@@ -1575,7 +1587,7 @@ class EnquiryApplicationsList extends Component
                         'family_member_id' => $hofMember->id,
                         'lgd_district_code' => $family->lgd_district_code ?? $dId ?? null,
                         'doc_type_id' => 124,
-                        'response_id' => $filename,
+                        'response_id' => $apiDocumentId,
                         'is_deleted' => 0,
                         'deleted_by' => null,
                         'created_at' => now(),
