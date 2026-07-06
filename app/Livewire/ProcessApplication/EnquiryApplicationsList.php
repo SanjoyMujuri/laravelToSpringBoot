@@ -962,8 +962,20 @@ class EnquiryApplicationsList extends Component
 
         $this->revertRemark = '';
         $this->revertReasonId = '';
+        $this->reasons = config('enquiry_reasons.revert', []);
         $this->uploadedDocuments = [];
         $this->processModalOpen = true;
+    }
+
+    public function updatedProcessAction($value)
+    {
+        if ($value === 'send_to_verifier_reject') {
+            $this->reasons = config('enquiry_reasons.reject', []);
+        } else {
+            $this->reasons = config('enquiry_reasons.revert', []);
+        }
+        $this->revertReasonId = '';
+        $this->revertRemark = '';
     }
 
     public function executeProcess()
@@ -974,6 +986,8 @@ class EnquiryApplicationsList extends Component
             return $this->revertEnquiry();
         } elseif ($this->processAction === 'send_to_verifier') {
             return $this->sendToVerifier();
+        } elseif ($this->processAction === 'send_to_verifier_reject') {
+            return $this->sendToVerifierReject();
         }
     }
 
@@ -982,6 +996,11 @@ class EnquiryApplicationsList extends Component
         $this->validate([
             'processRemarks' => 'required|string|max:500',
         ]);
+
+        if (empty($this->uploadedDocuments['124'])) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => $this->revertDocName . ' is required.']);
+            return;
+        }
 
         try {
             $dId = $this->processDistrictId ?: $this->filterDistrict;
@@ -1027,6 +1046,59 @@ class EnquiryApplicationsList extends Component
                 $this->processModalOpen = false;
                 return;
             }
+
+            // Save document to storage and get path
+            $docPath = null;
+            if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
+                $file = $this->uploadedDocuments['124'];
+                $ext = $file->getClientOriginalExtension();
+                $filename = $this->processFamilyId;
+                $docPath = $file->storeAs('revert_documents', $filename, 'public');
+
+                $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $dId)
+                    ->where('lgd_block_mc_code', $blockCode)
+                    ->where('lgd_gp_ward_code', $gpCode)
+                    ->where('family_id', $this->processFamilyId)
+                    ->where('is_deleted', false)
+                    ->where('is_hof', true)
+                    ->select('id')
+                    ->first();
+                if (! $hofMember) {
+                    $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $dId)
+                        ->where('lgd_block_mc_code', $blockCode)
+                        ->where('lgd_gp_ward_code', $gpCode)
+                        ->where('family_id', $this->processFamilyId)
+                        ->where('is_deleted', false)
+                        ->orderBy('id', 'asc') // Get HOF
+                        ->select('id')
+                        ->first();
+                }
+                if ($hofMember) {
+                    // Mark any old revert/support document as deleted
+                    DB::connection($this->connWrite)->table('dbt_apy.family_member_documents')
+                        ->where('lgd_district_code', $dId)
+                        ->where('family_member_id', $hofMember->id)
+                        ->where('doc_type_id', 124)
+                        ->where('is_deleted', 0)
+                        ->update(['is_deleted' => 1, 'updated_by' => Auth::id(), 'deleted_by' => Auth::id()]);
+                    // Insert new document record
+                    DB::connection($this->connWrite)->table('dbt_apy.family_member_documents')->insert([
+                        'family_member_id' => $hofMember->id,
+                        'lgd_district_code' => $family->lgd_district_code ?? $dId ?? null,
+                        'doc_type_id' => 124,
+                        'response_id' => $filename,
+                        'is_deleted' => 0,
+                        'deleted_by' => null,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'created_by' => Auth::id(),
+                        'updated_by' => Auth::id(),
+                    ]);
+                }
+            }
+
             $familyUpdate = [
                 'next_level_role_id' => 15,
                 'application_status' => 'ENQUIRY_PROCESSED',
@@ -1130,6 +1202,221 @@ class EnquiryApplicationsList extends Component
             DB::connection($this->connWrite)->rollBack();
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to forward application.']);
             Log::error('Send to verifier error: ' . $e->getMessage());
+        }
+    }
+
+    public function sendToVerifierReject()
+    {
+        $this->validate([
+            'revertReasonId' => 'required',
+            'revertRemark' => $this->revertReasonId == 'RJO' ? 'required|string|max:500' : 'nullable|string|max:500',
+        ]);
+
+        if (empty($this->uploadedDocuments['124'])) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => $this->revertDocName . ' is required.']);
+            return;
+        }
+
+        try {
+            $dId = $this->processDistrictId ?: $this->filterDistrict;
+            $blockCode = $this->processBlockMcCode ?: $this->filterBlockUrban;
+            $gpCode = $this->processGpWardCode ?: $this->filterGpWard;
+
+            if ($dId) {
+                $this->conn = ZoneDB::getReadConnection($dId);
+                $this->connWrite = ZoneDB::getWriteConnection($dId);
+            }
+            DB::connection($this->connWrite)->beginTransaction();
+
+            $familyQuery = DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
+                ->where('id', $this->processFamilyId)
+                ->where('is_deleted', false);
+            $family = $familyQuery->select([
+                'id',
+                'tmp_application_id',
+                'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
+                'created_by_dist_code',
+                'created_by_local_body_code',
+                'app_serial',
+                'next_level_role_id',
+                'application_status',
+                'create_mode',
+            ])
+                ->first();
+            if (! $family) {
+                DB::connection($this->connWrite)->rollBack();
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+            $expectedRoleId = 10;
+            if ($family->next_level_role_id != $expectedRoleId) {
+                DB::connection($this->connWrite)->rollBack();
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->processModalOpen = false;
+                return;
+            }
+
+            // Save document to storage and get path
+            $docPath = null;
+            if (isset($this->uploadedDocuments['124']) && $this->uploadedDocuments['124'] instanceof UploadedFile) {
+                $file = $this->uploadedDocuments['124'];
+                $ext = $file->getClientOriginalExtension();
+                $filename = $this->processFamilyId;
+                $docPath = $file->storeAs('revert_documents', $filename, 'public');
+
+                $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $dId)
+                    ->where('lgd_block_mc_code', $blockCode)
+                    ->where('lgd_gp_ward_code', $gpCode)
+                    ->where('family_id', $this->processFamilyId)
+                    ->where('is_deleted', false)
+                    ->where('is_hof', true)
+                    ->select('id')
+                    ->first();
+                if (! $hofMember) {
+                    $hofMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $dId)
+                        ->where('lgd_block_mc_code', $blockCode)
+                        ->where('lgd_gp_ward_code', $gpCode)
+                        ->where('family_id', $this->processFamilyId)
+                        ->where('is_deleted', false)
+                        ->orderBy('id', 'asc') // Get HOF
+                        ->select('id')
+                        ->first();
+                }
+                if ($hofMember) {
+                    // Mark any old revert/support document as deleted
+                    DB::connection($this->connWrite)->table('dbt_apy.family_member_documents')
+                        ->where('lgd_district_code', $dId)
+                        ->where('family_member_id', $hofMember->id)
+                        ->where('doc_type_id', 124)
+                        ->where('is_deleted', 0)
+                        ->update(['is_deleted' => 1, 'updated_by' => Auth::id(), 'deleted_by' => Auth::id()]);
+                    // Insert new document record
+                    DB::connection($this->connWrite)->table('dbt_apy.family_member_documents')->insert([
+                        'family_member_id' => $hofMember->id,
+                        'lgd_district_code' => $family->lgd_district_code ?? $dId ?? null,
+                        'doc_type_id' => 124,
+                        'response_id' => $filename,
+                        'is_deleted' => 0,
+                        'deleted_by' => null,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                        'created_by' => Auth::id(),
+                        'updated_by' => Auth::id(),
+                    ]);
+                }
+            }
+
+            $remarksValue = $this->revertReasonId === 'RJO' ? $this->revertRemark : ($this->reasons[$this->revertReasonId] ?? $this->revertRemark);
+
+            $familyUpdate = [
+                'next_level_role_id' => 13,
+                'application_status' => 'ENQUIRY_REJECTED',
+                'enquiry_remarks' => $remarksValue,
+                'enquiry_datetime' => now(),
+                'enquiry_conducted_by' => Auth::id(),
+                'ip_address' => request()->ip(),
+            ];
+            $familyUpdateQuery = DB::connection($this->connWrite)->table('dbt_apy.families')
+                ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
+                ->where('id', $this->processFamilyId)
+                ->where('is_deleted', false);
+            $familyUpdateQuery->update($familyUpdate);
+
+            $memberSelectQuery = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
+                ->where('family_id', $this->processFamilyId)
+                ->where('is_deleted', false);
+            $affectedMembers = $memberSelectQuery->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
+                ->get();
+            $memberUpdate = [
+                'next_level_role_id' => 13,
+                'application_status' => 'ENQUIRY_REJECTED',
+                'ip_address' => request()->ip(),
+            ];
+            $memberUpdateQuery = DB::connection($this->connWrite)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $dId)
+                ->where('lgd_block_mc_code', $blockCode)
+                ->where('lgd_gp_ward_code', $gpCode)
+                ->where('family_id', $this->processFamilyId)
+                ->where('is_deleted', false);
+
+            $memberUpdateQuery->update($memberUpdate);
+
+            $old_data = [
+                'next_level_role_id' => $family->next_level_role_id,
+                'application_status' => $family->application_status,
+            ];
+            $insertData = [];
+            foreach ($affectedMembers as $affectedMember) {
+                $memberOldData = [
+                    'next_level_role_id' => $affectedMember->next_level_role_id,
+                    'application_status' => $affectedMember->application_status,
+                ];
+                $insertData[] = [
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
+                    'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
+                    'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'create_mode' => $family->create_mode ?? null,
+                    'op_type' => 'ENQUIRY_REJECTED',
+                    'user_id' => Auth::id(),
+                    'new_data' => json_encode($memberUpdate),
+                    'old_data' => json_encode($memberOldData),
+                    'remarks' => $remarksValue,
+                    'ip_address' => request()->ip(),
+                    'app_serial' => $family->app_serial ?? null,
+                    'family_serial' => $affectedMember->family_serial ?? null,
+                    'family_id' => $this->processFamilyId,
+                    'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                    'reject_revert_cause_id' => $this->revertReasonId,
+                ];
+            }
+            $insertData[] = [
+                'tmp_application_id' => $family->tmp_application_id ?? null,
+                'lgd_district_code' => $family->lgd_district_code ?? null,
+                'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'create_mode' => $family->create_mode ?? null,
+                'op_type' => 'ENQUIRY_PROCESSED',
+                'user_id' => Auth::id(),
+                'new_data' => json_encode($familyUpdate),
+                'old_data' => json_encode($old_data),
+                'remarks' => $remarksValue,
+                'ip_address' => request()->ip(),
+                'app_serial' => $family->app_serial ?? null,
+                'family_serial' => null,
+                'family_id' => $this->processFamilyId,
+                'member_id' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+                'reject_revert_cause_id' => $this->revertReasonId,
+            ];
+            if (! empty($insertData)) {
+                DB::connection($this->connWrite)->table('dbt_apy.accept_reject_info')->insert($insertData);
+            }
+            DB::connection($this->connWrite)->commit();
+            $this->processModalOpen = false;
+            $this->dispatch('toastr', ['type' => 'success', 'message' => 'Application forwarded to verifier with reject recommendation successfully.']);
+            $this->processFamilyId = null;
+            $this->revertReasonId = '';
+            $this->revertRemark = '';
+        } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollBack();
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to forward application.']);
+            Log::error('Send to verifier for reject error: ' . $e->getMessage());
         }
     }
 
