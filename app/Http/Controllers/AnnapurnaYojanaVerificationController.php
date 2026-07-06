@@ -668,7 +668,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $this->connRead,
             $familyId,
             null,
-            15,
+            [13, 15],
             $this->distCode,
             $this->localBodyCode
         );
@@ -1103,7 +1103,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $this->connRead,
             $familyId,
             null,
-            15,
+            [13, 15],
             $this->distCode,
             $this->localBodyCode
         );
@@ -1244,7 +1244,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $this->connRead,
             $familyId,
             null,
-            15,
+            [13, 15],
             $this->distCode,
             $this->localBodyCode
         );
