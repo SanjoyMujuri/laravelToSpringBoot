@@ -250,8 +250,7 @@ class LotWiseApproveTrackPayment extends Component
         }
         // 3. In Process: (fmj.ekyc_issue IS not NULL AND fmj.is_eligible =FALSE) OR (fmj.is_eligible =TRUE AND fmj.aadhaar_seeding_status IS NULL)
         if (
-            (!empty($ekycIssue) && !$isEligibleBool) ||
-            ($isEligibleBool && $statusStr === null)
+            (!empty($ekycIssue) && !$isEligibleBool) || ($isEligibleBool && $statusStr === null)
         ) {
             return 'In Process';
         }
