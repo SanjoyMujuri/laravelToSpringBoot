@@ -79,11 +79,13 @@ class LocalRevertDocumentsList extends Component
 
                 foreach ($documents as $doc) {
                     $uploadedTime = date('d M Y, h:i A', strtotime($doc->uploaded_at));
+                    $isLocal = \Illuminate\Support\Facades\Storage::disk('public')->exists('revert_documents/' . $doc->document_id);
 
                     $filesList[] = [
                         'family_member_id' => $doc->family_member_id,
                         'document_id' => $doc->document_id,
                         'uploaded_time' => $uploadedTime,
+                        'is_local' => $isLocal,
                     ];
                 }
             } catch (\Exception $e) {
