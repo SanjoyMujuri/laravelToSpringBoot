@@ -48,9 +48,9 @@ class LotWiseApproveTrackPayment extends Component
             try {
                 $results = $this->queryDatabaseFallback($type, $value);
             } catch (\Exception $dbException) {
-                Log::error('Database fallback failed in LotWiseApproveTrackPayment: ' . $dbException->getMessage());
+                Log::error('Database fallback failed in LotWiseApproveTrackPayment');
 
-                $this->addError('search_value', 'An error occurred while tracking: ' . $dbException->getMessage());
+                $this->addError('search_value', 'An error occurred while tracking');
                 $this->trackResult = [];
 
                 return;
@@ -359,8 +359,8 @@ class LotWiseApproveTrackPayment extends Component
             $recordId = $rawData['id'] ?? null;
             $fullData = $rawData;
 
-            dump($rawData);
-            dd($recordId && !array_key_exists('family_id', $rawData) && !array_key_exists('lgd_district_code', $rawData));
+            // dump($rawData);
+            // dd($recordId && !array_key_exists('family_id', $rawData) && !array_key_exists('lgd_district_code', $rawData));
             if ($recordId && !array_key_exists('family_id', $rawData) && !array_key_exists('lgd_district_code', $rawData)) {
                 $dbRow = DB::connection($this->connRead)
                     ->table('cross_check.family_members_apy_july')
