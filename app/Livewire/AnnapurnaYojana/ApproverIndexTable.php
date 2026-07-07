@@ -47,11 +47,17 @@ class ApproverIndexTable extends Component
     public function filtersApplied(array $filters): void
     {
         $this->dispatch('hideLoader');
-        $this->district_id    = $filters['district_id']    ?? null;
-        $this->rural_urban    = $filters['rural_urban']    ?? null;
-        $this->subdivision_id = $filters['subdivision_id'] ?? null;
-        $this->blockurban     = $filters['blockurban']     ?? null;
-        $this->gp_ward        = $filters['gp_ward']        ?? null;
+        if (!empty($filters['district_id'])) {
+            $this->district_id = $filters['district_id'];
+        }
+        if (!empty($filters['rural_urban'])) {
+            $this->rural_urban = $filters['rural_urban'];
+        }
+        if (!empty($filters['subdivision_id'])) {
+            $this->subdivision_id = $filters['subdivision_id'];
+        }
+        $this->blockurban = !empty($filters['blockurban']) ? $filters['blockurban'] : null;
+        $this->gp_ward    = !empty($filters['gp_ward'])    ? $filters['gp_ward']    : null;
         $this->resetPage();
     }
 
@@ -164,26 +170,13 @@ class ApproverIndexTable extends Component
         if ($this->subdivision_id) {
             $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
         }
-        if ($this->rural_urban == 1) {
-            // Urban
-            if ($this->blockurban) {
-                $conditions[] = 'f.lgd_block_mc_code = ?';
-                $bindings[]   = $this->blockurban;
-            }
-            if ($this->gp_ward) {
-                $conditions[] = 'f.lgd_gp_ward_code = ?';
-                $bindings[]   = $this->gp_ward;
-            }
-        } elseif ($this->rural_urban == 2) {
-            // Rural
-            if ($this->blockurban) {
-                $conditions[] = 'f.lgd_block_mc_code = ?';
-                $bindings[]   = $this->blockurban;
-            }
-            if ($this->gp_ward) {
-                $conditions[] = 'f.lgd_gp_ward_code = ?';
-                $bindings[]   = $this->gp_ward;
-            }
+        if ($this->blockurban) {
+            $conditions[] = 'f.lgd_block_mc_code = ?';
+            $bindings[]   = $this->blockurban;
+        }
+        if ($this->gp_ward) {
+            $conditions[] = 'f.lgd_gp_ward_code = ?';
+            $bindings[]   = $this->gp_ward;
         }
 
         if ($this->search !== '') {
