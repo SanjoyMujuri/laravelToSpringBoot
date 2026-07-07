@@ -52,8 +52,40 @@ class LocalRevertDocumentsList extends Component
                     'name' => strtoupper($d['text']),
                 ];
             }
+
+            // Sync with session to prevent ZoneDatabaseManager crashes
+            $selectLgd = session('lgd_session');
+            if (empty($selectLgd) || !is_array($selectLgd)) {
+                $selectLgd = [];
+            }
+
+            if (empty($selectLgd['district_id'])) {
+                // Default to the first district in the list if missing (for Admins)
+                $defaultId = !empty($this->districtsList) ? $this->districtsList[0]['id'] : 19;
+                $selectLgd['district_id'] = \Illuminate\Support\Facades\Crypt::encryptString((string)$defaultId);
+                session(['lgd_session' => $selectLgd]);
+                $this->selectedDistrict = (string)$defaultId;
+            } else {
+                $this->selectedDistrict = (string) \Illuminate\Support\Facades\Crypt::decryptString($selectLgd['district_id']);
+            }
         } catch (\Exception $e) {
             Log::error('Error loading districts in LocalRevertDocumentsList: ' . $e->getMessage());
+        }
+    }
+
+    public function updatedSelectedDistrict($value)
+    {
+        if (!empty($value)) {
+            try {
+                $selectLgd = session('lgd_session');
+                if (empty($selectLgd) || !is_array($selectLgd)) {
+                    $selectLgd = [];
+                }
+                $selectLgd['district_id'] = \Illuminate\Support\Facades\Crypt::encryptString((string)$value);
+                session(['lgd_session' => $selectLgd]);
+            } catch (\Exception $e) {
+                Log::error('Error updating session district_id: ' . $e->getMessage());
+            }
         }
     }
 
