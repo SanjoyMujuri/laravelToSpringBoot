@@ -294,6 +294,12 @@ $menuItems = [
 'route' => 'lot-wise-approve-track',
 'permission' => 'canLotWiseApproveTrack',
 ],
+[
+'label' => 'Applicant Status Check',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'applicant-status-check',
+'permission' => 'canTrackApplicantStatus',
+],
 
 [
 'label' => 'Sql Runner',

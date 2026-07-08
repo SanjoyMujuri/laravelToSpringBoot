@@ -57,6 +57,7 @@ use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
 use App\Http\Controllers\AuthVerifyController;
+use App\Http\Controllers\MisReport\ApplicantStatusTrackController;
 use App\Livewire\SqlRunner;
 use App\Http\Controllers\SysDiagSessionProfilerController;
 use App\Livewire\MisReport\AnnapurnaYojanaConsolidatedMIS;
@@ -304,6 +305,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('lot-track-admin-payment-02072026', LotWiseApproveTrack::class)->middleware('permission.redirect:canLotTrack')->name('lot-track-admin-payment-02072026');
     Route::get('lot-wise-approve-track', LotWiseApproveTrackPayment::class)->middleware('permission.redirect:canLotWiseApproveTrack')->name('lot-wise-approve-track');
+    Route::get('applicant-status-check', [ApplicantStatusTrackController::class, 'index'])->name('applicant-status-check');
     Route::get('elasticsearch-tester', ElasticSearchTester::class)->name('elasticsearch-tester');
     Route::get('aadhaar-tester', \App\Livewire\AadhaarTester::class)->name('aadhaar-tester');
 });
