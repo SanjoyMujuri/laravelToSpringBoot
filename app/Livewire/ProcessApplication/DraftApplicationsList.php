@@ -247,15 +247,44 @@ class DraftApplicationsList extends Component
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
                 ->select(
-                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
-                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
-                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
-                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
-                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
-                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
-                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
-                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
-                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
+                    'id',
+                    'member_name',
+                    'aadhaar_no',
+                    'mobile_no',
+                    'date_of_birth',
+                    'gender',
+                    'lgd_district_code',
+                    'digital_ration_card_no',
+                    'digital_ration_card_type',
+                    'has_digital_ration_card',
+                    'social_category',
+                    'religion',
+                    'is_disabled',
+                    'disability_percentage',
+                    'disability_cert_no',
+                    'bank_name',
+                    'bank_account_no',
+                    'ifsc_code',
+                    'epic_no',
+                    'assembly_constituency_no',
+                    'part_no',
+                    'caa_application_status',
+                    'caa_application_no',
+                    'caa_certificate_no',
+                    'sir2026tribunal_status',
+                    'sir2026case_details',
+                    'has_four_wheeler',
+                    'vehicle_count',
+                    'vehicle_registration_no',
+                    'vehicle_model',
+                    'has_health_insurance',
+                    'health_insurance_type',
+                    'health_insurance_sum_assured',
+                    'health_insurance_annual_premium',
+                    'insurance_no',
+                    'literacy_status',
+                    'highest_educational_qualifications',
+                    'pays_income_or_professional_tax',
                     'has_pan_card'
                 )
                 ->first();
@@ -267,16 +296,46 @@ class DraftApplicationsList extends Component
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
                 ->select(
-                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender', 'lgd_district_code', 
-                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card', 
-                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no', 
-                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no', 
-                    'caa_application_status', 'caa_application_no', 'caa_certificate_no', 
-                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count', 
-                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
-                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
-                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'relation_with_head_of_family'
+                    'id',
+                    'member_name',
+                    'aadhaar_no',
+                    'mobile_no',
+                    'date_of_birth',
+                    'gender',
+                    'lgd_district_code',
+                    'digital_ration_card_no',
+                    'digital_ration_card_type',
+                    'has_digital_ration_card',
+                    'social_category',
+                    'religion',
+                    'is_disabled',
+                    'disability_percentage',
+                    'disability_cert_no',
+                    'bank_name',
+                    'bank_account_no',
+                    'ifsc_code',
+                    'epic_no',
+                    'assembly_constituency_no',
+                    'part_no',
+                    'caa_application_status',
+                    'caa_application_no',
+                    'caa_certificate_no',
+                    'sir2026tribunal_status',
+                    'sir2026case_details',
+                    'has_four_wheeler',
+                    'vehicle_count',
+                    'vehicle_registration_no',
+                    'vehicle_model',
+                    'has_health_insurance',
+                    'health_insurance_type',
+                    'health_insurance_sum_assured',
+                    'health_insurance_annual_premium',
+                    'insurance_no',
+                    'literacy_status',
+                    'highest_educational_qualifications',
+                    'pays_income_or_professional_tax',
+                    'has_pan_card',
+                    'relation_with_head_of_family'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -300,7 +359,7 @@ class DraftApplicationsList extends Component
                     }
                 })
                 ->where('is_deleted', false)
-                ->select('family_member_id')                   
+                ->select('family_member_id')
                 ->get()->keyBy('family_member_id');
 
             $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
@@ -415,7 +474,7 @@ class DraftApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
-                    ->select('id', 'family_member_id', )
+                    ->select('id', 'family_member_id',)
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
@@ -785,10 +844,10 @@ class DraftApplicationsList extends Component
             ]);
 
             $dId = $formData['district_id'] ?? '';
-            return redirect()->to(route('form-edit').'?app_id='.urlencode(Crypt::encryptString($appId)).'&d_id='.urlencode(Crypt::encryptString($dId)));
+            return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)) . '&d_id=' . urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
             dd($e);
-            $this->dispatch('hideloader');      
+            $this->dispatch('hideloader');
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
@@ -815,7 +874,7 @@ class DraftApplicationsList extends Component
             if ($family) {
                 // Soft delete related structures
                 $memberIds = DB::connection($writeConn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $districtId)
+                    ->where('lgd_district_code', $family->lgd_district_code)
                     ->where('family_id', $familyId)
                     ->pluck('id')
                     ->toArray();
@@ -864,7 +923,7 @@ class DraftApplicationsList extends Component
                         ->update(['is_deleted' => 1, 'deleted_at' => now()]);
 
                     DB::connection($writeConn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $districtId)
+                        ->where('lgd_district_code', $family->lgd_district_code)
                         ->where(function ($q) use ($memberIds) {
                             $first = true;
                             foreach ($memberIds as $id) {
@@ -990,17 +1049,17 @@ class DraftApplicationsList extends Component
             $selectLgd = session('lgd_session');
             if (! empty($selectLgd['district_id'])) {
                 $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-                $whereCon .= ' and f.created_by_dist_code = '.$districtId;
+                $whereCon .= ' and f.created_by_dist_code = ' . $districtId;
             }
 
             if (! empty($selectLgd['block_id'])) {
                 $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-                $whereCon .= ' and f.created_by_local_body_code = '.$blockId;
+                $whereCon .= ' and f.created_by_local_body_code = ' . $blockId;
             }
 
             if (! empty($selectLgd['subdivision_id'])) {
                 $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-                $whereCon .= ' and f.created_by_local_body_code = '.$subdivId;
+                $whereCon .= ' and f.created_by_local_body_code = ' . $subdivId;
             }
         }
 
@@ -1012,7 +1071,7 @@ class DraftApplicationsList extends Component
             if ($length === 10 && is_numeric($searchValue)) {
                 $whereCon .= " and fm.mobile_no = '" . addslashes($searchValue) . "'";
             } elseif ($length === 12 && is_numeric($searchValue)) {
-                $whereCon .= " and trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'"; 
+                $whereCon .= " and trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'";
             } else {
                 $searchTerm = strtolower($searchValue);
                 $whereCon .= " and LOWER(fm.member_name) LIKE '%" . addslashes($searchTerm) . "%'";
