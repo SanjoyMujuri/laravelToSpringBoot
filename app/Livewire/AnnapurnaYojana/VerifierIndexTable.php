@@ -391,20 +391,15 @@ class VerifierIndexTable extends Component
 
         $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
-
-        if (Auth::id() == 33028 && $this->verifier_filter == 2) {
-            dump($familyIdsSql);
-            dump($countSql);
-            dump($membersSql);
-        }
-
-
+        // if (Auth::id() == 33028 && $this->verifier_filter == 2) {
+        //     dump($familyIdsSql);
+        //     dump($countSql);
+        //     dump($membersSql);
+        // }
         // ── 4. Resolve location names ────────────────────────────────────────
         $this->resolveLocationNames($rows);
-
         // ── 5. Group by family_id ────────────────────────────────────────────
         $families = collect($rows)->groupBy('family_id');
-
         // ── 6. Paginator ─────────────────────────────────────────────────────
         $paginator = new LengthAwarePaginator(
             $families,
