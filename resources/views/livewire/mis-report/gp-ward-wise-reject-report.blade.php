@@ -160,7 +160,7 @@
                                     {{ ($beneficiaries->currentPage() - 1) * $beneficiaries->perPage() + $index + 1 }}
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
-                                    {{ $row->app_serial }}
+                                    {{ $row->lgd_district_code . $row->app_serial }}
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap font-bold text-slate-800 dark:text-gray-200">
                                     {{ $row->member_name }}
