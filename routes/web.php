@@ -263,6 +263,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/recommend-enquiry', 'recommendForEnquiry')->name('annapurna-yojana.recommend-enquiry');
     });
 
+    Route::get('annapurna-yojana-verification/local-revert-documents', \App\Livewire\ProcessApplication\LocalRevertDocumentsList::class)->name('annapurna-yojana.local-revert-documents');
+
     Route::get('annapurna-yojana-lot-generation', [AnnapurnaYojanaLotController::class, 'lotGenerationIndex'])->middleware('permission.redirect:canCreateVerifyLot')->name('ay-lot-generation');
     Route::get('annapurna-yojana-lot-approval', [AnnapurnaYojanaLotController::class, 'lotApprovalIndex'])->middleware('permission.redirect:canApproveVerifyLot')->name('ay-lot-approval');
 
