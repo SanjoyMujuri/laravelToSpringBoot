@@ -121,7 +121,16 @@ return $parts ? implode(' / ', $parts) : '—';
                     Under Enquiry Processed
                 </button>
                 @endif
-                {{-- Tab 2: Pending for Verification after Enquiry --}}
+                {{-- Tab 2: Paid on June --}}
+                <button wire:click="$set('verifier_filter', 4)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 4
+                        ? 'border-amber-600 text-amber-700 bg-amber-50/60 dark:text-amber-400 dark:bg-amber-950/20'
+                        : 'border-transparent text-gray-500 hover:text-amber-600 hover:bg-amber-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
+                    Paid on June
+                </button>
+                {{-- Tab 3: Pending for Verification after Enquiry --}}
                 <button wire:click="$set('verifier_filter', 2)"
                     class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $verifier_filter == 2
@@ -130,7 +139,7 @@ return $parts ? implode(' / ', $parts) : '—';
                     <i class="fas fa-search mr-1.5 text-[10px]"></i>
                     Enquiry Processed
                 </button>
-                {{-- Tab 3: Pending for Verification after Accepting --}}
+                {{-- Tab 4: Pending for Verification after Accepting --}}
                 <button wire:click="$set('verifier_filter', 3)"
                     class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $verifier_filter == 3
