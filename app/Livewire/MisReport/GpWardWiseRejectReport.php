@@ -233,7 +233,7 @@ class GpWardWiseRejectReport extends Component
 
             $headings = [
                 [$reportTitle],
-                ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id)],
+                ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id) . ' (LGD Code: ' . $this->district_id . ')'],
                 [
                     'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
                 ],
