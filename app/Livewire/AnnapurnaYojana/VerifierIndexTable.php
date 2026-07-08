@@ -16,6 +16,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\VerifierDataExport;
+use Illuminate\Support\Facades\Auth;
 
 class VerifierIndexTable extends Component
 {
@@ -389,6 +390,14 @@ class VerifierIndexTable extends Component
         ";
 
         $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
+
+
+        if (Auth::id() == 33028) {
+            dump($familyIdsSql);
+            dump($countSql);
+            dump($membersSql);
+        }
+
 
         // ── 4. Resolve location names ────────────────────────────────────────
         $this->resolveLocationNames($rows);
