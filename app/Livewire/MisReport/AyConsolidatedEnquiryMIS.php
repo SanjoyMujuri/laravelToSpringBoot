@@ -180,7 +180,7 @@ class AyConsolidatedEnquiryMIS extends Component
                 COUNT(1) FILTER (WHERE next_level_role_id = 10 AND under_enquiry = true) AS enq_completed,
                 COUNT(1) FILTER (WHERE next_level_role_id > 10 AND under_enquiry = true) AS enq_pending
             FROM dbt_apy.family_members
-            WHERE is_deleted = false {$where}
+            WHERE is_deleted = false AND applying_for_annapurna_bhandar = true {$where}
             GROUP BY {$groupCol}
         ";
     }
@@ -460,7 +460,7 @@ class AyConsolidatedEnquiryMIS extends Component
                 $loc                 => $row['location_name'],
                 'Enquiry Completed'  => (int) $row['enq_completed'],
                 'Enquiry Pending'    => (int) $row['enq_pending'],
-                'Total Under Enquiry'=> (int) $row['total_under_enquiry'],
+                'Total Under Enquiry' => (int) $row['total_under_enquiry'],
             ];
         });
 
@@ -471,7 +471,7 @@ class AyConsolidatedEnquiryMIS extends Component
                 $loc                 => 'Grand Total',
                 'Enquiry Completed'  => (int) $t['enq_completed'],
                 'Enquiry Pending'    => (int) $t['enq_pending'],
-                'Total Under Enquiry'=> (int) $t['total_under_enquiry'],
+                'Total Under Enquiry' => (int) $t['total_under_enquiry'],
             ]);
         }
 
