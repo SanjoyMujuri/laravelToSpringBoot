@@ -30,6 +30,35 @@ class AadhaarTester extends Component
         $this->response = AadhaarHelper::checkRevertedDuplicateGlobally($this->aadhaar);
     }
 
+    public function checkRawResponse()
+    {
+        $this->responseType = 'Raw API Response';
+        
+        $curl = curl_init();
+        curl_setopt_array($curl, [
+            CURLOPT_URL => "http://172.25.157.68/dupcheck/api/check-duplicate",
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => "",
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => "POST",
+            CURLOPT_POSTFIELDS => json_encode(["aadhaar_no" => $this->aadhaar]),
+            CURLOPT_HTTPHEADER => [
+                "Content-Type: application/json",
+                "x-api-key: c6e1c4b2-4f3f-4d2e-b3fb-7c9f0c8f6a51"
+            ],
+        ]);
+        $response = curl_exec($curl);
+        
+        if (curl_errno($curl)) {
+            $this->response = ['error' => curl_error($curl)];
+        } else {
+            $this->response = json_decode($response, true);
+        }
+        curl_close($curl);
+    }
+
     #[Layout('components.layouts.app')]
     public function render()
     {
