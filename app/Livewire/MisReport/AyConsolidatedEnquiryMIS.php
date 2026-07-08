@@ -447,11 +447,15 @@ class AyConsolidatedEnquiryMIS extends Component
         $loc = $this->getLocationLabel();
 
         $headings = [
-            'Sl. No.',
-            $loc,
-            'Enquiry Completed',
-            'Enquiry Pending',
-            'Total Under Enquiry',
+            ['Family Level Data Collection Form —Under Enquiry MIS Report'],
+            [''],
+            [
+                'Sl. No.',
+                $loc,
+                'Enquiry Completed',
+                'Enquiry Pending',
+                'Total Under Enquiry',
+            ]
         ];
 
         $exportData = collect($this->reportData)->map(function ($row, $i) use ($loc) {
