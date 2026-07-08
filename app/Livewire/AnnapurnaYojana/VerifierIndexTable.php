@@ -392,7 +392,7 @@ class VerifierIndexTable extends Component
         $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
 
-        if (Auth::id() == 33028) {
+        if (Auth::id() == 33028 && $this->verifier_filter == 2) {
             dump($familyIdsSql);
             dump($countSql);
             dump($membersSql);
