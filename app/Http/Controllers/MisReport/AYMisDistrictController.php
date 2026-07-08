@@ -53,8 +53,12 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-mis-block-municipality');
     }
-    public function summarisedReportMisIndex()
+    public function ayEnquiryReportIndex()
     {
         return view('mis-report.ay-enquiry-report-mis');
+    }
+    public function consolidatedEnquiryMisReportIndex()
+    {
+        return view('mis-report.ay-consolidated-enquiry-mis');
     }
 }

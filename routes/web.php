@@ -116,7 +116,6 @@ Route::controller(AuthVerifyController::class)->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     // Bulk Aadhaar Availability Checker
     Route::get('/aadhaar-checker', [AadhaarCheckerController::class, 'index'])->middleware('permission.redirect:canCheckAadhaarDuplicate')->name('aadhaar-checker');
-
     // Dashboard
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -289,6 +288,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-app-status-mis', 'ayAppStatusMisIndex')->middleware('permission.redirect:canViewAppStatusMis')->name('ay-app-status-mis');
         Route::get('ay-mis-block-municipality', 'blockMunicipalityIndex')->middleware('permission.redirect:canAYMisReportBlockMunicipality')->name('ay-mis-block-municipality');
         Route::get('summarised-report-mis', 'summarisedReportMisIndex')->middleware('permission.redirect:canSummarisedReportMis')->name('summarised-report-mis');
+        Route::get('ay-consolidated-enquiry-mis', 'consolidatedEnquiryMisReportIndex')->name('ay-consolidated-enquiry-mis');
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');

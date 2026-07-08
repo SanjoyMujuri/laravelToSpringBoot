@@ -139,6 +139,11 @@ $menuItems = [
 'permission' => 'canViewApplicationMisReports',
 ],
 [
+'label' => 'Consolidated Enquiry MIS Report',
+'route' => 'ay-consolidated-enquiry-mis',
+'permission' => 'canAyConsolidatedEnquiryMis',
+],
+[
 'label' => 'Application District Wise MIS Report',
 'route' => 'ay-mis-district',
 'permission' => 'canViewApplicationMisReports',
