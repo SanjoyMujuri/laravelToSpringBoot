@@ -647,4 +647,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-consolidated-enquiry-mis', $schemeId);
     }
+    public static function canTrackApplicantStatus($schemeId = null): bool
+    {
+        return self::hasPermission('track-applicant-status', $schemeId);
+    }
 }
+
