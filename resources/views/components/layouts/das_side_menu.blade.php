@@ -107,7 +107,10 @@ break;
                     $childUrl = isset($child['params'])
                     ? route($child['route'], $child['params'])
                     : route($child['route']);
-                    $isChildActive = request()->fullUrl() == $childUrl;
+                    
+                    $isChildActive = isset($child['params']) 
+                        ? request()->fullUrl() == $childUrl 
+                        : request()->routeIs($child['route']);
                     @endphp
                     @if ($canShowChild)
                     <li>
