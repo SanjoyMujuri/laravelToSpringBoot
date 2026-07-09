@@ -137,13 +137,13 @@ class SchemeApplicationsList extends Component
 
     public function loadLocationMaps()
     {
-        $this->districtsMap = District::pluck('name', 'code')->toArray();
-        $blocks = Block::pluck('name', 'code')->toArray();
-        $munis = Municipality::pluck('name', 'code')->toArray();
+        $this->districtsMap = District::pluck('name', 'lgd_code')->toArray();
+        $blocks = Block::pluck('name', 'lgd_code')->toArray();
+        $munis = Municipality::pluck('name', 'lgd_code')->toArray();
         $this->blocksMap = $blocks + $munis;
 
-        $gps = Panchayat::pluck('name', 'code')->toArray();
-        $wards = Ward::pluck('name', 'code')->toArray();
+        $gps = Panchayat::pluck('name', 'lgd_code')->toArray();
+        $wards = Ward::pluck('name', 'lgd_code')->toArray();
         $this->gpsMap = $gps + $wards;
     }
 
@@ -163,16 +163,22 @@ class SchemeApplicationsList extends Component
             }
 
             if (!empty($this->search)) {
-                $searchTerm = '%' . trim($this->search) . '%';
-                $query->where(function ($q) use ($searchTerm) {
-                    $q->where('member_name', 'ilike', $searchTerm)
-                        ->orWhere('aadhaar_no', 'like', $searchTerm);
-                });
+                $search = trim($this->search);
+                if (is_numeric($search) && strlen($search) === 12) {
+                    $query->where('aadhaar_no', $search);
+                } else {
+                    $query->whereNull('id'); // Force empty results for invalid Aadhaar lengths
+                }
             }
 
             $members = $query->paginate($this->perPage);
         } catch (\Exception $e) {
             dd($e);
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'An error occurred while fetching the data.',
+            ]);
+            $members = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage);
         }
 
         return view('livewire.process-application.scheme-applications-list', [
