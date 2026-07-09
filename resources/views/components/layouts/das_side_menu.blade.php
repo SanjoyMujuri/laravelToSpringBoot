@@ -91,8 +91,13 @@ $menuItems = [
 'route' => 'reverted-applications',
 'permission' => 'canRevertedApplications',
 ],
+[
+'label' => 'Family Member Schemes',
+'route' => 'family-member-schemes',
+'permission' => 'canFamilyMemberSchemes',
+],
 // [
-'label' => 'Edit Applications',
+// 'label' => 'Edit Applications',
 // 'route' => 'edit-applications',
 // 'permission' => 'canEditApplication',
 // ],
@@ -293,6 +298,12 @@ $menuItems = [
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'route' => 'lot-wise-approve-track',
 'permission' => 'canLotWiseApproveTrack',
+],
+[
+'label' => 'Applicant Status Check',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'applicant-status-check',
+'permission' => 'canTrackApplicantStatus',
 ],
 
 [
