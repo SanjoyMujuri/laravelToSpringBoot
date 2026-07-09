@@ -195,6 +195,7 @@ class GpWardWiseRejectReport extends Component
         try {
             $query = $this->getBaseQuery();
             $results = $query->select([
+                'd.lgd_district_code',
                 'd.app_serial',
                 'd.member_name',
                 'd.mobile_no',
@@ -212,7 +213,7 @@ class GpWardWiseRejectReport extends Component
                 $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
                 $exportData->push([
                     'sl_no' => $index + 1,
-                    'app_serial' => $row->app_serial,
+                    'app_serial' => $row->lgd_district_code . $row->app_serial,
                     'member_name' => $row->member_name,
                     'mobile_no' => $row->mobile_no ?? 'N/A',
                     'aadhaar_no' => $maskedAadhaar,
@@ -232,7 +233,7 @@ class GpWardWiseRejectReport extends Component
 
             $headings = [
                 [$reportTitle],
-                ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id)],
+                ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id) . ' (LGD Code: ' . $this->district_id . ')'],
                 [
                     'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
                 ],

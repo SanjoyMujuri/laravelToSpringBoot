@@ -643,4 +643,13 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('preview-rejected-application', $schemeId);
     }
+    public static function canAyConsolidatedEnquiryMis($schemeId = null): bool
+    {
+        return self::hasPermission('ay-consolidated-enquiry-mis', $schemeId);
+    }
+    public static function canTrackApplicantStatus($schemeId = null): bool
+    {
+        return self::hasPermission('track-applicant-status', $schemeId);
+    }
 }
+

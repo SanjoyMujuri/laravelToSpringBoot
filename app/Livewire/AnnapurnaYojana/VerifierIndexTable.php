@@ -16,6 +16,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\VerifierDataExport;
+use Illuminate\Support\Facades\Auth;
 
 class VerifierIndexTable extends Component
 {
@@ -207,14 +208,18 @@ class VerifierIndexTable extends Component
         if ($this->verifier_filter == 1 && $this->enquiry_conn) {
             // Tab 1: Under Enquiry
             $conditions[] = "f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE AND ((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
+        } elseif ($this->verifier_filter == 4) {
+            // Tab 2 (Paid on June): members paid in APY with applied for annapurna bhandar
+            $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
+            $conditions[] = "fm.lb_data_paid_apy = true";
         } elseif ($this->verifier_filter == 2) {
-            // Tab 2: Pending after Enquiry (next_level_role_id = 15)
+            // Tab 3: Pending after Enquiry (next_level_role_id = 15)
             $conditions[] = "(f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13)";
             if ($this->enquiry_conn) {
                 $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
             }
         } elseif ($this->verifier_filter == 3) {
-            // Tab 3: After Accepting the Application (role=18)
+            // Tab 4: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
             if ($this->enquiry_conn) {
                 $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
@@ -285,6 +290,10 @@ class VerifierIndexTable extends Component
                        AND hof.lgd_district_code = f.lgd_district_code 
                        AND COALESCE(hof.is_hof, false) = true";
         }
+        $memberFilter = $this->verifier_filter == 4
+            ? "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND fm.lb_data_paid_apy = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15)"
+            : "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18)";
+
         $countSql = "
             SELECT COUNT(DISTINCT f.id) AS total
             FROM   dbt_apy.families f
@@ -294,7 +303,7 @@ class VerifierIndexTable extends Component
             WHERE  {$where} 
               AND  fm.is_deleted = false 
               AND  f.is_deleted = false 
-              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+              AND  ({$memberFilter})
         ";
 
         $total = (int) DB::connection($this->conn)
@@ -314,7 +323,7 @@ class VerifierIndexTable extends Component
             WHERE  {$where} 
               AND  fm.is_deleted = false 
               AND  f.is_deleted = false 
-              AND  (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+              AND  ({$memberFilter})
             ORDER  BY f.created_at DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
@@ -382,12 +391,15 @@ class VerifierIndexTable extends Component
 
         $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
 
+        // if (Auth::id() == 33028 && $this->verifier_filter == 2) {
+        //     dump($familyIdsSql);
+        //     dump($countSql);
+        //     dump($membersSql);
+        // }
         // ── 4. Resolve location names ────────────────────────────────────────
         $this->resolveLocationNames($rows);
-
         // ── 5. Group by family_id ────────────────────────────────────────────
         $families = collect($rows)->groupBy('family_id');
-
         // ── 6. Paginator ─────────────────────────────────────────────────────
         $paginator = new LengthAwarePaginator(
             $families,

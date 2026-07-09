@@ -139,6 +139,11 @@ $menuItems = [
 'permission' => 'canViewApplicationMisReports',
 ],
 [
+'label' => 'Consolidated Enquiry MIS Report',
+'route' => 'ay-consolidated-enquiry-mis',
+'permission' => 'canAyConsolidatedEnquiryMis',
+],
+[
 'label' => 'Application District Wise MIS Report',
 'route' => 'ay-mis-district',
 'permission' => 'canViewApplicationMisReports',
@@ -288,6 +293,12 @@ $menuItems = [
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'route' => 'lot-wise-approve-track',
 'permission' => 'canLotWiseApproveTrack',
+],
+[
+'label' => 'Applicant Status Check',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'applicant-status-check',
+'permission' => 'canTrackApplicantStatus',
 ],
 
 [

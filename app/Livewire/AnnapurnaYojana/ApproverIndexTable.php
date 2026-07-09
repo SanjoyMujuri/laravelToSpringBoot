@@ -164,9 +164,17 @@ class ApproverIndexTable extends Component
             $conditions[] = '(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)';
         }
 
-        $conditions[] = 'f.next_level_role_id = 18';
-        $conditions[] = 'fm.next_level_role_id = 20';
-        $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+        if ($this->approver_filter == 3) {
+            // Tab: Paid on June — specific role conditions + paid flag
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = 'fm.lb_data_paid_apy = true';
+        } else {
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+        }
         if ($this->subdivision_id) {
             $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
         }

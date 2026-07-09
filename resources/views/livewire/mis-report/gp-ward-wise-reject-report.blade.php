@@ -52,7 +52,7 @@
                 <div class="mt-2.5 space-y-1">
                     <div class="flex items-center gap-1.5 text-slate-700 dark:text-gray-200 text-sm font-bold">
                         <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                        {{ $districtsMap[$district_id] ?? $district_id }}
+                        {{ $districtsMap[$district_id] ?? $district_id }} (LGD Code:{{ $district_id }})
                     </div>
                     <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
                         {{ $blocksMap[$block_mc_code] ?? $block_mc_code }} • {{ $gpsMap[$filterGpWard] ?? $filterGpWard }}
@@ -160,7 +160,7 @@
                                     {{ ($beneficiaries->currentPage() - 1) * $beneficiaries->perPage() + $index + 1 }}
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
-                                    {{ $row->app_serial }}
+                                    {{ $row->lgd_district_code . $row->app_serial }}
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap font-bold text-slate-800 dark:text-gray-200">
                                     {{ $row->member_name }}
