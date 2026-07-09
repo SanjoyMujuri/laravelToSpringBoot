@@ -189,6 +189,15 @@
                                                         } elseif ($result['status_label'] === 'Submitted') {
                                                             $statusClass = 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400 dark:border-cyan-800';
                                                             $dotClass = 'bg-cyan-500';
+                                                        } elseif ($result['status_label'] === 'Under Verification') {
+                                                            $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
+                                                            $dotClass = 'bg-teal-500';
+                                                        } elseif ($result['status_label'] === 'Under Approval') {
+                                                            $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
+                                                            $dotClass = 'bg-indigo-500';
+                                                        } elseif ($result['status_label'] === 'Not applied for AY') {
+                                                            $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                                            $dotClass = 'bg-slate-400';
                                                         }
                                                     @endphp
                                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
