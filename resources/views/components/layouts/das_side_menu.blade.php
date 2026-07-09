@@ -91,11 +91,6 @@ $menuItems = [
 'route' => 'reverted-applications',
 'permission' => 'canRevertedApplications',
 ],
-[
-'label' => 'Family Member Schemes',
-'route' => 'family-member-schemes',
-'permission' => 'canFamilyMemberSchemes',
-],
 // [
 // 'label' => 'Edit Applications',
 // 'route' => 'edit-applications',
@@ -311,6 +306,12 @@ $menuItems = [
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'route' => 'sql-runner',
 'permission' => 'canSqlRunner',
+],
+[
+'label' => 'Family Member Schemes',
+'icon' => $icons['default'] . $icons['dashboard_smile'],
+'route' => 'family-member-schemes',
+'permission' => 'canFamilyMemberSchemes',
 ],
 ];
 
