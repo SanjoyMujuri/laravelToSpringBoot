@@ -87,7 +87,7 @@ class SchemeApplicationsList extends Component
     public function viewSchemes($id)
     {
         try {
-            $member = DB::connection($this->conn)->table('fldc.apy_family_member_scheme')
+            $member = DB::connection($this->conn)->table('srs_fdw.apy_family_member_scheme')
                 ->where('id', $id)
                 ->first();
 
@@ -150,7 +150,7 @@ class SchemeApplicationsList extends Component
     public function render()
     {
         try {
-            $query = DB::connection($this->conn)->table('fldc.apy_family_member_scheme');
+            $query = DB::connection($this->conn)->table('srs_fdw.apy_family_member_scheme');
 
             if ($this->filterDistrict) {
                 $query->where('lgd_district_code', $this->filterDistrict);
