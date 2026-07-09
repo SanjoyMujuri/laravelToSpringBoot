@@ -655,4 +655,20 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('family-member-schemes', $schemeId);
     }
+    public static function canAyMisBlockSubdivision($schemeId = null): bool
+    {
+        return self::hasPermission('ay-mis-block-subdivision', $schemeId);
+    }
+    public static function canAnnapurnaYojanaMis($schemeId = null): bool
+    {
+        return self::hasPermission('annapurna-yojana-mis', $schemeId);
+    }
+    public static function canAyMisDistrict($schemeId = null): bool
+    {
+        return self::hasPermission('ay-mis-district', $schemeId);
+    }
+    public static function canAyMisGpWard($schemeId = null): bool
+    {
+        return self::hasPermission('ay-mis-gp-ward', $schemeId);
+    }
 }

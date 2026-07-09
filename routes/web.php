@@ -79,6 +79,8 @@ Route::get('/session-expired', function () {
     return view('auth.session-expired', ['expired_at' => now()->format('h:i:s A')]);
 })->name('session.expired');
 
+Route::view('/menu-permissions-report', 'menu_report')->name('menu-permissions-report');
+
 // Route::get('/', fn() => view('welcome'));
 Route::get('refresh-captcha', [CaptchaController::class, 'refreshCaptcha'])->name('refresh-captcha');
 
@@ -273,7 +275,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 
     Route::controller(AnnapurnaMISController::class)->group(function () {
-        Route::get('annapurna-yojana-mis', 'index')->middleware('permission.redirect:canMisReport')->name('annapurna-yojana-mis');
+        Route::get('annapurna-yojana-mis', 'index')->middleware('permission.redirect:canAnnapurnaYojanaMis')->name('annapurna-yojana-mis');
     });
 
     Route::controller(CreatedUsersMisController::class)->group(function () {
@@ -281,15 +283,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::controller(AYMisDistrictController::class)->group(function () {
-        Route::get('ay-mis-district', 'index')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-district');
-        Route::get('ay-mis-block-subdivision', 'blockSubdivisionIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-block-subdivision');
-        Route::get('ay-mis-gp-ward', 'gpWardIndex')->middleware('permission.redirect:canViewApplicationMisReports')->name('ay-mis-gp-ward');
+        Route::get('ay-mis-district', 'index')->middleware('permission.redirect:canAyMisDistrict')->name('ay-mis-district');
+        Route::get('ay-mis-block-subdivision', 'blockSubdivisionIndex')->middleware('permission.redirect:canAyMisBlockSubdivision')->name('ay-mis-block-subdivision');
+        Route::get('ay-mis-gp-ward', 'gpWardIndex')->middleware('permission.redirect:canAyMisGpWard')->name('ay-mis-gp-ward');
         Route::get('ay-ben-listing', 'benListingIndex')->middleware('permission.redirect:canAyBenListing')->name('ay-ben-listing');
         Route::get('ay-mis-district-count', 'districtCountIndex')->middleware('permission.redirect:canViewAymisDistrictCount')->name('ay-mis-district-count');
         Route::get('ay-mis-block-subdivision-count', 'blockSubdivisionCountIndex')->middleware('permission.redirect:canViewAymisBlockSubdivisionCount')->name('ay-mis-block-subdivision-count');
         Route::get('ay-mis-gp-ward-count', 'gpWardCountIndex')->middleware('permission.redirect:canViewAymisGpWardCount')->name('ay-mis-gp-ward-count');
         Route::get('app-status-mis', 'appStatusMisIndex')->middleware('permission.redirect:canViewAppStatusMis')->name('app-status-mis');
-        Route::get('ay-app-status-mis', 'ayAppStatusMisIndex')->middleware('permission.redirect:canViewAppStatusMis')->name('ay-app-status-mis');
+        Route::get('ay-app-status-mis', 'ayAppStatusMisIndex')->middleware('permission.redirect:canViewAYAppStatusMis')->name('ay-app-status-mis');
         Route::get('ay-mis-block-municipality', 'blockMunicipalityIndex')->middleware('permission.redirect:canAYMisReportBlockMunicipality')->name('ay-mis-block-municipality');
         Route::get('summarised-report-mis', 'summarisedReportMisIndex')->middleware('permission.redirect:canSummarisedReportMis')->name('summarised-report-mis');
         Route::get('ay-consolidated-enquiry-mis', 'consolidatedEnquiryMisReportIndex')->middleware('permission.redirect:canAyConsolidatedEnquiryMis')->name('ay-consolidated-enquiry-mis');
