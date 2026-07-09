@@ -215,7 +215,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/export-excel-submitted-lists', ExportExcelSubmittedLists::class)->middleware('permission.redirect:canSubmittedApplications')->name('export-excel-submitted-lists');
     Route::get('/edit-applications', EditApplicationsList::class)->middleware('permission.redirect:canEditApplication')->name('edit-applications');
     Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
-    Route::get('/family-member-schemes', SchemeApplicationsList::class)->name('family-member-schemes');
+    Route::get('/family-member-schemes', SchemeApplicationsList::class)->middleware('permission.redirect:canFamilyMemberSchemes')->name('family-member-schemes');
 
     // / Global Dynamic Workflow Routes
     Route::get('dynamic-workflow-config', WorkflowWizard::class)->middleware('permission.redirect:canDynamicWorkflowManagement')->name('dynamic-workflow-config');
