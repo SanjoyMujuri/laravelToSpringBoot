@@ -16,8 +16,8 @@ class TrackApplicantStatus extends Component
     public string $search_value = '';
     public $selected_district = '';
     public bool $is_district_disabled = false;
-    public $districts;
-    
+    public $districts = [];
+
     public ?array $trackResult = null;
     public string $connRead = 'psql_conRead';
 
@@ -29,7 +29,13 @@ class TrackApplicantStatus extends Component
 
     public function mount()
     {
-        $this->districts = District::where('is_active', 1)->orderBy('name', 'asc')->get();
+        $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
+        $this->districts = array_map(function ($d) {
+            return [
+                'lgd_code' => $d['id'],
+                'name' => $d['text'],
+            ];
+        }, $rawDistricts);
 
         $select_lgd = session('lgd_session');
         if (! empty($select_lgd['district_id'])) {
@@ -45,7 +51,7 @@ class TrackApplicantStatus extends Component
     {
         $this->resetErrorBag();
         $this->trackResult = null;
-        
+
         $type = $this->search_type;
         $value = trim($this->search_value);
         $district = $this->selected_district;
@@ -54,7 +60,10 @@ class TrackApplicantStatus extends Component
             $this->addError('selected_district', 'Please select a district.');
             return;
         }
-
+        if (empty($value)) {
+            $this->addError('search_value', 'Please enter a search value.');
+            return;
+        }
         if (! $this->validateInput($type, $value)) {
             return;
         }
@@ -284,5 +293,32 @@ class TrackApplicantStatus extends Component
     public function render()
     {
         return view('livewire.process-application.track-applicant-status');
+    }
+
+    private function getMasterDataArray($filename, $varName)
+    {
+        $filePath = public_path('js/master-data/' . $filename);
+        if (! file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/' . $filename);
+            if (! file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 }

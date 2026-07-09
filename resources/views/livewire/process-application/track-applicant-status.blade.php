@@ -42,7 +42,7 @@
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
                             <option value="">Select District</option>
                             @foreach($districts as $d)
-                                <option value="{{ $d->lgd_code }}">{{ strtoupper($d->name) }}</option>
+                                <option value="{{ $d['lgd_code'] }}">{{ strtoupper($d['name']) }}</option>
                             @endforeach
                         </select>
                         @error('selected_district') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
