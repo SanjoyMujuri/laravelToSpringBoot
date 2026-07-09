@@ -307,12 +307,12 @@ $menuItems = [
 'route' => 'sql-runner',
 'permission' => 'canSqlRunner',
 ],
-[
+<!-- [
 'label' => 'Family Member Schemes',
 'icon' => $icons['default'] . $icons['dashboard_smile'],
 'route' => 'family-member-schemes',
 'permission' => 'canFamilyMemberSchemes',
-],
+], -->
 ];
 
 // Helper to check if any child is active
