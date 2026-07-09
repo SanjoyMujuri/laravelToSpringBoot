@@ -86,21 +86,29 @@ class SchemeApplicationsList extends Component
 
     public function viewSchemes($id)
     {
-        $member = DB::connection($this->conn)->table('fldc.apy_family_member_scheme')
-            ->where('id', $id)
-            ->first();
+        try {
+            $member = DB::connection($this->conn)->table('fldc.apy_family_member_scheme')
+                ->where('id', $id)
+                ->first();
 
-        if ($member) {
-            $this->selectedMemberName = $member->member_name;
-            
-            $this->selectedSchemeNames = $this->parsePgArray($member->scheme_names);
-            $this->selectedSrsSchemes = $this->parsePgArray($member->srs_schemes);
-            
-            $this->showSchemeModal = true;
-        } else {
+            if ($member) {
+                $this->selectedMemberName = $member->member_name;
+
+                $this->selectedSchemeNames = $this->parsePgArray($member->scheme_names);
+                $this->selectedSrsSchemes = $this->parsePgArray($member->srs_schemes);
+
+                $this->showSchemeModal = true;
+            } else {
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => 'Member details not found.',
+                ]);
+            }
+        } catch (\Exception $e) {
+            dd($e);
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Member details not found.',
+                'message' => 'An error occurred while fetching scheme details.',
             ]);
         }
     }
@@ -118,12 +126,12 @@ class SchemeApplicationsList extends Component
         if (empty($pgArrayString) || $pgArrayString === '{}') {
             return [];
         }
-        
+
         $trimmed = trim($pgArrayString, '{}');
         if (empty($trimmed)) {
             return [];
         }
-        
+
         return str_getcsv($trimmed, ',', '"');
     }
 
@@ -141,27 +149,31 @@ class SchemeApplicationsList extends Component
 
     public function render()
     {
-        $query = DB::connection($this->conn)->table('fldc.apy_family_member_scheme');
+        try {
+            $query = DB::connection($this->conn)->table('fldc.apy_family_member_scheme');
 
-        if ($this->filterDistrict) {
-            $query->where('lgd_district_code', $this->filterDistrict);
-        }
-        if ($this->filterBlockUrban) {
-            $query->where('lgd_block_mc_code', $this->filterBlockUrban);
-        }
-        if ($this->filterGpWard) {
-            $query->where('lgd_gp_ward_code', $this->filterGpWard);
-        }
+            if ($this->filterDistrict) {
+                $query->where('lgd_district_code', $this->filterDistrict);
+            }
+            if ($this->filterBlockUrban) {
+                $query->where('lgd_block_mc_code', $this->filterBlockUrban);
+            }
+            if ($this->filterGpWard) {
+                $query->where('lgd_gp_ward_code', $this->filterGpWard);
+            }
 
-        if (!empty($this->search)) {
-            $searchTerm = '%' . trim($this->search) . '%';
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('member_name', 'ilike', $searchTerm)
-                  ->orWhere('aadhaar_no', 'like', $searchTerm);
-            });
-        }
+            if (!empty($this->search)) {
+                $searchTerm = '%' . trim($this->search) . '%';
+                $query->where(function ($q) use ($searchTerm) {
+                    $q->where('member_name', 'ilike', $searchTerm)
+                        ->orWhere('aadhaar_no', 'like', $searchTerm);
+                });
+            }
 
-        $members = $query->paginate($this->perPage);
+            $members = $query->paginate($this->perPage);
+        } catch (\Exception $e) {
+            dd($e);
+        }
 
         return view('livewire.process-application.scheme-applications-list', [
             'members' => $members
