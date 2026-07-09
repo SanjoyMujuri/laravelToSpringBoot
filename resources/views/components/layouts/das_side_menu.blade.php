@@ -91,6 +91,11 @@ $menuItems = [
 'route' => 'reverted-applications',
 'permission' => 'canRevertedApplications',
 ],
+[
+'label' => 'Family Member Schemes',
+'route' => 'family-member-schemes',
+'permission' => 'canFamilyMemberSchemes',
+],
 // [
 // 'label' => 'Edit Applications',
 // 'route' => 'edit-applications',
