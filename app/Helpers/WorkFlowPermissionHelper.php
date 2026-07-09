@@ -647,4 +647,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-consolidated-enquiry-mis', $schemeId);
     }
+    public static function canFamilyMemberSchemes($schemeId = null): bool
+    {
+        return self::hasPermission('family-member-schemes', $schemeId);
+    }
 }

@@ -47,6 +47,7 @@ use App\Livewire\ProcessApplication\EnquiryApplicationsList;
 use App\Livewire\ProcessApplication\ExportExcelSubmittedLists;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
+use App\Livewire\ProcessApplication\SchemeApplicationsList;
 use App\Livewire\RoleOfficeTypeMappings\Create;
 use App\Livewire\RolerankManagement;
 use App\Livewire\SchemeTabFieldManager;
@@ -213,6 +214,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/export-excel-submitted-lists', ExportExcelSubmittedLists::class)->middleware('permission.redirect:canSubmittedApplications')->name('export-excel-submitted-lists');
     Route::get('/edit-applications', EditApplicationsList::class)->middleware('permission.redirect:canEditApplication')->name('edit-applications');
     Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
+    Route::get('/family-member-schemes', SchemeApplicationsList::class)->middleware('permission.redirect:canFamilyMemberSchemes')->name('family-member-schemes');
 
     // / Global Dynamic Workflow Routes
     Route::get('dynamic-workflow-config', WorkflowWizard::class)->middleware('permission.redirect:canDynamicWorkflowManagement')->name('dynamic-workflow-config');
