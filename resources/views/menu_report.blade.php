@@ -4,50 +4,147 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Menu Permissions & Routes Report</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
-        .group-row { background-color: #f1f5f9; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8fafc;
+            padding: 24px;
+            margin: 0;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border: 1px solid #f1f5f9;
+        }
+        .header {
+            background: linear-gradient(to right, #ea580c, #f59e0b);
+            padding: 32px;
+            text-align: center;
+            color: white;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        .header p {
+            margin: 8px 0 0;
+            font-size: 14px;
+            color: #ffedd5;
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        th {
+            background-color: #f9fafb;
+            color: #4b5563;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        td {
+            padding: 16px;
+            font-size: 14px;
+            border-bottom: 1px solid #f3f4f6;
+            color: #374151;
+        }
+        .group-row td {
+            background-color: #f1f5f9;
+            font-weight: 600;
+            border-top: 2px solid #e5e7eb;
+            color: #1f2937;
+        }
+        .child-row, .flat-row {
+            transition: background-color 0.2s;
+        }
+        .child-row:hover, .flat-row:hover {
+            background-color: #fff7ed;
+        }
+        .child-label {
+            display: flex;
+            align-items: center;
+            padding-left: 48px;
+        }
+        .dot {
+            width: 6px;
+            height: 6px;
+            background-color: #fb923c;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 12px;
+        }
+        .code-box {
+            font-family: monospace;
+            color: #2563eb;
+            background-color: #eff6ff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .perm-box {
+            font-family: monospace;
+            color: #7e22ce;
+            background-color: #faf5ff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
     </style>
 </head>
-<body class="p-6 md:p-10">
-    <div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
-        <div class="bg-gradient-to-r from-orange-600 to-amber-500 p-6 md:p-8">
-            <h1 class="text-3xl font-bold text-white text-center drop-shadow-md">Menu Routes & Permissions</h1>
-            <p class="text-orange-100 text-center mt-2 text-sm font-medium">Generated Dynamically from Laravel Config</p>
+<body>
+@php
+$menuItems = \App\Helpers\MenuHelper::getMenuItems();
+@endphp
+    <div class="container">
+        <div class="header">
+            <h1>Menu Routes & Permissions</h1>
+            <p>Generated Dynamically (No External Links Used)</p>
         </div>
         
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+        <div class="table-responsive">
+            <table>
+                <thead>
                     <tr>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Menu Name</th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Route Name</th>
-                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Permission</th>
+                        <th>Menu Name</th>
+                        <th>Route Name</th>
+                        <th>Permission</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-100">
-                    @foreach(config('menu.items') as $item)
+                <tbody>
+                    @foreach($menuItems as $item)
                         @if(isset($item['children']))
-                            <tr class="group-row border-t-2 border-gray-200">
-                                <td class="px-6 py-3 text-sm font-bold text-gray-800" colspan="2">📁 {{ $item['label'] }}</td>
-                                <td class="px-6 py-3 text-sm font-mono text-purple-700 bg-purple-50/50">{{ $item['permission'] ?? '-' }}</td>
+                            <tr class="group-row">
+                                <td colspan="2">📁 {{ $item['label'] }}</td>
+                                <td><span class="perm-box">{{ $item['permission'] ?? '-' }}</span></td>
                             </tr>
                             @foreach($item['children'] as $child)
-                                <tr class="hover:bg-orange-50 transition-colors">
-                                    <td class="px-6 py-4 pl-12 text-sm text-gray-700 flex items-center">
-                                        <span class="w-1.5 h-1.5 bg-orange-400 rounded-full mr-3"></span>{{ $child['label'] }}
+                                <tr class="child-row">
+                                    <td>
+                                        <div class="child-label">
+                                            <span class="dot"></span>{{ $child['label'] }}
+                                        </div>
                                     </td>
-                                    <td class="px-6 py-4 text-sm text-blue-600 font-mono bg-blue-50/50">{{ $child['route'] ?? '-' }}</td>
-                                    <td class="px-6 py-4 text-sm font-mono text-purple-600 bg-purple-50/50">{{ $child['permission'] ?? '-' }}</td>
+                                    <td><span class="code-box">{{ $child['route'] ?? '-' }}</span></td>
+                                    <td><span class="perm-box">{{ $child['permission'] ?? '-' }}</span></td>
                                 </tr>
                             @endforeach
                         @else
-                            <tr class="hover:bg-orange-50 transition-colors border-t border-gray-100">
-                                <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $item['label'] }}</td>
-                                <td class="px-6 py-4 text-sm text-blue-600 font-mono bg-blue-50/50">{{ $item['route'] ?? '-' }}</td>
-                                <td class="px-6 py-4 text-sm font-mono text-purple-600 bg-purple-50/50">{{ $item['permission'] ?? '-' }}</td>
+                            <tr class="flat-row">
+                                <td style="font-weight: 500;">{{ $item['label'] }}</td>
+                                <td><span class="code-box">{{ $item['route'] ?? '-' }}</span></td>
+                                <td><span class="perm-box">{{ $item['permission'] ?? '-' }}</span></td>
                             </tr>
                         @endif
                     @endforeach

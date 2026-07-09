@@ -2,9 +2,9 @@
 $user = auth()->user();
 $stage = request()->route('stage');
 
-// Define Icons and Menu Structure from config
-$icons = config('menu.icons', []);
-$menuItems = config('menu.items', []);
+// Load Icons and Menu Structure from the Helper to ensure speed and consistency
+$icons = \App\Helpers\MenuHelper::getIcons();
+$menuItems = \App\Helpers\MenuHelper::getMenuItems();
 
 // Helper to check if any child is active
 $getActiveGroup = function ($item) {
