@@ -324,6 +324,155 @@
         @endif
     </div>
 
+    {{-- ── DRAFT EDIT BANNER – Family-level changes ── --}}
+    @if(!empty($draftComparison['found']) && ($showEditChanges ?? false))
+    @php
+        $dcOld  = $draftComparison['old_data']  ?? [];
+        $dcNew  = $draftComparison['new_data']  ?? [];
+        $dcMeta = $draftComparison['draft_meta'];
+
+        // Fields to compare at the family level
+        $familyDiffFields = [
+            'address'                 => 'Address',
+            'areaType'                => 'Area Type',
+            'noOfLiterateAdults'      => 'No. of Literate Adults',
+            'noOfIlliterateAdults'    => 'No. of Illiterate Adults',
+            'totalFamilyMembers'      => 'Total Family Members',
+            'totalAnnualFamilyIncome' => 'Total Annual Family Income',
+            'liftingMonthlyRation'    => 'Lifting Monthly Ration',
+            'rationCardHouseholdId'   => 'Ration Card Household ID',
+            'hasDigitalRationCard'    => 'Has Digital Ration Card',
+        ];
+
+        $familyChanges = [];
+        foreach ($familyDiffFields as $key => $label) {
+            $oldVal = $dcOld[$key] ?? null;
+            $newVal = $dcNew[$key] ?? null;
+            // Normalize booleans for comparison
+            $oldNorm = is_bool($oldVal) ? ($oldVal ? 'Yes' : 'No') : $oldVal;
+            $newNorm = is_bool($newVal) ? ($newVal ? 'Yes' : 'No') : $newVal;
+            if ((string)$oldNorm !== (string)$newNorm) {
+                $familyChanges[] = [
+                    'label' => $label,
+                    'old'   => $oldNorm ?? '—',
+                    'new'   => $newNorm ?? '—',
+                ];
+            }
+        }
+    @endphp
+    <div class="bg-amber-50 border border-amber-200 rounded-xl overflow-hidden shadow-sm"
+         x-data="{ showDraftChanges: true }">
+        {{-- Header --}}
+        <div class="flex items-center justify-between px-4 py-3 bg-amber-100 border-b border-amber-200">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-edit text-amber-600"></i>
+                <span class="text-xs font-extrabold text-amber-800 uppercase tracking-wider">Application Edit Detected</span>
+                <span class="text-[10px] font-semibold text-amber-600 bg-amber-200 px-2 py-0.5 rounded-full">
+                    Edited by: {{ $dcMeta->editor_username ?? $dcMeta->created_by ?? 'N/A' }} {{ !empty($dcMeta->editor_designation) ? '('.$dcMeta->editor_designation.')' : '' }}
+                    &mdash;
+                    {{ $dcMeta->created_at ? \Carbon\Carbon::parse($dcMeta->created_at)->format('d M Y, h:i A') : '' }}
+                </span>
+            </div>
+            <button type="button" @click="showDraftChanges = !showDraftChanges"
+                class="text-amber-600 hover:text-amber-800 text-xs font-bold transition">
+                <span x-text="showDraftChanges ? 'Hide' : 'Show Changes'"></span>
+                <i :class="showDraftChanges ? 'fas fa-chevron-up ml-1' : 'fas fa-chevron-down ml-1'"></i>
+            </button>
+        </div>
+
+        {{-- Remarks --}}
+        @if(!empty($dcMeta->remarks))
+        <div class="px-4 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-800">
+            <i class="fas fa-comment-alt mr-1"></i>
+            <span class="font-semibold">Remarks:</span> {{ $dcMeta->remarks }}
+        </div>
+        @endif
+
+        {{-- Family-level diff table --}}
+        <div x-show="showDraftChanges" x-collapse>
+            @if(count($familyChanges) > 0)
+            <div class="px-4 py-3">
+                <p class="text-[10px] font-bold text-amber-700 uppercase tracking-wider mb-2 flex items-center gap-1">
+                    <i class="fas fa-home"></i> Family-Level Changes
+                </p>
+                <table class="w-full text-xs border-collapse">
+                    <thead>
+                        <tr class="text-[10px] uppercase tracking-wider text-gray-500">
+                            <th class="text-left py-1.5 px-2 font-bold w-1/4">Field</th>
+                            <th class="text-left py-1.5 px-2 font-bold w-[37.5%] text-red-700"><i class="fas fa-arrow-left mr-1"></i>Before (Old)</th>
+                            <th class="text-left py-1.5 px-2 font-bold w-[37.5%] text-emerald-700"><i class="fas fa-arrow-right mr-1"></i>After (New)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-amber-100">
+                        @foreach($familyChanges as $change)
+                        <tr class="hover:bg-amber-50/80">
+                            <td class="py-1.5 px-2 font-semibold text-gray-700">{{ $change['label'] }}</td>
+                            <td class="py-1.5 px-2">
+                                <span class="inline-block bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded font-mono">{{ $change['old'] }}</span>
+                            </td>
+                            <td class="py-1.5 px-2">
+                                <span class="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-mono font-bold">{{ $change['new'] }}</span>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @else
+            <div class="px-4 py-3 text-xs text-amber-700 italic">No family-level field changes detected.</div>
+            @endif
+
+            {{-- Quick member change summary --}}
+            @php
+                $oldMembers = collect($dcOld['members'] ?? []);
+                $newMembers = collect($dcNew['members'] ?? []);
+                $memberChangeSummary = [];
+                foreach ($newMembers as $nm) {
+                    $om = $oldMembers->firstWhere('memberId', $nm['memberId'] ?? null);
+                    if (!$om) continue;
+                    $changedCount = 0;
+                    foreach ($nm as $k => $nv) {
+                        if (in_array($k, ['otherSpecificIds','govtSchemeBenefits','natureOfEmployment'])) continue;
+                        $ov = $om[$k] ?? null;
+                        $ovN = is_bool($ov) ? ($ov ? 'Yes' : 'No') : (string)($ov ?? '');
+                        $nvN = is_bool($nv) ? ($nv ? 'Yes' : 'No') : (string)($nv ?? '');
+                        if ($ovN !== $nvN) $changedCount++;
+                    }
+                    
+                    $hasOtherIdsDiff = json_encode($om['otherSpecificIds'] ?? []) !== json_encode($nm['otherSpecificIds'] ?? []);
+                    $hasGovtSchemesDiff = json_encode($om['govtSchemeBenefits'] ?? []) !== json_encode($nm['govtSchemeBenefits'] ?? []);
+                    $hasEmploymentDiff = json_encode($om['natureOfEmployment'] ?? []) !== json_encode($nm['natureOfEmployment'] ?? []);
+                    
+                    if ($hasOtherIdsDiff) $changedCount++;
+                    if ($hasGovtSchemesDiff) $changedCount++;
+                    if ($hasEmploymentDiff) $changedCount++;
+
+                    if ($changedCount > 0) {
+                        $memberChangeSummary[$nm['memberId']] = $changedCount;
+                    }
+                }
+            @endphp
+            @if(count($memberChangeSummary) > 0)
+            <div class="px-4 pb-3">
+                <p class="text-[10px] font-bold text-amber-700 uppercase tracking-wider mb-2 flex items-center gap-1">
+                    <i class="fas fa-users"></i> Member-Level Changes
+                </p>
+                <div class="flex flex-wrap gap-2">
+                @foreach($memberChangeSummary as $mId => $cnt)
+                    @php
+                        $mName = $newMembers->firstWhere('memberId', $mId)['memberName'] ?? ('Member #'.$mId);
+                    @endphp
+                    <span class="text-[10px] px-2 py-1 bg-orange-100 text-orange-800 border border-orange-200 rounded-full font-semibold">
+                        {{ $mName }}: {{ $cnt }} field(s) changed
+                    </span>
+                @endforeach
+                </div>
+            </div>
+            @endif
+        </div>
+    </div>
+    @endif
+
 
     {{-- Family demographics & Income details --}}
     <div class="rounded-xl py-2 px-3 text-white flex flex-row items-center justify-between gap-1 shadow-sm overflow-hidden whitespace-nowrap"
@@ -573,6 +722,10 @@
                 }
                 $memberTabs['benefits'] = 'G. Benefits';
                 $memberTabs['documents'] = 'Uploaded Documents';
+                // Add Data Changes tab only when a draft edit record exists for this application and member has changes
+                if (!empty($draftComparison['found']) && ($showEditChanges ?? false) && isset($memberChangeSummary[$m->id])) {
+                    $memberTabs['data_changes'] = 'Data Changes';
+                }
                 @endphp
                 @foreach ($memberTabs as $tabKey => $tabLabel)
                 <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
@@ -1166,6 +1319,276 @@
                     @endforeach
                     @endif
                 </div>
+
+                {{-- DATA CHANGES TAB --}}
+                @if(!empty($draftComparison['found']) && ($showEditChanges ?? false) && isset($memberChangeSummary[$m->id]))
+                <div x-show="activeMemberTab['{{ $m->memberIdKey }}'] === 'data_changes'"
+                     x-cloak
+                     class="space-y-4 text-xs">
+                    @php
+                        $dcOldMembers = collect($draftComparison['old_data']['members'] ?? []);
+                        $dcNewMembers = collect($draftComparison['new_data']['members'] ?? []);
+
+                        // Match by memberId (UUID from families table)
+                        $oldMember = $dcOldMembers->firstWhere('memberId', $m->id);
+                        $newMember = $dcNewMembers->firstWhere('memberId', $m->id);
+
+                        // Human-readable labels for member fields
+                        $memberFieldLabels = [
+                            'memberName'                      => 'Member Name',
+                            'gender'                          => 'Gender',
+                            'dateOfBirth'                     => 'Date of Birth',
+                            'aadhaarNo'                       => 'Aadhaar No',
+                            'nameAsInAadhar'                  => 'Name as in Aadhaar',
+                            'genderAsInAadhar'                => 'Gender as in Aadhaar',
+                            'dobAsInAadhar'                   => 'DOB as in Aadhaar',
+                            'mobileNo'                        => 'Mobile No',
+                            'epicNo'                          => 'EPIC (Voter ID) No',
+                            'panNo'                           => 'PAN No',
+                            'panName'                         => 'PAN Name',
+                            'bankName'                        => 'Bank Name',
+                            'bankAccountNo'                   => 'Bank Account No',
+                            'ifscCode'                        => 'IFSC Code',
+                            'relationWithHeadOfFamily'        => 'Relation with HoF',
+                            'socialCategory'                  => 'Social Category',
+                            'religion'                        => 'Religion',
+                            'literacyStatus'                  => 'Literacy Status',
+                            'highestEducationalQualifications'=> 'Highest Education',
+                            'isDisabled'                      => 'Is Disabled',
+                            'disabilityPercentage'            => 'Disability %',
+                            'disabilityIdNo'                  => 'Disability Cert No',
+                            'hasPanCard'                      => 'Has PAN Card',
+                            'isHoF'                           => 'Is HoF',
+                            'isChild'                         => 'Is Child',
+                            'ownsLand'                        => 'Owns Land',
+                            'landholdingSizeDecimals'         => 'Landholding (Decimals)',
+                            'hasFourWheeler'                  => 'Has 4-Wheeler',
+                            'vehicleCount'                    => 'Vehicle Count',
+                            'vehicleModel'                    => 'Vehicle Model',
+                            'vehicleRegistrationNo'           => 'Vehicle Reg. No',
+                            'paysIncomeOrProfessionalTax'     => 'Pays Income/Prof. Tax',
+                            'professionalTaxProfession'       => 'Professional Tax Profession',
+                            'isRegisteredGst'                 => 'Is Registered GST',
+                            'gstin'                           => 'GSTIN',
+                            'hasThreePuccaRooms'              => 'Has 3 Pucca Rooms',
+                            'holdsConstitutionalPost'         => 'Holds Constitutional Post',
+                            'constitutionalPostMemberNo'      => 'Constitutional Post Member No',
+                            'isGovtPensioner'                 => 'Is Govt Pensioner',
+                            'govtPensionerMemberNo'           => 'Govt Pensioner Member No',
+                            'hasHealthInsurance'              => 'Has Health Insurance',
+                            'healthInsuranceType'             => 'Health Insurance Type',
+                            'healthInsuranceSumAssured'       => 'Health Insurance Sum Assured',
+                            'healthInsuranceAnnualPremium'    => 'Health Insurance Premium (Annual)',
+                            'healthInsuranceUrn'              => 'Health Insurance URN',
+                            'digitalRationCardNo'             => 'Digital Ration Card No',
+                            'digitalRationCardType'           => 'Digital Ration Card Type',
+                            'applyingForAnnapurnaBhandar'     => 'Applying for Annapurna Bhandar',
+                            'assemblyConstituencyNo'          => 'Assembly Constituency No',
+                            'partNo'                          => 'Part No',
+                            'schoolName'                      => 'School Name',
+                            'schoolType'                      => 'School Type',
+                            'schoolGrade'                     => 'School Grade',
+                            'vaccinationStatus'               => 'Vaccination Status',
+                            'vaccinationCardId'               => 'Vaccination Card ID',
+                            'vaccinationSkipReasonOrDate'     => 'Vaccination Skip Reason/Date',
+                            'caaApplicationNo'                => 'CAA Application No',
+                            'caaCertificateNo'                => 'CAA Certificate No',
+                            'caaApplicationStatus'            => 'CAA Application Status',
+                            'sir2026TribunalStatus'           => 'SIR 2026 Tribunal Status',
+                            'sir2026CaseDetails'              => 'SIR 2026 Case Details',
+                        ];
+
+                        // Scalar diffs
+                        $memberFieldDiffs = [];
+                        if ($oldMember && $newMember) {
+                            foreach ($memberFieldLabels as $key => $label) {
+                                $ov = $oldMember[$key] ?? null;
+                                $nv = $newMember[$key] ?? null;
+                                $ovN = is_bool($ov) ? ($ov ? 'Yes' : 'No') : (string)($ov ?? '');
+                                $nvN = is_bool($nv) ? ($nv ? 'Yes' : 'No') : (string)($nv ?? '');
+                                if ($ovN !== $nvN) {
+                                    $memberFieldDiffs[] = ['label' => $label, 'old' => $ovN ?: '—', 'new' => $nvN ?: '—'];
+                                }
+                            }
+                        }
+
+                        // Other Specific IDs diff
+                        $oldOtherIds = $oldMember['otherSpecificIds'] ?? [];
+                        $newOtherIds = $newMember['otherSpecificIds'] ?? [];
+                        $otherIdChanged = json_encode($oldOtherIds) !== json_encode($newOtherIds);
+
+                        // Govt Scheme Benefits diff
+                        $oldSchemes = $oldMember['govtSchemeBenefits'] ?? [];
+                        $newSchemes = $newMember['govtSchemeBenefits'] ?? [];
+                        $schemesChanged = json_encode($oldSchemes) !== json_encode($newSchemes);
+
+                        // Nature of Employment diff
+                        $oldEmp = $oldMember['natureOfEmployment'] ?? [];
+                        $newEmp = $newMember['natureOfEmployment'] ?? [];
+                        $empChanged = json_encode(sort($oldEmp)) !== json_encode(sort($newEmp));
+                    @endphp
+
+                    @if(!$oldMember || !$newMember)
+                        <div class="flex items-center gap-2 p-4 bg-gray-50 rounded-xl border border-gray-200 text-gray-500 italic">
+                            <i class="fas fa-info-circle text-gray-400"></i>
+                            No draft data found for this member in the edit record.
+                        </div>
+                    @elseif(count($memberFieldDiffs) === 0 && !$otherIdChanged && !$schemesChanged && !$empChanged)
+                        <div class="flex items-center gap-2 p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-700">
+                            <i class="fas fa-check-circle"></i>
+                            <span class="font-semibold">No changes detected for this member.</span>
+                        </div>
+                    @else
+                        {{-- Header summary --}}
+                        <div class="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl">
+                            <i class="fas fa-exchange-alt text-amber-600"></i>
+                            <span class="font-extrabold text-amber-800 text-xs uppercase tracking-wider">Changes Detected</span>
+                            <span class="text-[10px] px-2 py-0.5 bg-amber-200 text-amber-900 rounded-full font-bold">
+                                {{ count($memberFieldDiffs) }} field(s)
+                                @if($otherIdChanged) + Other IDs @endif
+                                @if($schemesChanged) + Govt Schemes @endif
+                                @if($empChanged) + Employment @endif
+                            </span>
+                        </div>
+
+                        {{-- Scalar diff table --}}
+                        @if(count($memberFieldDiffs) > 0)
+                        <div class="rounded-xl border border-gray-200 overflow-hidden">
+                            <table class="w-full text-xs">
+                                <thead class="bg-gray-100">
+                                    <tr class="text-[10px] uppercase tracking-wider text-gray-500">
+                                        <th class="text-left py-2 px-3 font-bold">Field</th>
+                                        <th class="text-left py-2 px-3 font-bold text-red-700 w-[38%]">
+                                            <i class="fas fa-arrow-left mr-1"></i>Old Value
+                                        </th>
+                                        <th class="text-left py-2 px-3 font-bold text-emerald-700 w-[38%]">
+                                            <i class="fas fa-arrow-right mr-1"></i>New Value
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    @foreach($memberFieldDiffs as $diff)
+                                    <tr class="hover:bg-amber-50/50 transition">
+                                        <td class="py-2 px-3 font-semibold text-gray-700 whitespace-nowrap">{{ $diff['label'] }}</td>
+                                        <td class="py-2 px-3">
+                                            <span class="inline-block bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded font-mono break-all">
+                                                {{ $diff['old'] }}
+                                            </span>
+                                        </td>
+                                        <td class="py-2 px-3">
+                                            <span class="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-mono font-bold break-all">
+                                                {{ $diff['new'] }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                        @endif
+
+                        {{-- Other Specific IDs --}}
+                        @if($otherIdChanged)
+                        <div class="rounded-xl border border-blue-200 overflow-hidden">
+                            <div class="bg-blue-50 px-3 py-2 border-b border-blue-200">
+                                <span class="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider"><i class="fas fa-id-badge mr-1"></i>Other Specific IDs Changed</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 p-3">
+                                <div>
+                                    <p class="text-[10px] font-bold text-red-600 uppercase mb-1"><i class="fas fa-arrow-left mr-1"></i>Old</p>
+                                    @forelse($oldOtherIds as $oid)
+                                    <div class="text-[11px] bg-red-50 border border-red-100 rounded px-2 py-1 mb-1">
+                                        <span class="font-bold">{{ $oid['idType'] ?? '' }}</span>: {{ $oid['idNo'] ?? '' }}
+                                        @if(!empty($oid['issueDate'])) <span class="text-gray-500">({{ $oid['issueDate'] }})</span>@endif
+                                    </div>
+                                    @empty
+                                    <span class="text-gray-400 italic">None</span>
+                                    @endforelse
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-bold text-emerald-600 uppercase mb-1"><i class="fas fa-arrow-right mr-1"></i>New</p>
+                                    @forelse($newOtherIds as $oid)
+                                    <div class="text-[11px] bg-emerald-50 border border-emerald-100 rounded px-2 py-1 mb-1">
+                                        <span class="font-bold">{{ $oid['idType'] ?? '' }}</span>: {{ $oid['idNo'] ?? '' }}
+                                        @if(!empty($oid['issueDate'])) <span class="text-gray-500">({{ $oid['issueDate'] }})</span>@endif
+                                    </div>
+                                    @empty
+                                    <span class="text-gray-400 italic">None</span>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
+                        @endif
+
+                        {{-- Govt Scheme Benefits --}}
+                        @if($schemesChanged)
+                        <div class="rounded-xl border border-violet-200 overflow-hidden">
+                            <div class="bg-violet-50 px-3 py-2 border-b border-violet-200">
+                                <span class="text-[10px] font-extrabold text-violet-700 uppercase tracking-wider"><i class="fas fa-hand-holding-usd mr-1"></i>Govt Scheme Benefits Changed</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 p-3">
+                                <div>
+                                    <p class="text-[10px] font-bold text-red-600 uppercase mb-1">Old</p>
+                                    @forelse($oldSchemes as $s)
+                                    <div class="text-[11px] bg-red-50 border border-red-100 rounded px-2 py-1 mb-1">
+                                        {{ $s['schemeName'] ?? '' }} &mdash; Opt Out: {{ ($s['optOut'] ?? false) ? 'Yes' : 'No' }}
+                                    </div>
+                                    @empty
+                                    <span class="text-gray-400 italic">None</span>
+                                    @endforelse
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-bold text-emerald-600 uppercase mb-1">New</p>
+                                    @forelse($newSchemes as $s)
+                                    <div class="text-[11px] bg-emerald-50 border border-emerald-100 rounded px-2 py-1 mb-1">
+                                        {{ $s['schemeName'] ?? '' }} &mdash; Opt Out: {{ ($s['optOut'] ?? false) ? 'Yes' : 'No' }}
+                                    </div>
+                                    @empty
+                                    <span class="text-gray-400 italic">None</span>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
+                        @endif
+
+                        {{-- Nature of Employment --}}
+                        @if($empChanged)
+                        <div class="rounded-xl border border-teal-200 overflow-hidden">
+                            <div class="bg-teal-50 px-3 py-2 border-b border-teal-200">
+                                <span class="text-[10px] font-extrabold text-teal-700 uppercase tracking-wider"><i class="fas fa-briefcase mr-1"></i>Nature of Employment Changed</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 p-3">
+                                <div>
+                                    <p class="text-[10px] font-bold text-red-600 uppercase mb-1">Old</p>
+                                    @if(count($oldEmp))
+                                    <div class="flex flex-wrap gap-1">
+                                    @foreach($oldEmp as $e)
+                                        <span class="bg-red-50 border border-red-200 text-red-700 text-[10px] px-2 py-0.5 rounded-full">{{ str_replace('_', ' ', $e) }}</span>
+                                    @endforeach
+                                    </div>
+                                    @else
+                                    <span class="text-gray-400 italic">None</span>
+                                    @endif
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-bold text-emerald-600 uppercase mb-1">New</p>
+                                    @if(count($newEmp))
+                                    <div class="flex flex-wrap gap-1">
+                                    @foreach($newEmp as $e)
+                                        <span class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] px-2 py-0.5 rounded-full">{{ str_replace('_', ' ', $e) }}</span>
+                                    @endforeach
+                                    </div>
+                                    @else
+                                    <span class="text-gray-400 italic">None</span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                        @endif
+
+                    @endif {{-- end has changes --}}
+                </div>
+                @endif {{-- end draftComparison found --}}
 
             </div>
             @endforeach
