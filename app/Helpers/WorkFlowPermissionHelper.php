@@ -656,4 +656,3 @@ class WorkFlowPermissionHelper
         return self::hasPermission('family-member-schemes', $schemeId);
     }
 }
-
