@@ -130,42 +130,36 @@
                         <div class="inline-block min-w-full align-middle">
                             <div class="overflow-hidden border-t border-gray-100 dark:border-gray-700">
                                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
-                                    <thead class="bg-orange-50/80 dark:bg-gray-700/60 text-xs text-orange-900 dark:text-orange-300 uppercase font-bold tracking-wider border-b-2 border-orange-100 dark:border-gray-700">
-                                        <tr>
-                                            <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Sl. No.</th>
-                                            <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Application ID</th>
-                                            <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Name</th>
-                                            <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Mobile No</th>
-                                            <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Aadhaar No</th>
-                                            <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Eligibility</th>
-                                            <th scope="col" class="px-6 py-3.5 text-center whitespace-nowrap">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                        @foreach($trackResult as $index => $result)
-                                            <tr class="hover:bg-orange-50/20 dark:hover:bg-orange-950/5 transition-colors duration-150">
-                                                <td class="px-6 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
-                                                    {{ $index + 1 }}
-                                                </td>
-                                                <td class="px-6 py-4 whitespace-nowrap">
-                                                    <span class="font-mono text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 px-2.5 py-1 rounded border border-gray-200/60 dark:border-gray-700/40">
-                                                        {{ $result['application_id'] }}
-                                                    </span>
-                                                </td>
-                                                <td class="px-6 py-4 font-bold text-gray-900 dark:text-white min-w-[140px]">
-                                                    {{ $result['member_name'] }}
-                                                </td>
-                                                <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                                                    {{ $result['mobile_no'] }}
-                                                </td>
-                                                <td class="px-6 py-4 font-mono text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                                                    {{ $result['aadhaar_no'] ? \App\Helpers\PdfReceiptHelper::maskAadhaar($result['aadhaar_no']) : 'N/A' }}
-                                                </td>
-                                                <td class="px-6 py-4 whitespace-nowrap">
-                                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border shadow-xs {{ $result['is_eligible'] == 1 ? 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800' : 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800' }}">
-                                                        {{ $result['eligibility_label'] }}
-                                                    </span>
-                                                </td>
+                                            <thead class="bg-orange-50/80 dark:bg-gray-700/60 text-xs text-orange-900 dark:text-orange-300 uppercase font-bold tracking-wider border-b-2 border-orange-100 dark:border-gray-700">
+                                                <tr>
+                                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Sl. No.</th>
+                                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Application ID</th>
+                                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Name</th>
+                                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Mobile No</th>
+                                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Aadhaar No</th>
+                                                    <th scope="col" class="px-6 py-3.5 text-center whitespace-nowrap">Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                                @foreach($trackResult as $index => $result)
+                                                    <tr class="hover:bg-orange-50/20 dark:hover:bg-orange-950/5 transition-colors duration-150">
+                                                        <td class="px-6 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
+                                                            {{ $index + 1 }}
+                                                        </td>
+                                                        <td class="px-6 py-4 whitespace-nowrap">
+                                                            <span class="font-mono text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 px-2.5 py-1 rounded border border-gray-200/60 dark:border-gray-700/40">
+                                                                {{ $result['application_id'] }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="px-6 py-4 font-bold text-gray-900 dark:text-white min-w-[140px]">
+                                                            {{ $result['member_name'] }}
+                                                        </td>
+                                                        <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                                            {{ $result['mobile_no'] }}
+                                                        </td>
+                                                        <td class="px-6 py-4 font-mono text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                                            {{ $result['aadhaar_no'] ? \App\Helpers\PdfReceiptHelper::maskAadhaar($result['aadhaar_no']) : 'N/A' }}
+                                                        </td>
                                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                                     @php
                                                         $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
