@@ -178,7 +178,8 @@ class AyConsolidatedEnquiryMIS extends Component
             SELECT
                 {$groupCol} AS group_code,
                 COUNT(1) FILTER (WHERE (next_level_role_id > 10 OR next_level_role_id < 0) AND under_enquiry = true) AS enq_completed,
-                COUNT(1) FILTER (WHERE next_level_role_id = 10 AND under_enquiry = true) AS enq_pending
+                COUNT(1) FILTER (WHERE next_level_role_id = 10 AND under_enquiry = true) AS enq_pending,
+                COUNT(1) FILTER (WHERE (next_level_role_id >= 4 OR next_level_role_id <= 9) AND under_enquiry = true) AS enq_reverted
             FROM dbt_apy.family_members
             WHERE is_deleted = false AND applying_for_annapurna_bhandar = true AND under_enquiry = true {$where}
             GROUP BY {$groupCol}
@@ -234,7 +235,8 @@ class AyConsolidatedEnquiryMIS extends Component
             }
             $stats[$code]['enq_completed']       += (int) ($row->enq_completed ?? 0);
             $stats[$code]['enq_pending']         += (int) ($row->enq_pending   ?? 0);
-            $stats[$code]['total_under_enquiry'] += (int) ($row->enq_completed ?? 0) + (int) ($row->enq_pending ?? 0);
+            $stats[$code]['enq_reverted'] += (int) ($row->enq_reverted ?? 0);
+            $stats[$code]['total_under_enquiry'] += (int) ($row->enq_completed ?? 0) + (int) ($row->enq_pending ?? 0) + (int) ($row->enq_reverted ?? 0);
         }
 
         return $stats;
@@ -245,6 +247,7 @@ class AyConsolidatedEnquiryMIS extends Component
         return [
             'enq_completed'       => 0,
             'enq_pending'         => 0,
+            'enq_reverted'        => 0,
             'total_under_enquiry' => 0,
         ];
     }
@@ -411,7 +414,7 @@ class AyConsolidatedEnquiryMIS extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys   = ['enq_completed', 'enq_pending', 'total_under_enquiry'];
+        $keys   = ['enq_completed', 'enq_pending', 'enq_reverted', 'total_under_enquiry'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -454,6 +457,7 @@ class AyConsolidatedEnquiryMIS extends Component
                 $loc,
                 'Enquiry Completed',
                 'Enquiry Pending',
+                'Enquiry Reverted',
                 'Total Under Enquiry',
             ]
         ];
@@ -464,6 +468,7 @@ class AyConsolidatedEnquiryMIS extends Component
                 $loc                 => $row['location_name'],
                 'Enquiry Completed'  => (int) $row['enq_completed'],
                 'Enquiry Pending'    => (int) $row['enq_pending'],
+                'Enquiry Reverted'   => (int) $row['enq_reverted'],
                 'Total Under Enquiry' => (int) $row['total_under_enquiry'],
             ];
         });
@@ -475,6 +480,7 @@ class AyConsolidatedEnquiryMIS extends Component
                 $loc                 => 'Grand Total',
                 'Enquiry Completed'  => (int) $t['enq_completed'],
                 'Enquiry Pending'    => (int) $t['enq_pending'],
+                'Enquiry Reverted'   => (int) $t['enq_reverted'],
                 'Total Under Enquiry' => (int) $t['total_under_enquiry'],
             ]);
         }

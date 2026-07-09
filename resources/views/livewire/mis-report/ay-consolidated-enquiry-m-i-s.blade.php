@@ -79,6 +79,17 @@
                             </div>
                         </th>
 
+                        {{-- Enquiry Reverted (NLR >= 4 AND NLR <= 9, under_enquiry = true) --}}
+                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                            style="background-color:#b45309 !important; color:#fef3c7 !important; min-width:150px; border-color:#92400e;">
+                            <div class="flex flex-col items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                Enquiry Reverted<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                            </div>
+                        </th>
+
                         {{-- Total Under Enquiry (under_enquiry = true) --}}
                         <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                             style="background-color:#92400e !important; color:#fde68a !important; min-width:155px; border-color:#78350f;">
@@ -118,6 +129,12 @@
                             {{ number_format($row['enq_pending']) }}
                         </td>
 
+                        {{-- Enquiry Reverted --}}
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                            style="color:#b45309;">
+                            {{ number_format($row['enq_reverted']) }}
+                        </td>
+
                         {{-- Total Under Enquiry --}}
                         <td class="px-3 py-2 text-center text-sm font-bold border border-gray-200"
                             style="color:#92400e;">
@@ -149,6 +166,12 @@
                         <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200"
                             style="color:#92400e; background-color:#fef3c7;">
                             {{ number_format($totals['enq_pending']) }}
+                        </td>
+
+                        {{-- Enquiry Reverted Total --}}
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200"
+                            style="color:#b45309; background-color:#fef3c7;">
+                            {{ number_format($totals['enq_reverted']) }}
                         </td>
 
                         {{-- Total Under Enquiry Total --}}
