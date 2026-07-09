@@ -226,9 +226,9 @@ class VerifierIndexTable extends Component
         } elseif ($this->verifier_filter == 3) {
             // Tab 4: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
-            if ($this->enquiry_conn) {
-                $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
-            }
+            // if ($this->enquiry_conn) {
+            //     $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
+            // }
         } else {
             // Default: show both or all applicable
             $defaultConds = [
