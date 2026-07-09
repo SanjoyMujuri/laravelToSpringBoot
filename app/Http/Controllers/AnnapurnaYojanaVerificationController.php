@@ -13,6 +13,7 @@ use App\Models\Panchayat;
 use App\Models\User;
 use App\Models\Ward;
 use App\Services\DocumentService;
+use App\Services\DraftDataComparisonService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -119,6 +120,9 @@ class AnnapurnaYojanaVerificationController extends Controller
         if (!$isProcess) {
             return redirect()->route('dashboard')->with('error', 'You are not authorized to access this page.');
         }
+        // Show edit changes feature flag
+        $showEditChanges = true;
+
 
         // $lgd_session = Session::get('lgd_session');
         // $role_id = Crypt::decryptString($lgd_session['role_id']);
@@ -129,7 +133,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         [$distCode] = $this->resolveLgdCodes();
 
-        $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE lgd_district_code = ? AND created_by_dist_code = ? AND id = ?::uuid AND is_deleted = false';
+        $familyQuery = 'SELECT id, tmp_application_id,lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE lgd_district_code = ? AND created_by_dist_code = ? AND id = ?::uuid AND is_deleted = false';
         $familyParams = [$distCode, $distCode, $family_id];
 
         $family = DB::connection($this->connRead)->selectOne($familyQuery, $familyParams);
@@ -572,7 +576,22 @@ class AnnapurnaYojanaVerificationController extends Controller
             }
         }
 
+        $draftComparison = null;
+        if ($showEditChanges) {
+            // ── Load Old vs New data from the draft edit table ──────────────────
+            $draftComparison = (new DraftDataComparisonService())->getComparisonData(
+                familyId: $family->id,
+                tmpApplicationId: (string) $family->tmp_application_id,
+                lgdDistrictCode: $lgd_district_code,
+                connection: $this->connRead
+            );
+        }
+
+
+
+
         return view('livewire.annapurna-yojana.details-page', [
+            'showEditChanges' => $showEditChanges,
             'family_id' => $family_id,
             'familyId' => $family_id,
             'family' => $family,
@@ -592,6 +611,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             'enquiry_offier_name' => $enquiry_offier_name,
             'enquiry_offier_designation' => $enquiry_offier_designation,
             'enquiryAttachmentUrl' => $enquiryAttachmentUrl,
+            'draftComparison' => $draftComparison,
         ]);
     }
 

@@ -201,13 +201,38 @@ class VerifierIndexTable extends Component
             $conditions[] = 'f.created_by_dist_code = ?';
             $bindings[] = $this->district_id;
         }
+        if ($this->rural_urban == 1) {
+            // Urban
+            if ($this->subdivision_id) {
+                $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->subdivision_id;
+            }
+            if ($this->blockurban) {
+                $conditions[] = 'f.lgd_block_mc_code = ?';
+                $bindings[] = $this->blockurban;
+            }
+            if ($this->gp_ward) {
+                $conditions[] = 'f.lgd_gp_ward_code = ?';
+                $bindings[] = $this->gp_ward;
+            }
+        } elseif ($this->rural_urban == 2) {
+            // Rural
+            if ($this->blockurban) {
+                $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->blockurban;
+                $conditions[] = 'f.lgd_block_mc_code = ?';
+                $bindings[] = $this->blockurban;
+            }
+            if ($this->gp_ward) {
+                $conditions[] = 'f.lgd_gp_ward_code = ?';
+                $bindings[] = $this->gp_ward;
+            }
+        } else {
+            if ($this->subdivision_id) {
+                $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->subdivision_id;
+            } elseif ($this->blockurban) {
+                $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->blockurban;
+            }
+        }
 
-        if ($this->subdivision_id) {
-            $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->subdivision_id;
-        }
-        if ($this->blockurban) {
-            $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->blockurban;
-        }
 
         // Verifier tab filter:
         if ($this->verifier_filter == 1 && $this->enquiry_conn) {
@@ -219,7 +244,7 @@ class VerifierIndexTable extends Component
             $conditions[] = "fm.lb_data_paid_apy = true";
         } elseif ($this->verifier_filter == 2) {
             // Tab 3: Pending after Enquiry (next_level_role_id = 15)
-            $conditions[] = "(f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13)";
+            $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
             if ($this->enquiry_conn) {
                 $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
             }
@@ -251,45 +276,30 @@ class VerifierIndexTable extends Component
 
 
 
-        if ($this->rural_urban == 1) {
-            // Urban
-            if ($this->blockurban) {
-                $conditions[] = 'f.lgd_block_mc_code = ?';
-                $bindings[] = $this->blockurban;
-            }
-            if ($this->gp_ward) {
-                $conditions[] = 'f.lgd_gp_ward_code = ?';
-                $bindings[] = $this->gp_ward;
-            }
-        } elseif ($this->rural_urban == 2) {
-            // Rural
-            if ($this->blockurban) {
-                $conditions[] = 'f.lgd_block_mc_code = ?';
-                $bindings[] = $this->blockurban;
-            }
-            if ($this->gp_ward) {
-                $conditions[] = 'f.lgd_gp_ward_code = ?';
-                $bindings[] = $this->gp_ward;
-            }
-        }
+
         if ($this->search !== '') {
-            $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
-                              OR CAST(f.app_serial AS TEXT) ILIKE ?
-                              OR hof.member_name ILIKE ?
-                              OR hof.mobile_no   ILIKE ?)';
+            $searchTerm = trim($this->search);
 
-            $term = '%' . $this->search . '%';
-            $appSerialTerm = $term;
+            if (preg_match('/^\d{12}$/', $searchTerm)) {
+                // If length is 12, trim first 3 digits and search on app_serial
+                $conditions[] = 'f.app_serial = ?';
+                $bindings[] = substr($searchTerm, 3);
+            } elseif (preg_match('/^\d{9}$/', $searchTerm)) {
+                // If length is 9, search directly on app_serial
+                $conditions[] = 'f.app_serial = ?';
+                $bindings[] = $searchTerm;
+            } else {
+                $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
+                                  OR CAST(f.app_serial AS TEXT) ILIKE ?
+                                  OR hof.member_name ILIKE ?
+                                  OR hof.mobile_no   ILIKE ?)';
 
-            // Extract the last 9 digits if search is a 12-digit number
-            if (preg_match('/^\d{12}$/', $this->search)) {
-                $appSerialTerm = '%' . substr($this->search, -9) . '%';
+                $term = '%' . $searchTerm . '%';
+                $bindings[] = $term;
+                $bindings[] = $term;
+                $bindings[] = $term;
+                $bindings[] = $term;
             }
-
-            $bindings[] = $term;
-            $bindings[] = $appSerialTerm;
-            $bindings[] = $term;
-            $bindings[] = $term;
         }
 
         return [implode(' AND ', $conditions), $bindings];
