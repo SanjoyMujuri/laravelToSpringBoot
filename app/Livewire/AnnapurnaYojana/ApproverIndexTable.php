@@ -158,6 +158,38 @@ class ApproverIndexTable extends Component
             $bindings[] = $this->district_id;
         }
 
+        if ($this->rural_urban == 1) {
+            // Urban
+            if ($this->subdivision_id) {
+                $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->subdivision_id;
+            }
+            if ($this->blockurban) {
+                $conditions[] = 'f.lgd_block_mc_code = ?';
+                $bindings[] = $this->blockurban;
+            }
+            if ($this->gp_ward) {
+                $conditions[] = 'f.lgd_gp_ward_code = ?';
+                $bindings[] = $this->gp_ward;
+            }
+        } elseif ($this->rural_urban == 2) {
+            // Rural
+            if ($this->blockurban) {
+                $conditions[] = 'f.lgd_block_mc_code = ?';
+                $bindings[] = $this->blockurban;
+            }
+            if ($this->gp_ward) {
+                $conditions[] = 'f.lgd_gp_ward_code = ?';
+                $bindings[] = $this->gp_ward;
+            }
+        } else {
+            if ($this->subdivision_id) {
+                $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->subdivision_id;
+            } elseif ($this->blockurban) {
+                $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->blockurban;
+            }
+        }
+
+
         if ($this->approver_filter == 1 && $this->enquiry_conn) {
             $conditions[] = '(f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE)';
         } elseif ($this->approver_filter == 2 && $this->enquiry_conn) {
@@ -175,36 +207,32 @@ class ApproverIndexTable extends Component
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         }
-        if ($this->subdivision_id) {
-            $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->subdivision_id;
-        }
-        if ($this->blockurban) {
-            $conditions[] = 'f.lgd_block_mc_code = ?';
-            $bindings[] = $this->blockurban;
-        }
-        if ($this->gp_ward) {
-            $conditions[] = 'f.lgd_gp_ward_code = ?';
-            $bindings[] = $this->gp_ward;
-        }
+
+
 
         if ($this->search !== '') {
-            $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
-                              OR CAST(f.app_serial AS TEXT) ILIKE ?
-                              OR hof.member_name ILIKE ?
-                              OR hof.mobile_no   ILIKE ?)';
+            $searchTerm = trim($this->search);
 
-            $term = '%' . $this->search . '%';
-            $appSerialTerm = $term;
+            if (preg_match('/^\d{12}$/', $searchTerm)) {
+                // If length is 12, trim first 3 digits and search on app_serial
+                $conditions[] = 'f.app_serial = ?';
+                $bindings[] = substr($searchTerm, 3);
+            } elseif (preg_match('/^\d{9}$/', $searchTerm)) {
+                // If length is 9, search directly on app_serial
+                $conditions[] = 'f.app_serial = ?';
+                $bindings[] = $searchTerm;
+            } else {
+                $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
+                                  OR CAST(f.app_serial AS TEXT) ILIKE ?
+                                  OR hof.member_name ILIKE ?
+                                  OR hof.mobile_no   ILIKE ?)';
 
-            // Extract the last 9 digits if search is a 12-digit number
-            if (preg_match('/^\d{12}$/', $this->search)) {
-                $appSerialTerm = '%' . substr($this->search, -9) . '%';
+                $term = '%' . $searchTerm . '%';
+                $bindings[] = $term;
+                $bindings[] = $term;
+                $bindings[] = $term;
+                $bindings[] = $term;
             }
-
-            $bindings[] = $term;
-            $bindings[] = $appSerialTerm;
-            $bindings[] = $term;
-            $bindings[] = $term;
         }
 
         return [implode(' AND ', $conditions), $bindings];
