@@ -651,5 +651,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('track-applicant-status', $schemeId);
     }
+    public static function canFamilyMemberSchemes($schemeId = null): bool
+    {
+        return self::hasPermission('family-member-schemes', $schemeId);
+    }
 }
-

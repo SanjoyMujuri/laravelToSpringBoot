@@ -1,7 +1,7 @@
 <div class="w-full space-y-4" wire:loading.class="opacity-60">
     {{-- Loading bar --}}
     <div wire:loading.flex wire:target="track"
-        class="h-1 w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500
+        class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
@@ -9,7 +9,7 @@
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {{-- Card Header --}}
         <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3"
-            style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);">
+            style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
             <div>
                 <h2 class="text-base font-bold text-white flex items-center gap-2">
                     <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -17,7 +17,7 @@
                     </svg>
                     Applicant Tracking Panel
                 </h2>
-                <p class="text-blue-100 text-xs mt-0.5">
+                <p class="text-orange-100 text-xs mt-0.5">
                     Search and track details of Annapurna Yojana applicants
                 </p>
             </div>
@@ -39,10 +39,10 @@
                         </label>
                         <select id="selected_district" wire:model="selected_district"
                             @if($is_district_disabled) disabled @endif
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
                             <option value="">Select District</option>
                             @foreach($districts as $d)
-                                <option value="{{ $d->lgd_code }}">{{ strtoupper($d->name) }}</option>
+                                <option value="{{ $d['lgd_code'] }}">{{ strtoupper($d['name']) }}</option>
                             @endforeach
                         </select>
                         @error('selected_district') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
@@ -54,7 +54,7 @@
                             Search By <span class="text-red-500">*</span>
                         </label>
                         <select id="search_type" wire:model.live="search_type"
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
                             <option value="aadhaar_no">Aadhaar Number</option>
                             <option value="mobile_no">Mobile Number</option>
                             <option value="application_id">Application ID</option>
@@ -74,7 +74,7 @@
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
                             @if($search_type === 'aadhaar_no') maxlength="12" @elseif($search_type === 'mobile_no') maxlength="10" @endif
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                             placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
                     </div>
@@ -84,9 +84,9 @@
                 <div class="flex flex-wrap gap-3 pt-2">
                     <button type="submit" wire:loading.attr="disabled"
                         class="inline-flex items-center gap-2 px-5 py-2
-                               bg-blue-600 hover:bg-blue-700 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
+                               bg-orange-600 hover:bg-orange-700 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
                                shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                               focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 justify-center">
+                               focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 justify-center">
                         <!-- Loading Spinner -->
                         <svg wire:loading wire:target="track" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -104,8 +104,8 @@
                                bg-gray-500 hover:bg-gray-600 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
                                shadow-sm transition-all duration-200 transform hover:scale-[1.02]
                                focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 justify-center">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 10H16.5" />
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                         </svg>
                         <span>Reset</span>
                     </button>
@@ -119,7 +119,7 @@
                 <div>
                     {{-- Results heading --}}
                     <div class="flex items-center gap-3 px-6 pt-6 pb-4">
-                        <span class="w-1 h-6 bg-blue-600 rounded-full"></span>
+                        <span class="w-1 h-6 bg-orange-600 rounded-full"></span>
                         <h3 class="text-base font-extrabold text-gray-800 dark:text-gray-100 tracking-wide">
                             TRACKING RESULTS
                         </h3>
@@ -130,7 +130,7 @@
                         <div class="inline-block min-w-full align-middle">
                             <div class="overflow-hidden border-t border-gray-100 dark:border-gray-700">
                                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
-                                    <thead class="bg-[#eef2f6] dark:bg-gray-700/60 text-xs text-[#1e3a5f] dark:text-blue-300 uppercase font-bold tracking-wider border-b-2 border-gray-200 dark:border-gray-700">
+                                    <thead class="bg-orange-50/80 dark:bg-gray-700/60 text-xs text-orange-900 dark:text-orange-300 uppercase font-bold tracking-wider border-b-2 border-orange-100 dark:border-gray-700">
                                         <tr>
                                             <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Sl. No.</th>
                                             <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Application ID</th>
@@ -143,7 +143,7 @@
                                     </thead>
                                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                         @foreach($trackResult as $index => $result)
-                                            <tr class="hover:bg-blue-50/10 dark:hover:bg-blue-950/5 transition-colors duration-150">
+                                            <tr class="hover:bg-orange-50/20 dark:hover:bg-orange-950/5 transition-colors duration-150">
                                                 <td class="px-6 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
                                                     {{ $index + 1 }}
                                                 </td>

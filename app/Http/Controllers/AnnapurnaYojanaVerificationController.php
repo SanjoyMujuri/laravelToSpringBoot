@@ -44,7 +44,7 @@ class AnnapurnaYojanaVerificationController extends Controller
     private function resolveLgdCodes(): array
     {
         $lgd = session('lgd_session', []);
-        $userdistCode = ! empty($lgd['district_id'])
+        $userdistCode = !empty($lgd['district_id'])
             ? (int) Crypt::decryptString($lgd['district_id'])
             : null;
 
@@ -53,9 +53,9 @@ class AnnapurnaYojanaVerificationController extends Controller
         }
 
         $userLocalBodyCode = null;
-        if (! empty($lgd['block_id'])) {
+        if (!empty($lgd['block_id'])) {
             $userLocalBodyCode = (int) Crypt::decryptString($lgd['block_id']);
-        } elseif (! empty($lgd['subdivision_id'])) {
+        } elseif (!empty($lgd['subdivision_id'])) {
             $userLocalBodyCode = (int) Crypt::decryptString($lgd['subdivision_id']);
         }
 
@@ -92,7 +92,7 @@ class AnnapurnaYojanaVerificationController extends Controller
     {
         //temporary stoped
         // return redirect()->route('dashboard')->with('error', 'Verification / Approval Temporarily stoped.');
-        if (! Str::isUuid($family_id)) {
+        if (!Str::isUuid($family_id)) {
             return redirect()->route('annapurna-yojana-verification')
                 ->with('error', 'Invalid Family ID format.');
         }
@@ -116,7 +116,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             $isProcess = true;
         }
 
-        if (! $isProcess) {
+        if (!$isProcess) {
             return redirect()->route('dashboard')->with('error', 'You are not authorized to access this page.');
         }
 
@@ -135,21 +135,21 @@ class AnnapurnaYojanaVerificationController extends Controller
         $family = DB::connection($this->connRead)->selectOne($familyQuery, $familyParams);
         $lgd_district_code = $family->lgd_district_code ?? null;
 
-        if (! $family) {
+        if (!$family) {
             return redirect()->route('annapurna-yojana-verification')
                 ->with('error', 'Family application not found.');
         }
 
         // Resolve location names
-        $family->district = ! empty($family->lgd_district_code)
+        $family->district = !empty($family->lgd_district_code)
             ? District::where('lgd_code', $family->lgd_district_code)->value('name')
             : null;
 
         if (strtoupper($family->area_type ?? '') === 'RURAL') {
-            $family->block = ! empty($family->lgd_block_mc_code)
+            $family->block = !empty($family->lgd_block_mc_code)
                 ? Block::where('lgd_code', $family->lgd_block_mc_code)->value('name')
                 : null;
-            $family->gp = ! empty($family->lgd_gp_ward_code)
+            $family->gp = !empty($family->lgd_gp_ward_code)
                 ? Panchayat::where('lgd_code', $family->lgd_gp_ward_code)->value('name')
                 : null;
             $family->ward = null;
@@ -158,10 +158,10 @@ class AnnapurnaYojanaVerificationController extends Controller
         } else {
             $family->block = null;
             $family->gp = null;
-            $family->ulb = ! empty($family->lgd_block_mc_code)
+            $family->ulb = !empty($family->lgd_block_mc_code)
                 ? Municipality::where('lgd_code', $family->lgd_block_mc_code)->value('name')
                 : null;
-            $family->ward = ! empty($family->lgd_gp_ward_code)
+            $family->ward = !empty($family->lgd_gp_ward_code)
                 ? Ward::where('lgd_code', $family->lgd_gp_ward_code)->value('name')
                 : null;
             $family->rural_urban_id = 2;
@@ -211,7 +211,7 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         /** Calculate age from a date string */
         $calcAge = function (?string $dob): string {
-            if (! $dob) {
+            if (!$dob) {
                 return '—';
             }
             try {
@@ -240,15 +240,15 @@ class AnnapurnaYojanaVerificationController extends Controller
         $familyRejected = $familyRoleId < 0;
         $familyIsReverted = $familyRoleId === 7;
         $canAcceptRejectFamily =
-            ! $isApprover && in_array($familyRoleId, [10, 15, 13]) && ! $familyRejected && ! $familyIsReverted && ! $familyAccepted;
+            !$isApprover && in_array($familyRoleId, [10, 15, 13]) && !$familyRejected && !$familyIsReverted && !$familyAccepted;
         $familyCreateMode = strtoupper($family->create_mode ?? '');
         $canRevertFamily = TRUE;
-        $canProcessMembersVerifier = ! $isApprover && $familyAccepted;
+        $canProcessMembersVerifier = !$isApprover && $familyAccepted;
         $canProcessMembersApprover = $isApprover;
 
         $eligibleMembersMap = collect($members)
             ->filter(function ($m) use ($calcAge) {
-                if (! ($m->applying_for_annapurna_bhandar ?? false)) {
+                if (!($m->applying_for_annapurna_bhandar ?? false)) {
                     return false;
                 }
                 if (($m->gender ?? '') !== 'F') {
@@ -273,7 +273,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $areaTypeUpper = strtoupper($family->area_type ?? '');
 
         $getAssemblyName = function ($id) {
-            if (! $id) {
+            if (!$id) {
                 return '—';
             }
             static $assembliesMap = null;
@@ -310,7 +310,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $memberEmploymentNatures = [];
         $memberGovtSchemes = [];
         $memberOtherIds = [];
-        if (! empty($memberIds)) {
+        if (!empty($memberIds)) {
             $dbDocs = DB::connection($this->connRead)
                 ->table('dbt_apy.family_member_documents')
                 ->select('family_member_id', 'doc_type_id', 'response_id')
@@ -492,7 +492,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     $natures[] = 'Others';
                 }
             }
-            $m->govt_employment_type = ! empty($natures) ? implode(', ', $natures) : 'None / Unemployed';
+            $m->govt_employment_type = !empty($natures) ? implode(', ', $natures) : 'None / Unemployed';
 
             // Fetch DBT Benefits / Schemes from memory
             $mSchemes = $memberGovtSchemes[$m->id] ?? [];
@@ -537,11 +537,11 @@ class AnnapurnaYojanaVerificationController extends Controller
         // die();
 
         $appliedCount = collect($members)->where('applying_for_annapurna_bhandar', true)->count();
-        $family->has_three_pucca_rooms = collect($members)->some(fn($m) => ! empty($m->has_three_pucca_rooms));
-        $family->has_four_wheeler = collect($members)->some(fn($m) => ! empty($m->has_four_wheeler));
-        $family->pays_tax = collect($members)->some(fn($m) => ! empty($m->pays_income_or_professional_tax));
-        $family->has_gstin = collect($members)->some(fn($m) => ! empty($m->is_registered_gst));
-        $family->total_land_holding = collect($members)->sum(fn($m) => is_numeric($m->landholding_size_decimals) ? (float)$m->landholding_size_decimals : 0);
+        $family->has_three_pucca_rooms = collect($members)->some(fn($m) => !empty($m->has_three_pucca_rooms));
+        $family->has_four_wheeler = collect($members)->some(fn($m) => !empty($m->has_four_wheeler));
+        $family->pays_tax = collect($members)->some(fn($m) => !empty($m->pays_income_or_professional_tax));
+        $family->has_gstin = collect($members)->some(fn($m) => !empty($m->is_registered_gst));
+        $family->total_land_holding = collect($members)->sum(fn($m) => is_numeric($m->landholding_size_decimals) ? (float) $m->landholding_size_decimals : 0);
         $family->land_holding_gt_50 = $family->total_land_holding > 50;
 
         if (!empty($family->enquiry_conducted_by)) {
@@ -566,32 +566,32 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ->value('response_id');
             if ($enquiryDoc) {
                 $enquiryAttachmentUrl = route('annapurna-yojana.document', [
-                    'documentId'       => $enquiryDoc,
+                    'documentId' => $enquiryDoc,
                     'lgd_district_code' => $lgd_district_code,
                 ]);
             }
         }
 
         return view('livewire.annapurna-yojana.details-page', [
-            'family_id'                => $family_id,
-            'familyId'                 => $family_id,
-            'family'                   => $family,
-            'members'                  => $members,
-            'verificationStatus'       => $verificationStatus,
-            'isApprover'               => $isApprover,
-            'cons_Family_id'           => $cons_Family_id,
-            'statusColor'              => $statusColor,
-            'appliedCount'             => $appliedCount,
-            'canAcceptRejectFamily'    => $canAcceptRejectFamily,
-            'canRevertFamily'          => $canRevertFamily,
-            'familyAccepted'           => $familyAccepted,
-            'familyRejected'           => $familyRejected,
-            'familyIsReverted'         => $familyIsReverted,
-            'familyRoleId'             => $familyRoleId,
-            'eligibleMembersMap'       => $eligibleMembersMap,
-            'enquiry_offier_name'      => $enquiry_offier_name,
+            'family_id' => $family_id,
+            'familyId' => $family_id,
+            'family' => $family,
+            'members' => $members,
+            'verificationStatus' => $verificationStatus,
+            'isApprover' => $isApprover,
+            'cons_Family_id' => $cons_Family_id,
+            'statusColor' => $statusColor,
+            'appliedCount' => $appliedCount,
+            'canAcceptRejectFamily' => $canAcceptRejectFamily,
+            'canRevertFamily' => $canRevertFamily,
+            'familyAccepted' => $familyAccepted,
+            'familyRejected' => $familyRejected,
+            'familyIsReverted' => $familyIsReverted,
+            'familyRoleId' => $familyRoleId,
+            'eligibleMembersMap' => $eligibleMembersMap,
+            'enquiry_offier_name' => $enquiry_offier_name,
             'enquiry_offier_designation' => $enquiry_offier_designation,
-            'enquiryAttachmentUrl'     => $enquiryAttachmentUrl,
+            'enquiryAttachmentUrl' => $enquiryAttachmentUrl,
         ]);
     }
 
@@ -603,10 +603,10 @@ class AnnapurnaYojanaVerificationController extends Controller
 
     private function snapshotFamilyData(string $familyId, ?string $memberId = null): array
     {
-        if (! Str::isUuid($familyId)) {
+        if (!Str::isUuid($familyId)) {
             abort(400, 'Invalid Family ID');
         }
-        if ($memberId && ! Str::isUuid($memberId)) {
+        if ($memberId && !Str::isUuid($memberId)) {
             abort(400, 'Invalid Member ID');
         }
 
@@ -808,7 +808,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $familyId = $request->input('family_id');
         $decisions = json_decode($request->input('decisions'), true);
 
-        if (! is_array($decisions)) {
+        if (!is_array($decisions)) {
             return back()->with('error', 'Invalid decisions data.');
         }
 
@@ -833,7 +833,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         // Validate op_type and reject_revert_cause_id for every decision key
         foreach ($eligibleIds as $eid) {
             $opType = $decisions[$eid]['op_type'] ?? '';
-            if (! in_array($opType, ['Verify', 'Reject', 'Revert'])) {
+            if (!in_array($opType, ['Verify', 'Reject', 'Revert'])) {
                 return back()->with('error', 'Invalid operation type provided for one or more members.');
             }
             if (in_array($opType, ['Reject', 'Revert']) && empty($decisions[$eid]['reject_revert_cause_id'])) {
@@ -853,7 +853,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ->where('created_by_local_body_code', $this->localBodyCode)
             ->where('family_id', $familyId)
             ->where('is_deleted', false);
-        if (! $hasRevert) {
+        if (!$hasRevert) {
             $membersQuery->whereIn('id', $eligibleIds);
         }
         $targetMembers = $membersQuery
@@ -862,7 +862,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ->keyBy('id');  // keyed by member UUID for O(1) lookup in loops
 
         // If not reverting, we expect at least some of our eligibleIds to be found
-        if (! $hasRevert && $targetMembers->isEmpty()) {
+        if (!$hasRevert && $targetMembers->isEmpty()) {
             return back()->with('error', 'No matching members found for the submitted decisions.');
         }
         // If reverting, we still expect at least one member to exist
@@ -881,6 +881,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'next_level_role_id' => $revertRoleId,
                     'application_status' => 'REVERTED',
                     'verification_datetime' => now(),
+                    'detail_status' => 99
                 ];
                 DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
@@ -928,6 +929,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'application_status' => 'REVERTED',
                     'next_level_role_id' => $revertRoleId,
                     'verification_datetime' => now(),
+                    'detail_status' => 99
                 ];
                 $familyQuery = DB::connection($this->connWrite)
                     ->table('dbt_apy.families')
@@ -1031,25 +1033,27 @@ class AnnapurnaYojanaVerificationController extends Controller
                     // Create log
                     DB::connection($this->connWrite)
                         ->table('dbt_apy.accept_reject_info')
-                        ->insert([[
-                            'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
-                            'lgd_district_code' => $member->lgd_district_code ?? null,
-                            'created_by_dist_code' => $this->distCode,
-                            'created_by_local_body_code' => $this->localBodyCode,
-                            'op_type' => $logOpType,
-                            'user_id' => Auth::id(),
-                            // 'new_data' => json_encode($new_data),
-                            // 'old_data' => json_encode($old_data),
-                            'reject_revert_cause_id' => $rejectRevertCauseId,
-                            'remarks' => $remarks,
-                            'ip_address' => $request->ip(),
-                            'app_serial' => $family_data['family']['app_serial'] ?? null,
-                            'family_serial' => $member->family_serial ?? null,
-                            'family_id' => $familyId,
-                            'member_id' => $eid,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]]);
+                        ->insert([
+                            [
+                                'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
+                                'lgd_district_code' => $member->lgd_district_code ?? null,
+                                'created_by_dist_code' => $this->distCode,
+                                'created_by_local_body_code' => $this->localBodyCode,
+                                'op_type' => $logOpType,
+                                'user_id' => Auth::id(),
+                                // 'new_data' => json_encode($new_data),
+                                // 'old_data' => json_encode($old_data),
+                                'reject_revert_cause_id' => $rejectRevertCauseId,
+                                'remarks' => $remarks,
+                                'ip_address' => $request->ip(),
+                                'app_serial' => $family_data['family']['app_serial'] ?? null,
+                                'family_serial' => $member->family_serial ?? null,
+                                'family_id' => $familyId,
+                                'member_id' => $eid,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]
+                        ]);
                 }
 
                 // Family record is not updated when processing members to keep family state intact
@@ -1188,7 +1192,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 ];
             }
 
-            $isLogSaved = ! empty($rejectLogRows)
+            $isLogSaved = !empty($rejectLogRows)
                 ? DB::connection($this->connWrite)->table('dbt_apy.accept_reject_info')->insert($rejectLogRows)
                 : false;
 
@@ -1267,6 +1271,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'next_level_role_id' => $revertRoleId,
                 'application_status' => 'REVERTED',
                 'verification_datetime' => now(),
+                'detail_status' => 99
             ];
 
             $familyQuery = DB::connection($this->connWrite)
@@ -1282,6 +1287,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'next_level_role_id' => $revertRoleId,
                 'application_status' => 'REVERTED',
                 'verification_datetime' => now(),
+                'detail_status' => 99
             ];
             $memberQuery = DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
@@ -1435,24 +1441,26 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $isLogSaved = DB::connection($this->connWrite)
                 ->table('dbt_apy.accept_reject_info')
-                ->insert([[
-                    'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
-                    'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? null,
-                    'created_by_dist_code' => $this->distCode,
-                    'created_by_local_body_code' => $this->localBodyCode,
-                    'op_type' => 'VERIFY',
-                    'user_id' => Auth::id(),
-                    // 'new_data' => json_encode($memberUpdate),
-                    // 'old_data' => json_encode($old_data),
-                    'remarks' => $remarks,
-                    'ip_address' => $request->ip(),
-                    'app_serial' => $family_data['family']['app_serial'] ?? null,
-                    'family_serial' => $family_data['member']['family_serial'] ?? null,
-                    'family_id' => $familyId,
-                    'member_id' => $memberId,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]]);
+                ->insert([
+                    [
+                        'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
+                        'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? null,
+                        'created_by_dist_code' => $this->distCode,
+                        'created_by_local_body_code' => $this->localBodyCode,
+                        'op_type' => 'VERIFY',
+                        'user_id' => Auth::id(),
+                        // 'new_data' => json_encode($memberUpdate),
+                        // 'old_data' => json_encode($old_data),
+                        'remarks' => $remarks,
+                        'ip_address' => $request->ip(),
+                        'app_serial' => $family_data['family']['app_serial'] ?? null,
+                        'family_serial' => $family_data['member']['family_serial'] ?? null,
+                        'family_id' => $familyId,
+                        'member_id' => $memberId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                ]);
 
             if ($isLogSaved && $is_saved) {
                 DB::connection($this->connWrite)->commit();
@@ -1559,24 +1567,26 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $isLogSaved = DB::connection($this->connWrite)
                 ->table('dbt_apy.accept_reject_info')
-                ->insert([[
-                    'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
-                    'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? null,
-                    'created_by_dist_code' => $this->distCode,
-                    'created_by_local_body_code' => $this->localBodyCode,
-                    'op_type' => 'APPROVE',
-                    'user_id' => Auth::id(),
-                    // 'new_data' => json_encode($memberUpdate),
-                    // 'old_data' => json_encode($old_data),
-                    'remarks' => $remarks,
-                    'ip_address' => $request->ip(),
-                    'app_serial' => $family_data['family']['app_serial'] ?? null,
-                    'family_serial' => $family_data['member']['family_serial'] ?? null,
-                    'family_id' => $familyId,
-                    'member_id' => $memberId,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]]);
+                ->insert([
+                    [
+                        'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
+                        'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? null,
+                        'created_by_dist_code' => $this->distCode,
+                        'created_by_local_body_code' => $this->localBodyCode,
+                        'op_type' => 'APPROVE',
+                        'user_id' => Auth::id(),
+                        // 'new_data' => json_encode($memberUpdate),
+                        // 'old_data' => json_encode($old_data),
+                        'remarks' => $remarks,
+                        'ip_address' => $request->ip(),
+                        'app_serial' => $family_data['family']['app_serial'] ?? null,
+                        'family_serial' => $family_data['member']['family_serial'] ?? null,
+                        'family_id' => $familyId,
+                        'member_id' => $memberId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                ]);
 
             if ($isLogSaved && $is_saved) {
                 DB::connection($this->connWrite)->commit();
@@ -1654,6 +1664,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'next_level_role_id' => $revertRoleId,
                     'application_status' => 'REVERTED',
                     'approval_datetime' => now(),
+                    'detail_status' => 99
                 ];
                 $successRoute = 'annapurna-yojana-approval';
                 $successMsg = 'Member and Family reverted. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
@@ -1678,6 +1689,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                         'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED',
                         'approval_datetime' => now(),
+                        'detail_status' => 99
                     ]);
                 $is_saved = true;
             } else {
@@ -1687,6 +1699,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     'next_level_role_id' => $revertRoleId,
                     'application_status' => 'REVERTED',
                     'verification_datetime' => now(),
+                    'detail_status' => 99
                 ];
                 $successRoute = 'annapurna-yojana-verification';
                 $successMsg = 'Member and Family reverted. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
@@ -1711,6 +1724,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                         'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED',
                         'verification_datetime' => now(),
+                        'detail_status' => 99
                     ]);
             }
 
@@ -1826,7 +1840,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         // [$distCode, $localBodyCode] = $this->resolveLgdCodes();
         $family_data = $this->snapshotFamilyData($familyId, $memberId);
         $currentRoleId = (int) ($family_data['member']['next_level_role_id'] ?? 10);
-        $lgdDistrictCode =  $family_data['family']['lgd_district_code'];
+        $lgdDistrictCode = $family_data['family']['lgd_district_code'];
 
         if (empty($family_data['family'])) {
             return back()->with('error', 'Application not found.');
@@ -1889,25 +1903,27 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             $is_logSaved = DB::connection($this->connWrite)
                 ->table('dbt_apy.accept_reject_info')
-                ->insert([[
-                    'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
-                    'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? null,
-                    'created_by_dist_code' => $this->distCode,
-                    'created_by_local_body_code' => $this->localBodyCode,
-                    'op_type' => 'REJECT',
-                    'user_id' => Auth::id(),
-                    // 'new_data' => json_encode($memberUpdate),
-                    // 'old_data' => json_encode($old_data),
-                    'reject_revert_cause_id' => $rejectRevertCauseId,
-                    'remarks' => $remarks,
-                    'ip_address' => $request->ip(),
-                    'app_serial' => $family_data['family']['app_serial'] ?? null,
-                    'family_serial' => $family_data['member']['family_serial'] ?? null,
-                    'family_id' => $familyId,
-                    'member_id' => $memberId,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]]);
+                ->insert([
+                    [
+                        'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
+                        'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? null,
+                        'created_by_dist_code' => $this->distCode,
+                        'created_by_local_body_code' => $this->localBodyCode,
+                        'op_type' => 'REJECT',
+                        'user_id' => Auth::id(),
+                        // 'new_data' => json_encode($memberUpdate),
+                        // 'old_data' => json_encode($old_data),
+                        'reject_revert_cause_id' => $rejectRevertCauseId,
+                        'remarks' => $remarks,
+                        'ip_address' => $request->ip(),
+                        'app_serial' => $family_data['family']['app_serial'] ?? null,
+                        'family_serial' => $family_data['member']['family_serial'] ?? null,
+                        'family_id' => $familyId,
+                        'member_id' => $memberId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                ]);
 
             if ($is_saved && $is_logSaved) {
                 DB::connection($this->connWrite)->commit();
@@ -1948,7 +1964,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ->where('fm.lgd_district_code', $lgd_district_code)
             ->exists();
 
-        if (! $hasAccess) {
+        if (!$hasAccess) {
             abort(403, 'Unauthorized access to document.');
         }
 
@@ -2097,7 +2113,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                 'reject_revert_cause_id' => null,
             ];
 
-            $isEnquiryLogSaved = ! empty($enquiryLogRows)
+            $isEnquiryLogSaved = !empty($enquiryLogRows)
                 ? DB::connection($this->connWrite)->table('dbt_apy.accept_reject_info')->insert($enquiryLogRows)
                 : false;
 
@@ -2131,12 +2147,12 @@ class AnnapurnaYojanaVerificationController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'family_id'     => 'required|array',
-            'family_id.*'   => 'string|uuid',
-            'member_id'     => 'required|array',
-            'member_id.*'   => 'string|uuid',
-            'app_serial'    => 'required|array',
-            'app_serial.*'  => 'nullable|string',
+            'family_id' => 'required|array',
+            'family_id.*' => 'string|uuid',
+            'member_id' => 'required|array',
+            'member_id.*' => 'string|uuid',
+            'app_serial' => 'required|array',
+            'app_serial.*' => 'nullable|string',
             'family_serial' => 'required|array',
             'family_serial.*' => 'nullable|string',
         ]);
@@ -2145,9 +2161,9 @@ class AnnapurnaYojanaVerificationController extends Controller
             return back()->with('error', 'Invalid selection: ' . $validator->errors()->first());
         }
 
-        $familyIds    = $request->input('family_id');
-        $memberIds    = $request->input('member_id');
-        $appSerials   = $request->input('app_serial', []);
+        $familyIds = $request->input('family_id');
+        $memberIds = $request->input('member_id');
+        $appSerials = $request->input('app_serial', []);
         $familySerials = $request->input('family_serial', []);
 
         if (count($familyIds) !== count($memberIds)) {
@@ -2158,8 +2174,8 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         $pairs = array_map(null, $familyIds, $memberIds, $appSerials, $familySerials);
         $successCount = 0;
-        $failCount    = 0;
-        $errors       = [];
+        $failCount = 0;
+        $errors = [];
 
         DB::connection($this->connWrite)->beginTransaction();
 

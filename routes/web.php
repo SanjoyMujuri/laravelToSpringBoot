@@ -47,6 +47,7 @@ use App\Livewire\ProcessApplication\EnquiryApplicationsList;
 use App\Livewire\ProcessApplication\ExportExcelSubmittedLists;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
+use App\Livewire\ProcessApplication\SchemeApplicationsList;
 use App\Livewire\RoleOfficeTypeMappings\Create;
 use App\Livewire\RolerankManagement;
 use App\Livewire\SchemeTabFieldManager;
@@ -60,6 +61,7 @@ use App\Http\Controllers\AuthVerifyController;
 use App\Http\Controllers\MisReport\ApplicantStatusTrackController;
 use App\Livewire\SqlRunner;
 use App\Http\Controllers\SysDiagSessionProfilerController;
+use App\Livewire\AadhaarTester;
 use App\Livewire\MisReport\AnnapurnaYojanaConsolidatedMIS;
 use App\Livewire\ProcessApplication\VerifierApplicationsList;
 use App\Livewire\ProcessApplication\ApproverApplicationsList;
@@ -213,6 +215,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/export-excel-submitted-lists', ExportExcelSubmittedLists::class)->middleware('permission.redirect:canSubmittedApplications')->name('export-excel-submitted-lists');
     Route::get('/edit-applications', EditApplicationsList::class)->middleware('permission.redirect:canEditApplication')->name('edit-applications');
     Route::get('/enquiry-applications', EnquiryApplicationsList::class)->middleware('permission.redirect:canEnquiryApplications')->name('enquiry-applications');
+    Route::get('/family-member-schemes', SchemeApplicationsList::class)->middleware('permission.redirect:canFamilyMemberSchemes')->name('family-member-schemes');
 
     // / Global Dynamic Workflow Routes
     Route::get('dynamic-workflow-config', WorkflowWizard::class)->middleware('permission.redirect:canDynamicWorkflowManagement')->name('dynamic-workflow-config');
@@ -307,7 +310,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('lot-wise-approve-track', LotWiseApproveTrackPayment::class)->middleware('permission.redirect:canLotWiseApproveTrack')->name('lot-wise-approve-track');
     Route::get('applicant-status-check', [ApplicantStatusTrackController::class, 'index'])->name('applicant-status-check');
     Route::get('elasticsearch-tester', ElasticSearchTester::class)->name('elasticsearch-tester');
-    Route::get('aadhaar-tester', \App\Livewire\AadhaarTester::class)->name('aadhaar-tester');
+    Route::get('aadhaar-tester', AadhaarTester::class)->name('aadhaar-tester');
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
