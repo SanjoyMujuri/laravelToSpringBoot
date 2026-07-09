@@ -179,7 +179,7 @@ class AyConsolidatedEnquiryMIS extends Component
                 {$groupCol} AS group_code,
                 COUNT(1) FILTER (WHERE (next_level_role_id > 10 OR next_level_role_id < 0) AND under_enquiry = true) AS enq_completed,
                 COUNT(1) FILTER (WHERE next_level_role_id = 10 AND under_enquiry = true) AS enq_pending,
-                COUNT(1) FILTER (WHERE (next_level_role_id >= 4 OR next_level_role_id <= 9) AND under_enquiry = true) AS enq_reverted
+                COUNT(1) FILTER (WHERE (next_level_role_id BETWEEN 4 AND 9) AND under_enquiry = true) AS enq_reverted
             FROM dbt_apy.family_members
             WHERE is_deleted = false AND applying_for_annapurna_bhandar = true AND under_enquiry = true {$where}
             GROUP BY {$groupCol}
