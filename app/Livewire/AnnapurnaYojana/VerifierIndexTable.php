@@ -23,17 +23,16 @@ class VerifierIndexTable extends Component
     use WithPagination;
 
     // ── LGD Filter values (populated by filtersApplied event) ──────────────
-    public $district_id    = null;
-    public $rural_urban    = null; // 1 = Urban · 2 = Rural
+    public $district_id = null;
+    public $rural_urban = null; // 1 = Urban · 2 = Rural
     public $subdivision_id = null;
-    public $block_id       = null;
-    public $blockurban     = null; // block_id (Rural) or municipality_id (Urban)
-    public $gp_ward        = null; // panchayat_id (Rural) or ward_id (Urban)
+    public $blockurban = null; // block_id (Rural) or municipality_id (Urban)
+    public $gp_ward = null; // panchayat_id (Rural) or ward_id (Urban)
 
     // ── Other filters ───────────────────────────────────────────────────────
-    public string $search  = '';
-    public int    $perPage = 15;
-    public int    $verifier_filter = 1; // 1=>Under Enquiry · 2=>After Enquiry · 3=>After Accepting
+    public string $search = '';
+    public int $perPage = 15;
+    public int $verifier_filter = 1; // 1=>Under Enquiry · 2=>After Enquiry · 3=>After Accepting
     public string $create_mode_filter = ''; // '' => All, 'online' => C, 'office' => O/o
 
     public $conn = null;
@@ -41,9 +40,9 @@ class VerifierIndexTable extends Component
     public $enquiry_conn = true;
 
     protected $queryString = [
-        'search'              => ['except' => ''],
-        'verifier_filter'     => ['except' => 1],
-        'create_mode_filter'  => ['except' => ''],
+        'search' => ['except' => ''],
+        'verifier_filter' => ['except' => 1],
+        'create_mode_filter' => ['except' => ''],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -61,7 +60,7 @@ class VerifierIndexTable extends Component
             $this->subdivision_id = $filters['subdivision_id'];
         }
         $this->blockurban = !empty($filters['blockurban']) ? $filters['blockurban'] : null;
-        $this->gp_ward    = !empty($filters['gp_ward'])    ? $filters['gp_ward']    : null;
+        $this->gp_ward = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
         $this->resetPage();
     }
 
@@ -82,19 +81,19 @@ class VerifierIndexTable extends Component
         }
 
         if (!empty($select_lgd['block_id'])) {
-            $this->block_id  = (int) Crypt::decryptString($select_lgd['block_id']);
+            $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
             $this->rural_urban = 2;
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
-            $this->rural_urban    = 1;
+            $this->rural_urban = 1;
         }
     }
     public function resetFilters(): void
     {
-        $this->search             = '';
-        $this->verifier_filter    = 1;
+        $this->search = '';
+        $this->verifier_filter = 1;
         $this->create_mode_filter = '';
         $this->resetPage();
         $this->dispatch('resetChildFilters');
@@ -153,13 +152,19 @@ class VerifierIndexTable extends Component
 
             $parts = [];
             if (strtoupper($row->area_type ?? '') === 'RURAL') {
-                if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-                if ($row->block ?? null) $parts[] = 'Block: ' . $row->block;
-                if ($row->gp ?? null) $parts[] = 'GP: ' . $row->gp;
+                if ($row->district ?? null)
+                    $parts[] = 'Dist: ' . $row->district;
+                if ($row->block ?? null)
+                    $parts[] = 'Block: ' . $row->block;
+                if ($row->gp ?? null)
+                    $parts[] = 'GP: ' . $row->gp;
             } else {
-                if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-                if ($row->ulb ?? null) $parts[] = 'ULB: ' . $row->ulb;
-                if ($row->ward ?? null) $parts[] = 'Ward: ' . $row->ward;
+                if ($row->district ?? null)
+                    $parts[] = 'Dist: ' . $row->district;
+                if ($row->ulb ?? null)
+                    $parts[] = 'ULB: ' . $row->ulb;
+                if ($row->ward ?? null)
+                    $parts[] = 'Ward: ' . $row->ward;
             }
             $address = $parts ? implode(' / ', $parts) : '';
 
@@ -188,20 +193,20 @@ class VerifierIndexTable extends Component
     private function buildWhere(): array
     {
         $conditions = [];
-        $bindings   = [];
+        $bindings = [];
 
         if ($this->district_id) {
             $conditions[] = 'f.lgd_district_code = ?';
-            $bindings[]   = $this->district_id;
+            $bindings[] = $this->district_id;
             $conditions[] = 'f.created_by_dist_code = ?';
-            $bindings[]   = $this->district_id;
+            $bindings[] = $this->district_id;
         }
 
         if ($this->subdivision_id) {
-            $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->subdivision_id;
+            $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->subdivision_id;
         }
-        if ($this->block_id) {
-            $conditions[] = 'f.created_by_local_body_code = ' . (int)$this->block_id;
+        if ($this->blockurban) {
+            $conditions[] = 'f.created_by_local_body_code = ' . (int) $this->blockurban;
         }
 
         // Verifier tab filter:
@@ -221,9 +226,9 @@ class VerifierIndexTable extends Component
         } elseif ($this->verifier_filter == 3) {
             // Tab 4: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
-            // if ($this->enquiry_conn) {
-            //     $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
-            // }
+            if ($this->enquiry_conn) {
+                $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
+            }
         } else {
             // Default: show both or all applicable
             $defaultConds = [
@@ -246,16 +251,27 @@ class VerifierIndexTable extends Component
 
 
 
-
-        if ($this->blockurban) {
-            $conditions[] = 'f.lgd_block_mc_code = ?';
-            $bindings[]   = $this->blockurban;
+        if ($this->rural_urban == 1) {
+            // Urban
+            if ($this->blockurban) {
+                $conditions[] = 'f.lgd_block_mc_code = ?';
+                $bindings[] = $this->blockurban;
+            }
+            if ($this->gp_ward) {
+                $conditions[] = 'f.lgd_gp_ward_code = ?';
+                $bindings[] = $this->gp_ward;
+            }
+        } elseif ($this->rural_urban == 2) {
+            // Rural
+            if ($this->blockurban) {
+                $conditions[] = 'f.lgd_block_mc_code = ?';
+                $bindings[] = $this->blockurban;
+            }
+            if ($this->gp_ward) {
+                $conditions[] = 'f.lgd_gp_ward_code = ?';
+                $bindings[] = $this->gp_ward;
+            }
         }
-        if ($this->gp_ward) {
-            $conditions[] = 'f.lgd_gp_ward_code = ?';
-            $bindings[]   = $this->gp_ward;
-        }
-
         if ($this->search !== '') {
             $conditions[] = '(CAST(f.tmp_application_id AS TEXT) ILIKE ?
                               OR CAST(f.app_serial AS TEXT) ILIKE ?
@@ -270,10 +286,10 @@ class VerifierIndexTable extends Component
                 $appSerialTerm = '%' . substr($this->search, -9) . '%';
             }
 
-            $bindings[]   = $term;
-            $bindings[]   = $appSerialTerm;
-            $bindings[]   = $term;
-            $bindings[]   = $term;
+            $bindings[] = $term;
+            $bindings[] = $appSerialTerm;
+            $bindings[] = $term;
+            $bindings[] = $term;
         }
 
         return [implode(' AND ', $conditions), $bindings];
@@ -311,7 +327,7 @@ class VerifierIndexTable extends Component
             ->total;
 
         // ── 2. Get paginated family IDs ──────────────────────────────────────
-        $page   = $this->getPage();
+        $page = $this->getPage();
         $offset = ($page - 1) * $this->perPage;
 
         $familyIdsSql = "
@@ -339,7 +355,7 @@ class VerifierIndexTable extends Component
                 ['path' => request()->url(), 'query' => request()->query()]
             );
             return view('livewire.annapurna-yojana.verifier-index-table', [
-                'families'  => collect(),
+                'families' => collect(),
                 'paginator' => $paginator,
             ]);
         }
@@ -410,7 +426,7 @@ class VerifierIndexTable extends Component
         );
 
         return view('livewire.annapurna-yojana.verifier-index-table', [
-            'families'  => $families,
+            'families' => $families,
             'paginator' => $paginator,
         ]);
     }
@@ -422,53 +438,59 @@ class VerifierIndexTable extends Component
      */
     protected function resolveLocationNames(array $rows): void
     {
-        if (empty($rows)) return;
+        if (empty($rows))
+            return;
 
         $districtIds = [];
-        $blockIds    = [];
-        $gpIds       = [];
-        $ulbIds      = [];
-        $wardIds     = [];
+        $blockIds = [];
+        $gpIds = [];
+        $ulbIds = [];
+        $wardIds = [];
 
         foreach ($rows as $row) {
-            $distCode  = $row->family_lgd_district_code ?? null;
+            $distCode = $row->family_lgd_district_code ?? null;
             $blockCode = $row->lgd_block_mc_code ?? null;
-            $gpCode    = $row->lgd_gp_ward_code  ?? null;
-            $areaType  = strtoupper($row->area_type ?? '');
+            $gpCode = $row->lgd_gp_ward_code ?? null;
+            $areaType = strtoupper($row->area_type ?? '');
 
-            if ($distCode)  $districtIds[] = $distCode;
+            if ($distCode)
+                $districtIds[] = $distCode;
             if ($areaType === 'RURAL') {
-                if ($blockCode) $blockIds[] = $blockCode;
-                if ($gpCode)    $gpIds[]    = $gpCode;
+                if ($blockCode)
+                    $blockIds[] = $blockCode;
+                if ($gpCode)
+                    $gpIds[] = $gpCode;
             } else {
-                if ($blockCode) $ulbIds[]  = $blockCode;
-                if ($gpCode)    $wardIds[] = $gpCode;
+                if ($blockCode)
+                    $ulbIds[] = $blockCode;
+                if ($gpCode)
+                    $wardIds[] = $gpCode;
             }
         }
 
         $districts = !empty($districtIds) ? District::whereIn('lgd_code', array_unique($districtIds))->pluck('name', 'lgd_code') : collect();
-        $blocks    = !empty($blockIds)    ? Block::whereIn('lgd_code', array_unique($blockIds))->pluck('name', 'lgd_code')       : collect();
-        $gps       = !empty($gpIds)       ? Panchayat::whereIn('lgd_code', array_unique($gpIds))->pluck('name', 'lgd_code')      : collect();
-        $ulbs      = !empty($ulbIds)      ? Municipality::whereIn('lgd_code', array_unique($ulbIds))->pluck('name', 'lgd_code')  : collect();
-        $wards     = !empty($wardIds)     ? Ward::whereIn('lgd_code', array_unique($wardIds))->pluck('name', 'lgd_code')          : collect();
+        $blocks = !empty($blockIds) ? Block::whereIn('lgd_code', array_unique($blockIds))->pluck('name', 'lgd_code') : collect();
+        $gps = !empty($gpIds) ? Panchayat::whereIn('lgd_code', array_unique($gpIds))->pluck('name', 'lgd_code') : collect();
+        $ulbs = !empty($ulbIds) ? Municipality::whereIn('lgd_code', array_unique($ulbIds))->pluck('name', 'lgd_code') : collect();
+        $wards = !empty($wardIds) ? Ward::whereIn('lgd_code', array_unique($wardIds))->pluck('name', 'lgd_code') : collect();
 
         foreach ($rows as $row) {
-            $distCode  = $row->family_lgd_district_code ?? null;
+            $distCode = $row->family_lgd_district_code ?? null;
             $blockCode = $row->lgd_block_mc_code ?? null;
-            $gpCode    = $row->lgd_gp_ward_code  ?? null;
-            $areaType  = strtoupper($row->area_type ?? '');
+            $gpCode = $row->lgd_gp_ward_code ?? null;
+            $areaType = strtoupper($row->area_type ?? '');
 
             $row->district = $districts[$distCode] ?? null;
             if ($areaType === 'RURAL') {
                 $row->block = $blocks[$blockCode] ?? null;
-                $row->gp    = $gps[$gpCode] ?? null;
-                $row->ward  = null;
-                $row->ulb   = null;
+                $row->gp = $gps[$gpCode] ?? null;
+                $row->ward = null;
+                $row->ulb = null;
             } else {
                 $row->block = null;
-                $row->gp    = null;
-                $row->ulb   = $ulbs[$blockCode] ?? null;
-                $row->ward  = $wards[$gpCode]   ?? null;
+                $row->gp = null;
+                $row->ulb = $ulbs[$blockCode] ?? null;
+                $row->ward = $wards[$gpCode] ?? null;
             }
         }
     }
