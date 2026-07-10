@@ -366,7 +366,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('update user role', $schemeId);
     }
-
+    public static function canAYBulkApprove($schemeId = null): bool
+    {
+        return self::hasPermission('ay-bulk-approve', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
@@ -639,10 +642,7 @@ class WorkFlowPermissionHelper
     //     {
     //         return self::hasPermission('filter-citizen-entry', $schemeId);
     //     }
-    //     public static function canAYBulkApprove($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('ay-bulk-approve', $schemeId);
-    //     }
+
     //     public static function canPreviewApproveBeneficiary($schemeId = null): bool
     //     {
     //         return self::hasPermission('preview-approve-beneficiary', $schemeId);
