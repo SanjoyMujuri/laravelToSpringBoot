@@ -18,6 +18,6 @@ class AYStatusConsolidatedMISController extends Controller
 
     public function approverIndex(Request $request)
     {
-        return view('mis-report.ay-status-consolidated-mis-approver');
+        return view('mis-report.ay-approved-report-mis');
     }
 }
