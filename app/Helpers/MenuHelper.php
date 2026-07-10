@@ -413,7 +413,7 @@ class MenuHelper
             [
                 'label' => 'AY Status Consolidated MIS',
                 'key' => 'AYStatusConsolidatedMIS',
-                'icon' => $icons['chart'],
+                'icon' => $icons['report_chart'],
                 'permission' => 'canAnyAyStatusConsolidatedMisMenu',
                 'children' => [
                     [
