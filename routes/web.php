@@ -73,6 +73,7 @@ use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
 use App\Livewire\MisReport\GpWardWiseRejectReport;
 use App\Livewire\MisReport\LotWiseApproveTrackPayment;
 use App\Http\Controllers\AYRejAppBenController;
+use App\Http\Controllers\DocumentTestController;
 
 use App\Livewire\ElasticSearchTester;
 
@@ -327,3 +328,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
+
+Route::controller(DocumentTestController::class)->group(function () {
+    Route::get('/document-tester', 'index')->name('document-tester.index');
+    Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');
+});
