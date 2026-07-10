@@ -19,7 +19,7 @@
         </div>
 
         {{-- Enquiry Status MIS Livewire Component --}}
-       <livewire:a-y-status-m-i-s-report.a-y-enquiry-status-m-i-s-report />
+        <livewire:a-y-status-m-i-s-report.a-y-enquiry-status-m-i-s-report />
 
     </div>
 </x-layouts.app>
