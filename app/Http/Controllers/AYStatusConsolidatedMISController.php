@@ -11,8 +11,13 @@ class AYStatusConsolidatedMISController extends Controller
         return view('mis-report.ay-status-consolidated-mis-enquiry');
     }
 
-    public function verificationIndex(Request $request)
+    public function verifierIndex(Request $request)
     {
         return view('mis-report.ay-consolidated-verification-mis');
+    }
+
+    public function approverIndex(Request $request)
+    {
+        return view('mis-report.ay-status-consolidated-mis-approver');
     }
 }
