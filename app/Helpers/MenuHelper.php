@@ -19,6 +19,16 @@ class MenuHelper
         ];
     }
 
+    /**
+     * MIS Report Level Codes Mapping:
+     * -------------------------------
+     * 901 - State User, District, Block
+     * 902 - State User, District, Block (Enquiry)
+     * 601 - State + District
+     * 101 - State only
+     * 201 - District only
+     * 301 - Block/Subdivision only
+     */
     public static function getMenuItems()
     {
         $icons = self::getIcons();
@@ -134,27 +144,32 @@ class MenuHelper
                     [
                         'label' => 'Consolidated Mis Report',
                         'route' => 'annapurna-yojana-mis',
-                        'permission' => 'canAnnapurnaYojanaMis',
+                        'permission' => 'canAnnapurnaYojanaMis', //--901
+                        'level_code' => 901,
                     ],
                     [
                         'label' => 'Consolidated Enquiry MIS Report',
                         'route' => 'ay-consolidated-enquiry-mis',
-                        'permission' => 'canAyConsolidatedEnquiryMis',
+                        'permission' => 'canAyConsolidatedEnquiryMis', //--902
+                        'level_code' => 902,
                     ],
                     [
                         'label' => 'Application District Wise MIS Report',
                         'route' => 'ay-mis-district',
-                        'permission' => 'canAyMisDistrict',
+                        'permission' => 'canAyMisDistrict', //--101
+                        'level_code' => 101,
                     ],
                     [
                         'label' => 'Application Block/Subdivision Wise MIS Report',
                         'route' => 'ay-mis-block-subdivision',
-                        'permission' => 'canAyMisBlockSubdivision',
+                        'permission' => 'canAyMisBlockSubdivision', //--201
+                        'level_code' => 201,
                     ],
                     [
                         'label' => 'Application Ward/GP MIS Report',
                         'route' => 'ay-mis-gp-ward',
-                        'permission' => 'canAyMisGpWard',
+                        'permission' => 'canAyMisGpWard', //--301
+                        'level_code' => 301,
                     ],
                     [
                         'label' => 'Created Users MIS',

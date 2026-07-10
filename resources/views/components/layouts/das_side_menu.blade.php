@@ -121,7 +121,10 @@ break;
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 {!! $icons['child'] !!}
                             </svg>
-                            <span x-show="sidebar" class="truncate">{{ $child['label'] }}</span>
+                            <span x-show="sidebar" class="flex-1 truncate">{{ $child['label'] }}</span>
+                            @if(isset($child['level_code']))
+                                <span x-show="sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $child['level_code'] }}</span>
+                            @endif
                         </a>
                     </li>
                     @endif
@@ -135,7 +138,10 @@ break;
                     viewBox="0 0 24 24" stroke="currentColor">
                     {!! $item['icon'] !!}
                 </svg>
-                <span x-show="sidebar" class="mr-2 truncate">{{ $item['label'] }}</span>
+                <span x-show="sidebar" class="flex-1 mr-2 truncate">{{ $item['label'] }}</span>
+                @if(isset($item['level_code']))
+                    <span x-show="sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $item['level_code'] }}</span>
+                @endif
             </a>
             @endif
         </div>
