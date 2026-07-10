@@ -343,6 +343,29 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('download-application', $schemeId);
     }
+    public static function canRoleMappings($schemeId = null): bool
+    {
+        return self::hasPermission('create role mappings', $schemeId);
+    }
+    public static function canCreateUsers($schemeId = null): bool
+    {
+        return self::hasPermission('create users', $schemeId);
+    }
+
+    public static function canUpdateUser($schemeId = null): bool
+    {
+        return self::hasPermission('update user', $schemeId);
+    }
+
+    public static function canDeleteUser($schemeId = null): bool
+    {
+        return self::hasPermission('delete user', $schemeId);
+    }
+
+    public static function canUpdateUserRole($schemeId = null): bool
+    {
+        return self::hasPermission('update user role', $schemeId);
+    }
 
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
@@ -368,11 +391,7 @@ class WorkFlowPermissionHelper
     //     {
     //         return self::hasPermission('view reports', $schemeId);
     //     }
-    // 
-    //     public static function canRoleMappings($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('create role mappings', $schemeId);
-    //     }
+    //  
     // 
     //     public static function canApproveApplication($schemeId = null): bool
     //     {
@@ -383,26 +402,7 @@ class WorkFlowPermissionHelper
     //     {
     //         return self::hasPermission('revert application', $schemeId);
     //     }
-    // 
-    //     public static function canCreateUsers($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('create users', $schemeId);
-    //     }
-    // 
-    //     public static function canUpdateUser($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('update user', $schemeId);
-    //     }
-    // 
-    //     public static function canDeleteUser($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('delete user', $schemeId);
-    //     }
-    // 
-    //     public static function canUpdateUserRole($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('update user role', $schemeId);
-    //     }
+    //    
     // 
     //     public static function canNormalEntryAllow($schemeId = null): bool
     //     {
