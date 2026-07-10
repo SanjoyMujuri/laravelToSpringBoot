@@ -197,6 +197,11 @@ window.masterDataV2.subdistricts= [
             "text": "Malbazar"
         },
         {
+            "district_code": 314,
+            "id": 32803,
+            "text": "Dhupguri"
+        },
+        {
             "district_code": 315,
             "id": 99999,
             "text": "Kolkata"
