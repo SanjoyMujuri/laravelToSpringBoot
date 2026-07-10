@@ -374,6 +374,44 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('claim-rejected-application', $schemeId);
     }
+    public static function canEditApplication($schemeId = null): bool
+    {
+        return self::hasPermission('edit-applications', $schemeId);
+    }
+
+    public static function canFilterCitizenEntry($schemeId = null): bool
+    {
+        return self::hasPermission('filter-citizen-entry', $schemeId);
+    }
+
+    public static function canEnableUsers($schemeId = null): bool
+    {
+        return self::hasPermission('enable-users', $schemeId);
+    }
+    public static function canPreviewRejectedApplication($schemeId = null): bool
+    {
+        return self::hasPermission('preview-rejected-application', $schemeId);
+    }
+    public static function canJksPaeMarking($schemeId = null): bool
+    {
+        return self::hasPermission('jks-pae-marking', $schemeId);
+    }
+    public static function canAyRecommendationForRejectApprovedBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('ay-recommend-reject-approved-beneficiary', $schemeId);
+    }
+    public static function canAyRejectApprovedBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('ay-reject-approved-beneficiary', $schemeId);
+    }
+    public static function canAyRejectRecommendedBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('ay-reject-recomended-beneficiary', $schemeId);
+    }
+    public static function canAnyAyRejectMenu($schemeId = null): bool
+    {
+        return self::canAyRecommendationForRejectApprovedBeneficiary($schemeId) || self::canAyRejectApprovedBeneficiary($schemeId) || self::canAyRejectRecommendedBeneficiary($schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
@@ -645,26 +683,4 @@ class WorkFlowPermissionHelper
     //     {
     //         return self::hasPermission('preview-approve-beneficiary', $schemeId);
     //     }
-    public static function canEditApplication($schemeId = null): bool
-    {
-        return self::hasPermission('edit-applications', $schemeId);
-    }
-
-    public static function canFilterCitizenEntry($schemeId = null): bool
-    {
-        return self::hasPermission('filter-citizen-entry', $schemeId);
-    }
-
-    public static function canEnableUsers($schemeId = null): bool
-    {
-        return self::hasPermission('enable-users', $schemeId);
-    }
-    public static function canPreviewRejectedApplication($schemeId = null): bool
-    {
-        return self::hasPermission('preview-rejected-application', $schemeId);
-    }
-    public static function canJksPaeMarking($schemeId = null): bool
-    {
-        return self::hasPermission('jks-pae-marking', $schemeId);
-    }
 }
