@@ -177,14 +177,14 @@ class AyConsolidatedVerificationMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20) AS total_verif_pending,
-                COUNT(1) FILTER (WHERE fm.under_enquiry = true AND fm.next_level_role_id > 10 AND fm.next_level_role_id < 20) AS pending_under_enq,
-                COUNT(1) FILTER (WHERE fm.lb_data_paid_apy = true AND fm.next_level_role_id > 10 AND fm.next_level_role_id < 20) AS pending_paid_3rd_june,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND fm.jks_id IS NOT NULL AND fm.jks_id <> '000000000000') AS pending_jks_marked,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND fm.jks_id IS NOT NULL AND fm.jks_id = '000000000000') AS pending_physical_marked,
-                COUNT(1) FILTER (WHERE NOT (fm.next_level_role_id < 20 AND fm.next_level_role_id >= 0)) AS total_verif_completed
-            FROM dbt_apy.family_members fm
-            WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where}
+                COUNT(1) FILTER (WHERE f.next_level_role_id > 10 AND f.next_level_role_id < 20) AS total_verif_pending,
+                COUNT(1) FILTER (WHERE f.under_enquiry = true AND f.next_level_role_id > 10 AND f.next_level_role_id < 20) AS pending_under_enq,
+                COUNT(1) FILTER (WHERE f.lb_data_paid_apy = true AND f.next_level_role_id > 10 AND f.next_level_role_id < 20) AS pending_paid_3rd_june,
+                COUNT(1) FILTER (WHERE f.next_level_role_id > 10 AND f.next_level_role_id < 20 AND f.jks_id IS NOT NULL AND f.jks_id <> '000000000000') AS pending_jks_marked,
+                COUNT(1) FILTER (WHERE f.next_level_role_id > 10 AND f.next_level_role_id < 20 AND f.jks_id IS NOT NULL AND f.jks_id = '000000000000') AS pending_physical_marked,
+                COUNT(1) FILTER (WHERE NOT (f.next_level_role_id < 20 AND f.next_level_role_id >= 0)) AS total_verif_completed
+            FROM dbt_apy.family_members f
+            WHERE f.is_deleted = false AND f.applying_for_annapurna_bhandar = true {$where}
             GROUP BY {$groupCol}
         ";
     }
