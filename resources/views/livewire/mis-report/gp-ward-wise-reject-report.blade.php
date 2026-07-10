@@ -6,6 +6,12 @@
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
+    {{-- Category switch loading bar --}}
+    <div wire:loading.flex wire:target="report_category"
+        class="h-1 w-full bg-gradient-to-r from-violet-500 via-indigo-500 to-sky-500
+               animate-pulse fixed top-0 left-0 z-50">
+    </div>
+
     {{-- LGD Filter --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 p-6">
         <div class="flex items-center gap-3 mb-4">
@@ -95,13 +101,41 @@
                         </span>
                     </div>
 
-                    {{-- Report Category Dropdown --}}
-                    <div class="flex items-center">
-                        <select wire:model.live="report_category" 
-                            class="text-xs font-semibold bg-white dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-500 text-slate-700 dark:text-gray-200 shadow-sm cursor-pointer hover:border-slate-300 dark:hover:border-gray-500 transition-all duration-150">
-                            <option value="rejected">Under Enquiry List</option>
-                            <option value="payment_failed">Payment Failed List</option>
-                        </select>
+                    {{-- Report Category Toggle --}}
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex items-center gap-1 p-1 bg-slate-100 dark:bg-gray-700/60 rounded-xl border border-slate-200 dark:border-gray-600 shadow-inner">
+
+                            {{-- Under Enquiry option --}}
+                            <button type="button"
+                                wire:click="$set('report_category', 'rejected')"
+                                class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200
+                                    {{ $report_category === 'rejected'
+                                        ? 'bg-white dark:bg-gray-800 text-red-600 dark:text-red-400 shadow-sm border border-red-100 dark:border-red-900/50'
+                                        : 'text-slate-500 dark:text-gray-400 hover:text-slate-700 dark:hover:text-gray-200' }}">
+                                <span class="inline-block w-1.5 h-1.5 rounded-full {{ $report_category === 'rejected' ? 'bg-red-500' : 'bg-slate-400' }} transition-colors"></span>
+                                Under Enquiry
+                            </button>
+
+                            {{-- Payment Failed option --}}
+                            <button type="button"
+                                wire:click="$set('report_category', 'payment_failed')"
+                                class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200
+                                    {{ $report_category === 'payment_failed'
+                                        ? 'bg-white dark:bg-gray-800 text-orange-600 dark:text-orange-400 shadow-sm border border-orange-100 dark:border-orange-900/50'
+                                        : 'text-slate-500 dark:text-gray-400 hover:text-slate-700 dark:hover:text-gray-200' }}">
+                                <span class="inline-block w-1.5 h-1.5 rounded-full {{ $report_category === 'payment_failed' ? 'bg-orange-500' : 'bg-slate-400' }} transition-colors"></span>
+                                Payment Failed
+                            </button>
+                        </div>
+
+                        {{-- Loading spinner shown when report_category is updating --}}
+                        <div wire:loading wire:target="report_category"
+                            class="flex items-center justify-center">
+                            <svg class="animate-spin w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
                     </div>
                 </div>
                 
@@ -148,6 +182,16 @@
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Aadhaar No</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">EPIC No</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Address</th>
+                            @if($report_category === 'payment_failed')
+                                <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                        </svg>
+                                        Failed Reason
+                                    </span>
+                                </th>
+                            @endif
                             @if(\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication())
                                 <th class="px-6 py-3.5 text-center font-bold text-xs uppercase tracking-wider">Action</th>
                             @endif
@@ -177,6 +221,25 @@
                                 <td class="px-6 py-4.5 text-slate-600 dark:text-gray-300 text-xs min-w-[250px] max-w-sm whitespace-normal break-words">
                                     {{ $row->address ?? 'N/A' }}
                                 </td>
+                                @if($report_category === 'payment_failed')
+                                    <td class="px-6 py-4.5 min-w-[220px] max-w-xs whitespace-normal break-words">
+                                        @php
+                                            $status  = trim($row->aadhaar_seeding_status ?? '');
+                                            $remarks = trim($row->aadhaar_seeding_remarks ?? '');
+                                            $reason  = collect([$status, $remarks])->filter()->implode(' - ');
+                                        @endphp
+                                        @if($reason)
+                                            <span class="inline-flex items-start gap-1.5 text-xs font-medium text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 border border-orange-100 dark:border-orange-900/40 rounded-lg px-2.5 py-1.5 leading-snug">
+                                                <svg class="w-3 h-3 mt-0.5 shrink-0 text-orange-500" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                                </svg>
+                                                {{ $reason }}
+                                            </span>
+                                        @else
+                                            <span class="text-xs text-slate-400 dark:text-gray-500">—</span>
+                                        @endif
+                                    </td>
+                                @endif
                                 @if(\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication())
                                     <td class="px-6 py-4.5 whitespace-nowrap text-center">
                                         @if(!empty($row->family_id))
@@ -206,7 +269,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ \App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication() ? 8 : 7 }}" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
+                                <td colspan="{{ (\App\Helpers\WorkFlowPermissionHelper::canPreviewRejectedApplication() ? 8 : 7) + ($report_category === 'payment_failed' ? 1 : 0) }}" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400">
                                     <div class="flex flex-col items-center justify-center space-y-3 max-w-sm mx-auto">
                                         <div class="p-4 bg-slate-50 dark:bg-gray-700/30 text-slate-400 dark:text-gray-500 rounded-full">
                                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">

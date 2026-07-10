@@ -193,33 +193,52 @@ class GpWardWiseRejectReport extends Component
             return;
         }
         try {
-            $query = $this->getBaseQuery();
-            $results = $query->select([
+            $isPaymentFailed = $this->report_category === 'payment_failed';
+
+            $selectColumns = [
                 'd.lgd_district_code',
                 'd.app_serial',
                 'd.member_name',
                 'd.mobile_no',
                 'd.aadhaar_no',
                 'd.address',
-                'd.epic_no'
-            ])->orderBy('d.member_name', 'asc')->get();
+                'd.epic_no',
+            ];
+
+            if ($isPaymentFailed) {
+                $selectColumns[] = 'd.aadhaar_seeding_status';
+                $selectColumns[] = 'd.aadhaar_seeding_remarks';
+            }
+
+            $query   = $this->getBaseQuery();
+            $results = $query->select($selectColumns)->orderBy('d.member_name', 'asc')->get();
 
             if ($results->isEmpty()) {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No rejected records found to export.']);
+                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to export.']);
                 return;
             }
+
             $exportData = collect();
             foreach ($results as $index => $row) {
                 $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
-                $exportData->push([
-                    'sl_no' => $index + 1,
+
+                $entry = [
+                    'sl_no'      => $index + 1,
                     'app_serial' => $row->lgd_district_code . $row->app_serial,
-                    'member_name' => $row->member_name,
-                    'mobile_no' => $row->mobile_no ?? 'N/A',
+                    'member_name'=> $row->member_name,
+                    'mobile_no'  => $row->mobile_no ?? 'N/A',
                     'aadhaar_no' => $maskedAadhaar,
-                    'epic_no' => $row->epic_no ?? 'N/A',
-                    'address' => $row->address ?? 'N/A'
-                ]);
+                    'epic_no'    => $row->epic_no ?? 'N/A',
+                    'address'    => $row->address ?? 'N/A',
+                ];
+
+                if ($isPaymentFailed) {
+                    $status  = trim($row->aadhaar_seeding_status ?? '');
+                    $remarks = trim($row->aadhaar_seeding_remarks ?? '');
+                    $entry['failed_reason'] = collect([$status, $remarks])->filter()->implode(' - ') ?: 'N/A';
+                }
+
+                $exportData->push($entry);
             }
 
             $gpWardName = $this->gpsMap[$this->filterGpWard] ?? $this->filterGpWard;
@@ -227,29 +246,33 @@ class GpWardWiseRejectReport extends Component
                 $gpWardName = $this->filterGpWard;
             }
 
-            $reportTitle = $this->report_category === 'rejected'
-                ? 'Total Under Enquiry Applicants For Annapurna Yojana'
-                : 'Total Payment Failed Applicants For Annapurna Yojana';
+            $reportTitle = $isPaymentFailed
+                ? 'Total Payment Failed Applicants For Annapurna Yojana'
+                : 'Total Under Enquiry Applicants For Annapurna Yojana';
+
+            $columnHeadings = [
+                'Sl. No.',
+                'Application Serial',
+                'Member Name',
+                'Mobile No',
+                'Aadhaar No',
+                'EPIC No',
+                'Address',
+            ];
+
+            if ($isPaymentFailed) {
+                $columnHeadings[] = 'Failed Reason';
+            }
 
             $headings = [
                 [$reportTitle],
                 ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id) . ' (LGD Code: ' . $this->district_id . ')'],
-                [
-                    'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
-                ],
+                ['Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName],
                 [],
-                [
-                    'Sl. No.',
-                    'Application Serial',
-                    'Member Name',
-                    'Mobile No',
-                    'Aadhaar No',
-                    'EPIC No',
-                    'Address'
-                ]
+                $columnHeadings,
             ];
 
-            $fileNamePrefix = $this->report_category === 'rejected' ? 'GP_Ward_under_enquiry_List_' : 'GP_Ward_Payment_Failed_List_';
+            $fileNamePrefix = $isPaymentFailed ? 'GP_Ward_Payment_Failed_List_' : 'GP_Ward_under_enquiry_List_';
             $fileName = $fileNamePrefix . date('Ymd_His') . '.xlsx';
             return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
         } catch (\Exception $e) {
@@ -424,7 +447,9 @@ class GpWardWiseRejectReport extends Component
                 'd.mobile_no',
                 'd.aadhaar_no',
                 'd.address',
-                'd.epic_no'
+                'd.epic_no',
+                'd.aadhaar_seeding_status',
+                'd.aadhaar_seeding_remarks'
             ])->orderBy('d.member_name', 'asc')
                 ->offset($offset)
                 ->limit($this->perPage)
