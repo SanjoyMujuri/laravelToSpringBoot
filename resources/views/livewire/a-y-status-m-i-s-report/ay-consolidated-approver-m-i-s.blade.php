@@ -58,7 +58,7 @@
                         </th>
 
                         {{-- Total Application : next_level_role_id = 30 OR (july_payment=true AND next_level_role_id > 0) --}}
-                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                        {{-- <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                             style="background-color:#1d4ed8 !important; color:#dbeafe !important; min-width:160px; border-color:#1e40af;">
                             <div class="flex flex-col items-center gap-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -66,10 +66,10 @@
                                 </svg>
                                 Total Application<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                             </div>
-                        </th>
+                        </th> --}}
 
                         {{-- Approved But Enquiry Pending : july_payment=true AND next_level_role_id = 10 --}}
-                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                        {{-- <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                             style="background-color:#b45309 !important; color:#fef3c7 !important; min-width:175px; border-color:#92400e;">
                             <div class="flex flex-col items-center gap-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -77,10 +77,10 @@
                                 </svg>
                                 Approved But Enquiry Pending<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                             </div>
-                        </th>
+                        </th> --}}
 
                         {{-- Enquiry Done Verification Pending : july_payment=true AND next_level_role_id > 10 AND next_level_role_id < 20 --}}
-                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                        {{-- <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                             style="background-color:#7c3aed !important; color:#ede9fe !important; min-width:195px; border-color:#6d28d9;">
                             <div class="flex flex-col items-center gap-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -88,16 +88,48 @@
                                 </svg>
                                 Enquiry Done — Verification Pending<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                             </div>
-                        </th>
+                        </th> --}}
 
                         {{-- Verification Done Final Approval Pending : july_payment=true AND next_level_role_id = 20 --}}
-                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                        {{-- <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                             style="background-color:#065f46 !important; color:#d1fae5 !important; min-width:205px; border-color:#047857;">
                             <div class="flex flex-col items-center gap-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                                 Verification Done — Final Approval Pending<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                            </div>
+                        </th> --}}
+
+                        {{-- Approval Pending (Paid on 3rd June) --}}
+                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                            style="background-color:#0284c7 !important; color:#e0f2fe !important; min-width:175px; border-color:#0369a1;">
+                            <div class="flex flex-col items-center gap-1">
+                                Approval Pending (Paid on 3rd June)<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                            </div>
+                        </th>
+
+                        {{-- Approval Pending (JKS Marked) --}}
+                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                            style="background-color:#c026d3 !important; color:#fae8ff !important; min-width:175px; border-color:#a21caf;">
+                            <div class="flex flex-col items-center gap-1">
+                                Approval Pending (JKS Marked)<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                            </div>
+                        </th>
+
+                        {{-- Approval Pending (Physical Form Marked) --}}
+                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                            style="background-color:#e11d48 !important; color:#ffe4e6 !important; min-width:175px; border-color:#be123c;">
+                            <div class="flex flex-col items-center gap-1">
+                                Approval Pending (Physical Form Marked)<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                            </div>
+                        </th>
+
+                        {{-- Total Approval Pending --}}
+                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                            style="background-color:#4338ca !important; color:#e0e7ff !important; min-width:175px; border-color:#3730a3;">
+                            <div class="flex flex-col items-center gap-1">
+                                Total Approval Pending<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                             </div>
                         </th>
                     </tr>
@@ -118,27 +150,51 @@
                         </td>
 
                         {{-- Total Application --}}
-                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                        {{-- <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
                             style="color:#1d4ed8;">
                             {{ number_format($row['total_application']) }}
-                        </td>
+                        </td> --}}
 
                         {{-- Approved But Enquiry Pending --}}
-                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                        {{-- <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
                             style="color:#b45309;">
                             {{ number_format($row['enquiry_pending']) }}
-                        </td>
+                        </td> --}}
 
                         {{-- Enquiry Done Verification Pending --}}
-                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                        {{-- <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
                             style="color:#7c3aed;">
                             {{ number_format($row['verification_pending']) }}
-                        </td>
+                        </td> --}}
 
                         {{-- Verification Done Final Approval Pending --}}
-                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                        {{-- <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
                             style="color:#065f46;">
                             {{ number_format($row['final_approval_pending']) }}
+                        </td> --}}
+
+                        {{-- Approval Pending (Paid on 3rd June) --}}
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                            style="color:#0284c7;">
+                            {{ number_format($row['pending_paid_3rd_june']) }}
+                        </td>
+
+                        {{-- Approval Pending (JKS Marked) --}}
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                            style="color:#c026d3;">
+                            {{ number_format($row['pending_jks_marked']) }}
+                        </td>
+
+                        {{-- Approval Pending (Physical Form Marked) --}}
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                            style="color:#e11d48;">
+                            {{ number_format($row['pending_physical_marked']) }}
+                        </td>
+
+                        {{-- Total Approval Pending --}}
+                        <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                            style="color:#4338ca;">
+                            {{ number_format($row['total_approval_pending']) }}
                         </td>
 
                     </tr>
@@ -157,27 +213,51 @@
                         </td>
 
                         {{-- Total Application Total --}}
-                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                        {{-- <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
                             style="color:#1d4ed8; background-color:#eff6ff;">
                             {{ number_format($totals['total_application']) }}
-                        </td>
+                        </td> --}}
 
                         {{-- Enquiry Pending Total --}}
-                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                        {{-- <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
                             style="color:#92400e; background-color:#fef3c7;">
                             {{ number_format($totals['enquiry_pending']) }}
-                        </td>
+                        </td> --}}
 
                         {{-- Verification Pending Total --}}
-                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                        {{-- <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
                             style="color:#6d28d9; background-color:#f5f3ff;">
                             {{ number_format($totals['verification_pending']) }}
-                        </td>
+                        </td> --}}
 
                         {{-- Final Approval Pending Total --}}
-                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                        {{-- <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
                             style="color:#065f46; background-color:#d1fae5;">
                             {{ number_format($totals['final_approval_pending']) }}
+                        </td> --}}
+
+                        {{-- Approval Pending (Paid on 3rd June) Total --}}
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                            style="color:#0284c7; background-color:#e0f2fe;">
+                            {{ number_format($totals['pending_paid_3rd_june']) }}
+                        </td>
+
+                        {{-- Approval Pending (JKS Marked) Total --}}
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                            style="color:#c026d3; background-color:#fae8ff;">
+                            {{ number_format($totals['pending_jks_marked']) }}
+                        </td>
+
+                        {{-- Approval Pending (Physical Form Marked) Total --}}
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                            style="color:#e11d48; background-color:#ffe4e6;">
+                            {{ number_format($totals['pending_physical_marked']) }}
+                        </td>
+
+                        {{-- Total Approval Pending Total --}}
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                            style="color:#4338ca; background-color:#e0e7ff;">
+                            {{ number_format($totals['total_approval_pending']) }}
                         </td>
 
                     </tr>
