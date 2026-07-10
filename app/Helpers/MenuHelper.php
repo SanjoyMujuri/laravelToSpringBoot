@@ -133,6 +133,11 @@ class MenuHelper
                         'route' => 'ay-lot-approval',
                         'permission' => 'canApproveVerifyLot',
                     ],
+                    [
+                        'label' => 'JKS & PAE Marking',
+                        'route' => 'jks-pae-marking',
+                        'permission' => 'canJksPaeMarking',
+                    ],
                 ],
             ],
             [

@@ -58,6 +58,7 @@ use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
 use App\Http\Controllers\AuthVerifyController;
+use App\Http\Controllers\JKSPAEMarking\JksPaeMarkingController;
 use App\Http\Controllers\MisReport\ApplicantStatusTrackController;
 use App\Livewire\SqlRunner;
 use App\Http\Controllers\SysDiagSessionProfilerController;
@@ -313,6 +314,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('applicant-status-check', [ApplicantStatusTrackController::class, 'index'])->name('applicant-status-check');
     Route::get('elasticsearch-tester', ElasticSearchTester::class)->name('elasticsearch-tester');
     Route::get('aadhaar-tester', AadhaarTester::class)->name('aadhaar-tester');
+
+    Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');

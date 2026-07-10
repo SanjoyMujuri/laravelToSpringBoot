@@ -671,4 +671,8 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-mis-gp-ward', $schemeId);
     }
+    public static function canJksPaeMarking($schemeId = null): bool
+    {
+        return self::hasPermission('jks-pae-marking', $schemeId);
+    }
 }
