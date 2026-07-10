@@ -432,7 +432,10 @@ class WorkFlowPermissionHelper
     {
         return self::canAyStatusConsolidatedMisEnquiry($schemeId) || self::canAyStatusConsolidatedMisVerifier($schemeId) || self::canAyStatusConsolidatedMisApprover($schemeId);
     }
-
+    public static function canApplicantStatusCheck($schemeId = null): bool
+    {
+        return self::hasPermission('applicant-status-check', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
