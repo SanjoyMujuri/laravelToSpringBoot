@@ -16,7 +16,7 @@ class WorkFlowPermissionHelper
     {
         $schemeId = session('scheme_id');
 
-        if (! $schemeId && session()->has('lgd_session.scheme_id')) {
+        if (!$schemeId && session()->has('lgd_session.scheme_id')) {
             try {
                 $schemeId = Crypt::decryptString(session('lgd_session.scheme_id'));
             } catch (\Exception $e) {
@@ -32,7 +32,7 @@ class WorkFlowPermissionHelper
         /** @var User|null $user */
         $user = Auth::user();
 
-        if (! $user) {
+        if (!$user) {
             return false;
         }
 
@@ -92,7 +92,7 @@ class WorkFlowPermissionHelper
 
         $schemeList = [];
 
-        if (! $schemes) {
+        if (!$schemes) {
             return [];
         }
 
@@ -412,6 +412,27 @@ class WorkFlowPermissionHelper
     {
         return self::canAyRecommendationForRejectApprovedBeneficiary($schemeId) || self::canAyRejectApprovedBeneficiary($schemeId) || self::canAyRejectRecommendedBeneficiary($schemeId);
     }
+    public static function canCreateOffices($schemeId = null): bool
+    {
+        return self::hasPermission('create offices', $schemeId);
+    }
+    public static function canAyStatusConsolidatedMisEnquiry($schemeId = null): bool
+    {
+        return self::hasPermission('ay-status-consolidated-mis-enquiry', $schemeId);
+    }
+    public static function canAyStatusConsolidatedMisVerifier($schemeId = null): bool
+    {
+        return self::hasPermission('ay-status-consolidated-mis-verifier', $schemeId);
+    }
+    public static function canAyStatusConsolidatedMisApprover($schemeId = null): bool
+    {
+        return self::hasPermission('ay-status-consolidated-mis-approver', $schemeId);
+    }
+    public static function canAnyAyStatusConsolidatedMisMenu($schemeId = null): bool
+    {
+        return self::canAyStatusConsolidatedMisEnquiry($schemeId) || self::canAyStatusConsolidatedMisVerifier($schemeId) || self::canAyStatusConsolidatedMisApprover($schemeId);
+    }
+
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
@@ -509,12 +530,8 @@ class WorkFlowPermissionHelper
     //     public static function canViewIncompleteList($schemeId = null): bool
     //     {
     //         return self::hasPermission('view incomplete applications', $schemeId);
-    //     }
-    // 
-    //     public static function canCreateOffices($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('create offices', $schemeId);
-    //     }
+    //     }    // 
+
     // 
     //     public static function canApprovedWise($schemeId = null): bool
     //     {

@@ -5,6 +5,7 @@ use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\CreateAssignOtherFormFieldController;
@@ -73,6 +74,7 @@ use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
 use App\Livewire\MisReport\GpWardWiseRejectReport;
 use App\Livewire\MisReport\LotWiseApproveTrackPayment;
 use App\Http\Controllers\AYRejAppBenController;
+use App\Http\Controllers\DocumentTestController;
 
 use App\Livewire\ElasticSearchTester;
 
@@ -322,8 +324,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-reject-recomended-beneficiary', 'approverRejectIndex')->name('ay-reject-recomended-beneficiary');
     });
     Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
+
+
+    Route::controller(AYStatusConsolidatedMISController::class)->group(function () {
+        Route::get('/ay-status-consolidated-mis-enquiry', 'enquiryIndex')->name('ay-status-consolidated-mis-enquiry');
+        Route::get('/ay-status-consolidated-mis-verifier', 'verifierIndex')->name('ay-status-consolidated-mis-verifier');
+        Route::get('/ay-status-consolidated-mis-approver', 'approverIndex')->name('ay-status-consolidated-mis-approver');
+    });
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
+
+Route::controller(DocumentTestController::class)->group(function () {
+    Route::get('/document-tester', 'index')->name('document-tester.index');
+    Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');
+});
