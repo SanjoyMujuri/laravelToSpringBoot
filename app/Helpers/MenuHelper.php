@@ -373,10 +373,10 @@ class MenuHelper
                 'permission' => 'canLotWiseApproveTrack',
             ],
             [
-                'label' => 'Applicant Status Check',
+                'label' => 'Status Check',
                 'icon' => $icons['search_zoom'],
                 'route' => 'applicant-status-check',
-                'permission' => 'canTrackApplicantStatus',
+                'permission' => 'canApplicantStatusCheck',
             ],
             [
                 'label' => 'Sql Runner',
