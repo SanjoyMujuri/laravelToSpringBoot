@@ -370,6 +370,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-bulk-approve', $schemeId);
     }
+    public static function canClaimRejectedApplication($schemeId = null): bool
+    {
+        return self::hasPermission('claim-rejected-application', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
@@ -650,11 +654,7 @@ class WorkFlowPermissionHelper
     //     public static function canEnableUsers($schemeId = null): bool
     //     {
     //         return self::hasPermission('enable-users', $schemeId);
-    //     }
-    //     public static function canClaimRejectedApplication($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('claim-rejected-application', $schemeId);
-    //     }
+    //     }    
     //     public static function canPreviewRejectedApplication($schemeId = null): bool
     //     {
     //         return self::hasPermission('preview-rejected-application', $schemeId);
