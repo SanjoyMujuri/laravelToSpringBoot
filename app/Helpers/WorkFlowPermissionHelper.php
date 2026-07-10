@@ -102,119 +102,14 @@ class WorkFlowPermissionHelper
 
         return $schemeList;
     }
-
     public static function canEntry($schemeId = null): bool
     {
         return self::hasPermission('submit-lb-form', $schemeId);
     }
-
-    public static function canDynamicWorkflowManagement($schemeId = null): bool
-    {
-        return self::hasPermission('dynamic-workflow-management', $schemeId);
-    }
-
     public static function canViewUser($schemeId = null): bool
     {
         return self::hasPermission('view users', $schemeId);
     }
-
-    public static function canDraftList($schemeId = null): bool
-    {
-        return self::hasPermission('view draft list', $schemeId);
-    }
-
-    public static function canEditDraft($schemeId = null): bool
-    {
-        return self::hasPermission('edit draft', $schemeId);
-    }
-
-    public static function canViewBeneficiaries($schemeId = null): bool
-    {
-        return self::hasPermission('view beneficiaries', $schemeId);
-    }
-
-    public static function canViewReport($schemeId = null): bool
-    {
-        return self::hasPermission('view reports', $schemeId);
-    }
-
-    public static function canRoleMappings($schemeId = null): bool
-    {
-        return self::hasPermission('create role mappings', $schemeId);
-    }
-
-    public static function canApproveApplication($schemeId = null): bool
-    {
-        return self::hasPermission('approve application', $schemeId);
-    }
-
-    public static function canRevertApplication($schemeId = null): bool
-    {
-        return self::hasPermission('revert application', $schemeId);
-    }
-
-    public static function canCreateUsers($schemeId = null): bool
-    {
-        return self::hasPermission('create users', $schemeId);
-    }
-
-    public static function canUpdateUser($schemeId = null): bool
-    {
-        return self::hasPermission('update user', $schemeId);
-    }
-
-    public static function canDeleteUser($schemeId = null): bool
-    {
-        return self::hasPermission('delete user', $schemeId);
-    }
-
-    public static function canUpdateUserRole($schemeId = null): bool
-    {
-        return self::hasPermission('update user role', $schemeId);
-    }
-
-    public static function canNormalEntryAllow($schemeId = null): bool
-    {
-        return self::hasPermission('Normal Entry', $schemeId);
-    }
-
-    public static function canDuareSarkarEntryAllow($schemeId = null): bool
-    {
-        return self::hasPermission('Duare Sarkar Entry', $schemeId);
-    }
-
-    public static function canEntryAllow($schemeId = null): bool
-    {
-        return self::hasPermission('Entry Allow', $schemeId);
-    }
-
-    public static function canCreateEntry($schemeId = null): bool
-    {
-        return self::canNormalEntryAllow($schemeId) || self::canDuareSarkarEntryAllow($schemeId);
-    }
-
-    public static function getAllowedEntryTypes()
-    {
-        $entryTypes = collect();
-
-        if (self::canNormalEntryAllow()) {
-            $normal = Codemaster::where('short_name', 'entry_type_normal')->get();
-            $entryTypes = $entryTypes->merge($normal);
-        }
-
-        if (self::canDuareSarkarEntryAllow()) {
-            $duare = Codemaster::where('short_name', 'entry_type_duare_sarkar')->get();
-            $entryTypes = $entryTypes->merge($duare);
-        }
-
-        return $entryTypes;
-    }
-
-    public static function canBeneficiaryDetails($schemeId = null): bool
-    {
-        return self::hasPermission('view beneficiary details', $schemeId);
-    }
-
     public static function canViewOffices($schemeId = null): bool
     {
         return self::hasPermission('view offices', $schemeId);
@@ -239,62 +134,6 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('role-permission-management', $schemeId);
     }
-
-    public static function canViewLbApplications($schemeId = null): bool
-    {
-        return self::hasPermission('lb-application-list', $schemeId);
-    }
-
-    public static function canViewApplication($schemeId = null): bool
-    {
-        return self::hasPermission('view application', $schemeId);
-    }
-
-    public static function canViewApprovedList($schemeId = null): bool
-    {
-        return self::hasPermission('view approved list', $schemeId);
-    }
-
-    public static function canViewIncompleteList($schemeId = null): bool
-    {
-        return self::hasPermission('view incomplete applications', $schemeId);
-    }
-
-    public static function canCreateOffices($schemeId = null): bool
-    {
-        return self::hasPermission('create offices', $schemeId);
-    }
-
-    public static function canApprovedWise($schemeId = null): bool
-    {
-        return self::hasPermission('view approved ba wise', $schemeId);
-    }
-
-    public static function canWorkflowPermission($schemeId = null): bool
-    {
-        return self::hasPermission('Workflow Permission', $schemeId);
-    }
-
-    public static function canVerificationAllow($schemeId = null): bool
-    {
-        return self::hasPermission('Verification Allow', $schemeId);
-    }
-
-    public static function canApproverAllow($schemeId = null): bool
-    {
-        return self::hasPermission('Approver Allow', $schemeId);
-    }
-
-    public static function canRejectAllow($schemeId = null): bool
-    {
-        return self::hasPermission('Reject Allow', $schemeId);
-    }
-
-    public static function canRevertAllow($schemeId = null): bool
-    {
-        return self::hasPermission('Revert Allow', $schemeId);
-    }
-
     public static function canDutyManagement($schemeId = null): bool
     {
         return self::hasPermission('view users', $schemeId)
@@ -306,144 +145,10 @@ class WorkFlowPermissionHelper
         return self::hasPermission('view user permission', $schemeId)
             || self::hasPermission('view permission', $schemeId);
     }
-
-    // public static function canBulkActionAllow(int $entryType, string $action, bool $isBulk = false): bool
-    // {
-    //     $user = Auth::user();
-
-    //     switch ($entryType) {
-    //         case 1:
-    //             $prefix = 'Normal Entry';
-    //             break;
-    //         case 2:
-    //             $prefix = 'Duare Sarkar Entry';
-    //             break;
-    //         default:
-    //             return false;
-    //     }
-
-    //     switch (strtolower($action)) {
-    //         case 'verification':
-    //             $suffix = 'Verification Allow';
-    //             break;
-    //         case 'approver':
-    //             $suffix = 'Approver Allow';
-    //             break;
-    //         case 'reject':
-    //             $suffix = 'Reject Allow';
-    //             break;
-    //         case 'revert':
-    //             $suffix = 'Revert Allow';
-    //             break;
-    //         default:
-    //             return false;
-    //     }
-
-    //     $permission = $isBulk ? "Bulk Actions {$prefix} {$suffix}" : "{$prefix} {$suffix}";
-
-    //     return $user->can($permission);
-    // }
-
-    public static function canBulkActionAllow(int $entryType, string $action, bool $isBulk = false, $schemeId = null): bool
-    {
-
-        switch ($entryType) {
-            case 1:
-                $prefix = 'Normal Entry';
-                break;
-
-            case 2:
-                $prefix = 'Duare Sarkar Entry';
-                break;
-
-            default:
-                return false;
-        }
-
-        switch (strtolower($action)) {
-
-            case 'verification':
-                $suffix = 'Verification Allow';
-                break;
-
-            case 'approver':
-                $suffix = 'Approver Allow';
-                break;
-
-            case 'reject':
-                $suffix = 'Reject Allow';
-                break;
-
-            case 'revert':
-                $suffix = 'Revert Allow';
-                break;
-
-            default:
-                return false;
-        }
-
-        $permission = $isBulk ? "Bulk Actions {$prefix} {$suffix}" : "{$prefix} {$suffix}";
-
-        return self::hasPermission($permission, $schemeId);
-    }
-
-    public static function canEditRevertApplication($schemeId = null): bool
-    {
-        return self::hasPermission('EditRevertApplication', $schemeId);
-    }
-
-    public static function canMasterTab($schemeId = null): bool
-    {
-        return self::hasPermission('master-tab', $schemeId);
-    }
-
     public static function canRoleRankManagement($schemeId = null): bool
     {
         return self::hasPermission('role-rank-management', $schemeId);
     }
-
-    public static function canDefineWorkflow($schemeId = null): bool
-    {
-        return self::hasPermission('define-workflow', $schemeId);
-    }
-
-    public static function canSchemeOnboard($schemeId = null): bool
-    {
-        return self::hasPermission('master-tab', $schemeId)
-            || self::hasPermission('role-rank-management', $schemeId) || self::hasPermission('define-workflow', $schemeId);
-    }
-
-    public static function canSchemeCapacitySetting($schemeId = null): bool
-    {
-        return self::hasPermission('scheme-capacity-setting', $schemeId);
-    }
-
-    public static function canUpdateMarkBeneficiaryDetails($schemeId = null): bool
-    {
-        return self::hasPermission('update-mark-beneficiary-details', $schemeId);
-    }
-
-    public static function canUpdateBeneficiaryList($schemeId = null): bool
-    {
-        return self::hasPermission('update-beneficiary-list', $schemeId);
-    }
-
-    public static function canRequestUpdateBeneficiary($schemeId = null): bool
-    {
-        return self::hasPermission('request-update-beneficiary', $schemeId);
-    }
-
-    public static function canUpdateMarkBeneficiary($schemeId = null): bool
-    {
-        return self::hasPermission('update-mark-beneficiary-details', $schemeId)
-            || self::hasPermission('update-beneficiary-list', $schemeId) || self::hasPermission('request-update-beneficiary', $schemeId);
-    }
-
-    public static function canMisReport($schemeId = null): bool
-    {
-        return self::hasPermission('view-mis-report', $schemeId);
-    }
-
     public static function canProcessVerifyApplication($schemeId = null): bool
     {
         return self::hasPermission('process-verify-application', $schemeId);
@@ -463,12 +168,6 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('view-created-users-mis', $schemeId);
     }
-
-    public static function canViewApplicationMisReports($schemeId = null): bool
-    {
-        return self::hasPermission('view-application-mis-reports', $schemeId);
-    }
-
     public static function canViewMisReports($schemeId = null): bool
     {
         return self::hasPermission('view-mis-report', $schemeId);
@@ -478,12 +177,6 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('submitted-applications-list', $schemeId);
     }
-
-    public static function canDownloadApplication($schemeId = null): bool
-    {
-        return self::hasPermission('download-application', $schemeId);
-    }
-
     public static function canDraftApplications($schemeId = null): bool
     {
         return self::hasPermission('draft-applications-list', $schemeId);
@@ -524,36 +217,31 @@ class WorkFlowPermissionHelper
         return self::hasPermission('application-status-search', $schemeId);
     }
 
-    public static function canEditApplication($schemeId = null): bool
-    {
-        return self::hasPermission('edit-applications', $schemeId);
-    }
-
-    public static function canFilterCitizenEntry($schemeId = null): bool
-    {
-        return self::hasPermission('filter-citizen-entry', $schemeId);
-    }
-
     public static function canSqlRunner($schemeId = null): bool
     {
         return self::hasPermission('sql-runner', $schemeId);
     }
+
     public static function canViewAnnapurnaAppliedMisReports($schemeId = null): bool
     {
         return self::hasPermission('view-annapurna-applied-mis-reports', $schemeId);
     }
+
     public static function canViewAymisDistrictCount($schemeId = null): bool
     {
         return self::hasPermission('ay-mis-district-count', $schemeId);
     }
+
     public static function canViewAymisBlockSubdivisionCount($schemeId = null): bool
     {
         return self::hasPermission('ay-mis-block-subdivision-count', $schemeId);
     }
+
     public static function canViewAymisGpWardCount($schemeId = null): bool
     {
         return self::hasPermission('ay-mis-gp-ward-count', $schemeId);
     }
+
     public static function canViewAppStatusMis($schemeId = null): bool
     {
         return self::hasPermission('app-status-mis', $schemeId);
@@ -562,15 +250,12 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-app-status-mis', $schemeId);
     }
+
     public static function canSummarisedReportMis($schemeId = null): bool
     {
         return self::hasPermission('summarised-report-mis', $schemeId);
     }
 
-    public static function canAYBulkApprove($schemeId = null): bool
-    {
-        return self::hasPermission('ay-bulk-approve', $schemeId);
-    }
     public static function canAYMisReportBlockMunicipality($schemeId = null): bool
     {
         return self::hasPermission('ay-mis-block-municipality', $schemeId);
@@ -613,15 +298,6 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('view-gp-ward-wise-beneficiary-report', $schemeId);
     }
-    public static function canPreviewApproveBeneficiary($schemeId = null): bool
-    {
-        return self::hasPermission('preview-approve-beneficiary', $schemeId);
-    }
-    public static function canEnableUsers($schemeId = null): bool
-    {
-        return self::hasPermission('enable-users', $schemeId);
-    }
-
     public static function canLotTrack($schemeId = null): bool
     {
         return self::hasPermission('lot-track', $schemeId);
@@ -634,14 +310,6 @@ class WorkFlowPermissionHelper
     public static function canViewGpWardWiseRejectReport($schemeId = null): bool
     {
         return self::hasPermission('view-gp-ward-wise-reject-report', $schemeId);
-    }
-    public static function canClaimRejectedApplication($schemeId = null): bool
-    {
-        return self::hasPermission('claim-rejected-application', $schemeId);
-    }
-    public static function canPreviewRejectedApplication($schemeId = null): bool
-    {
-        return self::hasPermission('preview-rejected-application', $schemeId);
     }
     public static function canAyConsolidatedEnquiryMis($schemeId = null): bool
     {
@@ -671,4 +339,328 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-mis-gp-ward', $schemeId);
     }
+    public static function canDownloadApplication($schemeId = null): bool
+    {
+        return self::hasPermission('download-application', $schemeId);
+    }
+
+    //     public static function canDynamicWorkflowManagement($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('dynamic-workflow-management', $schemeId);
+    //     }   
+
+    //     public static function canDraftList($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view draft list', $schemeId);
+    //     }
+    // 
+    //     public static function canEditDraft($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('edit draft', $schemeId);
+    //     }
+    // 
+    //     public static function canViewBeneficiaries($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view beneficiaries', $schemeId);
+    //     }
+    // 
+    //     public static function canViewReport($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view reports', $schemeId);
+    //     }
+    // 
+    //     public static function canRoleMappings($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('create role mappings', $schemeId);
+    //     }
+    // 
+    //     public static function canApproveApplication($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('approve application', $schemeId);
+    //     }
+    // 
+    //     public static function canRevertApplication($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('revert application', $schemeId);
+    //     }
+    // 
+    //     public static function canCreateUsers($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('create users', $schemeId);
+    //     }
+    // 
+    //     public static function canUpdateUser($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('update user', $schemeId);
+    //     }
+    // 
+    //     public static function canDeleteUser($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('delete user', $schemeId);
+    //     }
+    // 
+    //     public static function canUpdateUserRole($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('update user role', $schemeId);
+    //     }
+    // 
+    //     public static function canNormalEntryAllow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Normal Entry', $schemeId);
+    //     }
+    // 
+    //     public static function canDuareSarkarEntryAllow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Duare Sarkar Entry', $schemeId);
+    //     }
+    // 
+    //     public static function canEntryAllow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Entry Allow', $schemeId);
+    //     }
+    // 
+    //     public static function canCreateEntry($schemeId = null): bool
+    //     {
+    //         return self::canNormalEntryAllow($schemeId) || self::canDuareSarkarEntryAllow($schemeId);
+    //     }
+    // 
+    //     public static function getAllowedEntryTypes()
+    //     {
+    //         $entryTypes = collect();
+    // 
+    //         if (self::canNormalEntryAllow()) {
+    //             $normal = Codemaster::where('short_name', 'entry_type_normal')->get();
+    //             $entryTypes = $entryTypes->merge($normal);
+    //         }
+    // 
+    //         if (self::canDuareSarkarEntryAllow()) {
+    //             $duare = Codemaster::where('short_name', 'entry_type_duare_sarkar')->get();
+    //             $entryTypes = $entryTypes->merge($duare);
+    //         }
+    // 
+    //         return $entryTypes;
+    //     }
+    // 
+    //     public static function canBeneficiaryDetails($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view beneficiary details', $schemeId);
+    //     }  
+
+    //     public static function canViewLbApplications($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('lb-application-list', $schemeId);
+    //     }
+    // 
+    //     public static function canViewApplication($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view application', $schemeId);
+    //     }
+    // 
+    //     public static function canViewApprovedList($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view approved list', $schemeId);
+    //     }
+    // 
+    //     public static function canViewIncompleteList($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view incomplete applications', $schemeId);
+    //     }
+    // 
+    //     public static function canCreateOffices($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('create offices', $schemeId);
+    //     }
+    // 
+    //     public static function canApprovedWise($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view approved ba wise', $schemeId);
+    //     }
+    // 
+    //     public static function canWorkflowPermission($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Workflow Permission', $schemeId);
+    //     }
+    // 
+    //     public static function canVerificationAllow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Verification Allow', $schemeId);
+    //     }
+    // 
+    //     public static function canApproverAllow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Approver Allow', $schemeId);
+    //     }
+    // 
+    //     public static function canRejectAllow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Reject Allow', $schemeId);
+    //     }
+    // 
+    //     public static function canRevertAllow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('Revert Allow', $schemeId);
+    //     }  
+    // public static function canBulkActionAllow(int $entryType, string $action, bool $isBulk = false): bool
+    // {
+    //     $user = Auth::user();
+
+    //     switch ($entryType) {
+    //         case 1:
+    //             $prefix = 'Normal Entry';
+    //             break;
+    //         case 2:
+    //             $prefix = 'Duare Sarkar Entry';
+    //             break;
+    //         default:
+    //             return false;
+    //     }
+
+    //     switch (strtolower($action)) {
+    //         case 'verification':
+    //             $suffix = 'Verification Allow';
+    //             break;
+    //         case 'approver':
+    //             $suffix = 'Approver Allow';
+    //             break;
+    //         case 'reject':
+    //             $suffix = 'Reject Allow';
+    //             break;
+    //         case 'revert':
+    //             $suffix = 'Revert Allow';
+    //             break;
+    //         default:
+    //             return false;
+    //     }
+
+    //     $permission = $isBulk ? "Bulk Actions {$prefix} {$suffix}" : "{$prefix} {$suffix}";
+
+    //     return $user->can($permission);
+    // }
+
+    //     public static function canBulkActionAllow(int $entryType, string $action, bool $isBulk = false, $schemeId = null): bool
+    //     {
+    // 
+    //         switch ($entryType) {
+    //             case 1:
+    //                 $prefix = 'Normal Entry';
+    //                 break;
+    // 
+    //             case 2:
+    //                 $prefix = 'Duare Sarkar Entry';
+    //                 break;
+    // 
+    //             default:
+    //                 return false;
+    //         }
+    // 
+    //         switch (strtolower($action)) {
+    // 
+    //             case 'verification':
+    //                 $suffix = 'Verification Allow';
+    //                 break;
+    // 
+    //             case 'approver':
+    //                 $suffix = 'Approver Allow';
+    //                 break;
+    // 
+    //             case 'reject':
+    //                 $suffix = 'Reject Allow';
+    //                 break;
+    // 
+    //             case 'revert':
+    //                 $suffix = 'Revert Allow';
+    //                 break;
+    // 
+    //             default:
+    //                 return false;
+    //         }
+    // 
+    //         $permission = $isBulk ? "Bulk Actions {$prefix} {$suffix}" : "{$prefix} {$suffix}";
+    // 
+    //         return self::hasPermission($permission, $schemeId);
+    //     }
+    // 
+    //     public static function canEditRevertApplication($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('EditRevertApplication', $schemeId);
+    //     }
+    // 
+    //     public static function canMasterTab($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('master-tab', $schemeId);
+    //     } 
+    //     public static function canDefineWorkflow($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('define-workflow', $schemeId);
+    //     }
+    // 
+    //     public static function canSchemeOnboard($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('master-tab', $schemeId)
+    //             || self::hasPermission('role-rank-management', $schemeId) || self::hasPermission('define-workflow', $schemeId);
+    //     }
+    // 
+    //     public static function canSchemeCapacitySetting($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('scheme-capacity-setting', $schemeId);
+    //     }
+    // 
+    //     public static function canUpdateMarkBeneficiaryDetails($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('update-mark-beneficiary-details', $schemeId);
+    //     }
+    // 
+    //     public static function canUpdateBeneficiaryList($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('update-beneficiary-list', $schemeId);
+    //     }
+    // 
+    //     public static function canRequestUpdateBeneficiary($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('request-update-beneficiary', $schemeId);
+    //     }
+    // 
+    //     public static function canUpdateMarkBeneficiary($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('update-mark-beneficiary-details', $schemeId)
+    //             || self::hasPermission('update-beneficiary-list', $schemeId) || self::hasPermission('request-update-beneficiary', $schemeId);
+    //     }
+    // 
+    //     public static function canMisReport($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view-mis-report', $schemeId);
+    //     }
+    //     public static function canEditApplication($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('edit-applications', $schemeId);
+    //     }
+    // 
+    //     public static function canFilterCitizenEntry($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('filter-citizen-entry', $schemeId);
+    //     }
+    //     public static function canAYBulkApprove($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('ay-bulk-approve', $schemeId);
+    //     }
+    //     public static function canPreviewApproveBeneficiary($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('preview-approve-beneficiary', $schemeId);
+    //     }
+    //     public static function canEnableUsers($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('enable-users', $schemeId);
+    //     }
+    //     public static function canClaimRejectedApplication($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('claim-rejected-application', $schemeId);
+    //     }
+    //     public static function canPreviewRejectedApplication($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('preview-rejected-application', $schemeId);
+    //     }
+    //     public static function canViewApplicationMisReports($schemeId = null): bool
+    //     {
+    //         return self::hasPermission('view-application-mis-reports', $schemeId);
+    //     }     
 }

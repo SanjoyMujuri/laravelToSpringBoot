@@ -81,9 +81,12 @@ break;
         @if ($canShow)
         <div>
             @if ($isGroup)
-            <button title="{{ $item['label'] }}"
+            <button
+                x-data="{ tip: false, y: 0, x: 0 }"
+                @mouseenter="tip = true; y = $el.getBoundingClientRect().top + ($el.getBoundingClientRect().height / 2); x = $el.getBoundingClientRect().right"
+                @mouseleave="tip = false"
                 @click="activeMenu === '{{ $item['key'] }}' ? activeMenu = null : activeMenu = '{{ $item['key'] }}'"
-                class="flex items-center w-full px-4 py-2.5 text-left transition-all duration-200 hover:bg-black/15 text-yellow-50 hover:text-white rounded-lg {{ $isGroupActive ? 'bg-black/20 border-l-4 border-yellow-300 text-white font-semibold' : '' }}">
+                class="relative flex items-center w-full px-4 py-2.5 text-left transition-all duration-200 hover:bg-black/15 text-yellow-50 hover:text-white rounded-lg {{ $isGroupActive ? 'bg-black/20 border-l-4 border-yellow-300 text-white font-semibold' : '' }}">
                 <svg class="w-5 h-5 mr-2 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none"
                     viewBox="0 0 24 24" stroke="currentColor">
                     {!! $item['icon'] !!}
@@ -95,6 +98,15 @@ break;
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
                         stroke-width="2" d="m1 1 4 4 4-4" />
                 </svg>
+
+                <!-- Custom Tooltip -->
+                <template x-teleport="body">
+                    <div x-show="tip" x-transition
+                        class="fixed px-4 py-2 bg-gradient-to-r from-[#993d00] to-[#e66a00] text-white text-sm font-bold rounded-lg shadow-2xl z-[9999] whitespace-nowrap ring-1 ring-white/20 before:content-[''] before:absolute before:top-1/2 before:-left-2 before:-translate-y-1/2 before:border-[6px] before:border-transparent before:border-r-[#993d00] pointer-events-none"
+                        :style="`top: ${y}px; left: ${x + 10}px; transform: translateY(-50%)`">
+                        {{ $item['label'] }}
+                    </div>
+                </template>
             </button>
 
             <div x-show="activeMenu === '{{ $item['key'] }}'" x-collapse x-transition class="pl-4">
@@ -107,21 +119,33 @@ break;
                     $childUrl = isset($child['params'])
                     ? route($child['route'], $child['params'])
                     : route($child['route']);
-                    
-                    $isChildActive = isset($child['params']) 
-                        ? request()->fullUrl() == $childUrl 
-                        : request()->routeIs($child['route']);
+
+                    $isChildActive = isset($child['params'])
+                    ? request()->fullUrl() == $childUrl
+                    : request()->routeIs($child['route']);
                     @endphp
                     @if ($canShowChild)
                     <li>
-                        <a href="{{ $childUrl }}" x-on:click="$dispatch('showloader')" title="{{ $child['label'] }}"
-                            class="flex items-center px-3 py-1.5 text-left text-yellow-100 rounded-md transition-all duration-200 hover:bg-black/15 hover:text-white {{ $isChildActive ? 'bg-black/20 text-yellow-200 font-semibold border-l-2 border-yellow-300' : '' }}">
+                        <a href="{{ $childUrl }}" x-on:click="$dispatch('showloader')"
+                            x-data="{ tip: false, y: 0, x: 0 }"
+                            @mouseenter="tip = true; y = $el.getBoundingClientRect().top + ($el.getBoundingClientRect().height / 2); x = $el.getBoundingClientRect().right"
+                            @mouseleave="tip = false"
+                            class="relative flex items-center px-3 py-1.5 text-left text-yellow-100 rounded-md transition-all duration-200 hover:bg-black/15 hover:text-white {{ $isChildActive ? 'bg-black/20 text-yellow-200 font-semibold border-l-2 border-yellow-300' : '' }}">
                             <svg class="w-5 h-5 mr-2 flex-shrink-0"
                                 xmlns="http://www.w3.org/2000/svg" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
-                                {!! $icons['child'] !!}
+                                {!! $child['icon'] ?? $icons['child'] !!}
                             </svg>
                             <span x-show="sidebar" class="truncate">{{ $child['label'] }}</span>
+
+                            <!-- Custom Tooltip -->
+                            <template x-teleport="body">
+                                <div x-show="tip" x-transition
+                                    class="fixed px-4 py-2 bg-gradient-to-r from-[#993d00] to-[#e66a00] text-white text-sm font-bold rounded-lg shadow-2xl z-[9999] whitespace-nowrap ring-1 ring-white/20 before:content-[''] before:absolute before:top-1/2 before:-left-2 before:-translate-y-1/2 before:border-[6px] before:border-transparent before:border-r-[#993d00] pointer-events-none"
+                                    :style="`top: ${y}px; left: ${x + 10}px; transform: translateY(-50%)`">
+                                    {{ $child['label'] }}
+                                </div>
+                            </template>
                         </a>
                     </li>
                     @endif
@@ -129,13 +153,25 @@ break;
                 </ul>
             </div>
             @else
-            <a href="{{ route($item['route']) }}" x-on:click="$dispatch('showloader')" title="{{ $item['label'] }}"
-                class="flex items-center w-full px-4 py-2.5 text-left transition-all duration-200 hover:bg-black/15 text-yellow-50 hover:text-white rounded-lg {{ $isActive ? 'bg-black/20 border-l-4 border-yellow-300 text-white font-semibold' : '' }}">
+            <a href="{{ route($item['route']) }}" x-on:click="$dispatch('showloader')"
+                x-data="{ tip: false, y: 0, x: 0 }"
+                @mouseenter="tip = true; y = $el.getBoundingClientRect().top + ($el.getBoundingClientRect().height / 2); x = $el.getBoundingClientRect().right"
+                @mouseleave="tip = false"
+                class="relative flex items-center w-full px-4 py-2.5 text-left transition-all duration-200 hover:bg-black/15 text-yellow-50 hover:text-white rounded-lg {{ $isActive ? 'bg-black/20 border-l-4 border-yellow-300 text-white font-semibold' : '' }}">
                 <svg class="w-5 h-5 mr-2 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none"
                     viewBox="0 0 24 24" stroke="currentColor">
                     {!! $item['icon'] !!}
                 </svg>
                 <span x-show="sidebar" class="mr-2 truncate">{{ $item['label'] }}</span>
+
+                <!-- Custom Tooltip -->
+                <template x-teleport="body">
+                    <div x-show="tip" x-transition
+                        class="fixed px-4 py-2 bg-gradient-to-r from-[#993d00] to-[#e66a00] text-white text-sm font-bold rounded-lg shadow-2xl z-[9999] whitespace-nowrap ring-1 ring-white/20 before:content-[''] before:absolute before:top-1/2 before:-left-2 before:-translate-y-1/2 before:border-[6px] before:border-transparent before:border-r-[#993d00] pointer-events-none"
+                        :style="`top: ${y}px; left: ${x + 10}px; transform: translateY(-50%)`">
+                        {{ $item['label'] }}
+                    </div>
+                </template>
             </a>
             @endif
         </div>
