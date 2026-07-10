@@ -210,39 +210,19 @@ class JksPaeMarking extends Component
         return $result ? [$result] : [];
     }
 
-    public function openMarkModal($familyId, $applicationId, $hofName)
+    public function openMarkModal($familyId, $applicationId, $hofName, $jksId = '', $jksDate = '')
     {
         $this->selectedFamilyId = $familyId;
         $this->selectedFamilyAppId = $applicationId;
         $this->selectedFamilyHof = $hofName;
 
-        $connection = ZoneDB::getReadConnection((int) $this->selected_district);
-        $familyQuery = DB::connection($connection)->table('dbt_apy.families')
-            ->select(['jks_id', 'jks_date'])
-            ->where('id', $familyId)
-            ->where('lgd_district_code', (int) $this->selected_district);
-        if ($this->session_block_id) {
-            $familyQuery->where('lgd_block_mc_code', (int) $this->session_block_id);
-            $familyQuery->where('created_by_local_body_code', (int) $this->session_block_id);
-        }
-        if ($this->session_subdivision_id) {
-            $familyQuery->where('created_by_local_body_code', (int) $this->session_subdivision_id);
-        }
+        $this->jks_id = $jksId ?? '';
+        $this->jks_date = !empty($jksDate) ? \Carbon\Carbon::parse($jksDate)->format('Y-m-d') : '';
 
-        $family = $familyQuery->first();
-
-        if ($family) {
-            $this->jks_id = $family->jks_id ?? '';
-            $this->jks_date = !empty($family->jks_date) ? \Carbon\Carbon::parse($family->jks_date)->format('Y-m-d') : '';
-            if ($this->jks_id === '0000000000000') {
-                $this->markingType = 'pae';
-            } else {
-                $this->markingType = 'jks';
-            }
+        if ($this->jks_id === '0000000000000') {
+            $this->markingType = 'pae';
         } else {
             $this->markingType = 'jks';
-            $this->jks_id = '';
-            $this->jks_date = '';
         }
 
         $this->showModal = true;
@@ -269,10 +249,9 @@ class JksPaeMarking extends Component
 
         try {
             $connectionWrite = ZoneDB::getWriteConnection((int) $this->selected_district);
-
             $updateQuery = DB::connection($connectionWrite)->table('dbt_apy.families')
-                ->where('id', $this->selectedFamilyId)
-                ->where('lgd_district_code', (int) $this->selected_district);
+                ->where('lgd_district_code', (int) $this->selected_district)
+                ->where('id', $this->selectedFamilyId);
             if ($this->session_block_id) {
                 $updateQuery->where('lgd_block_mc_code', (int) $this->session_block_id);
                 $updateQuery->where('created_by_local_body_code', (int) $this->session_block_id);
@@ -280,8 +259,24 @@ class JksPaeMarking extends Component
             if ($this->session_subdivision_id) {
                 $updateQuery->where('created_by_local_body_code', (int) $this->session_subdivision_id);
             }
-
             $updateQuery->update([
+                'jks_id' => $finalJksId,
+                'jks_date' => $finalJksDate,
+                'updated_at' => now(),
+            ]);
+
+            // Also update family_members table with the same session constraints
+            $memberUpdateQuery = DB::connection($connectionWrite)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', (int) $this->selected_district)
+                ->where('family_id', $this->selectedFamilyId);
+            if ($this->session_block_id) {
+                $memberUpdateQuery->where('lgd_block_mc_code', (int) $this->session_block_id);
+                $memberUpdateQuery->where('created_by_local_body_code', (int) $this->session_block_id);
+            }
+            if ($this->session_subdivision_id) {
+                $memberUpdateQuery->where('created_by_local_body_code', (int) $this->session_subdivision_id);
+            }
+            $memberUpdateQuery->update([
                 'jks_id' => $finalJksId,
                 'jks_date' => $finalJksDate,
                 'updated_at' => now(),
@@ -291,7 +286,6 @@ class JksPaeMarking extends Component
                 'type' => 'success',
                 'message' => 'Application marked successfully!',
             ]);
-
             $this->showModal = false;
             $this->track();
         } catch (\Exception $e) {
