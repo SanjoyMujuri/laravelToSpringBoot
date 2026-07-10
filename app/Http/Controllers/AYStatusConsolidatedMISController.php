@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+class AYStatusConsolidatedMISController extends Controller
+{
+    public function enquiryIndex(Request $request)
+    {
+        return view('mis-report.ay-status-consolidated-mis-enquiry');
+    }
+
+    public function verifierIndex(Request $request)
+    {
+        return view('mis-report.ay-consolidated-verification-mis');
+    }
+
+    public function approverIndex(Request $request)
+    {
+        return view('mis-report.ay-approved-report-mis');
+    }
+}
