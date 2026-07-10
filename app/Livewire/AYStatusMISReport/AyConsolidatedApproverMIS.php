@@ -184,20 +184,32 @@ class AyConsolidatedApproverMIS extends Component
     {
         $where = $extraWhere ? "AND {$extraWhere}" : '';
 
+        // return "
+        //     SELECT
+        //         {$groupCol} AS group_code,
+        //         // COUNT(1) FILTER (WHERE next_level_role_id = 30 OR (july_payment = true AND next_level_role_id > 0)
+        //         // ) AS total_application,
+        //         // COUNT(1) FILTER (WHERE july_payment = true AND next_level_role_id = 10) AS enquiry_pending,
+        //         // COUNT(1) FILTER (WHERE july_payment = true AND next_level_role_id > 10 AND next_level_role_id < 20
+        //         // ) AS verification_pending,
+        //         // COUNT(1) FILTER (WHERE july_payment = true AND next_level_role_id > 10 AND next_level_role_id = 20
+        //         // ) AS final_approval_pending,
+        //         COUNT(1) FILTER (WHERE lb_data_paid_apy = true AND next_level_role_id > 20 AND next_level_role_id < 30) AS pending_paid_3rd_june,
+        //         COUNT(1) FILTER (WHERE next_level_role_id > 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id <> '000000000000') AS pending_jks_marked,
+        //         COUNT(1) FILTER (WHERE next_level_role_id > 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id = '000000000000') AS pending_physical_marked,
+        //         COUNT(1) FILTER (WHERE next_level_role_id > 20 AND next_level_role_id < 30) AS total_approval_pending                
+        //     FROM dbt_apy.family_members
+        //     WHERE is_deleted = false AND applying_for_annapurna_bhandar = true {$where}
+        //     GROUP BY {$groupCol}
+        // ";
+
         return "
             SELECT
                 {$groupCol} AS group_code,
-                -- COUNT(1) FILTER (WHERE next_level_role_id = 30 OR (july_payment = true AND next_level_role_id > 0)
-                -- ) AS total_application,
-                -- COUNT(1) FILTER (WHERE july_payment = true AND next_level_role_id = 10) AS enquiry_pending,
-                -- COUNT(1) FILTER (WHERE july_payment = true AND next_level_role_id > 10 AND next_level_role_id < 20
-                -- ) AS verification_pending,
-                -- COUNT(1) FILTER (WHERE july_payment = true AND next_level_role_id > 10 AND next_level_role_id = 20
-                -- ) AS final_approval_pending,
-                COUNT(1) FILTER (WHERE lb_data_paid_apy = true AND next_level_role_id > 20 AND next_level_role_id < 30) AS pending_paid_3rd_june,
-                COUNT(1) FILTER (WHERE next_level_role_id > 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id <> '000000000000') AS pending_jks_marked,
-                COUNT(1) FILTER (WHERE next_level_role_id > 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id = '000000000000') AS pending_physical_marked,
-                COUNT(1) FILTER (WHERE next_level_role_id > 20 AND next_level_role_id < 30) AS total_approval_pending                
+                COUNT(1) FILTER (WHERE lb_data_paid_apy = true AND next_level_role_id >= 20 AND next_level_role_id < 30) AS pending_paid_3rd_june,
+                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id <> '000000000000') AS pending_jks_marked,
+                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id = '000000000000') AS pending_physical_marked,
+                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30) AS total_approval_pending                
             FROM dbt_apy.family_members
             WHERE is_deleted = false AND applying_for_annapurna_bhandar = true {$where}
             GROUP BY {$groupCol}
@@ -251,10 +263,6 @@ class AyConsolidatedApproverMIS extends Component
             if (! isset($stats[$code])) {
                 $stats[$code] = $this->emptyStats();
             }
-            // $stats[$code]['total_application']       += (int) ($row->total_application       ?? 0);
-            // $stats[$code]['enquiry_pending']          += (int) ($row->enquiry_pending         ?? 0);
-            // $stats[$code]['verification_pending']     += (int) ($row->verification_pending    ?? 0);
-            // $stats[$code]['final_approval_pending']   += (int) ($row->final_approval_pending  ?? 0);
             $stats[$code]['pending_paid_3rd_june']       += (int) ($row->pending_paid_3rd_june    ?? 0);
             $stats[$code]['pending_jks_marked']          += (int) ($row->pending_jks_marked       ?? 0);
             $stats[$code]['pending_physical_marked']     += (int) ($row->pending_physical_marked  ?? 0);
@@ -267,10 +275,6 @@ class AyConsolidatedApproverMIS extends Component
     private function emptyStats(): array
     {
         return [
-            // 'total_application'     => 0,
-            // 'enquiry_pending'       => 0,
-            // 'verification_pending'  => 0,
-            // 'final_approval_pending' => 0,
             'pending_paid_3rd_june'   => 0,
             'pending_jks_marked'      => 0,
             'pending_physical_marked' => 0,
@@ -440,10 +444,7 @@ class AyConsolidatedApproverMIS extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys   = [
-            // 'total_application', 'enquiry_pending', 'verification_pending', 'final_approval_pending',
-            'pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_approval_pending'
-        ];
+        $keys   = ['pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_approval_pending'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -484,10 +485,6 @@ class AyConsolidatedApproverMIS extends Component
             [
                 'Sl. No.',
                 $loc,
-                // 'Total Application',
-                // 'Approved But Enquiry Pending',
-                // 'Enquiry Done - Verification Pending',
-                // 'Verification Done - Final Approval Pending',
                 'Approval Pending (Paid on 3rd June)',
                 'Approval Pending (JKS Marked)',
                 'Approval Pending (Physical Form Marked)',
@@ -499,10 +496,6 @@ class AyConsolidatedApproverMIS extends Component
             return [
                 'Sl. No.'                                       => $i + 1,
                 $loc                                            => $row['location_name'],
-                // 'Total Application'                             => (int) $row['total_application'],
-                // 'Approved But Enquiry Pending'                  => (int) $row['enquiry_pending'],
-                // 'Enquiry Done - Verification Pending'           => (int) $row['verification_pending'],
-                // 'Verification Done - Final Approval Pending'    => (int) $row['final_approval_pending'],
                 'Approval Pending (Paid on 3rd June)'           => (int) $row['pending_paid_3rd_june'],
                 'Approval Pending (JKS Marked)'                 => (int) $row['pending_jks_marked'],
                 'Approval Pending (Physical Form Marked)'       => (int) $row['pending_physical_marked'],
@@ -515,10 +508,6 @@ class AyConsolidatedApproverMIS extends Component
             $exportData->push([
                 'Sl. No.'                                       => '',
                 $loc                                            => 'Grand Total',
-                // 'Total Application'                             => (int) $t['total_application'],
-                // 'Approved But Enquiry Pending'                  => (int) $t['enquiry_pending'],
-                // 'Enquiry Done - Verification Pending'           => (int) $t['verification_pending'],
-                // 'Verification Done - Final Approval Pending'    => (int) $t['final_approval_pending'],
                 'Approval Pending (Paid on 3rd June)'           => (int) $t['pending_paid_3rd_june'],
                 'Approval Pending (JKS Marked)'                 => (int) $t['pending_jks_marked'],
                 'Approval Pending (Physical Form Marked)'       => (int) $t['pending_physical_marked'],
