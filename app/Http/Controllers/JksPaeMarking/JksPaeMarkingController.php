@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\JKSPAEMarking;
+namespace App\Http\Controllers\JksPaeMarking;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;

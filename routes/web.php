@@ -58,7 +58,7 @@ use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
 use App\Http\Controllers\AuthVerifyController;
-use App\Http\Controllers\JKSPAEMarking\JksPaeMarkingController;
+use App\Http\Controllers\JksPaeMarking\JksPaeMarkingController;
 use App\Http\Controllers\MisReport\ApplicantStatusTrackController;
 use App\Livewire\SqlRunner;
 use App\Http\Controllers\SysDiagSessionProfilerController;
