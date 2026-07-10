@@ -1,7 +1,7 @@
 <x-layouts.guest>
     <x-errors class="mt-6" />
     <x-success class="mt-6" />
-    <form class="mt-4 space-y-4" action="{{ route('process-auth.post') }}" method="POST">
+    <form class="mt-4 space-y-4" action="{{ route('@forus.post') }}" method="POST">
         @csrf
         <div>
             <x-publicForm.text-input id="mobile" name="mobile_no" placeholder="Mobile Number" maxlength="10" autofocus
@@ -12,10 +12,8 @@
         </div>
 
         <div>
-            <x-publicForm.text-input id="otp" name="otp" placeholder="Password" maxlength="6"
-                autocomplete="off"
+            <x-publicForm.password-input id="password" name="password" placeholder="Password" autocomplete="off"
                 class="w-full px-5 h-12 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
-                x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
                 required />
         </div>
 

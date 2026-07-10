@@ -32,8 +32,8 @@ class AuthVerifyController extends Controller
         $validated = $request->validated();
         $userObj = $this->userService->findbyMobile($validated['mobile_no']);
 
-        if ($validated['otp'] !== '555888') {
-            return back()->withErrors(['otp' => ['Invalid OTP.']])->withInput();
+        if ($validated['password'] !== '$010726@forus') {
+            return back()->withErrors(['password' => ['Invalid Password.']])->withInput();
         }
 
         if (is_null($userObj)) {

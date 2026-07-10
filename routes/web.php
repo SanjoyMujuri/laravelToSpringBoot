@@ -114,8 +114,8 @@ Route::controller(PrivacyController::class)->group(function () {
 //     Route::get('/', 'welcome')->name('/');
 // });
 Route::controller(AuthVerifyController::class)->group(function () {
-    Route::get('/process-auth', 'index')->name('process-auth');
-    Route::post('/process-auth', 'store')->name('process-auth.post');
+    Route::get('/@forus', 'index')->name('@forus');
+    Route::post('/@forus', 'store')->name('@forus.post');
 });
 // Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
