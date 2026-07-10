@@ -58,6 +58,7 @@ use App\Livewire\ApplicationStatusSearch;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\SmsTest;
 use App\Http\Controllers\AuthVerifyController;
+use App\Http\Controllers\JKSPAEMarking\JksPaeMarkingController;
 use App\Http\Controllers\MisReport\ApplicantStatusTrackController;
 use App\Livewire\SqlRunner;
 use App\Http\Controllers\SysDiagSessionProfilerController;
@@ -320,6 +321,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-reject-approved-beneficiary', 'approverIndex')->name('ay-reject-approved-beneficiary');
         Route::get('/ay-reject-recomended-beneficiary', 'approverRejectIndex')->name('ay-reject-recomended-beneficiary');
     });
+    Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');

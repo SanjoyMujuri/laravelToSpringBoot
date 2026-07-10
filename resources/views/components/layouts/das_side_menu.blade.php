@@ -136,16 +136,10 @@ break;
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 {!! $child['icon'] ?? $icons['child'] !!}
                             </svg>
-                            <span x-show="sidebar" class="truncate">{{ $child['label'] }}</span>
-
-                            <!-- Custom Tooltip -->
-                            <template x-teleport="body">
-                                <div x-show="tip" x-transition
-                                    class="fixed px-4 py-2 bg-gradient-to-r from-[#993d00] to-[#e66a00] text-white text-sm font-bold rounded-lg shadow-2xl z-[9999] whitespace-nowrap ring-1 ring-white/20 before:content-[''] before:absolute before:top-1/2 before:-left-2 before:-translate-y-1/2 before:border-[6px] before:border-transparent before:border-r-[#993d00] pointer-events-none"
-                                    :style="`top: ${y}px; left: ${x + 10}px; transform: translateY(-50%)`">
-                                    {{ $child['label'] }}
-                                </div>
-                            </template>
+                            <span x-show="sidebar" class="flex-1 truncate">{{ $child['label'] }}</span>
+                            @if(isset($child['level_code']))
+                                <span x-show="sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $child['level_code'] }}</span>
+                            @endif
                         </a>
                     </li>
                     @endif
@@ -162,16 +156,10 @@ break;
                     viewBox="0 0 24 24" stroke="currentColor">
                     {!! $item['icon'] !!}
                 </svg>
-                <span x-show="sidebar" class="mr-2 truncate">{{ $item['label'] }}</span>
-
-                <!-- Custom Tooltip -->
-                <template x-teleport="body">
-                    <div x-show="tip" x-transition
-                        class="fixed px-4 py-2 bg-gradient-to-r from-[#993d00] to-[#e66a00] text-white text-sm font-bold rounded-lg shadow-2xl z-[9999] whitespace-nowrap ring-1 ring-white/20 before:content-[''] before:absolute before:top-1/2 before:-left-2 before:-translate-y-1/2 before:border-[6px] before:border-transparent before:border-r-[#993d00] pointer-events-none"
-                        :style="`top: ${y}px; left: ${x + 10}px; transform: translateY(-50%)`">
-                        {{ $item['label'] }}
-                    </div>
-                </template>
+                <span x-show="sidebar" class="flex-1 mr-2 truncate">{{ $item['label'] }}</span>
+                @if(isset($item['level_code']))
+                    <span x-show="sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $item['level_code'] }}</span>
+                @endif
             </a>
             @endif
         </div>

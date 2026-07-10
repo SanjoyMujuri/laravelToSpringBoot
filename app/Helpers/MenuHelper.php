@@ -51,6 +51,16 @@ class MenuHelper
         ];
     }
 
+    /**
+     * MIS Report Level Codes Mapping:
+     * -------------------------------
+     * 901 - State User, District, Block
+     * 902 - State User, District, Block (Enquiry)
+     * 601 - State + District
+     * 101 - State only
+     * 201 - District only
+     * 301 - Block/Subdivision only
+     */
     public static function getMenuItems()
     {
         $icons = self::getIcons();
@@ -167,6 +177,11 @@ class MenuHelper
                         'permission' => 'canApproveVerifyLot',
                         'icon' => $icons['child_check'],
                     ],
+                    [
+                        'label' => 'JKS & PAE Marking',
+                        'route' => 'jks-pae-marking',
+                        'permission' => 'canJksPaeMarking',
+                    ],
                 ],
             ],
             [
@@ -180,30 +195,35 @@ class MenuHelper
                         'route' => 'annapurna-yojana-mis',
                         'permission' => 'canAnnapurnaYojanaMis',
                         'icon' => $icons['child_chart'],
+                        'level_code' => 901,
                     ],
                     [
                         'label' => 'Consolidated Enquiry MIS Report',
                         'route' => 'ay-consolidated-enquiry-mis',
                         'permission' => 'canAyConsolidatedEnquiryMis',
                         'icon' => $icons['child_chart'],
+                        'level_code' => 902,
                     ],
                     [
                         'label' => 'Application District Wise MIS Report',
                         'route' => 'ay-mis-district',
                         'permission' => 'canAyMisDistrict',
                         'icon' => $icons['child_chart'],
+                        'level_code' => 101,
                     ],
                     [
                         'label' => 'Application Block/Subdivision Wise MIS Report',
                         'route' => 'ay-mis-block-subdivision',
                         'permission' => 'canAyMisBlockSubdivision',
                         'icon' => $icons['child_chart'],
+                        'level_code' => 201,
                     ],
                     [
                         'label' => 'Application Ward/GP MIS Report',
                         'route' => 'ay-mis-gp-ward',
                         'permission' => 'canAyMisGpWard',
                         'icon' => $icons['child_chart'],
+                        'level_code' => 301,
                     ],
                     [
                         'label' => 'Created Users MIS',
