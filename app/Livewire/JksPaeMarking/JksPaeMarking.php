@@ -85,11 +85,21 @@ class JksPaeMarking extends Component
         $district = $this->selected_district;
 
         if (empty($district)) {
-            $this->addError('selected_district', 'Please select a district.');
+            $msg = 'Please select a district.';
+            $this->addError('selected_district', $msg);
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => $msg,
+            ]);
             return;
         }
         if (empty($value)) {
-            $this->addError('search_value', 'Please enter a search value.');
+            $msg = 'Please enter a search value.';
+            $this->addError('search_value', $msg);
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => $msg,
+            ]);
             return;
         }
         if (! $this->validateInput($type, $value)) {
@@ -101,7 +111,12 @@ class JksPaeMarking extends Component
             $this->searchResults = $results;
         } catch (\Exception $dbException) {
             Log::error('Database tracking failed in JksPaeMarking: ' . $dbException->getMessage());
-            $this->addError('search_value', 'An error occurred while tracking.');
+            $msg = 'An error occurred while tracking.';
+            $this->addError('search_value', $msg);
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => $msg,
+            ]);
             $this->searchResults = [];
         }
     }
@@ -110,12 +125,22 @@ class JksPaeMarking extends Component
     {
         if ($type === 'aadhaar_no') {
             if (! is_numeric($value) || strlen($value) !== 12) {
-                $this->addError('search_value', 'Aadhaar Number must be a 12-digit number.');
+                $msg = 'Aadhaar Number must be a 12-digit number.';
+                $this->addError('search_value', $msg);
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
                 return false;
             }
         } elseif ($type === 'mobile_no') {
             if (! is_numeric($value) || strlen($value) !== 10) {
-                $this->addError('search_value', 'Mobile Number must be a 10-digit number.');
+                $msg = 'Mobile Number must be a 10-digit number.';
+                $this->addError('search_value', $msg);
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
                 return false;
             }
         }
