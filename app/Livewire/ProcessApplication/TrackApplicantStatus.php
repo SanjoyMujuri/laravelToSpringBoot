@@ -21,6 +21,10 @@ class TrackApplicantStatus extends Component
     public ?array $trackResult = null;
     public string $connRead = 'psql_conRead';
 
+    public bool $showPaymentModal = false;
+    public ?array $paymentDetails = null;
+    public string $selectedMemberName = '';
+
     protected $validationAttributes = [
         'selected_district' => 'district',
         'search_value' => 'search value',
@@ -251,6 +255,7 @@ class TrackApplicantStatus extends Component
         $distCode = $row['lgd_district_code'] ?? $row['created_by_dist_code'] ?? '';
         $detailStatus = $row['detail_status'] ?? null;
         $isEligible = ($detailStatus !== null && (int)$detailStatus === -1) ? false : true;
+        $showPayDetails = 0;
 
         $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? $row['applyingforannapurnabhandar'] ?? null;
         $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
@@ -264,40 +269,53 @@ class TrackApplicantStatus extends Component
             } elseif (isset($row['nextlevelroleid'])) {
                 $nextLevelRoleId = (int) $row['nextlevelroleid'];
             }
-
-            $underEnquiryVal = $row['under_enquiry'] ?? $row['underenquiry'] ?? null;
-            $underEnquiry = ($underEnquiryVal === true || $underEnquiryVal === 'true' || $underEnquiryVal == 1 || $underEnquiryVal === 't');
-
-            $detailStatusInt = ($detailStatus !== null) ? (int) $detailStatus : null;
-
-            if ($nextLevelRoleId !== null || $detailStatusInt !== null) {
-                if ($nextLevelRoleId < 0 || $detailStatusInt === -1) {
-                    $statusLabel = 'Rejected';
-                } elseif ($nextLevelRoleId === 30) {
-                    $statusLabel = 'Approved';
-                } elseif ($nextLevelRoleId === 10) {
-                    if ($underEnquiry) {
-                        $statusLabel = 'Under Enquiry';
-                    } else {
-                        $statusLabel = 'Submitted';
-                    }
-                } elseif (in_array($nextLevelRoleId, [13, 15, 18])) {
-                    $statusLabel = 'Under Verification';
-                } elseif ($nextLevelRoleId === 20) {
-                    $statusLabel = 'Under Approval';
+            // $underEnquiryVal = $row['under_enquiry'] ?? $row['underenquiry'] ?? null;
+            // $underEnquiry = ($underEnquiryVal === true || $underEnquiryVal === 'true' || $underEnquiryVal == 1 || $underEnquiryVal === 't');
+            // $detailStatusInt = ($detailStatus !== null) ? (int) $detailStatus : null;
+            $julyPaymentVal = $row['july_payment'] ?? $row['julypayment'] ?? null;
+            $julyPayment = ($julyPaymentVal === true || $julyPaymentVal === 'true' || $julyPaymentVal == 1 || $julyPaymentVal === 't');
+            if (($nextLevelRoleId !== null && $nextLevelRoleId < 0)) {
+                $statusLabel = 'Rejected';
+            } elseif ($nextLevelRoleId == 30 && !$julyPayment) {
+                $statusLabel = 'Approved';
+            } elseif ($julyPayment) {
+                if ($nextLevelRoleId == 10) {
+                    $statusLabel = 'Approved In Lot - Enquiry Pending';
+                    $showPayDetails = 1;
+                } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                    $statusLabel = 'Approved In Lot - Verification Pending';
+                    $showPayDetails = 1;
+                } elseif ($nextLevelRoleId == 20) {
+                    $statusLabel = 'Approved In Lot - Final Approval Pending';
+                    $showPayDetails = 1;
+                } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                    $statusLabel = 'Approved In Lot - Reverted for Enquiry';
+                    $showPayDetails = 1;
+                } elseif ($nextLevelRoleId == 30) {
+                    $statusLabel = 'Approved In Lot - Approved';
+                    $showPayDetails = 1;
                 } else {
                     $statusLabel = 'In Process';
                 }
             } else {
-                if ($isDb) {
-                    $statusLabel = 'In Process';
+                if ($nextLevelRoleId == 10) {
+                    $statusLabel = 'Enquiry Pending';
+                } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                    $statusLabel = 'Verification Pending';
+                } elseif ($nextLevelRoleId == 20) {
+                    $statusLabel = 'Final Approval Pending';
+                } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                    $statusLabel = 'Reverted for Enquiry';
+                } elseif ($nextLevelRoleId == 30) {
+                    $statusLabel = 'Approved';
                 } else {
-                    $statusLabel = $this->getPaymentStatusLabel(null, $isEligible, null, $detailStatus);
+                    $statusLabel = 'In Process';
                 }
             }
         }
 
         return [
+            'member_id' => $row['id'] ?? null,
             'application_id' => $distCode . $appSerial,
             'member_name' => $row['member_name'] ?? $row['membername'] ?? 'N/A',
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
@@ -308,6 +326,7 @@ class TrackApplicantStatus extends Component
             'eligibility_label' => ($isEligible === true) ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => null,
             'raw_data' => $row,
+            'show_pay_details' => $showPayDetails,
         ];
     }
 
@@ -338,6 +357,48 @@ class TrackApplicantStatus extends Component
         }
 
         return 'Response Pending';
+    }
+
+    public function showPaymentDetails($memberId, $memberName)
+    {
+        $this->selectedMemberName = $memberName;
+        $this->paymentDetails = null;
+
+        try {
+            $connection = ZoneDB::getReadConnection((int) $this->selected_district);
+            $details = DB::connection($connection)
+                ->table('cross_check.family_members_apy_july_final')
+                ->select(['aadhaar_seeding_status', 'aadhaar_seeding_remarks', 'payment_status'])
+                ->where('lgd_district_code', $this->selected_district)
+                ->where('id', $memberId)
+                ->first();
+
+            if ($details) {
+                $this->paymentDetails = (array) $details;
+            } else {
+                $this->paymentDetails = [
+                    'aadhaar_seeding_status' => 'N/A',
+                    'aadhaar_seeding_remarks' => 'Record not found in cross check table',
+                    'payment_status' => 'N/A'
+                ];
+            }
+        } catch (\Exception $e) {
+            Log::error('Failed to fetch payment details: ' . $e->getMessage());
+            $this->paymentDetails = [
+                'aadhaar_seeding_status' => 'Error',
+                'aadhaar_seeding_remarks' => 'Failed to load details from database',
+                'payment_status' => 'Error'
+            ];
+        }
+
+        $this->showPaymentModal = true;
+    }
+
+    public function closePaymentModal()
+    {
+        $this->showPaymentModal = false;
+        $this->paymentDetails = null;
+        $this->selectedMemberName = '';
     }
 
     public function resetSearch(): void
