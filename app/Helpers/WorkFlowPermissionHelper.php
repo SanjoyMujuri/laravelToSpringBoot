@@ -637,28 +637,28 @@ class WorkFlowPermissionHelper
     //     {
     //         return self::hasPermission('view-mis-report', $schemeId);
     //     }
-    //     public static function canEditApplication($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('edit-applications', $schemeId);
-    //     }
-    // 
-    //     public static function canFilterCitizenEntry($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('filter-citizen-entry', $schemeId);
-    //     }
+    public static function canEditApplication($schemeId = null): bool
+    {
+        return self::hasPermission('edit-applications', $schemeId);
+    }
+
+    public static function canFilterCitizenEntry($schemeId = null): bool
+    {
+        return self::hasPermission('filter-citizen-entry', $schemeId);
+    }
 
     //     public static function canPreviewApproveBeneficiary($schemeId = null): bool
     //     {
     //         return self::hasPermission('preview-approve-beneficiary', $schemeId);
     //     }
-    //     public static function canEnableUsers($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('enable-users', $schemeId);
-    //     }    
-    //     public static function canPreviewRejectedApplication($schemeId = null): bool
-    //     {
-    //         return self::hasPermission('preview-rejected-application', $schemeId);
-    //     }
+    public static function canEnableUsers($schemeId = null): bool
+    {
+        return self::hasPermission('enable-users', $schemeId);
+    }
+    public static function canPreviewRejectedApplication($schemeId = null): bool
+    {
+        return self::hasPermission('preview-rejected-application', $schemeId);
+    }
     //     public static function canViewApplicationMisReports($schemeId = null): bool
     //     {
     //         return self::hasPermission('view-application-mis-reports', $schemeId);
