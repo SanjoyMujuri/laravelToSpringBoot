@@ -15,7 +15,7 @@ class AuthVerifyRequest extends FormRequest
     {
         return [
             'mobile_no' => 'required|regex:/[0-9]{10}/|digits:10',
-            'otp' => 'required|digits:6',
+            'password' => 'required|string|max:255',
         ];
     }
 
@@ -25,8 +25,7 @@ class AuthVerifyRequest extends FormRequest
             'mobile_no.required' => __('messages.mobilerequired'),
             'mobile_no.regex' => __('messages.invalidMobile'),
             'mobile_no.digits' => __('messages.mobile10digit'),
-            'otp.required' => 'OTP is required.',
-            'otp.digits' => 'OTP must be 6 digits.',
+            'password.required' => 'Password is required.',
         ];
     }
 }
