@@ -5,6 +5,7 @@ use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\CreateAssignOtherFormFieldController;
@@ -322,6 +323,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-reject-recomended-beneficiary', 'approverRejectIndex')->name('ay-reject-recomended-beneficiary');
     });
     Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
+
+
+    Route::controller(AYStatusConsolidatedMISController::class)->group(function () {
+        Route::get('/ay-status-consolidated-mis-enquiry', 'enquiryIndex')->name('ay-status-consolidated-mis-enquiry');
+    });
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
