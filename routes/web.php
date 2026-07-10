@@ -71,6 +71,7 @@ use App\Livewire\MisReport\LotWiseApproveTrack;
 use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
 use App\Livewire\MisReport\GpWardWiseRejectReport;
 use App\Livewire\MisReport\LotWiseApproveTrackPayment;
+use App\Http\Controllers\AYRejAppBenController;
 
 use App\Livewire\ElasticSearchTester;
 
@@ -313,6 +314,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('applicant-status-check', [ApplicantStatusTrackController::class, 'index'])->name('applicant-status-check');
     Route::get('elasticsearch-tester', ElasticSearchTester::class)->name('elasticsearch-tester');
     Route::get('aadhaar-tester', AadhaarTester::class)->name('aadhaar-tester');
+
+    Route::controller(AYRejAppBenController::class)->group(function () {
+        Route::get('/ay-recommend-reject-approved-beneficiary', 'verifierIndex')->name('ay-recommend-reject-approved-beneficiary');
+        Route::get('/ay-reject-approved-beneficiary', 'approverIndex')->name('ay-reject-approved-beneficiary');
+        Route::get('/ay-reject-recomended-beneficiary', 'approverRejectIndex')->name('ay-reject-recomended-beneficiary');
+    });
 });
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
