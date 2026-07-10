@@ -16,7 +16,7 @@ class MenuHelper
                 <path d="M21.446 7.06899C20.6342 5.0083 18.9917 3.36577 16.931 2.55397C15.3895 1.94668 14 3.34315 14 5V9C14 9.55229 14.4477 10 15 10H19C20.6569 10 22.0533 8.61054 21.446 7.06899Z" fill="currentColor" />',
             'workflow' => '
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />',
-            
+
             // Parent Custom Icons
             'dashboard' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />',
             'duty_management' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />',
@@ -35,7 +35,7 @@ class MenuHelper
             'truck_lot' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />',
             'currency_pay' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 8h6m-5 0a3 3 0 110 6H9l3 3m-3-6h6m6 1a9 9 0 11-18 0 9 9 0 0118 0z" />',
             'database_sql' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />',
-            
+
             // Children Specific Icons
             'child_map' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />',
             'child_office' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />',
@@ -181,6 +181,7 @@ class MenuHelper
                         'label' => 'JKS & PAE Marking',
                         'route' => 'jks-pae-marking',
                         'permission' => 'canJksPaeMarking',
+                        'icon' => $icons['child_check'],
                     ],
                 ],
             ],
@@ -382,6 +383,32 @@ class MenuHelper
                 'icon' => $icons['database_sql'],
                 'route' => 'sql-runner',
                 'permission' => 'canSqlRunner',
+            ],
+            [
+                'label' => 'AY Reject Approved Beneficiary',
+                'key' => 'AYRejectApprovedBeneficiary',
+                'icon' => $icons['reject_x'],
+                'permission' => 'canAnyAyRejectMenu',
+                'children' => [
+                    [
+                        'label' => 'AY Recomendation for Reject Approved Beneficiary',
+                        'route' => 'ay-recommend-reject-approved-beneficiary',
+                        'permission' => 'canAyRecommendationForRejectApprovedBeneficiary',
+                        'icon' => $icons['child_chart'],
+                    ],
+                    [
+                        'label' => 'AY Reject Approved Beneficiary',
+                        'route' => 'ay-reject-approved-beneficiary',
+                        'permission' => 'canAyRejectApprovedBeneficiary',
+                        'icon' => $icons['child_chart'],
+                    ],
+                    [
+                        'label' => 'AY Recomended for Reject Beneficiary',
+                        'route' => 'ay-reject-recomended-beneficiary',
+                        'permission' => 'canAyRejectRecommendedBeneficiary',
+                        'icon' => $icons['child_chart'],
+                    ],
+                ],
             ],
         ];
     }
