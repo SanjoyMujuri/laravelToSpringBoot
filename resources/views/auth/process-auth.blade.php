@@ -12,8 +12,8 @@
         </div>
 
         <div>
-            <x-publicForm.text-input id="password" name="password" placeholder="Password" autocomplete="off"
-                type="password" class="w-full px-5 h-12 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
+            <x-publicForm.password-input id="password" name="password" placeholder="Password" autocomplete="off"
+                class="w-full px-5 h-12 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
                 required />
         </div>
 
