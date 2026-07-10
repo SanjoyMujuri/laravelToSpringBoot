@@ -416,6 +416,23 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('create offices', $schemeId);
     }
+    public static function canAyStatusConsolidatedMisEnquiry($schemeId = null): bool
+    {
+        return self::hasPermission('ay-status-consolidated-mis-enquiry', $schemeId);
+    }
+    public static function canAyStatusConsolidatedMisVerifier($schemeId = null): bool
+    {
+        return self::hasPermission('ay-status-consolidated-mis-verifier', $schemeId);
+    }
+    public static function canAyStatusConsolidatedMisApprover($schemeId = null): bool
+    {
+        return self::hasPermission('ay-status-consolidated-mis-approver', $schemeId);
+    }
+    public static function canAnyAyStatusConsolidatedMisMenu($schemeId = null): bool
+    {
+        return self::canAyStatusConsolidatedMisEnquiry($schemeId) || self::canAyStatusConsolidatedMisVerifier($schemeId) || self::canAyStatusConsolidatedMisApprover($schemeId);
+    }
+
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

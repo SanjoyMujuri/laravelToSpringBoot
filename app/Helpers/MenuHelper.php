@@ -410,6 +410,32 @@ class MenuHelper
                     ],
                 ],
             ],
+            [
+                'label' => 'AY Status Consolidated MIS',
+                'key' => 'AYStatusConsolidatedMIS',
+                'icon' => $icons['chart'],
+                'permission' => 'canAnyAyStatusConsolidatedMisMenu',
+                'children' => [
+                    [
+                        'label' => 'AY Enquiry Status Consolidated MIS',
+                        'route' => 'ay-status-consolidated-mis-enquiry',
+                        'permission' => 'canAyStatusConsolidatedMisEnquiry',
+                        'icon' => $icons['child_chart'],
+                    ],
+                    [
+                        'label' => 'AY Verifier Status Consolidated MIS',
+                        'route' => 'ay-status-consolidated-mis-verifier',
+                        'permission' => 'canAyStatusConsolidatedMisVerifier',
+                        'icon' => $icons['child_chart'],
+                    ],
+                    [
+                        'label' => 'AY Approver Status Consolidated MIS',
+                        'route' => 'ay-status-consolidated-mis-approver',
+                        'permission' => 'canAyStatusConsolidatedMisApprover',
+                        'icon' => $icons['child_chart'],
+                    ],
+                ],
+            ],
         ];
     }
 }

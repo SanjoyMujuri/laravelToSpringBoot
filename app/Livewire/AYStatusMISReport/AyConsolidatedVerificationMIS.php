@@ -177,17 +177,13 @@ class AyConsolidatedVerificationMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND fm.is_deleted = false) AS total_verif_pending,
-                COUNT(1) FILTER (WHERE fm.july_payment = true AND fm.next_level_role_id > 10 AND fm.next_level_role_id < 20) AS pending_under_enq,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20) AS total_verif_pending,
+                COUNT(1) FILTER (WHERE fm.under_enquiry = true AND fm.next_level_role_id > 10 AND fm.next_level_role_id < 20) AS pending_under_enq,
                 COUNT(1) FILTER (WHERE fm.lb_data_paid_apy = true AND fm.next_level_role_id > 10 AND fm.next_level_role_id < 20) AS pending_paid_3rd_june,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND f.jks_id IS NOT NULL AND f.jks_id <> '000000000000') AS pending_jks_marked,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND f.jks_id IS NOT NULL AND f.jks_id = '000000000000') AS pending_physical_marked,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND fm.jks_id IS NOT NULL AND fm.jks_id <> '000000000000') AS pending_jks_marked,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND fm.jks_id IS NOT NULL AND fm.jks_id = '000000000000') AS pending_physical_marked,
                 COUNT(1) FILTER (WHERE NOT (fm.next_level_role_id < 10 AND fm.next_level_role_id >= 0)) AS total_verif_completed
             FROM dbt_apy.family_members fm
-            JOIN dbt_apy.families f ON fm.family_id = f.id
-                AND fm.lgd_district_code = f.lgd_district_code
-                AND fm.lgd_block_mc_code = f.lgd_block_mc_code
-                AND fm.lgd_gp_ward_code = f.lgd_gp_ward_code
             WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where}
             GROUP BY {$groupCol}
         ";
