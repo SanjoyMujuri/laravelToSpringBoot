@@ -130,21 +130,39 @@ return $parts ? implode(' / ', $parts) : '—';
                     <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
                     Paid on June
                 </button>
-                {{-- Tab 3: Pending for Verification after Enquiry --}}
+                {{-- Tab 3: JKS Entry --}}
+                <button wire:click="$set('verifier_filter', 5)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 5
+                        ? 'border-blue-600 text-blue-700 bg-blue-50/60 dark:text-blue-400 dark:bg-blue-950/20'
+                        : 'border-transparent text-gray-500 hover:text-blue-600 hover:bg-blue-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-file-alt mr-1.5 text-[10px]"></i>
+                    JKS Entry
+                </button>
+                {{-- Tab 4: Physical Form -Earlier --}}
+                <button wire:click="$set('verifier_filter', 6)"
+                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 6
+                        ? 'border-pink-600 text-pink-700 bg-pink-50/60 dark:text-pink-400 dark:bg-pink-950/20'
+                        : 'border-transparent text-gray-500 hover:text-pink-600 hover:bg-pink-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-file-signature mr-1.5 text-[10px]"></i>
+                    Physical Form -Earlier
+                </button>
+                {{-- Tab 5: Pending for Verification after Enquiry --}}
                 <button wire:click="$set('verifier_filter', 2)"
                     class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $verifier_filter == 2
-                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
-                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
+                        ? 'border-cyan-600 text-cyan-700 bg-cyan-50/60 dark:text-cyan-400 dark:bg-cyan-950/20'
+                        : 'border-transparent text-gray-500 hover:text-cyan-600 hover:bg-cyan-50/30 dark:hover:bg-gray-700' }}">
                     <i class="fas fa-search mr-1.5 text-[10px]"></i>
                     Enquiry Processed
                 </button>
-                {{-- Tab 4: Pending for Verification after Accepting --}}
+                {{-- Tab 6: Pending for Verification after Accepting --}}
                 <button wire:click="$set('verifier_filter', 3)"
                     class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $verifier_filter == 3
-                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
-                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
+                        ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
+                        : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
                     <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
                     Accepted Applications
                 </button>
@@ -170,8 +188,19 @@ return $parts ? implode(' / ', $parts) : '—';
 
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
-                <thead style="background-color: #5b21b6 !important; color: #ffffff !important;" class="text-xs uppercase tracking-wider">
-                    <tr style="background-color: #5b21b6 !important;">
+                @php
+                    $headerColor = match((int)$verifier_filter) {
+                        1 => '#6d28d9', // violet-700
+                        4 => '#b45309', // amber-700
+                        5 => '#1d4ed8', // blue-700
+                        6 => '#be185d', // pink-700
+                        2 => '#0e7490', // cyan-700
+                        3 => '#047857', // emerald-700
+                        default => '#6d28d9',
+                    };
+                @endphp
+                <thead style="background-color: {{ $headerColor }} !important; color: #ffffff !important;" class="text-xs uppercase tracking-wider">
+                    <tr style="background-color: {{ $headerColor }} !important;">
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">#</th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Application No. </th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Head of Family</th>

@@ -242,6 +242,14 @@ class VerifierIndexTable extends Component
             // Tab 2 (Paid on June): members paid in APY with applied for annapurna bhandar
             $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
             $conditions[] = "fm.lb_data_paid_apy = true";
+        } elseif ($this->verifier_filter == 5) {
+            // Tab 3: JKS Entry
+            $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
+            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id <> '0000000000000')";
+        } elseif ($this->verifier_filter == 6) {
+            // Tab 4: Physical Form -Earlier
+            $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
+            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id = '0000000000000')";
         } elseif ($this->verifier_filter == 2) {
             // Tab 3: Pending after Enquiry (next_level_role_id = 15)
             $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";

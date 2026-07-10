@@ -202,6 +202,18 @@ class ApproverIndexTable extends Component
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = 'fm.lb_data_paid_apy = true';
+        } elseif ($this->approver_filter == 5) {
+            // Tab 3: JKS Entry
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id <> '0000000000000')";
+        } elseif ($this->approver_filter == 6) {
+            // Tab 4: Physical Form -Earlier
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id = '0000000000000')";
         } else {
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
