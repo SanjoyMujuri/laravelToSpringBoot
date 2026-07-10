@@ -315,7 +315,7 @@ window.masterDataV2.ulbs= [
         },
         {
             "district_code": 314,
-            "sub_district_code": 32801,
+            "sub_district_code": 32803,
             "id": 249970,
             "text": "Dhupguri"
         },
