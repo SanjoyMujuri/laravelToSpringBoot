@@ -15,4 +15,12 @@ class ApplicantStatusTrackController extends Controller
         $header = 'Applicant Status Check';
         return view('mis-report.applicant-status-track', compact('header'));
     }
+    public function index1()
+    {
+        if (!Auth::check()) {
+            return redirect()->route('login');
+        }
+        $header = 'Applicant Status Check1';
+        return view('mis-report.applicant-status-track1', compact('header'));
+    }
 }
