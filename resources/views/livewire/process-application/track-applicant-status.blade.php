@@ -262,18 +262,21 @@
                     @if($paymentDetails)
                         <div class="space-y-4">
                             <div class="p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 space-y-3">
-                                <div>
-                                    <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Aadhaar Seeding Status</span>
-                                    <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['aadhaar_seeding_status'] ?? 'N/A' }}</span>
-                                </div>
-                                <div>
-                                    <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Aadhaar Seeding Remarks</span>
-                                    <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['aadhaar_seeding_remarks'] ?? 'N/A' }}</span>
-                                </div>
-                                <div>
-                                    <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Payment Status</span>
-                                    <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['payment_status'] ?? 'N/A' }}</span>
-                                </div>
+                                @if($paymentDetails['has_payment_status'])
+                                    <div>
+                                        <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Payment Status</span>
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['payment_status_text'] }}</span>
+                                    </div>
+                                @else
+                                    <div>
+                                        <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Aadhaar Seeding Status</span>
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['aadhaar_seeding_status_text'] }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Aadhaar Seeding Remarks</span>
+                                        <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['aadhaar_seeding_remarks'] }}</span>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     @else

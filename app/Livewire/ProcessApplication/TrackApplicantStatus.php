@@ -374,20 +374,39 @@ class TrackApplicantStatus extends Component
                 ->first();
 
             if ($details) {
-                $this->paymentDetails = (array) $details;
+                $payStatus = isset($details->payment_status) ? trim($details->payment_status) : '';
+                $hasPaymentStatus = ($payStatus !== '' && $payStatus !== 'N/A' && $payStatus !== 'Error');
+
+                if ($hasPaymentStatus) {
+                    $payDesc = config("constants.payment_status_descriptions.{$payStatus}") ?? 'Unknown Status';
+                    $this->paymentDetails = [
+                        'has_payment_status' => true,
+                        'payment_status_text' => "{$payStatus} - {$payDesc}",
+                    ];
+                } else {
+                    $seedStatus = isset($details->aadhaar_seeding_status) ? trim($details->aadhaar_seeding_status) : '';
+                    $seedDesc = config("constants.aadhaar_seeding_status_descriptions.{$seedStatus}") ?? null;
+                    $seedingStatusText = $seedDesc ? "{$seedStatus} - {$seedDesc}" : ($details->aadhaar_seeding_status ?? 'N/A');
+
+                    $this->paymentDetails = [
+                        'has_payment_status' => false,
+                        'aadhaar_seeding_status_text' => $seedingStatusText,
+                        'aadhaar_seeding_remarks' => $details->aadhaar_seeding_remarks ?? 'N/A',
+                    ];
+                }
             } else {
                 $this->paymentDetails = [
-                    'aadhaar_seeding_status' => 'N/A',
+                    'has_payment_status' => false,
+                    'aadhaar_seeding_status_text' => 'N/A',
                     'aadhaar_seeding_remarks' => 'Record not found in cross check table',
-                    'payment_status' => 'N/A'
                 ];
             }
         } catch (\Exception $e) {
             Log::error('Failed to fetch payment details: ' . $e->getMessage());
             $this->paymentDetails = [
-                'aadhaar_seeding_status' => 'Error',
+                'has_payment_status' => false,
+                'aadhaar_seeding_status_text' => 'Error',
                 'aadhaar_seeding_remarks' => 'Failed to load details from database',
-                'payment_status' => 'Error'
             ];
         }
 
