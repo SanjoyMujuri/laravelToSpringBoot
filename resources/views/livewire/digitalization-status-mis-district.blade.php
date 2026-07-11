@@ -2,7 +2,7 @@
     <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-gradient-to-br from-blue-100 to-blue-50 rounded-full blur-2xl opacity-60 pointer-events-none"></div>
 
     <div class="flex justify-between items-center mb-6 relative z-10">
-        <h2 class="text-xl font-bold text-gray-800 tracking-tight">Digitalization Status (District Wise)</h2>
+        <h2 class="text-xl font-bold text-gray-800 tracking-tight">Paid on 3rd June (District Wise)</h2>
         <div class="flex items-center space-x-3">
             <button wire:click="reload" wire:loading.attr="disabled" class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium py-2.5 px-5 rounded-xl shadow-md hover:shadow-lg flex items-center transition-all duration-300 transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed">
                 <svg wire:loading.remove wire:target="reload" class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
