@@ -151,7 +151,7 @@ class DigitalizationStatusMisDistrict extends Component
             'Total',
         ];
 
-        $filename = 'Digitalization_Status_Report_' . now()->format('Ymd_His') . '.xlsx';
+        $filename = 'Paid_On_3rd_June_MIS_Report' . now()->format('Ymd_His') . '.xlsx';
 
         return Excel::download(
             new DynamicTableExport($exportData, $headings),
