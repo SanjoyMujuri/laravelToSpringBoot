@@ -470,38 +470,46 @@ class TrackApplicantStatus1 extends Component
     {
         $memberId = $this->selectedMemberId;
         dd($memberId);
-        // try {
-        //     $memberId = $this->selectedMemberId;
-        //     $connection = ZoneDB::getWriteConnection((int) $this->selected_district);
+        if ($this->selected_district == (int) Crypt::decryptString($select_lgd['district_id'])) {
+            // try {
+            //     $memberId = $this->selectedMemberId;
+            //     $connection = ZoneDB::getWriteConnection((int) $this->selected_district);
 
-        //     $update = DB::connection($connection)
-        //         ->table('cross_check.family_members_apy_july_final')
-        //         ->where('lgd_district_code', $this->selected_district)
-        //         ->where('id', $memberId)
-        //         ->update([
-        //             'payment_status' => '0',
-        //         ]);
+            //     $update = DB::connection($connection)
+            //         ->table('cross_check.family_members_apy_july_final')
+            //         ->where('lgd_district_code', $this->selected_district)
+            //         ->where('id', $memberId)
+            //         ->update([
+            //             'payment_status' => '0',
+            //         ]);
 
-        //     if ($update) {
-        //         $this->dispatch('toastr', [
-        //             'type' => 'success',
-        //             'message' => 'Information corrected successfully'
-        //         ]);
-        //     } else {
-        //         $this->dispatch('toastr', [
-        //             'type' => 'error',
-        //             'message' => 'Failed to correct information'
-        //         ]);
-        //     }
-        // } catch (\Exception $e) {
-        //     Log::error('Error correcting information: ' . $e->getMessage());
-        //     $this->dispatch('toastr', [
-        //         'type' => 'error',
-        //         'message' => 'An error occurred while updating information'
-        //     ]);
-        // } finally {
-        //     $this->closePaymentModal();
-        // }
+            //     if ($update) {
+            //         $this->dispatch('toastr', [
+            //             'type' => 'success',
+            //             'message' => 'Information corrected successfully'
+            //         ]);
+            //     } else {
+            //         $this->dispatch('toastr', [
+            //             'type' => 'error',
+            //             'message' => 'Failed to correct information'
+            //         ]);
+            //     }
+            // } catch (\Exception $e) {
+            //     Log::error('Error correcting information: ' . $e->getMessage());
+            //     $this->dispatch('toastr', [
+            //         'type' => 'error',
+            //         'message' => 'An error occurred while updating information'
+            //     ]);
+            // } finally {
+            //     $this->closePaymentModal();
+            // }
+        } else {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'You are not authorized to correct this information'
+            ]);
+            return;
+        }
     }
 
     public function resetSearch(): void
