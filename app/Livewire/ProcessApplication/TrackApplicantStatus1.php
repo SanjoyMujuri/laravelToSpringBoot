@@ -173,6 +173,7 @@ class TrackApplicantStatus1 extends Component
                     'fm.detail_status',
                     'fm.next_level_role_id',
                     'fm.under_enquiry',
+                    'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                 ])
                 ->where('fm.is_deleted', false)
@@ -189,9 +190,24 @@ class TrackApplicantStatus1 extends Component
             }
 
             $results = $query->limit(100)->get();
+            
+            // Fetch payment_status
+            $memberIds = collect($results)->pluck('id')->filter()->unique()->values()->toArray();
+            $paymentStatuses = [];
+            if (!empty($memberIds)) {
+                $paymentStatuses = DB::connection($connection)
+                    ->table('cross_check.family_members_apy_july_final')
+                    ->where('lgd_district_code', (int) $this->selected_district)
+                    ->whereIn('id', $memberIds)
+                    ->pluck('payment_status', 'id')
+                    ->toArray();
+            }
+
             $formatted = [];
             foreach ($results as $row) {
-                $formatted[] = $this->formatResultRow((array) $row, true);
+                $rowArray = (array) $row;
+                $rowArray['payment_status'] = $paymentStatuses[$rowArray['id'] ?? ''] ?? null;
+                $formatted[] = $this->formatResultRow($rowArray, true);
             }
             return $formatted;
         } else {
@@ -239,10 +255,23 @@ class TrackApplicantStatus1 extends Component
                     ->toArray();
             }
 
+            // Fetch payment_status
+            $memberIds = collect($results)->pluck('id')->filter()->unique()->values()->toArray();
+            $paymentStatuses = [];
+            if (!empty($memberIds)) {
+                $paymentStatuses = DB::connection($connection)
+                    ->table('cross_check.family_members_apy_july_final')
+                    ->where('lgd_district_code', (int) $this->selected_district)
+                    ->whereIn('id', $memberIds)
+                    ->pluck('payment_status', 'id')
+                    ->toArray();
+            }
+
             $formatted = [];
             foreach ($results as $row) {
                 $rowArray = (array) $row;
                 $rowArray['app_serial'] = $familiesMap[$rowArray['family_id'] ?? ''] ?? null;
+                $rowArray['payment_status'] = $paymentStatuses[$rowArray['id'] ?? ''] ?? null;
                 $formatted[] = $this->formatResultRow($rowArray, true);
             }
             return $formatted;
@@ -259,6 +288,8 @@ class TrackApplicantStatus1 extends Component
 
         $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? $row['applyingforannapurnabhandar'] ?? null;
         $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
+
+        $isPaymentFailed = false;
 
         if (!$applyingForAy) {
             $statusLabel = 'Not applied for AY';
@@ -312,6 +343,16 @@ class TrackApplicantStatus1 extends Component
                     $statusLabel = 'In Process';
                 }
             }
+            
+            // Payment Failed Check
+            $paymentStatus = $row['payment_status'] ?? $row['paymentstatus'] ?? null;
+            $statusStr = ($paymentStatus !== null && trim($paymentStatus) !== '') ? (string) trim($paymentStatus) : null;
+
+            if ($isEligible && $statusStr !== null && $statusStr !== '0' && $statusStr !== '00' && $statusStr !== 'N/A') {
+                $isPaymentFailed = true;
+                $statusLabel = 'Payment Failed';
+                $showPayDetails = 1;
+            }
         }
 
         return [
@@ -325,7 +366,7 @@ class TrackApplicantStatus1 extends Component
             'is_eligible' => $isEligible,
             'eligibility_label' => ($isEligible === true) ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => null,
-            'is_payment_failed' => false, // Added local flag for Payment Failed
+            'is_payment_failed' => $isPaymentFailed, // Updated based on payment status
             'raw_data' => $row,
             'show_pay_details' => $showPayDetails,
         ];
