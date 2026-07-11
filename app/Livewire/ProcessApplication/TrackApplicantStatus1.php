@@ -24,6 +24,8 @@ class TrackApplicantStatus1 extends Component
     public bool $showPaymentModal = false;
     public ?array $paymentDetails = null;
     public string $selectedMemberName = '';
+    public $selectedMemberId = null;
+    public bool $isPaymentFailedModal = false;
 
     protected $validationAttributes = [
         'selected_district' => 'district',
@@ -190,7 +192,7 @@ class TrackApplicantStatus1 extends Component
             }
 
             $results = $query->limit(100)->get();
-            
+
             // Fetch payment_status
             $memberIds = collect($results)->pluck('id')->filter()->unique()->values()->toArray();
             $paymentStatuses = [];
@@ -343,7 +345,7 @@ class TrackApplicantStatus1 extends Component
                     $statusLabel = 'In Process';
                 }
             }
-            
+
             // Payment Failed Check
             $paymentStatus = $row['payment_status'] ?? $row['paymentstatus'] ?? null;
             $statusStr = ($paymentStatus !== null && trim($paymentStatus) !== '') ? (string) trim($paymentStatus) : null;
@@ -399,9 +401,11 @@ class TrackApplicantStatus1 extends Component
         return 'Response Pending';
     }
 
-    public function showPaymentDetails($memberId, $memberName)
+    public function showPaymentDetails($memberId, $memberName, $isPaymentFailed = false)
     {
+        $this->selectedMemberId = $memberId;
         $this->selectedMemberName = $memberName;
+        $this->isPaymentFailedModal = (bool) $isPaymentFailed;
         $this->paymentDetails = null;
 
         try {
@@ -458,6 +462,13 @@ class TrackApplicantStatus1 extends Component
         $this->showPaymentModal = false;
         $this->paymentDetails = null;
         $this->selectedMemberName = '';
+        $this->selectedMemberId = null;
+        $this->isPaymentFailedModal = false;
+    }
+
+    public function handleFailedDetails()
+    {
+        // To be implemented
     }
 
     public function resetSearch(): void
