@@ -385,10 +385,10 @@ class MenuHelper
                 'permission' => 'canSqlRunner',
             ],
             [
-                'label' => 'Digitalization Status MIS',
+                'label' => 'Paid On 3rd June Status MIS',
                 'icon' => $icons['report_chart'],
-                'route' => 'digitalization-status-mis',
-                'permission' => 'canDigitalizationStatusMis',
+                'route' => 'paid-on-3june-status-mis',
+                'permission' => 'canPaidOn3juneStatusMis',
             ],
             [
                 'label' => 'AY Reject Approved Beneficiary',
