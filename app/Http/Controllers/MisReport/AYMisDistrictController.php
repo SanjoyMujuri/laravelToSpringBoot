@@ -65,4 +65,9 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.ay-enquiry-report-mis');
     }
+
+    public function digitalizationStatusIndex()
+    {
+        return view('mis-report.digitalization-status-mis');
+    }
 }
