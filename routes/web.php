@@ -299,7 +299,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-mis-block-municipality', 'blockMunicipalityIndex')->middleware('permission.redirect:canAYMisReportBlockMunicipality')->name('ay-mis-block-municipality');
         Route::get('summarised-report-mis', 'summarisedReportMisIndex')->middleware('permission.redirect:canSummarisedReportMis')->name('summarised-report-mis');
         Route::get('ay-consolidated-enquiry-mis', 'consolidatedEnquiryMisReportIndex')->middleware('permission.redirect:canAyConsolidatedEnquiryMis')->name('ay-consolidated-enquiry-mis');
-        Route::get('digitalization-status-mis', 'digitalizationStatusIndex')->name('digitalization-status-mis');
+        Route::get('digitalization-status-mis', 'digitalizationStatusIndex')->middleware('permission.redirect:canDigitalizationStatusMis')->name('digitalization-status-mis');
     });
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');

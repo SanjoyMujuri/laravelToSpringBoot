@@ -436,6 +436,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('applicant-status-check', $schemeId);
     }
+    public static function canDigitalizationStatusMis($schemeId = null): bool
+    {
+        return self::hasPermission('digitalization-status-mis', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

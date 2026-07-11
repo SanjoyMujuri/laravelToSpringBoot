@@ -385,6 +385,12 @@ class MenuHelper
                 'permission' => 'canSqlRunner',
             ],
             [
+                'label' => 'Digitalization Status MIS',
+                'icon' => $icons['report_chart'],
+                'route' => 'digitalization-status-mis',
+                'permission' => 'canDigitalizationStatusMis',
+            ],
+            [
                 'label' => 'AY Reject Approved Beneficiary',
                 'key' => 'AYRejectApprovedBeneficiary',
                 'icon' => $icons['reject_x'],
