@@ -436,9 +436,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('applicant-status-check', $schemeId);
     }
-    public static function canPaidOn3rdJuneStatusMis($schemeId = null): bool
+    public static function canPaidOn3juneStatusMis($schemeId = null): bool
     {
-        return self::hasPermission('paid-on-3rd-june-status-mis', $schemeId);
+        return self::hasPermission('paid-on-3june-status-mis', $schemeId);
     }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
