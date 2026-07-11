@@ -466,8 +466,10 @@ class TrackApplicantStatus1 extends Component
         $this->isPaymentFailedModal = false;
     }
 
-    public function handleFailedDetails()
+    public function handleInformationCorrected()
     {
+        $memberId = $this->selectedMemberId;
+        dd($memberId);
         // To be implemented
     }
 

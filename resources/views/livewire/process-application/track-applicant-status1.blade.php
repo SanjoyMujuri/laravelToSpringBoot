@@ -290,12 +290,12 @@
             {{-- Modal Footer --}}
             <div class="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700">
                 @if($isPaymentFailedModal)
-                <button type="button" wire:click="handleFailedDetails" wire:confirm="Are you sure you want to process this failed payment detail?"
+                <button type="button" wire:click="handleInformationCorrected" wire:confirm="Are you sure you want to process this failed payment detail?"
                     class="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-all duration-200">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
-                    <span>Failed Details</span>
+                    <span>Information Corrected</span>
                 </button>
                 @endif
                 <button type="button" wire:click="closePaymentModal"
