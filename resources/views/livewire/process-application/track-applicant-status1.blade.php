@@ -205,9 +205,6 @@
                                         } elseif ($label === 'Not applied for AY') {
                                         $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
                                         $dotClass = 'bg-slate-400';
-                                        } elseif ($label === 'Payment Failed') {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
                                         }
                                         @endphp
                                         <div class="flex flex-col items-center gap-1.5">
@@ -226,7 +223,7 @@
                                                 <span>Payment Details</span>
                                             </button>
                                             @endif
-                                            @if(!empty($result['is_payment_failed']) || $label === 'Payment Failed')
+                                            @if(!empty($result['is_payment_failed']))
 
                                             <button type="button"
                                                 wire:click="showPaymentDetails('{{ $result['member_id'] }}', '{{ str_replace("'", "\\'", $result['member_name']) }}')"

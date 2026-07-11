@@ -350,8 +350,6 @@ class TrackApplicantStatus1 extends Component
 
             if ($isEligible && $statusStr !== null && $statusStr !== '0' && $statusStr !== '00' && $statusStr !== 'N/A') {
                 $isPaymentFailed = true;
-                $statusLabel = 'Payment Failed';
-                $showPayDetails = 1;
             }
         }
 
