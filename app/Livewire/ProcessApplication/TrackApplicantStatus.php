@@ -83,7 +83,6 @@ class TrackApplicantStatus extends Component
         try {
             $results = $this->queryDatabaseFallback($type, $value);
         } catch (\Exception $dbException) {
-            dd($dbException);
             Log::error('Database tracking failed in TrackApplicantStatus: ' . $dbException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
@@ -181,7 +180,7 @@ class TrackApplicantStatus extends Component
                     'fm.next_level_role_id',
                     'fm.under_enquiry',
                     'fm.applying_for_annapurna_bhandar',
-                    'fm.entry_mode',
+                    'fm.create_mode',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false);
@@ -219,7 +218,7 @@ class TrackApplicantStatus extends Component
                     'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                     'fm.family_id',
-                    'fm.entry_mode',
+                    'fm.create_mode',
                 ])
                 ->where('fm.is_deleted', false);
 
@@ -266,7 +265,7 @@ class TrackApplicantStatus extends Component
         $isEligible = ($detailStatus !== null && (int)$detailStatus === -1) ? false : true;
         $showPayDetails = 0;
 
-        $entryModeVal = $row['entry_mode'] ?? $row['entrymode'] ?? null;
+        $entryModeVal = $row['create_mode'] ?? $row['createmode'] ?? null;
         $entryModeLabel = 'N/A';
         if (strtolower((string)$entryModeVal) === 'o') {
             $entryModeLabel = 'Office';
