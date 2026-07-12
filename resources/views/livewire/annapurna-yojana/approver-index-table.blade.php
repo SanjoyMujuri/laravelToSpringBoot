@@ -482,7 +482,7 @@ return $parts ? implode(' / ', $parts) : '—';
                     class="border border-gray-200 rounded-md px-2 py-1 text-xs
                            dark:bg-gray-700 dark:border-gray-600 dark:text-white
                            focus:ring-2 focus:ring-violet-500">
-                    @foreach ([10, 15, 25] as $n)
+                    @foreach ([10, 15, 25, 50, 100] as $n)
                     <option value="{{ $n }}">{{ $n }}</option>
                     @endforeach
                 </select>
