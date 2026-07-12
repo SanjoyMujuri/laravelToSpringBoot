@@ -312,6 +312,8 @@ class TrackApplicantStatus extends Component
                 } elseif ($nextLevelRoleId == 30) {
                     $statusLabel = 'Approved In Lot - Approved';
                     $showPayDetails = 1;
+                } elseif ($nextLevelRoleId == 0) {
+                    $statusLabel = 'Draft';
                 } else {
                     $statusLabel = 'In Process';
                 }
@@ -326,6 +328,8 @@ class TrackApplicantStatus extends Component
                     $statusLabel = 'Reverted for Enquiry';
                 } elseif ($nextLevelRoleId == 30) {
                     $statusLabel = 'Approved';
+                } elseif ($nextLevelRoleId == 0) {
+                    $statusLabel = 'Draft';
                 } else {
                     $statusLabel = 'In Process';
                 }
