@@ -72,8 +72,7 @@ class TrackApplicantStatus extends Component
             return;
         }
         if ($type === 'application_id') {
-            $districtPrefix = str_pad((string)$this->selected_district, 3, '0', STR_PAD_LEFT);
-            if (str_starts_with($value, $districtPrefix)) {
+            if (strlen($value) === 12) {
                 $value = substr($value, 3);
             }
             if (!is_numeric($value) || (float)$value > 2147483647) {
@@ -181,6 +180,7 @@ class TrackApplicantStatus extends Component
                     'fm.next_level_role_id',
                     'fm.under_enquiry',
                     'fm.applying_for_annapurna_bhandar',
+                    'fm.entry_mode',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false);
@@ -218,6 +218,7 @@ class TrackApplicantStatus extends Component
                     'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                     'fm.family_id',
+                    'fm.entry_mode',
                 ])
                 ->where('fm.is_deleted', false);
 
@@ -263,6 +264,16 @@ class TrackApplicantStatus extends Component
         $detailStatus = $row['detail_status'] ?? null;
         $isEligible = ($detailStatus !== null && (int)$detailStatus === -1) ? false : true;
         $showPayDetails = 0;
+
+        $entryModeVal = $row['entry_mode'] ?? $row['entrymode'] ?? null;
+        $entryModeLabel = 'N/A';
+        if (strtolower((string)$entryModeVal) === 'o') {
+            $entryModeLabel = 'Office';
+        } elseif (strtolower((string)$entryModeVal) === 'c') {
+            $entryModeLabel = 'Citizen';
+        } elseif (!empty($entryModeVal)) {
+            $entryModeLabel = $entryModeVal;
+        }
 
         $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? $row['applyingforannapurnabhandar'] ?? null;
         $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
@@ -327,6 +338,7 @@ class TrackApplicantStatus extends Component
             'member_name' => $row['member_name'] ?? $row['membername'] ?? 'N/A',
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
             'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
+            'entry_mode' => $entryModeLabel,
             'payment_status' => null,
             'status_label' => $statusLabel,
             'is_eligible' => $isEligible,

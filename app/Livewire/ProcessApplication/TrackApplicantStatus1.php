@@ -74,8 +74,7 @@ class TrackApplicantStatus1 extends Component
             return;
         }
         if ($type === 'application_id') {
-            $districtPrefix = str_pad((string)$this->selected_district, 3, '0', STR_PAD_LEFT);
-            if (str_starts_with($value, $districtPrefix)) {
+            if (strlen($value) === 12) {
                 $value = substr($value, 3);
             }
             if (!is_numeric($value) || (float)$value > 2147483647) {
