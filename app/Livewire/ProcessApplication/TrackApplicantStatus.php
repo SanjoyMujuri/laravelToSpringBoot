@@ -83,6 +83,7 @@ class TrackApplicantStatus extends Component
         try {
             $results = $this->queryDatabaseFallback($type, $value);
         } catch (\Exception $dbException) {
+            dd($dbException);
             Log::error('Database tracking failed in TrackApplicantStatus: ' . $dbException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
