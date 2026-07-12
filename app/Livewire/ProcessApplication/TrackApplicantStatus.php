@@ -241,7 +241,11 @@ class TrackApplicantStatus extends Component
                 $familiesMap = DB::connection($connection)
                     ->table('dbt_apy.families')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereRaw("id IN ('" . implode("','", $familyIds) . "')")
+                    ->where(function ($q) use ($familyIds) {
+                        foreach ($familyIds as $id) {
+                            $q->orWhere('id', $id);
+                        }
+                    })
                     ->where('is_deleted', false)
                     ->pluck('app_serial', 'id')
                     ->toArray();

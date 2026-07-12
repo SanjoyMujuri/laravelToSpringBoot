@@ -206,7 +206,11 @@ class TrackApplicantStatus1 extends Component
                 $paymentStatuses = DB::connection($connection)
                     ->table('cross_check.family_members_apy_july_final')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereRaw("id IN ('" . implode("','", $memberIds) . "')")
+                    ->where(function ($q) use ($memberIds) {
+                        foreach ($memberIds as $id) {
+                            $q->orWhere('id', $id);
+                        }
+                    })
                     ->pluck('payment_status', 'id')
                     ->toArray();
             }
@@ -257,7 +261,11 @@ class TrackApplicantStatus1 extends Component
                 $familiesMap = DB::connection($connection)
                     ->table('dbt_apy.families')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereRaw("id IN ('" . implode("','", $familyIds) . "')")
+                    ->where(function ($q) use ($familyIds) {
+                        foreach ($familyIds as $id) {
+                            $q->orWhere('id', $id);
+                        }
+                    })
                     ->where('is_deleted', false)
                     ->pluck('app_serial', 'id')
                     ->toArray();
@@ -270,7 +278,11 @@ class TrackApplicantStatus1 extends Component
                 $paymentStatuses = DB::connection($connection)
                     ->table('cross_check.family_members_apy_july_final')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereRaw("id IN ('" . implode("','", $memberIds) . "')")
+                    ->where(function ($q) use ($memberIds) {
+                        foreach ($memberIds as $id) {
+                            $q->orWhere('id', $id);
+                        }
+                    })
                     ->pluck('payment_status', 'id')
                     ->toArray();
             }
