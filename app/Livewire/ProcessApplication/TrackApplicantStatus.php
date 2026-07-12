@@ -195,7 +195,7 @@ class TrackApplicantStatus extends Component
                 $query->whereRaw('f.app_serial::text = ?', [$value]);
             }
 
-            $results = $query->limit(100)->get();
+            $results = $query->get();
             $formatted = [];
             foreach ($results as $row) {
                 $formatted[] = $this->formatResultRow((array) $row, true);
@@ -232,7 +232,7 @@ class TrackApplicantStatus extends Component
                 $query->where('fm.mobile_no', $value);
             }
 
-            $results = $query->limit(100)->get();
+            $results = $query->get();
 
             // Fetch app_serial separately to avoid slow joins
             $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
@@ -241,7 +241,7 @@ class TrackApplicantStatus extends Component
                 $familiesMap = DB::connection($connection)
                     ->table('dbt_apy.families')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereIn('id', $familyIds)
+                    ->whereRaw("id IN ('" . implode("','", $familyIds) . "')")
                     ->where('is_deleted', false)
                     ->pluck('app_serial', 'id')
                     ->toArray();

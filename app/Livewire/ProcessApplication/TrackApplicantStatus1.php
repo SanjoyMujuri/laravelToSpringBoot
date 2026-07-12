@@ -197,7 +197,7 @@ class TrackApplicantStatus1 extends Component
                 $query->whereRaw('f.app_serial::text = ?', [$value]);
             }
 
-            $results = $query->limit(100)->get();
+            $results = $query->get();
 
             // Fetch payment_status
             $memberIds = collect($results)->pluck('id')->filter()->unique()->values()->toArray();
@@ -206,7 +206,7 @@ class TrackApplicantStatus1 extends Component
                 $paymentStatuses = DB::connection($connection)
                     ->table('cross_check.family_members_apy_july_final')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereIn('id', $memberIds)
+                    ->whereRaw("id IN ('" . implode("','", $memberIds) . "')")
                     ->pluck('payment_status', 'id')
                     ->toArray();
             }
@@ -248,7 +248,7 @@ class TrackApplicantStatus1 extends Component
                 $query->where('fm.mobile_no', $value);
             }
 
-            $results = $query->limit(100)->get();
+            $results = $query->get();
 
             // Fetch app_serial separately to avoid slow joins
             $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
@@ -257,7 +257,7 @@ class TrackApplicantStatus1 extends Component
                 $familiesMap = DB::connection($connection)
                     ->table('dbt_apy.families')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereIn('id', $familyIds)
+                    ->whereRaw("id IN ('" . implode("','", $familyIds) . "')")
                     ->where('is_deleted', false)
                     ->pluck('app_serial', 'id')
                     ->toArray();
@@ -270,7 +270,7 @@ class TrackApplicantStatus1 extends Component
                 $paymentStatuses = DB::connection($connection)
                     ->table('cross_check.family_members_apy_july_final')
                     ->where('lgd_district_code', (int) $this->selected_district)
-                    ->whereIn('id', $memberIds)
+                    ->whereRaw("id IN ('" . implode("','", $memberIds) . "')")
                     ->pluck('payment_status', 'id')
                     ->toArray();
             }
