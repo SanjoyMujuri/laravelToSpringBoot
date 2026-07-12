@@ -242,8 +242,7 @@ class Create extends Component
             ->whereHas('User', function ($query) {
                 $query->where('is_active', 1);
             })
-            ->distinct('user_id')
-            ->count('user_id');
+            ->count(DB::raw('DISTINCT user_id'));
 
         if ($userCount >= $maxUsers) {
             $this->dispatch('toastr', [
