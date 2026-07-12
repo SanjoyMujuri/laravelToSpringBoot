@@ -71,8 +71,15 @@ class TrackApplicantStatus extends Component
         if (! $this->validateInput($type, $value)) {
             return;
         }
-        if ($type === 'application_id' && strlen($value) === 12) {
-            $value = substr($value, 3);
+        if ($type === 'application_id') {
+            $districtPrefix = str_pad((string)$this->selected_district, 3, '0', STR_PAD_LEFT);
+            if (str_starts_with($value, $districtPrefix)) {
+                $value = substr($value, 3);
+            }
+            if (!is_numeric($value) || (float)$value > 2147483647) {
+                $this->addError('search_value', 'Invalid Application ID.');
+                return;
+            }
         }
         try {
             $results = $this->queryDatabaseFallback($type, $value);
