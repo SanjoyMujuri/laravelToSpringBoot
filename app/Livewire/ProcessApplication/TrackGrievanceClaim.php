@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Auth;
 use App\Services\DocumentService;
+use Illuminate\Support\Facades\Http;
 
 class TrackGrievanceClaim extends Component
 {
@@ -27,16 +28,16 @@ class TrackGrievanceClaim extends Component
     public bool $is_modal_open = false;
     public string $modal_type = ''; // 'grievance' or 'claim'
     public ?array $selected_application = null;
-    
+
     public string $objector_name = '';
     public string $objector_mobile = '';
     public string $reason_id = '';
     public string $remarks = '';
-    
+
     // Grievance specific fields
     public string $father_name = '';
     public string $objector_address = ''; // Combines District, Block, GP
-    
+
     // Document Upload
     public $document;
     public array $documentRules = [];
@@ -120,7 +121,6 @@ class TrackGrievanceClaim extends Component
         $type = $this->search_type;
         $value = trim($this->search_value);
         $district = $this->selected_district;
-
         if (empty($district)) {
             $this->addError('selected_district', 'Please select a district.');
             return;
@@ -144,11 +144,25 @@ class TrackGrievanceClaim extends Component
                 return;
             }
         }
-
         try {
-            $results = $this->queryDatabase($type, $value, $district);
-        } catch (\Exception $dbException) {
-            Log::error('Database searching failed in TrackGrievanceClaim: ' . $dbException->getMessage());
+            $elkDbConfig = config('services.elk.elk_db', 2);
+            $results = [];
+
+            if ($elkDbConfig == 0) {
+                // ELK only
+                $results = $this->queryElasticsearch($type, $value, $district);
+            } elseif ($elkDbConfig == 1) {
+                // DB only
+                $results = $this->queryDatabase($type, $value, $district);
+            } else {
+                // First ELK, if empty then DB
+                $results = $this->queryElasticsearch($type, $value, $district);
+                if (empty($results)) {
+                    $results = $this->queryDatabase($type, $value, $district);
+                }
+            }
+        } catch (\Exception $searchException) {
+            Log::error('Search failed in TrackGrievanceClaim: ' . $searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
             return;
@@ -165,14 +179,14 @@ class TrackGrievanceClaim extends Component
         if (isset($this->trackResult[$index])) {
             $this->selected_application = $this->trackResult[$index];
             $this->modal_type = $type;
-            
+
             $this->objector_name = '';
             $this->objector_mobile = '';
             $this->reason_id = '';
             $this->remarks = '';
             $this->success_message = '';
             $this->resetErrorBag();
-            
+
             $this->loadReasons($type);
             $docTypeId = $type === 'grievance' ? 126 : 125;
             $this->documentRules = $this->getDocumentRules($docTypeId);
@@ -222,7 +236,8 @@ class TrackGrievanceClaim extends Component
             ]);
         }
         $this->dispatch('toastr', [
-            'type' => 'error', 'message' => 'Document not found.'
+            'type' => 'error',
+            'message' => 'Document not found.'
         ]);
     }
 
@@ -250,7 +265,7 @@ class TrackGrievanceClaim extends Component
     protected function loadReasons(string $category)
     {
         $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
-        $this->reasons = DB::table($table)->get()->map(function($r) {
+        $this->reasons = DB::table($table)->get()->map(function ($r) {
             return [
                 'id' => $r->reason_id,
                 'name' => $r->reason_name
@@ -262,15 +277,12 @@ class TrackGrievanceClaim extends Component
     public function submitForm()
     {
         $this->resetErrorBag();
-        
         if (!$this->selected_application || !$this->is_modal_open) {
             return;
         }
-
         $minSize = $this->documentRules['minSize'] ?? 50;
         $maxSize = $this->documentRules['maxSize'] ?? 400;
         $extensions = $this->documentRules['extensions'] ?? 'pdf,jpg,jpeg,png';
-
         $rules = [
             'objector_name' => 'required|string|max:250',
             'objector_mobile' => 'required|numeric|digits:10',
@@ -278,20 +290,15 @@ class TrackGrievanceClaim extends Component
             'remarks' => 'nullable|string|max:1000',
             'document' => "nullable|file|mimes:{$extensions}|min:{$minSize}|max:{$maxSize}",
         ];
-
         if ($this->modal_type === 'grievance') {
             $rules['father_name'] = 'required|string|max:250';
             $rules['objector_address'] = 'required|string|max:1000';
         }
-
         $customAttributes = [
             'document' => $this->documentRules['doc_name'] ?? 'Document'
         ];
-
         $this->validate($rules, [], $customAttributes);
-
         $this->is_submitting = true;
-
         try {
             DB::beginTransaction();
             $connWrite = \App\Facades\ZoneDB::getWriteConnection((int) $this->selected_district);
@@ -321,7 +328,7 @@ class TrackGrievanceClaim extends Component
                     'father_name' => trim($this->father_name),
                     'mobile_no' => trim($this->objector_mobile),
                     'address' => trim($this->objector_address),
-                    'lgd_district_code' => $this->selected_district,
+                    'lgd_district_code' => $app['lgd_district_code'],
                     'lgd_block_mc_code' => $app['lgd_block_mc_code'],
                     'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
                     'app_serial' => $app['app_serial'] === 'N/A' ? null : $app['app_serial'],
@@ -344,7 +351,7 @@ class TrackGrievanceClaim extends Component
                     'claim_reference_number' => $referenceNo,
                     'member_name' => trim($this->objector_name),
                     'mobile_no' => trim($this->objector_mobile),
-                    'lgd_district_code' => $this->selected_district,
+                    'lgd_district_code' => $app['lgd_district_code'],
                     'lgd_block_mc_code' => $app['lgd_block_mc_code'],
                     'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
                     'app_serial' => $app['app_serial'] === 'N/A' ? null : $app['app_serial'],
@@ -361,24 +368,21 @@ class TrackGrievanceClaim extends Component
                     'claim_date' => now(),
                     'created_at' => now()
                 ];
-
                 DB::connection($connWrite)->table('dbt_apy.claim')->insert($claimData);
             }
 
             DB::commit();
-
             session()->flash('toastr', [
-                'type' => 'success', 
+                'type' => 'success',
                 'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo . $docWarning
             ]);
             return $this->redirect(route('grievance-claim-track'));
             $this->is_submitting = false;
-
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error("Failed to submit {$this->modal_type}: " . $e->getMessage());
             $this->dispatch('toastr', [
-                'type' => 'error', 
+                'type' => 'error',
                 'message' => 'Failed to submit data. Please try again. Error: ' . $e->getMessage()
             ]);
             $this->is_submitting = false;
@@ -407,6 +411,86 @@ class TrackGrievanceClaim extends Component
         return true;
     }
 
+    protected function queryElasticsearch(string $type, string $value, $district): array
+    {
+        $elkHost = 'http://172.25.134.250:9200';
+        if (!str_starts_with($elkHost, 'http')) {
+            $elkHost = 'http://' . $elkHost;
+        }
+        $zone = app(\App\Services\ZoneDatabaseManager::class)->resolveZone((int) $district);
+        $index = $zone === 'zone2' ? 'apy_family_member_data_all_z2' : 'apy_family_member_data_all_z1';
+        $url = "{$elkHost}/{$index}/_search";
+
+        $field = $type === 'application_id' ? 'app_serial' : $type;
+
+        $mustConditions = [
+            [
+                'match' => [
+                    $field => $value
+                ]
+            ]
+        ];
+
+        if ($district) {
+            $mustConditions[] = [
+                'match' => [
+                    'lgd_district_code' => $district
+                ]
+            ];
+        }
+
+        $payload = [
+            'size' => 100,
+            'query' => [
+                'bool' => [
+                    'must' => $mustConditions
+                ]
+            ]
+        ];
+
+        try {
+            $response = Http::timeout(5)
+                ->withHeaders(['Content-Type' => 'application/json'])
+                ->post($url, $payload);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $hits = $data['hits']['hits'] ?? [];
+                $results = [];
+                foreach ($hits as $hit) {
+                    $source = $hit['_source'] ?? [];
+
+                    // Filter: must have applied for annapurna bhandar
+                    $applyingVal = $source['applying_for_annapurna_bhandar'] ?? $source['applyingforannapurnabhandar'] ?? null;
+                    $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't');
+
+                    if (!$isApplying) {
+                        continue;
+                    }
+
+                    $results[] = [
+                        'family_id' => $source['family_id'] ?? $source['familyid'] ?? null,
+                        'member_id' => $source['id'] ?? $source['member_id'] ?? null,
+                        'lgd_district_code' => $source['lgd_district_code'] ?? $source['lgddistrictcode'] ?? $district,
+                        'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? $source['lgdblockmccode'] ?? null,
+                        'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? $source['lgdgpwardcode'] ?? null,
+                        'app_serial' => $source['app_serial'] ?? $source['appaserial'] ?? 'N/A',
+                        'family_serial' => $source['family_serial'] ?? $source['familyserial'] ?? null,
+                        'head_of_family_id' => $source['head_of_family_id'] ?? $source['headoffamilyid'] ?? null,
+                        'name' => $source['member_name'] ?? $source['membername'] ?? 'N/A',
+                        'aadhaar_no' => $source['aadhaar_no'] ?? $source['aadhaarno'] ?? 'N/A',
+                        'mobile_no' => $source['mobile_no'] ?? $source['mobileno'] ?? 'N/A',
+                        'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
+                    ];
+                }
+                return $results;
+            }
+        } catch (\Exception $e) {
+            Log::warning('Elasticsearch query error in TrackGrievanceClaim: ' . $e->getMessage());
+        }
+        return [];
+    }
+
     protected function queryDatabase(string $type, string $value, $district): array
     {
         $connection = \App\Facades\ZoneDB::getReadConnection((int) $district);
@@ -418,13 +502,11 @@ class TrackGrievanceClaim extends Component
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
                 ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
-            
             if (is_numeric($value)) {
                 $query->where('f.app_serial', (int) $value);
             } else {
                 $query->whereRaw('f.app_serial::text = ?', [$value]);
             }
-            
             $results = $query->select(
                 'f.id as family_id',
                 'f.app_serial',
@@ -432,13 +514,14 @@ class TrackGrievanceClaim extends Component
                 'f.head_of_family_id',
                 'f.lgd_block_mc_code',
                 'f.lgd_gp_ward_code',
+                'f.lgd_district_code',
                 'fm.id as member_id',
                 'fm.member_name',
                 'fm.aadhaar_no',
                 'fm.mobile_no',
                 'f.created_at'
             )->orderBy('f.created_at', 'desc')->get();
-            
+
             return $this->formatQueryResults($results, null);
         } else {
             $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
@@ -447,6 +530,7 @@ class TrackGrievanceClaim extends Component
                     'fm.member_name',
                     'fm.mobile_no',
                     'fm.aadhaar_no',
+                    'fm.lgd_district_code',
                     'fm.family_id',
                 ])
                 ->where('fm.lgd_district_code', $district)
@@ -465,7 +549,7 @@ class TrackGrievanceClaim extends Component
             $familiesMap = [];
             if (!empty($familyIds)) {
                 $familiesData = DB::connection($connection)->table('dbt_apy.families')
-                    ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'created_at')
+                    ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
                     ->where('lgd_district_code', $district)
                     ->where(function ($q) use ($familyIds) {
                         foreach ($familyIds as $id) {
@@ -474,7 +558,7 @@ class TrackGrievanceClaim extends Component
                     })
                     ->where('is_deleted', false)
                     ->get();
-                foreach($familiesData as $fd) {
+                foreach ($familiesData as $fd) {
                     $familiesMap[$fd->id] = $fd;
                 }
             }
@@ -493,6 +577,7 @@ class TrackGrievanceClaim extends Component
             $formatted[] = [
                 'family_id' => $familyId,
                 'member_id' => $row->member_id,
+                'lgd_district_code' => $familyData->lgd_district_code ?? $row->lgd_district_code ?? $this->selected_district,
                 'lgd_block_mc_code' => $familyData->lgd_block_mc_code ?? null,
                 'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
                 'app_serial' => $familyData->app_serial ?? 'N/A',

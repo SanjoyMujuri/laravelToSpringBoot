@@ -137,7 +137,7 @@
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
                         <thead class="bg-gray-100 dark:bg-gray-700/60 text-xs text-gray-600 dark:text-gray-300 uppercase font-bold tracking-wider">
                             <tr>
-                                <th scope="col" class="px-5 py-4 whitespace-nowrap">App ID</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Beneficiary ID</th>
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Name</th>
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Aadhaar No</th>
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Mobile No</th>
@@ -231,17 +231,31 @@
 
                 {{-- Modal Body --}}
                 <div class="px-6 py-6">
-                    <div class="bg-orange-50 dark:bg-orange-900/10 rounded-xl p-5 mb-6 border border-orange-200/60 dark:border-orange-800/30 shadow-sm relative overflow-hidden">
-                        <div class="absolute top-0 left-0 w-1 h-full bg-orange-500"></div>
-                        <h4 class="text-xs font-extrabold text-orange-800 dark:text-orange-400 mb-3 uppercase tracking-wider flex items-center gap-1.5">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div class="bg-orange-50/60 dark:bg-orange-950/10 rounded-xl p-5 mb-6 border border-orange-200/60 dark:border-orange-950/30 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-orange-500"></div>
+                        <h4 class="text-xs font-extrabold text-orange-800 dark:text-orange-400 mb-4 uppercase tracking-wider flex items-center gap-1.5">
+                            <svg class="w-4.5 h-4.5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
                             Target Application
                         </h4>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">App ID</span> <span class="font-bold text-gray-900 dark:text-gray-100 font-mono bg-white dark:bg-gray-800 px-1.5 py-0.5 rounded shadow-sm border border-orange-100 dark:border-gray-700">{{ $selected_application['app_serial'] }}</span></div>
-                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">Name</span> <span class="font-extrabold text-gray-900 dark:text-gray-100">{{ $selected_application['name'] }}</span></div>
-                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">Aadhaar</span> <span class="font-mono text-gray-800 dark:text-gray-200">{{ $selected_application['aadhaar_no'] }}</span></div>
-                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">Mobile</span> <span class="font-mono text-gray-800 dark:text-gray-200">{{ $selected_application['mobile_no'] }}</span></div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
+                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Beneficiary ID</span>
+                                <span class="font-mono text-sm font-bold text-gray-900 dark:text-white mt-1">{{ $selected_application['app_serial'] }}</span>
+                            </div>
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
+                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Applicant Name</span>
+                                <span class="text-sm font-extrabold text-gray-900 dark:text-white mt-1 truncate" title="{{ $selected_application['name'] }}">{{ $selected_application['name'] }}</span>
+                            </div>
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
+                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Aadhaar No</span>
+                                <span class="font-mono text-sm font-bold text-gray-900 dark:text-white mt-1">{{ $selected_application['aadhaar_no'] }}</span>
+                            </div>
+                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
+                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Mobile No</span>
+                                <span class="font-mono text-sm font-bold text-gray-900 dark:text-white mt-1">{{ $selected_application['mobile_no'] }}</span>
+                            </div>
                         </div>
                     </div>
 
@@ -252,7 +266,7 @@
                                     Submitter Name <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model.defer="objector_name" required maxlength="250"
-                                    class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
                                     placeholder="Enter Name">
                                 @error('objector_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -263,7 +277,7 @@
                                     Father's Name <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model.defer="father_name" required maxlength="250"
-                                    class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
                                     placeholder="Enter Father's Name">
                                 @error('father_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -274,7 +288,7 @@
                                     Mobile Number <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model.defer="objector_mobile" required maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
-                                    class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
                                     placeholder="10-digit Mobile No">
                                 @error('objector_mobile') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -284,7 +298,7 @@
                                     Select Reason <span class="text-red-500">*</span>
                                 </label>
                                 <select wire:model.defer="reason_id" required
-                                    class="w-full truncate px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm">
+                                    class="w-full truncate px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm">
                                     <option value="">-- Select Reason --</option>
                                     @foreach($reasons as $reason)
                                     <option value="{{ $reason['id'] }}" title="{{ $reason['name'] }}">{{ $reason['name'] }}</option>
@@ -292,32 +306,30 @@
                                 </select>
                                 @error('reason_id') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
-                        </div>
 
-                        @if($modal_type === 'grievance')
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                                Full Address (District, Block/Municipality, GP/Ward) <span class="text-red-500">*</span>
-                            </label>
-                            <textarea wire:model.defer="objector_address" rows="2" maxlength="1000" required
-                                class="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
-                                placeholder="E.g., Purba Bardhaman, Burdwan-I, Baghar-I GP"></textarea>
-                            @error('objector_address') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
-                        </div>
-                        @endif
+                            @if($modal_type === 'grievance')
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Full Address (District, Block/Municipality, GP/Ward) <span class="text-red-500">*</span>
+                                </label>
+                                <textarea wire:model.defer="objector_address" rows="2" maxlength="1000" required
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    placeholder="E.g.District Name, Block/Municipality Name, GP/Ward Name"></textarea>
+                                @error('objector_address') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+                            @endif
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                                    {{ $documentRules['button_text'] ?? 'Upload Document / নথি আপলোড করুন' }} (Optional)
+                                    {{ $documentRules['button_text'] ?? 'Upload Document / দাবি নথি আপলোড করুন' }} (Optional)
                                 </label>
                                 <div class="flex items-center justify-center w-full">
-                                    <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-24 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-bray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600 transition-colors">
-                                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                                            <svg class="w-6 h-6 mb-2 text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                    <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-24 border-2 border-orange-200 border-dashed rounded-lg cursor-pointer bg-orange-50/10 hover:bg-orange-50/30 dark:bg-gray-700 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600 transition-colors">
+                                        <div class="flex flex-col items-center justify-center pt-3 pb-3 text-center">
+                                            <svg class="w-6 h-6 mb-1 text-orange-500/80" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
                                                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
                                             </svg>
-                                            <p class="text-[10px] text-gray-500 dark:text-gray-400"><span class="font-bold">Click to upload</span> or drag and drop</p>
+                                            <p class="text-[11px] text-gray-600 dark:text-gray-300"><span class="font-bold">Click to upload</span> or drag and drop</p>
                                             <p class="text-[9px] text-gray-500 dark:text-gray-400">{{ $documentRules['displayExtensions'] ?? 'PDF, JPG, PNG' }} (Max {{ $documentRules['maxSize'] ?? 400 }}KB)</p>
                                         </div>
                                         <input id="dropzone-file" type="file" wire:model="document" accept=".{{ str_replace(',', ',.', $documentRules['extensions'] ?? 'pdf,jpg,jpeg,png') }}" class="hidden" />
@@ -379,12 +391,12 @@
                                 @error('document') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
-                            <div>
+                            <div class="@if($modal_type !== 'grievance') md:col-span-2 @endif">
                                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
                                     Remarks
                                 </label>
                                 <textarea wire:model.defer="remarks" rows="3" maxlength="1000"
-                                    class="w-full px-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm h-[96px]"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm h-[96px]"
                                     placeholder="Write your remarks here (optional)"></textarea>
                                 @error('remarks') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
