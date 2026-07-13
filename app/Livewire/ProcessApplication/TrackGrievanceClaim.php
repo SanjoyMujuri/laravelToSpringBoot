@@ -222,7 +222,7 @@ class TrackGrievanceClaim extends Component
             ]);
         }
         $this->dispatch('toastr', [
-            ['type' => 'error', 'message' => 'Document not found.']
+            'type' => 'error', 'message' => 'Document not found.'
         ]);
     }
 
@@ -302,6 +302,7 @@ class TrackGrievanceClaim extends Component
             $referenceNo = $referencePrefix . date('YmdHis') . rand(100, 999);
 
             $documentPath = null;
+            $docWarning = '';
             if ($this->document) {
                 try {
                     $docService = app(\App\Services\DocumentService::class);
@@ -309,7 +310,7 @@ class TrackGrievanceClaim extends Component
                     $documentPath = $response['result']['documentId'] ?? null;
                 } catch (\Exception $e) {
                     Log::error("Document upload failed: " . $e->getMessage());
-                    throw new \Exception("Document upload failed. Please try again.");
+                    $docWarning = " However, document upload failed. You may need to upload it later.";
                 }
             }
 
@@ -368,7 +369,8 @@ class TrackGrievanceClaim extends Component
 
             $this->closeModal();
             $this->dispatch('toastr', [
-                ['type' => 'success', 'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo]
+                'type' => 'success', 
+                'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo . $docWarning
             ]);
             $this->is_submitting = false;
 
@@ -376,7 +378,8 @@ class TrackGrievanceClaim extends Component
             DB::rollBack();
             Log::error("Failed to submit {$this->modal_type}: " . $e->getMessage());
             $this->dispatch('toastr', [
-                ['type' => 'error', 'message' => $e->getMessage() ?: 'Failed to submit data. Please try again.']
+                'type' => 'error', 
+                'message' => 'Failed to submit data. Please try again. Error: ' . $e->getMessage()
             ]);
             $this->is_submitting = false;
         }
