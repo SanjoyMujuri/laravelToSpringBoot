@@ -31,13 +31,6 @@
                 </div>
             @endif
             
-            @if($success_message)
-                <div class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 border border-green-200 shadow-sm flex items-center gap-2 dark:bg-gray-800 dark:text-green-400 dark:border-green-800" role="alert">
-                    <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    <span class="font-bold">{{ $success_message }}</span>
-                </div>
-            @endif
-
             <form onsubmit="return validateGrievanceClaimForm(event)" wire:submit.prevent="track" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {{-- District Dropdown --}}
@@ -459,4 +452,5 @@
         return true;
     }
     </script>
+
 </div>

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Auth;
+use App\Services\DocumentService;
 
 class TrackGrievanceClaim extends Component
 {
@@ -38,9 +39,9 @@ class TrackGrievanceClaim extends Component
     
     // Document Upload
     public $document;
-
-    public bool $is_submitting = false;
+    public array $documentRules = [];
     public string $success_message = '';
+    public bool $is_submitting = false;
 
     protected $validationAttributes = [
         'search_value' => 'search value',
@@ -57,7 +58,7 @@ class TrackGrievanceClaim extends Component
     public function updatedDocument()
     {
         $minSize = $this->documentRules['minSize'] ?? 50;
-        $maxSize = $this->documentRules['maxSize'] ?? 200;
+        $maxSize = $this->documentRules['maxSize'] ?? 400;
         $extensions = $this->documentRules['extensions'] ?? 'pdf,jpg,jpeg,png';
 
         $rules = [
@@ -70,6 +71,7 @@ class TrackGrievanceClaim extends Component
 
         $this->validate($rules, [], $customAttributes);
     }
+
 
     public function mount()
     {
@@ -106,7 +108,6 @@ class TrackGrievanceClaim extends Component
         $this->trackResult = null;
         $this->selected_application = null;
         $this->is_modal_open = false;
-        $this->success_message = '';
         $this->document = null;
         $this->resetErrorBag();
     }
@@ -207,29 +208,23 @@ class TrackGrievanceClaim extends Component
                 'type' => $contentType,
             ];
         }
-        
-        return ['success' => false, 'message' => 'No document found.'];
+
+        return ['success' => false, 'message' => 'Document not found'];
     }
 
     public function downloadDocument()
     {
         if ($this->document) {
-            return response()->download($this->document->getRealPath(), $this->document->getClientOriginalName());
+            return response()->streamDownload(function () {
+                echo file_get_contents($this->document->getRealPath());
+            }, $this->document->getClientOriginalName(), [
+                'Content-Type' => $this->document->getMimeType(),
+            ]);
         }
+        $this->dispatch('toastr', [
+            ['type' => 'error', 'message' => 'Document not found.']
+        ]);
     }
-
-    protected function loadReasons(string $category)
-    {
-        $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
-        $this->reasons = DB::table($table)->get()->map(function($r) {
-            return [
-                'id' => $r->reason_id,
-                'name' => $r->reason_name
-            ];
-        })->toArray();
-    }
-
-    public array $documentRules = [];
 
     protected function getDocumentRules($docTypeId)
     {
@@ -251,6 +246,18 @@ class TrackGrievanceClaim extends Component
             'button_text' => 'Upload Document / নথি আপলোড করুন',
         ];
     }
+
+    protected function loadReasons(string $category)
+    {
+        $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
+        $this->reasons = DB::table($table)->get()->map(function($r) {
+            return [
+                'id' => $r->reason_id,
+                'name' => $r->reason_name
+            ];
+        })->toArray();
+    }
+
 
     public function submitForm()
     {
@@ -287,7 +294,7 @@ class TrackGrievanceClaim extends Component
 
         try {
             DB::beginTransaction();
-
+            $connWrite = \App\Facades\ZoneDB::getWriteConnection((int) $this->selected_district);
             $category = $this->modal_type;
             $app = $this->selected_application;
 
@@ -305,7 +312,6 @@ class TrackGrievanceClaim extends Component
                     throw new \Exception("Document upload failed. Please try again.");
                 }
             }
-
 
             if ($category === 'grievance') {
                 $grievanceData = [
@@ -328,10 +334,10 @@ class TrackGrievanceClaim extends Component
                     'grievance_reason' => $this->reason_id,
                     'grievance_status' => 0, // Submitted
                     'created_by' => Auth::id(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
+                    'created_at' => now()
                 ];
-                DB::table('dbt_apy.grievance')->insert($grievanceData);
+
+                DB::connection($connWrite)->table('dbt_apy.grievance')->insert($grievanceData);
             } else {
                 $claimData = [
                     'claim_reference_number' => $referenceNo,
@@ -352,21 +358,26 @@ class TrackGrievanceClaim extends Component
                     'claim_status' => 0,
                     'claim_by' => Auth::id(),
                     'claim_date' => now(),
-                    'created_at' => now(),
+                    'created_at' => now()
                 ];
-                DB::table('dbt_apy.claim')->insert($claimData);
+
+                DB::connection($connWrite)->table('dbt_apy.claim')->insert($claimData);
             }
 
             DB::commit();
 
             $this->closeModal();
-            $this->success_message = "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo;
+            $this->dispatch('toastr', [
+                ['type' => 'success', 'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo]
+            ]);
             $this->is_submitting = false;
 
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error("Failed to submit {$this->modal_type}: " . $e->getMessage());
-            $this->addError('submit_error', 'Failed to submit data. Please try again.');
+            $this->dispatch('toastr', [
+                ['type' => 'error', 'message' => $e->getMessage() ?: 'Failed to submit data. Please try again.']
+            ]);
             $this->is_submitting = false;
         }
     }
