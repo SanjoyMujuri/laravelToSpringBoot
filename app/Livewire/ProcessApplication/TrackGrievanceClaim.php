@@ -589,7 +589,7 @@ class TrackGrievanceClaim extends Component
                     'f.id as family_id',
                     'f.app_serial',
                     'f.family_serial',
-                    'f.head_of_family_id',
+                    'fm.head_of_family_id',
                     'f.lgd_block_mc_code',
                     'f.lgd_gp_ward_code',
                     'f.lgd_district_code',
@@ -617,6 +617,7 @@ class TrackGrievanceClaim extends Component
                         'fm.aadhaar_no',
                         'fm.lgd_district_code',
                         'fm.family_id',
+                        'fm.head_of_family_id',
                     ])
                     ->where('fm.lgd_district_code', $district)
                     ->where('fm.is_deleted', false)
@@ -636,7 +637,7 @@ class TrackGrievanceClaim extends Component
                 $familiesMap = [];
                 if (!empty($familyIds)) {
                     $familiesData = DB::connection($connection)->table('dbt_apy.families')
-                        ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
+                        ->select('id', 'app_serial', 'family_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
                         ->where('lgd_district_code', $district)
                         ->where(function ($q) use ($familyIds) {
                             foreach ($familyIds as $id) {
@@ -683,7 +684,7 @@ class TrackGrievanceClaim extends Component
                 'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
                 'app_serial' => $familyData->app_serial ?? 'N/A',
                 'family_serial' => $familyData->family_serial ?? null,
-                'head_of_family_id' => $familyData->head_of_family_id ?? null,
+                'head_of_family_id' => $row->head_of_family_id ?? null,
                 'name' => $row->member_name ?? 'N/A',
                 'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
                 'mobile_no' => $row->mobile_no ?? 'N/A',
