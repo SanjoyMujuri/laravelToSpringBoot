@@ -51,6 +51,13 @@ class TrackApplicantStatus extends Component
         }
     }
 
+    public function updatedSearchType(): void
+    {
+        $this->search_value = '';
+        $this->trackResult = null;
+        $this->resetErrorBag('search_value');
+    }
+
     public function track(): void
     {
         $this->resetErrorBag();
