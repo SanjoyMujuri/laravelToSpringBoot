@@ -190,9 +190,107 @@ class RecRejAppBeneficiary extends Component
         }
     }
 
+    public function revertToEnquiryOfficer(string $familyId, $lgdDistCode = null, string $remarks = '')
+    {
+        $this->resetErrorBag('revert_remarks');
+        $remarks = trim($remarks);
+        if (empty($remarks)) {
+            $this->addError('revert_remarks', 'Remarks are mandatory for reverting to Enquiry Officer.');
+            return false;
+        }
+
+        if (!$this->district_id) {
+            session()->flash('error', 'Session District ID is missing.');
+            return false;
+        }
+
+        DB::connection($this->connWrite)->beginTransaction();
+
+        try {
+            // Get family metadata for log table
+            $family = DB::connection($this->connRead)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code')
+                ->first();
+
+            // Revert ALL members of this family back to Enquiry Officer
+            DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->where('is_deleted', false)
+                ->update([
+                    'next_level_role_id' => 10,
+                    'application_status' => 'REVERTED_A',
+                ]);
+
+            // Also update the families table status
+            DB::connection($this->connWrite)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->update([
+                    'next_level_role_id' => 10,
+                    'application_status' => 'REVERTED_A',
+                ]);
+
+            // Get all member IDs for logging
+            $memberIds = DB::connection($this->connRead)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->where('is_deleted', false)
+                ->pluck('id', 'family_serial');
+
+            // Insert log rows (safe logging)
+            try {
+                foreach ($memberIds as $familySerial => $memberId) {
+                    DB::connection($this->connWrite)
+                        ->table('dbt_apy.accept_reject_info')
+                        ->insert([
+                            'family_id'                  => $familyId,
+                            'member_id'                  => $memberId,
+                            'op_type'                    => 'REVERTED_A',
+                            'user_id'                    => Auth::id(),
+                            'remarks'                    => $remarks,
+                            'app_serial'                 => $family->app_serial ?? null,
+                            'family_serial'              => $familySerial,
+                            'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
+                            'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                            'ip_address'                 => request()->ip(),
+                            'created_at'                 => now(),
+                            'updated_at'                 => now(),
+                        ]);
+                }
+            } catch (\Exception $logEx) {
+                Log::warning('Log insert failed during EO revert: ' . $logEx->getMessage());
+            }
+
+            DB::connection($this->connWrite)->commit();
+            $this->dispatch('toastr', [
+                'type'    => 'success',
+                'message' => 'Application has been successfully reverted to Enquiry Officer.',
+            ]);
+            $this->resetPage();
+            return true;
+        } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollBack();
+            Log::error('EO Revert failed for family ' . $familyId . ': ' . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type'    => 'error',
+                'message' => 'Revert failed: ' . $e->getMessage(),
+            ]);
+            return false;
+        }
+    }
+
     public function resetRemarksError(): void
     {
         $this->resetErrorBag('remarks');
+        $this->resetErrorBag('revert_remarks');
     }
 
     public function render()
