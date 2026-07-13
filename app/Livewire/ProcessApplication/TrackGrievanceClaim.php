@@ -23,6 +23,7 @@ class TrackGrievanceClaim extends Component
 
     public ?array $trackResult = null;
     public $reasons = [];
+    public ?array $debugTrace = null;
 
     // Modal and Submission Fields
     public bool $is_modal_open = false;
@@ -111,6 +112,7 @@ class TrackGrievanceClaim extends Component
         $this->is_modal_open = false;
         $this->document = null;
         $this->resetErrorBag();
+        $this->debugTrace = null;
     }
 
     public function track(): void
@@ -144,21 +146,65 @@ class TrackGrievanceClaim extends Component
                 return;
             }
         }
+        $this->debugTrace = [
+            'strategy' => null,
+            'elk' => [
+                'attempted' => false,
+                'url' => null,
+                'index' => null,
+                'payload' => null,
+                'duration_ms' => 0,
+                'status' => null,
+                'hits_count' => 0,
+                'filtered_count' => 0,
+                'error' => null,
+            ],
+            'db' => [
+                'attempted' => false,
+                'connection' => null,
+                'query_details' => null,
+                'duration_ms' => 0,
+                'status' => null,
+                'results_count' => 0,
+                'error' => null,
+            ],
+            'final_source' => 'None',
+        ];
+
         try {
             $elkDbConfig = config('services.elk.elk_db', 2);
             $results = [];
 
             if ($elkDbConfig == 0) {
+                $this->debugTrace['strategy'] = 'ELK Only (elk_db = 0)';
+            } elseif ($elkDbConfig == 1) {
+                $this->debugTrace['strategy'] = 'Database Only (elk_db = 1)';
+            } else {
+                $this->debugTrace['strategy'] = 'ELK with DB Fallback (elk_db = ' . $elkDbConfig . ')';
+            }
+
+            if ($elkDbConfig == 0) {
                 // ELK only
                 $results = $this->queryElasticsearch($type, $value, $district);
+                if (!empty($results)) {
+                    $this->debugTrace['final_source'] = 'Elasticsearch';
+                }
             } elseif ($elkDbConfig == 1) {
                 // DB only
                 $results = $this->queryDatabase($type, $value, $district);
+                if (!empty($results)) {
+                    $this->debugTrace['final_source'] = 'Database';
+                }
             } else {
                 // First ELK, if empty then DB
                 $results = $this->queryElasticsearch($type, $value, $district);
-                if (empty($results)) {
+                if (!empty($results)) {
+                    $this->debugTrace['final_source'] = 'Elasticsearch';
+                } else {
                     $results = $this->queryDatabase($type, $value, $district);
+                    if (!empty($results)) {
+                        $this->debugTrace['final_source'] = 'Database (Fallback)';
+                    }
                 }
             }
         } catch (\Exception $searchException) {
@@ -413,6 +459,7 @@ class TrackGrievanceClaim extends Component
 
     protected function queryElasticsearch(string $type, string $value, $district): array
     {
+        $this->debugTrace['elk']['attempted'] = true;
         $elkHost = 'http://172.25.134.250:9200';
         if (!str_starts_with($elkHost, 'http')) {
             $elkHost = 'http://' . $elkHost;
@@ -448,14 +495,25 @@ class TrackGrievanceClaim extends Component
             ]
         ];
 
+        $this->debugTrace['elk']['url'] = $url;
+        $this->debugTrace['elk']['index'] = $index;
+        $this->debugTrace['elk']['payload'] = json_encode($payload, JSON_PRETTY_PRINT);
+
+        $startTime = microtime(true);
         try {
             $response = Http::timeout(5)
                 ->withHeaders(['Content-Type' => 'application/json'])
                 ->post($url, $payload);
 
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
+            $this->debugTrace['elk']['duration_ms'] = $duration;
+            $this->debugTrace['elk']['status'] = $response->status();
+
             if ($response->successful()) {
                 $data = $response->json();
                 $hits = $data['hits']['hits'] ?? [];
+                $this->debugTrace['elk']['hits_count'] = count($hits);
+
                 $results = [];
                 foreach ($hits as $hit) {
                     $source = $hit['_source'] ?? [];
@@ -483,9 +541,16 @@ class TrackGrievanceClaim extends Component
                         'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
                     ];
                 }
+                $this->debugTrace['elk']['filtered_count'] = count($results);
                 return $results;
+            } else {
+                $this->debugTrace['elk']['error'] = 'HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 500);
             }
         } catch (\Exception $e) {
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
+            $this->debugTrace['elk']['duration_ms'] = $duration;
+            $this->debugTrace['elk']['status'] = 'Error';
+            $this->debugTrace['elk']['error'] = $e->getMessage();
             Log::warning('Elasticsearch query error in TrackGrievanceClaim: ' . $e->getMessage());
         }
         return [];
@@ -493,77 +558,108 @@ class TrackGrievanceClaim extends Component
 
     protected function queryDatabase(string $type, string $value, $district): array
     {
-        $connection = \App\Facades\ZoneDB::getReadConnection((int) $district);
+        $this->debugTrace['db']['attempted'] = true;
+        $startTime = microtime(true);
 
-        if ($type === 'application_id') {
-            $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
-                ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
-                ->where('f.lgd_district_code', $district)
-                ->where('fm.is_deleted', false)
-                ->where('f.is_deleted', false)
-                ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
-            if (is_numeric($value)) {
-                $query->where('f.app_serial', (int) $value);
-            } else {
-                $query->whereRaw('f.app_serial::text = ?', [$value]);
-            }
-            $results = $query->select(
-                'f.id as family_id',
-                'f.app_serial',
-                'f.family_serial',
-                'f.head_of_family_id',
-                'f.lgd_block_mc_code',
-                'f.lgd_gp_ward_code',
-                'f.lgd_district_code',
-                'fm.id as member_id',
-                'fm.member_name',
-                'fm.aadhaar_no',
-                'fm.mobile_no',
-                'f.created_at'
-            )->orderBy('f.created_at', 'desc')->get();
+        try {
+            $connection = \App\Facades\ZoneDB::getReadConnection((int) $district);
+            $this->debugTrace['db']['connection'] = $connection;
 
-            return $this->formatQueryResults($results, null);
-        } else {
-            $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
-                ->select([
+            if ($type === 'application_id') {
+                $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
+                    ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
+                    ->where('f.lgd_district_code', $district)
+                    ->where('fm.is_deleted', false)
+                    ->where('f.is_deleted', false)
+                    ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
+                if (is_numeric($value)) {
+                    $query->where('f.app_serial', (int) $value);
+                } else {
+                    $query->whereRaw('f.app_serial::text = ?', [$value]);
+                }
+
+                $this->debugTrace['db']['query_details'] = "Table: family_members JOIN families. Filters: lgd_district_code = {$district}, app_serial = {$value}, applying_for_annapurna_bhandar = true";
+
+                $results = $query->select(
+                    'f.id as family_id',
+                    'f.app_serial',
+                    'f.family_serial',
+                    'f.head_of_family_id',
+                    'f.lgd_block_mc_code',
+                    'f.lgd_gp_ward_code',
+                    'f.lgd_district_code',
                     'fm.id as member_id',
                     'fm.member_name',
-                    'fm.mobile_no',
                     'fm.aadhaar_no',
-                    'fm.lgd_district_code',
-                    'fm.family_id',
-                ])
-                ->where('fm.lgd_district_code', $district)
-                ->where('fm.is_deleted', false)
-                ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
+                    'fm.mobile_no',
+                    'f.created_at'
+                )->orderBy('f.created_at', 'desc')->get();
 
-            if ($type === 'aadhaar_no') {
-                $query->where('fm.aadhaar_no', $value);
-            } elseif ($type === 'mobile_no') {
-                $query->where('fm.mobile_no', $value);
-            }
+                $formatted = $this->formatQueryResults($results, null);
 
-            $results = $query->get();
+                $duration = round((microtime(true) - $startTime) * 1000, 2);
+                $this->debugTrace['db']['duration_ms'] = $duration;
+                $this->debugTrace['db']['status'] = 'Success';
+                $this->debugTrace['db']['results_count'] = count($formatted);
 
-            $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
-            $familiesMap = [];
-            if (!empty($familyIds)) {
-                $familiesData = DB::connection($connection)->table('dbt_apy.families')
-                    ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
-                    ->where('lgd_district_code', $district)
-                    ->where(function ($q) use ($familyIds) {
-                        foreach ($familyIds as $id) {
-                            $q->orWhere('id', $id);
-                        }
-                    })
-                    ->where('is_deleted', false)
-                    ->get();
-                foreach ($familiesData as $fd) {
-                    $familiesMap[$fd->id] = $fd;
+                return $formatted;
+            } else {
+                $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
+                    ->select([
+                        'fm.id as member_id',
+                        'fm.member_name',
+                        'fm.mobile_no',
+                        'fm.aadhaar_no',
+                        'fm.lgd_district_code',
+                        'fm.family_id',
+                    ])
+                    ->where('fm.lgd_district_code', $district)
+                    ->where('fm.is_deleted', false)
+                    ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
+
+                if ($type === 'aadhaar_no') {
+                    $query->where('fm.aadhaar_no', $value);
+                } elseif ($type === 'mobile_no') {
+                    $query->where('fm.mobile_no', $value);
                 }
-            }
 
-            return $this->formatQueryResults($results, $familiesMap);
+                $this->debugTrace['db']['query_details'] = "Table: family_members. Filters: lgd_district_code = {$district}, {$type} = {$value}, applying_for_annapurna_bhandar = true";
+
+                $results = $query->get();
+
+                $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
+                $familiesMap = [];
+                if (!empty($familyIds)) {
+                    $familiesData = DB::connection($connection)->table('dbt_apy.families')
+                        ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
+                        ->where('lgd_district_code', $district)
+                        ->where(function ($q) use ($familyIds) {
+                            foreach ($familyIds as $id) {
+                                $q->orWhere('id', $id);
+                            }
+                        })
+                        ->where('is_deleted', false)
+                        ->get();
+                    foreach ($familiesData as $fd) {
+                        $familiesMap[$fd->id] = $fd;
+                    }
+                }
+
+                $formatted = $this->formatQueryResults($results, $familiesMap);
+
+                $duration = round((microtime(true) - $startTime) * 1000, 2);
+                $this->debugTrace['db']['duration_ms'] = $duration;
+                $this->debugTrace['db']['status'] = 'Success';
+                $this->debugTrace['db']['results_count'] = count($formatted);
+
+                return $formatted;
+            }
+        } catch (\Exception $e) {
+            $duration = round((microtime(true) - $startTime) * 1000, 2);
+            $this->debugTrace['db']['duration_ms'] = $duration;
+            $this->debugTrace['db']['status'] = 'Error';
+            $this->debugTrace['db']['error'] = $e->getMessage();
+            throw $e;
         }
     }
 
