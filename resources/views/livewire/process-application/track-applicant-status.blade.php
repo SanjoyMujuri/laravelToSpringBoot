@@ -25,7 +25,7 @@
 
         {{-- Form Section --}}
         <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
-            <form wire:submit.prevent="track" class="space-y-4">
+            <form onsubmit="return validateTrackForm(event)" wire:submit.prevent="track" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {{-- District Dropdown --}}
                     <div>
@@ -39,13 +39,15 @@
                         </label>
                         <select id="selected_district" wire:model="selected_district"
                             @if($is_district_disabled) disabled @endif
+                            onchange="let err = document.getElementById('error-district'); if(err) err.innerText = ''"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
                             <option value="">Select District</option>
                             @foreach($districts as $d)
                             <option value="{{ $d['lgd_code'] }}">{{ strtoupper($d['name']) }}</option>
                             @endforeach
                         </select>
-                        @error('selected_district') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
+                        <span id="error-district" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('selected_district') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
 
                     {{-- Search Type Dropdown --}}
@@ -73,10 +75,20 @@
                             @endif
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
-                            @if($search_type==='aadhaar_no' ) maxlength="12" @elseif($search_type==='mobile_no' ) maxlength="10" @endif
+                            @if($search_type === 'aadhaar_no') 
+                                maxlength="12" 
+                                oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')" 
+                            @elseif($search_type === 'mobile_no') 
+                                maxlength="10" 
+                                oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')" 
+                            @elseif($search_type === 'application_id') 
+                                maxlength="12" 
+                                oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')" 
+                            @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                             placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
-                        @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
+                        <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
                 </div>
 
@@ -320,4 +332,46 @@
         </div>
     </div>
     @endif
+
+    <script>
+    function validateTrackForm(event) {
+        let dist = document.getElementById('selected_district').value;
+        let type = document.getElementById('search_type').value;
+        let val = document.getElementById('search_value').value.trim();
+        
+        let errorDistrict = document.getElementById('error-district');
+        let errorValue = document.getElementById('error-value');
+        
+        if (errorDistrict) errorDistrict.innerText = '';
+        if (errorValue) errorValue.innerText = '';
+        
+        let hasError = false;
+        if (!dist) {
+            if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
+            hasError = true;
+        }
+        if (!val) {
+            if (errorValue) errorValue.innerText = 'Please enter a search value.';
+            hasError = true;
+        } else {
+            if (type === 'aadhaar_no' && val.length !== 12) {
+                if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
+                hasError = true;
+            } else if (type === 'mobile_no' && val.length !== 10) {
+                if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
+                hasError = true;
+            } else if (type === 'application_id' && val.length !== 12) {
+                if (errorValue) errorValue.innerText = 'Application ID must be 12 digits.';
+                hasError = true;
+            }
+        }
+        
+        if (hasError) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return false;
+        }
+        return true;
+    }
+    </script>
 </div>
