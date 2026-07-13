@@ -75,7 +75,7 @@ use App\Livewire\MisReport\GpWardWiseRejectReport;
 use App\Livewire\MisReport\LotWiseApproveTrackPayment;
 use App\Http\Controllers\AYRejAppBenController;
 use App\Http\Controllers\DocumentTestController;
-
+use App\Http\Controllers\MisReport\GrievanceClaimTrackController;
 use App\Livewire\ElasticSearchTester;
 
 // Guest Routes
@@ -317,6 +317,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('lot-wise-approve-track', LotWiseApproveTrackPayment::class)->middleware('permission.redirect:canLotWiseApproveTrack')->name('lot-wise-approve-track');
     Route::get('applicant-status-check', [ApplicantStatusTrackController::class, 'index'])->middleware('permission.redirect:canApplicantStatusCheck')->name('applicant-status-check');
     Route::get('applicant-status-check1', [ApplicantStatusTrackController::class, 'index1'])->name('applicant-status-check1');
+    Route::get('grievance-claim-track', [GrievanceClaimTrackController::class, 'index'])->name('grievance-claim-track');
     Route::get('elasticsearch-tester', ElasticSearchTester::class)->name('elasticsearch-tester');
     Route::get('aadhaar-tester', AadhaarTester::class)->name('aadhaar-tester');
 

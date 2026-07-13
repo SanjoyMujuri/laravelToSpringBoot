@@ -1,0 +1,414 @@
+<?php
+
+namespace App\Livewire\ProcessApplication;
+
+use Livewire\Component;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Auth;
+
+class TrackGrievanceClaim extends Component
+{
+    public string $search_type = 'mobile_no';
+    public string $search_value = '';
+    public $selected_district = '';
+    public bool $is_district_disabled = false;
+    public $districts = [];
+
+    public ?array $trackResult = null;
+    public $reasons = [];
+
+    // Modal and Submission Fields
+    public bool $is_modal_open = false;
+    public string $modal_type = ''; // 'grievance' or 'claim'
+    public ?array $selected_application = null;
+    
+    public string $objector_name = '';
+    public string $objector_mobile = '';
+    public string $reason_id = '';
+    public string $remarks = '';
+
+    public bool $is_submitting = false;
+    public string $success_message = '';
+
+    protected $validationAttributes = [
+        'search_value' => 'search value',
+        'search_type' => 'search type',
+        'selected_district' => 'district',
+        'objector_name' => 'objector name',
+        'objector_mobile' => 'objector mobile number',
+        'reason_id' => 'reason',
+        'remarks' => 'remarks',
+    ];
+
+    public function mount()
+    {
+        $rawDistricts = $this->getMasterDataArray('districts.js');
+        $this->districts = array_map(function ($d) {
+            return [
+                'lgd_code' => $d['id'],
+                'name' => $d['text'],
+            ];
+        }, $rawDistricts);
+
+        $this->enforceDistrictLock();
+    }
+
+    protected function enforceDistrictLock()
+    {
+        $select_lgd = session('lgd_session');
+        if (!empty($select_lgd['district_id'])) {
+            $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
+            $this->is_district_disabled = true;
+        } else {
+            $this->is_district_disabled = false;
+        }
+    }
+
+    public function updatedSearchType(): void
+    {
+        $this->search_value = '';
+        $this->resetSearchState();
+    }
+
+    protected function resetSearchState()
+    {
+        $this->trackResult = null;
+        $this->selected_application = null;
+        $this->is_modal_open = false;
+        $this->success_message = '';
+        $this->resetErrorBag();
+    }
+
+    public function track(): void
+    {
+        $this->resetSearchState();
+        $this->enforceDistrictLock();
+
+        $type = $this->search_type;
+        $value = trim($this->search_value);
+        $district = $this->selected_district;
+
+        if (empty($district)) {
+            $this->addError('selected_district', 'Please select a district.');
+            return;
+        }
+
+        if (empty($value)) {
+            $this->addError('search_value', 'Please enter a search value.');
+            return;
+        }
+
+        if (! $this->validateInput($type, $value)) {
+            return;
+        }
+
+        if ($type === 'application_id') {
+            if (strlen($value) === 12) {
+                $value = substr($value, 3);
+            }
+            if (!is_numeric($value) || (float)$value > 2147483647) {
+                $this->addError('search_value', 'Invalid Application ID.');
+                return;
+            }
+        }
+
+        try {
+            $results = $this->queryDatabase($type, $value, $district);
+        } catch (\Exception $dbException) {
+            Log::error('Database searching failed in TrackGrievanceClaim: ' . $dbException->getMessage());
+            $this->addError('search_value', 'An error occurred while tracking.');
+            $this->trackResult = [];
+            return;
+        }
+
+        $this->trackResult = $results;
+        if (empty($results)) {
+            $this->addError('search_value', 'No records found matching the search criteria or applicant has not applied for Annapurna Bhandar.');
+        }
+    }
+
+    public function openModal(int $index, string $type)
+    {
+        if (isset($this->trackResult[$index])) {
+            $this->selected_application = $this->trackResult[$index];
+            $this->modal_type = $type;
+            
+            $this->objector_name = '';
+            $this->objector_mobile = '';
+            $this->reason_id = '';
+            $this->remarks = '';
+            $this->success_message = '';
+            $this->resetErrorBag();
+            
+            $this->loadReasons($type);
+            $this->is_modal_open = true;
+        }
+    }
+
+    public function closeModal()
+    {
+        $this->is_modal_open = false;
+        $this->selected_application = null;
+        $this->resetErrorBag();
+    }
+
+    protected function loadReasons(string $category)
+    {
+        $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
+        $this->reasons = DB::table($table)->get()->map(function($r) {
+            return [
+                'id' => $r->reason_id,
+                'name' => $r->reason_name
+            ];
+        })->toArray();
+    }
+
+    public function submitForm()
+    {
+        $this->resetErrorBag();
+        
+        if (!$this->selected_application || !$this->is_modal_open) {
+            return;
+        }
+
+        $this->validate([
+            'objector_name' => 'required|string|max:250',
+            'objector_mobile' => 'required|numeric|digits:10',
+            'reason_id' => 'required|integer',
+            'remarks' => 'nullable|string|max:1000',
+        ]);
+
+        $this->is_submitting = true;
+
+        try {
+            DB::beginTransaction();
+
+            $category = $this->modal_type;
+            $app = $this->selected_application;
+
+            $referencePrefix = $category === 'grievance' ? 'GRV' : 'CLM';
+            $referenceNo = $referencePrefix . date('YmdHis') . rand(100, 999);
+
+            $data = [
+                'objector_name' => trim($this->objector_name),
+                'mobile_no' => trim($this->objector_mobile),
+                'lgd_district_code' => $this->selected_district,
+                'lgd_block_mc_code' => $app['lgd_block_mc_code'],
+                'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
+                'app_serial' => $app['app_serial'],
+                'family_id' => $app['family_id'],
+                'member_id' => $app['member_id'],
+                'applicant_name' => $app['name'],
+                'aadhaar_no' => $app['aadhaar_no'],
+                'remarks' => trim($this->remarks),
+                'created_by' => Auth::id(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            if ($category === 'grievance') {
+                $data['grievance_reference_no'] = $referenceNo;
+                $data['grievance_reason'] = $this->reason_id;
+                $data['grievance_status'] = 0; // Submitted
+                DB::table('dbt_apy.grievance')->insert($data);
+            } else {
+                // Claim table uses member_name for the submitter based on previous schema check
+                $claimData = [
+                    'claim_reference_number' => $referenceNo,
+                    'member_name' => trim($this->objector_name),
+                    'mobile_no' => trim($this->objector_mobile),
+                    'lgd_district_code' => $this->selected_district,
+                    'lgd_block_mc_code' => $app['lgd_block_mc_code'],
+                    'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
+                    'app_serial' => $app['app_serial'],
+                    'family_id' => $app['family_id'],
+                    'member_id' => $app['member_id'],
+                    'aadhaar_no' => $app['aadhaar_no'],
+                    'claim_reason' => $this->reason_id,
+                    'remarks' => trim($this->remarks),
+                    'claim_status' => 0,
+                    'created_by' => Auth::id(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+                DB::table('dbt_apy.claim')->insert($claimData);
+            }
+
+            DB::commit();
+
+            session()->flash('toastr', [
+                'type' => 'success',
+                'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo
+            ]);
+            
+            return $this->redirect(route('grievance-claim-track'));
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error("Failed to submit {$this->modal_type}: " . $e->getMessage());
+            $this->addError('submit_error', 'Failed to submit data. Please try again.');
+            $this->is_submitting = false;
+        }
+    }
+
+    protected function validateInput(string $type, string $value): bool
+    {
+        if (empty($value)) {
+            $this->addError('search_value', 'Please enter a search value.');
+            return false;
+        }
+
+        if ($type === 'mobile_no') {
+            if (! is_numeric($value) || strlen($value) !== 10) {
+                $this->addError('search_value', 'Mobile Number must be a 10-digit number.');
+                return false;
+            }
+        } elseif ($type === 'aadhaar_no') {
+            if (! is_numeric($value) || strlen($value) !== 12) {
+                $this->addError('search_value', 'Aadhaar Number must be a 12-digit number.');
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    protected function queryDatabase(string $type, string $value, $district): array
+    {
+        $connection = \App\Facades\ZoneDB::getReadConnection((int) $district);
+
+        if ($type === 'application_id') {
+            $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
+                ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
+                ->where('f.lgd_district_code', $district)
+                ->where('fm.is_deleted', false)
+                ->where('f.is_deleted', false)
+                ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
+            
+            if (is_numeric($value)) {
+                $query->where('f.app_serial', (int) $value);
+            } else {
+                $query->whereRaw('f.app_serial::text = ?', [$value]);
+            }
+            
+            $results = $query->select(
+                'f.id as family_id',
+                'f.app_serial',
+                'f.lgd_block_mc_code',
+                'f.lgd_gp_ward_code',
+                'fm.id as member_id',
+                'fm.member_name',
+                'fm.aadhaar_no',
+                'fm.mobile_no',
+                'f.created_at'
+            )->orderBy('f.created_at', 'desc')->get();
+            
+            return $this->formatQueryResults($results, null);
+        } else {
+            $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
+                ->select([
+                    'fm.id as member_id',
+                    'fm.member_name',
+                    'fm.mobile_no',
+                    'fm.aadhaar_no',
+                    'fm.family_id',
+                ])
+                ->where('fm.lgd_district_code', $district)
+                ->where('fm.is_deleted', false)
+                ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
+
+            if ($type === 'aadhaar_no') {
+                $query->where('fm.aadhaar_no', $value);
+            } elseif ($type === 'mobile_no') {
+                $query->where('fm.mobile_no', $value);
+            }
+
+            $results = $query->get();
+
+            $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
+            $familiesMap = [];
+            if (!empty($familyIds)) {
+                $familiesData = DB::connection($connection)->table('dbt_apy.families')
+                    ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'created_at')
+                    ->where('lgd_district_code', $district)
+                    ->where(function ($q) use ($familyIds) {
+                        foreach ($familyIds as $id) {
+                            $q->orWhere('id', $id);
+                        }
+                    })
+                    ->where('is_deleted', false)
+                    ->get();
+                foreach($familiesData as $fd) {
+                    $familiesMap[$fd->id] = $fd;
+                }
+            }
+
+            return $this->formatQueryResults($results, $familiesMap);
+        }
+    }
+
+    protected function formatQueryResults($results, $familiesMap)
+    {
+        $formatted = [];
+        foreach ($results as $row) {
+            $familyId = $row->family_id ?? null;
+            $familyData = $familiesMap ? ($familiesMap[$familyId] ?? null) : $row;
+
+            $formatted[] = [
+                'family_id' => $familyId,
+                'member_id' => $row->member_id,
+                'lgd_block_mc_code' => $familyData->lgd_block_mc_code ?? null,
+                'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
+                'app_serial' => $familyData->app_serial ?? 'N/A',
+                'name' => $row->member_name ?? 'N/A',
+                'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
+                'mobile_no' => $row->mobile_no ?? 'N/A',
+                'created_at' => isset($familyData->created_at) && $familyData->created_at ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : 'N/A',
+            ];
+        }
+
+        return $formatted;
+    }
+
+    public function resetSearch(): void
+    {
+        $this->search_type = 'mobile_no';
+        $this->search_value = '';
+        $this->resetSearchState();
+        $this->enforceDistrictLock();
+    }
+
+    public function render()
+    {
+        return view('livewire.process-application.track-grievance-claim');
+    }
+
+    private function getMasterDataArray($filename)
+    {
+        $filePath = public_path('js/master-data/' . $filename);
+        if (! file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/' . $filename);
+            if (! file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+}

@@ -1,0 +1,347 @@
+<div class="w-full space-y-4" wire:loading.class="opacity-60">
+    {{-- Loading bar --}}
+    <div wire:loading.flex wire:target="track, submitForm"
+        class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500
+               animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
+    </div>
+
+    {{-- Main Search Card --}}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        {{-- Card Header --}}
+        <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3"
+            style="background-color: #E27918;">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Submit Grievance or Claim
+                </h2>
+                <p class="text-orange-100 text-xs mt-0.5">
+                    Search for an Annapurna Bhandar application to file a grievance or claim
+                </p>
+            </div>
+        </div>
+
+        {{-- Form Section --}}
+        <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
+            @if(session()->has('message'))
+                <div class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 dark:bg-gray-800 dark:text-green-400" role="alert">
+                    {{ session('message') }}
+                </div>
+            @endif
+
+            <form onsubmit="return validateGrievanceClaimForm(event)" wire:submit.prevent="track" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {{-- District Dropdown --}}
+                    <div>
+                        <label for="selected_district" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-1">
+                            @if($is_district_disabled)
+                            <svg class="w-3.5 h-3.5 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                            </svg>
+                            @endif
+                            District <span class="text-red-500">*</span>
+                        </label>
+                        <select id="selected_district" wire:model="selected_district"
+                            @if($is_district_disabled) disabled @endif
+                            onchange="document.getElementById('error-district').innerText = '';"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
+                            <option value="">Select District</option>
+                            @foreach($districts as $d)
+                            <option value="{{ $d['lgd_code'] }}">{{ strtoupper($d['name']) }}</option>
+                            @endforeach
+                        </select>
+                        <span id="error-district" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('selected_district') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
+                    </div>
+
+                    {{-- Search Type Dropdown --}}
+                    <div>
+                        <label for="search_type" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            Search By <span class="text-red-500">*</span>
+                        </label>
+                        <select id="search_type" wire:model.live="search_type"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
+                            <option value="mobile_no">Mobile Number</option>
+                            <option value="aadhaar_no">Aadhaar Number</option>
+                            <option value="application_id">Application ID</option>
+                        </select>
+                    </div>
+
+                    {{-- Search Value Input --}}
+                    <div>
+                        <label for="search_value" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            @if($search_type === 'mobile_no')
+                            Mobile Number <span class="text-red-500">*</span>
+                            @elseif($search_type === 'aadhaar_no')
+                            Aadhaar Number <span class="text-red-500">*</span>
+                            @else
+                            Application ID <span class="text-red-500">*</span>
+                            @endif
+                        </label>
+                        <input type="text" id="search_value" wire:model="search_value"
+                            maxlength="{{ $search_type === 'mobile_no' ? '10' : '12' }}"
+                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '');"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
+                            placeholder="Enter {{ $search_type === 'mobile_no' ? '10-digit Mobile Number' : '12-digit Number' }}">
+                        <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+
+                {{-- Action Buttons --}}
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <button type="submit" wire:loading.attr="disabled"
+                        class="inline-flex items-center gap-2 px-5 py-2
+                               bg-orange-600 hover:bg-orange-700 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
+                               shadow-sm transition-all duration-200 transform hover:scale-[1.02]
+                               focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 justify-center">
+                        <svg wire:loading wire:target="track" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <svg wire:loading.remove wire:target="track" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <span>Search</span>
+                    </button>
+
+                    <button type="button" wire:click="resetSearch" wire:loading.attr="disabled"
+                        class="inline-flex items-center gap-2 px-5 py-2
+                               bg-gray-500 hover:bg-gray-600 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
+                               shadow-sm transition-all duration-200 transform hover:scale-[1.02]
+                               focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {{-- Results Section --}}
+        @if($trackResult !== null)
+        @if(count($trackResult) > 0)
+        <div>
+            <div class="flex items-center gap-3 px-6 pt-6 pb-4">
+                <span class="w-1 h-6 bg-orange-600 rounded-full"></span>
+                <h3 class="text-base font-extrabold text-gray-800 dark:text-gray-100 tracking-wide uppercase">
+                    APPLICATION SEARCH RESULTS
+                </h3>
+            </div>
+
+            <div class="overflow-x-auto w-full pb-4 px-6">
+                <div class="inline-block min-w-full align-middle border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden shadow-sm">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
+                        <thead class="bg-gray-100 dark:bg-gray-700/60 text-xs text-gray-600 dark:text-gray-300 uppercase font-bold tracking-wider">
+                            <tr>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">App ID</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Name</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Aadhaar No</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Mobile No</th>
+                                <th scope="col" class="px-5 py-4 text-center whitespace-nowrap">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800">
+                            @foreach($trackResult as $index => $result)
+                            <tr class="hover:bg-orange-50/30 dark:hover:bg-orange-950/10 transition-colors duration-150">
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="font-mono text-sm font-bold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 px-2.5 py-1 rounded border border-gray-200/60 dark:border-gray-700/40">
+                                        {{ $result['app_serial'] }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-4 font-bold text-gray-900 dark:text-white min-w-[140px]">
+                                    {{ $result['name'] }}
+                                </td>
+                                <td class="px-5 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap font-mono">
+                                    {{ $result['aadhaar_no'] }}
+                                </td>
+                                <td class="px-5 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap font-mono">
+                                    {{ $result['mobile_no'] }}
+                                </td>
+                                <td class="px-5 py-4 text-center whitespace-nowrap">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <button type="button" wire:click="openModal({{ $index }}, 'grievance')" 
+                                            class="bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-500 hover:text-white hover:border-amber-500 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm">
+                                            File Grievance
+                                        </button>
+                                        <button type="button" wire:click="openModal({{ $index }}, 'claim')" 
+                                            class="bg-blue-100 text-blue-800 border border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm">
+                                            File Claim
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        @endif
+        @endif
+    </div>
+
+    {{-- Submission Modal --}}
+    @if($is_modal_open && $selected_application)
+    <div class="fixed inset-0 z-[100] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        {{-- Background backdrop --}}
+        <div class="fixed inset-0 bg-gray-900/70 backdrop-blur-sm transition-opacity" aria-hidden="true" wire:click="closeModal"></div>
+
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-2xl border border-gray-100 dark:border-gray-700">
+                
+                {{-- Modal Header --}}
+                <div class="px-6 py-4 border-b border-orange-600 flex items-center justify-between" style="background-color: #E27918;">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
+                            @if($modal_type === 'grievance')
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            @else
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                            </svg>
+                            @endif
+                        </div>
+                        <h3 class="text-lg font-extrabold tracking-wide leading-6 text-white uppercase drop-shadow-sm" id="modal-title">
+                            Submit {{ ucfirst($modal_type) }}
+                        </h3>
+                    </div>
+                    <button type="button" wire:click="closeModal" class="rounded-full p-1.5 bg-white/10 text-white hover:bg-white/20 transition-colors focus:outline-none focus:ring-2 focus:ring-white">
+                        <span class="sr-only">Close panel</span>
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                {{-- Modal Body --}}
+                <div class="px-6 py-6">
+                    <div class="bg-orange-50 dark:bg-orange-900/10 rounded-xl p-5 mb-6 border border-orange-200/60 dark:border-orange-800/30 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-orange-500"></div>
+                        <h4 class="text-xs font-extrabold text-orange-800 dark:text-orange-400 mb-3 uppercase tracking-wider flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Target Application
+                        </h4>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">App ID</span> <span class="font-bold text-gray-900 dark:text-gray-100 font-mono bg-white dark:bg-gray-800 px-1.5 py-0.5 rounded shadow-sm border border-orange-100 dark:border-gray-700">{{ $selected_application['app_serial'] }}</span></div>
+                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">Name</span> <span class="font-extrabold text-gray-900 dark:text-gray-100">{{ $selected_application['name'] }}</span></div>
+                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">Aadhaar</span> <span class="font-mono text-gray-800 dark:text-gray-200">{{ $selected_application['aadhaar_no'] }}</span></div>
+                            <div><span class="text-orange-600/70 dark:text-orange-300/70 block text-[11px] font-bold uppercase mb-0.5">Mobile</span> <span class="font-mono text-gray-800 dark:text-gray-200">{{ $selected_application['mobile_no'] }}</span></div>
+                        </div>
+                    </div>
+
+                    <form id="modal-form" wire:submit.prevent="submitForm" class="space-y-5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Submitter Name <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" wire:model.defer="objector_name" required maxlength="250"
+                                    class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    placeholder="Enter Name">
+                                @error('objector_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Mobile Number <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" wire:model.defer="objector_mobile" required maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
+                                    class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    placeholder="10-digit Mobile No">
+                                @error('objector_mobile') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                Select Reason <span class="text-red-500">*</span>
+                            </label>
+                            <select wire:model.defer="reason_id" required
+                                class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm">
+                                <option value="">-- Select Reason --</option>
+                                @foreach($reasons as $reason)
+                                <option value="{{ $reason['id'] }}">{{ $reason['name'] }}</option>
+                                @endforeach
+                            </select>
+                            @error('reason_id') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                Remarks
+                            </label>
+                            <textarea wire:model.defer="remarks" rows="3" maxlength="1000"
+                                class="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                placeholder="Write your remarks here (optional)"></textarea>
+                            @error('remarks') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                    </form>
+                </div>
+
+                {{-- Modal Footer --}}
+                <div class="bg-gray-50 dark:bg-gray-800/80 px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex flex-row-reverse gap-3">
+                    <button type="submit" form="modal-form" wire:loading.attr="disabled"
+                        class="inline-flex w-full justify-center items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-bold text-white shadow-md sm:w-auto transition-all duration-200 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
+                        style="background-color: #E27918;">
+                        <svg wire:loading wire:target="submitForm" class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <svg wire:loading.remove wire:target="submitForm" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Submit {{ ucfirst($modal_type) }}
+                    </button>
+                    <button type="button" wire:click="closeModal" class="mt-3 inline-flex w-full justify-center rounded-lg bg-white dark:bg-gray-700 px-6 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-200 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 sm:mt-0 sm:w-auto transition-all focus:outline-none focus:ring-2 focus:ring-gray-400">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <script>
+    function validateGrievanceClaimForm(event) {
+        let district = document.getElementById('selected_district').value;
+        let type = document.getElementById('search_type').value;
+        let val = document.getElementById('search_value').value.trim();
+        let errorDistrict = document.getElementById('error-district');
+        let errorValue = document.getElementById('error-value');
+        
+        if (errorDistrict) errorDistrict.innerText = '';
+        if (errorValue) errorValue.innerText = '';
+        
+        let hasError = false;
+
+        if (!district) {
+            if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
+            hasError = true;
+        }
+
+        if (!val) {
+            if (errorValue) errorValue.innerText = 'Please enter a search value.';
+            hasError = true;
+        } else {
+            if (type === 'mobile_no' && val.length !== 10) {
+                if (errorValue) errorValue.innerText = 'Mobile Number must be exactly 10 digits.';
+                hasError = true;
+            } else if ((type === 'aadhaar_no' || type === 'application_id') && val.length !== 12) {
+                if (errorValue) errorValue.innerText = (type === 'aadhaar_no' ? 'Aadhaar Number' : 'Application ID') + ' must be exactly 12 digits.';
+                hasError = true;
+            }
+        }
+        
+        if (hasError) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return false;
+        }
+        return true;
+    }
+    </script>
+</div>
