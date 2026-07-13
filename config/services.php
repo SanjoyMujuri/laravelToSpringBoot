@@ -34,12 +34,13 @@ return [
         'host' => env('ELK_HOST'),
         'host_ip' => env('ELK_HOST_IP'),
         'username' => env('ELK_USERNAME'),
-        'password' => env('ELK_PASSWORD')
+        'password' => env('ELK_PASSWORD'),
+        'indices' => env('ELK_INDICES') ? explode(',', env('ELK_INDICES')) : ['apy_july', 'apy_family_member_data_all_z1', 'apy_family_member_data_all_z2'],
     ],
     'wb_ifms_sms' => [
-        'endpoint'    => env('WB_IFMS_SMS_ENDPOINT', '172.25.157.68/notification/'),
-        'feed_id'     => env('WB_IFMS_SMS_FEED_ID', '383807'),
+        'endpoint' => env('WB_IFMS_SMS_ENDPOINT', '172.25.157.68/notification/'),
+        'feed_id' => env('WB_IFMS_SMS_FEED_ID', '383807'),
         'template_id_loginOtp' => env('WB_IFMS_SMS_TEMPLATE_ID_LOGIN_OTP', '1307173227275857263'),
     ],
-    
+
 ];

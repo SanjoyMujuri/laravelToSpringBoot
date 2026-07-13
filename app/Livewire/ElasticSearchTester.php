@@ -9,7 +9,7 @@ class ElasticSearchTester extends Component
 {
     // ELK Configurations
     public $elkHost = 'http://172.25.145.141:9200';
-    public $elkIndex = 'apy_july';
+    public $elkIndex = '';
     public $elkUsername = '';
     public $elkPassword = '';
 
@@ -34,6 +34,11 @@ class ElasticSearchTester extends Component
         }
         if (config('services.elk.password')) {
             $this->elkPassword = config('services.elk.password');
+        }
+        
+        $indices = config('services.elk.indices', []);
+        if (!empty($indices)) {
+            $this->elkIndex = $indices[0];
         }
 
         $this->testConnection();
