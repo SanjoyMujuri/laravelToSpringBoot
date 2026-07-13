@@ -159,6 +159,41 @@ class OfficeRoleLimits extends Component
         $this->dispatch('toastr', ['type' => 'success', 'message' => 'Office role limits updated successfully.']);
     }
 
+    public function syncLimits()
+    {
+        $offices = OfficeMaster::whereIn('office_type_id', [153, 154, 156, 159])->get();
+        $officeIds = $offices->pluck('id')->toArray();
+
+        $userCounts = $this->getUserCountsForOffices($officeIds);
+        $defaultMax = 10;
+
+        foreach ($offices as $office) {
+            $updateData = [];
+
+            if (in_array($office->office_type_id, [153, 154])) {
+                $operatorCount = $userCounts[$office->id]['operator'] ?? 0;
+                $updateData['max_operator'] = max($operatorCount, $defaultMax);
+
+                $verifierCount = $userCounts[$office->id]['verifier'] ?? 0;
+                $updateData['max_verifier'] = max($verifierCount, $defaultMax);
+            }
+
+            if (in_array($office->office_type_id, [156, 159])) {
+                $enquiryCount = $userCounts[$office->id]['enquiry'] ?? 0;
+                $updateData['max_enquiry_officer'] = max($enquiryCount, $defaultMax);
+            }
+
+            if (!empty($updateData)) {
+                OfficeMaster::where('id', $office->id)->update($updateData);
+            }
+        }
+
+        // Reset limits cache so table reloads fresh values
+        $this->limits = [];
+
+        $this->dispatch('toastr', ['type' => 'success', 'message' => 'All office role limits synced successfully.']);
+    }
+
     public function render()
     {
         $query = OfficeMaster::with([
@@ -241,9 +276,22 @@ class OfficeRoleLimits extends Component
             ->get();
 
         $roles = Role::select('id', 'name')->get();
-        $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
-        $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
-        $enquiryRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'enquiry officer'))->pluck('id')->toArray();
+
+        // 'delegated' role গুলো বাদ দেওয়া হচ্ছে যাতে Delegated Verifier/Operator ভুল bucket-এ না পড়ে
+        $operatorRoles = $roles->filter(fn($r) =>
+            str_contains(strtolower(trim($r->name)), 'operator') &&
+            !str_contains(strtolower(trim($r->name)), 'delegated')
+        )->pluck('id')->toArray();
+
+        $verifierRoles = $roles->filter(fn($r) =>
+            str_contains(strtolower(trim($r->name)), 'verifier') &&
+            !str_contains(strtolower(trim($r->name)), 'delegated')
+        )->pluck('id')->toArray();
+
+        $enquiryRoles = $roles->filter(fn($r) =>
+            str_contains(strtolower(trim($r->name)), 'enquiry officer') &&
+            !str_contains(strtolower(trim($r->name)), 'delegated')
+        )->pluck('id')->toArray();
 
         $userCounts = [];
         foreach ($officeIds as $id) {

@@ -224,12 +224,12 @@ class Create extends Component
         $maxUsers = $defaultMax;
         if ($roleObj && $officeObj) {
             $roleName = strtolower(trim($roleObj->name));
-            if (str_contains($roleName, 'operator')) {
-                $maxUsers = is_numeric($officeObj->max_operator) ? $officeObj->max_operator : $defaultMax;
-            } elseif (str_contains($roleName, 'verifier')) {
-                $maxUsers = is_numeric($officeObj->max_verifier) ? $officeObj->max_verifier : $defaultMax;
-            } elseif (str_contains($roleName, 'enquiry officer')) {
-                $maxUsers = is_numeric($officeObj->max_enquiry_officer) ? $officeObj->max_enquiry_officer : $defaultMax;
+            if (!str_contains($roleName, 'delegated') && str_contains($roleName, 'operator')) {
+                $maxUsers = $officeObj->max_operator ?? $defaultMax;
+            } elseif (!str_contains($roleName, 'delegated') && str_contains($roleName, 'verifier')) {
+                $maxUsers = $officeObj->max_verifier ?? $defaultMax;
+            } elseif (!str_contains($roleName, 'delegated') && str_contains($roleName, 'enquiry officer')) {
+                $maxUsers = $officeObj->max_enquiry_officer ?? $defaultMax;
             } elseif (str_contains($roleName, 'delegated approver')) {
                 $maxUsers = $masterData['maxDelegatedApprover'] ?? $defaultMax;
             }
@@ -242,7 +242,8 @@ class Create extends Component
             ->whereHas('User', function ($query) {
                 $query->where('is_active', 1);
             })
-            ->count(DB::raw('DISTINCT user_id'));
+            ->distinct('user_id')
+            ->count('user_id');
 
         if ($userCount >= $maxUsers) {
             $this->dispatch('toastr', [

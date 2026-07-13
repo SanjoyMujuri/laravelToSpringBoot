@@ -72,6 +72,15 @@
 
                 <form wire:submit.prevent="runSingleSearch" class="space-y-5">
                     <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 font-outfit">Elasticsearch Index</label>
+                        <select wire:model="elkIndex" class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 rounded-xl px-4 py-3 text-sm text-slate-200 transition-all font-outfit">
+                            @foreach(config('services.elk.indices', []) as $index)
+                                <option value="{{ $index }}">{{ $index }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
                         <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 font-outfit">Search Attribute</label>
                         <select wire:model="searchField" class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 rounded-xl px-4 py-3 text-sm text-slate-200 transition-all font-outfit">
                             <option value="aadhaar_no">Aadhaar Number (aadhaar_no)</option>
