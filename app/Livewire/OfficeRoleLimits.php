@@ -241,9 +241,22 @@ class OfficeRoleLimits extends Component
             ->get();
 
         $roles = Role::select('id', 'name')->get();
-        $operatorRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'operator'))->pluck('id')->toArray();
-        $verifierRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'verifier'))->pluck('id')->toArray();
-        $enquiryRoles = $roles->filter(fn($r) => str_contains(strtolower(trim($r->name)), 'enquiry officer'))->pluck('id')->toArray();
+
+        // 'delegated' role গুলো বাদ দেওয়া হচ্ছে যাতে Delegated Verifier/Operator ভুল bucket-এ না পড়ে
+        $operatorRoles = $roles->filter(fn($r) =>
+            str_contains(strtolower(trim($r->name)), 'operator') &&
+            !str_contains(strtolower(trim($r->name)), 'delegated')
+        )->pluck('id')->toArray();
+
+        $verifierRoles = $roles->filter(fn($r) =>
+            str_contains(strtolower(trim($r->name)), 'verifier') &&
+            !str_contains(strtolower(trim($r->name)), 'delegated')
+        )->pluck('id')->toArray();
+
+        $enquiryRoles = $roles->filter(fn($r) =>
+            str_contains(strtolower(trim($r->name)), 'enquiry officer') &&
+            !str_contains(strtolower(trim($r->name)), 'delegated')
+        )->pluck('id')->toArray();
 
         $userCounts = [];
         foreach ($officeIds as $id) {
