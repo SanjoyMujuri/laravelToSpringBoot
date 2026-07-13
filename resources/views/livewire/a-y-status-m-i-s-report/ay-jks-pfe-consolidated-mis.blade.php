@@ -1,10 +1,5 @@
 <div class="w-full space-y-4" wire:loading.class="opacity-60">
 
-    <div wire:loading.flex wire:target="filtersApplied,loadReport,switchTab"
-        class="h-1 w-full bg-gradient-to-r from-[#0f766e] via-[#0d9488] to-[#14b8a6]
-               animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
-    </div>
-
     @livewire('loader')
 
     @livewire('filter-lgd-master', ['button_show' => 1])
@@ -13,16 +8,18 @@
         <ul class="flex flex-wrap -mb-px text-sm font-medium text-center gap-2">
             <li class="mr-2">
                 <button 
+                    x-on:click="$dispatch('showLoader')"
                     wire:click="switchTab(1)"
-                    class="inline-block p-4 border-b-2 rounded-t-lg transition-colors {{ $activeTab === 1 ? 'border-teal-600 text-teal-700 font-bold bg-teal-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 bg-white' }}" 
+                    class="inline-block p-4 border-b-2 rounded-t-lg transition-colors {{ $activeTab == 1 ? 'border-teal-600 text-teal-700 font-bold bg-teal-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 bg-white' }}" 
                     type="button">
                     Jana Kalyan Sibir Report
                 </button>
             </li>
             <li class="mr-2">
                 <button 
+                    x-on:click="$dispatch('showLoader')"
                     wire:click="switchTab(2)"
-                    class="inline-block p-4 border-b-2 rounded-t-lg transition-colors {{ $activeTab === 2 ? 'border-teal-600 text-teal-700 font-bold bg-teal-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 bg-white' }}" 
+                    class="inline-block p-4 border-b-2 rounded-t-lg transition-colors {{ $activeTab == 2 ? 'border-teal-600 text-teal-700 font-bold bg-teal-50' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 bg-white' }}" 
                     type="button">
                     Physical Form Earlier Report
                 </button>

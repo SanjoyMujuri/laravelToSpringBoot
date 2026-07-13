@@ -43,8 +43,13 @@ class AyJksPfeConsolidatedMis extends Component
 
     public function switchTab(int $tab)
     {
-        $this->activeTab = $tab;
-        $this->loadReport();
+        $this->dispatch('showLoader');
+        try {
+            $this->activeTab = $tab;
+            $this->loadReport();
+        } finally {
+            $this->dispatch('hideLoader');
+        }
     }
 
     #[On('filtersApplied')]
