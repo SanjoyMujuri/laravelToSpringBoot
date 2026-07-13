@@ -214,5 +214,23 @@
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Document / নথি আপলোড করুন"
+    },
+    {
+        "doc_type_id": 125,
+        "doc_name": "Claim Document",
+        "maxSize": 200,
+        "minSize": 50,
+        "extensions": "jpg,jpeg,png,pdf",
+        "displayExtensions": "JPG, PNG, PDF, JPEG",
+        "button_text": "Upload Claim Document / দাবি নথি আপলোড করুন"
+    },
+    {
+        "doc_type_id": 126,
+        "doc_name": "Grievance Document",
+        "maxSize": 200,
+        "minSize": 50,
+        "extensions": "jpg,jpeg,png,pdf",
+        "displayExtensions": "JPG, PNG, PDF, JPEG",
+        "button_text": "Upload Grievance Document / অভিযোগ নথি আপলোড করুন"
     }
 ]

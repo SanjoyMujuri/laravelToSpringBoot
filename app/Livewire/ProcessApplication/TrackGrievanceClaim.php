@@ -3,6 +3,7 @@
 namespace App\Livewire\ProcessApplication;
 
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 
 class TrackGrievanceClaim extends Component
 {
+    use WithFileUploads;
+
     public string $search_type = 'mobile_no';
     public string $search_value = '';
     public $selected_district = '';
@@ -28,6 +31,13 @@ class TrackGrievanceClaim extends Component
     public string $objector_mobile = '';
     public string $reason_id = '';
     public string $remarks = '';
+    
+    // Grievance specific fields
+    public string $father_name = '';
+    public string $objector_address = ''; // Combines District, Block, GP
+    
+    // Document Upload
+    public $document;
 
     public bool $is_submitting = false;
     public string $success_message = '';
@@ -40,7 +50,26 @@ class TrackGrievanceClaim extends Component
         'objector_mobile' => 'objector mobile number',
         'reason_id' => 'reason',
         'remarks' => 'remarks',
+        'father_name' => 'father name',
+        'objector_address' => 'address',
     ];
+
+    public function updatedDocument()
+    {
+        $minSize = $this->documentRules['minSize'] ?? 50;
+        $maxSize = $this->documentRules['maxSize'] ?? 200;
+        $extensions = $this->documentRules['extensions'] ?? 'pdf,jpg,jpeg,png';
+
+        $rules = [
+            'document' => "nullable|file|mimes:{$extensions}|min:{$minSize}|max:{$maxSize}",
+        ];
+
+        $customAttributes = [
+            'document' => $this->documentRules['doc_name'] ?? 'Document'
+        ];
+
+        $this->validate($rules, [], $customAttributes);
+    }
 
     public function mount()
     {
@@ -78,6 +107,7 @@ class TrackGrievanceClaim extends Component
         $this->selected_application = null;
         $this->is_modal_open = false;
         $this->success_message = '';
+        $this->document = null;
         $this->resetErrorBag();
     }
 
@@ -143,6 +173,8 @@ class TrackGrievanceClaim extends Component
             $this->resetErrorBag();
             
             $this->loadReasons($type);
+            $docTypeId = $type === 'grievance' ? 126 : 125;
+            $this->documentRules = $this->getDocumentRules($docTypeId);
             $this->is_modal_open = true;
         }
     }
@@ -150,8 +182,40 @@ class TrackGrievanceClaim extends Component
     public function closeModal()
     {
         $this->is_modal_open = false;
+        $this->modal_type = 'grievance';
         $this->selected_application = null;
+        $this->document = null;
+        $this->is_submitting = false;
         $this->resetErrorBag();
+    }
+
+    public function removeDocument()
+    {
+        $this->document = null;
+        $this->resetErrorBag('document');
+    }
+
+    public function getSecureDocumentUrl()
+    {
+        if ($this->document) {
+            $base64 = base64_encode(file_get_contents($this->document->getRealPath()));
+            $contentType = $this->document->getMimeType();
+
+            return [
+                'success' => true,
+                'data' => "data:{$contentType};base64,{$base64}",
+                'type' => $contentType,
+            ];
+        }
+        
+        return ['success' => false, 'message' => 'No document found.'];
+    }
+
+    public function downloadDocument()
+    {
+        if ($this->document) {
+            return response()->download($this->document->getRealPath(), $this->document->getClientOriginalName());
+        }
     }
 
     protected function loadReasons(string $category)
@@ -165,6 +229,29 @@ class TrackGrievanceClaim extends Component
         })->toArray();
     }
 
+    public array $documentRules = [];
+
+    protected function getDocumentRules($docTypeId)
+    {
+        $jsonPath = public_path('js/document-master.json');
+        if (file_exists($jsonPath)) {
+            $jsonContent = file_get_contents($jsonPath);
+            $docsArray = json_decode($jsonContent, true) ?: [];
+            foreach ($docsArray as $doc) {
+                if (isset($doc['doc_type_id']) && (int)$doc['doc_type_id'] === $docTypeId) {
+                    return $doc;
+                }
+            }
+        }
+        return [
+            'maxSize' => 400,
+            'minSize' => 50,
+            'extensions' => 'jpg,jpeg,png,pdf',
+            'displayExtensions' => 'JPG, PNG, PDF',
+            'button_text' => 'Upload Document / নথি আপলোড করুন',
+        ];
+    }
+
     public function submitForm()
     {
         $this->resetErrorBag();
@@ -173,12 +260,28 @@ class TrackGrievanceClaim extends Component
             return;
         }
 
-        $this->validate([
+        $minSize = $this->documentRules['minSize'] ?? 50;
+        $maxSize = $this->documentRules['maxSize'] ?? 400;
+        $extensions = $this->documentRules['extensions'] ?? 'pdf,jpg,jpeg,png';
+
+        $rules = [
             'objector_name' => 'required|string|max:250',
             'objector_mobile' => 'required|numeric|digits:10',
             'reason_id' => 'required|integer',
             'remarks' => 'nullable|string|max:1000',
-        ]);
+            'document' => "nullable|file|mimes:{$extensions}|min:{$minSize}|max:{$maxSize}",
+        ];
+
+        if ($this->modal_type === 'grievance') {
+            $rules['father_name'] = 'required|string|max:250';
+            $rules['objector_address'] = 'required|string|max:1000';
+        }
+
+        $customAttributes = [
+            'document' => $this->documentRules['doc_name'] ?? 'Document'
+        ];
+
+        $this->validate($rules, [], $customAttributes);
 
         $this->is_submitting = true;
 
@@ -191,30 +294,45 @@ class TrackGrievanceClaim extends Component
             $referencePrefix = $category === 'grievance' ? 'GRV' : 'CLM';
             $referenceNo = $referencePrefix . date('YmdHis') . rand(100, 999);
 
-            $data = [
-                'objector_name' => trim($this->objector_name),
-                'mobile_no' => trim($this->objector_mobile),
-                'lgd_district_code' => $this->selected_district,
-                'lgd_block_mc_code' => $app['lgd_block_mc_code'],
-                'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
-                'app_serial' => $app['app_serial'],
-                'family_id' => $app['family_id'],
-                'member_id' => $app['member_id'],
-                'applicant_name' => $app['name'],
-                'aadhaar_no' => $app['aadhaar_no'],
-                'remarks' => trim($this->remarks),
-                'created_by' => Auth::id(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
+            $documentPath = null;
+            if ($this->document) {
+                try {
+                    $docService = app(\App\Services\DocumentService::class);
+                    $response = $docService->uploadDocument($this->document, Auth::id());
+                    $documentPath = $response['result']['documentId'] ?? null;
+                } catch (\Exception $e) {
+                    Log::error("Document upload failed: " . $e->getMessage());
+                    throw new \Exception("Document upload failed. Please try again.");
+                }
+            }
+
 
             if ($category === 'grievance') {
-                $data['grievance_reference_no'] = $referenceNo;
-                $data['grievance_reason'] = $this->reason_id;
-                $data['grievance_status'] = 0; // Submitted
-                DB::table('dbt_apy.grievance')->insert($data);
+                $grievanceData = [
+                    'grievance_reference_no' => $referenceNo,
+                    'objector_name' => trim($this->objector_name),
+                    'father_name' => trim($this->father_name),
+                    'mobile_no' => trim($this->objector_mobile),
+                    'address' => trim($this->objector_address),
+                    'lgd_district_code' => $this->selected_district,
+                    'lgd_block_mc_code' => $app['lgd_block_mc_code'],
+                    'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
+                    'app_serial' => $app['app_serial'] === 'N/A' ? null : $app['app_serial'],
+                    'family_serial' => $app['family_serial'] ?? null,
+                    'family_id' => $app['family_id'],
+                    'member_id' => $app['member_id'],
+                    'applicant_name' => $app['name'],
+                    'aadhaar_no' => $app['aadhaar_no'],
+                    'remarks' => trim($this->remarks),
+                    'document_path' => $documentPath,
+                    'grievance_reason' => $this->reason_id,
+                    'grievance_status' => 0, // Submitted
+                    'created_by' => Auth::id(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+                DB::table('dbt_apy.grievance')->insert($grievanceData);
             } else {
-                // Claim table uses member_name for the submitter based on previous schema check
                 $claimData = [
                     'claim_reference_number' => $referenceNo,
                     'member_name' => trim($this->objector_name),
@@ -222,28 +340,28 @@ class TrackGrievanceClaim extends Component
                     'lgd_district_code' => $this->selected_district,
                     'lgd_block_mc_code' => $app['lgd_block_mc_code'],
                     'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
-                    'app_serial' => $app['app_serial'],
+                    'app_serial' => $app['app_serial'] === 'N/A' ? null : $app['app_serial'],
+                    'family_serial' => $app['family_serial'] ?? null,
                     'family_id' => $app['family_id'],
                     'member_id' => $app['member_id'],
+                    'head_of_family_id' => $app['head_of_family_id'] ?? null,
                     'aadhaar_no' => $app['aadhaar_no'],
                     'claim_reason' => $this->reason_id,
                     'remarks' => trim($this->remarks),
+                    'document_path' => $documentPath,
                     'claim_status' => 0,
-                    'created_by' => Auth::id(),
+                    'claim_by' => Auth::id(),
+                    'claim_date' => now(),
                     'created_at' => now(),
-                    'updated_at' => now(),
                 ];
                 DB::table('dbt_apy.claim')->insert($claimData);
             }
 
             DB::commit();
 
-            session()->flash('toastr', [
-                'type' => 'success',
-                'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo
-            ]);
-            
-            return $this->redirect(route('grievance-claim-track'));
+            $this->closeModal();
+            $this->success_message = "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo;
+            $this->is_submitting = false;
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -296,6 +414,8 @@ class TrackGrievanceClaim extends Component
             $results = $query->select(
                 'f.id as family_id',
                 'f.app_serial',
+                'f.family_serial',
+                'f.head_of_family_id',
                 'f.lgd_block_mc_code',
                 'f.lgd_gp_ward_code',
                 'fm.id as member_id',
@@ -362,6 +482,8 @@ class TrackGrievanceClaim extends Component
                 'lgd_block_mc_code' => $familyData->lgd_block_mc_code ?? null,
                 'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
                 'app_serial' => $familyData->app_serial ?? 'N/A',
+                'family_serial' => $familyData->family_serial ?? null,
+                'head_of_family_id' => $familyData->head_of_family_id ?? null,
                 'name' => $row->member_name ?? 'N/A',
                 'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
                 'mobile_no' => $row->mobile_no ?? 'N/A',

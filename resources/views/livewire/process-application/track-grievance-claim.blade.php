@@ -30,6 +30,13 @@
                     {{ session('message') }}
                 </div>
             @endif
+            
+            @if($success_message)
+                <div class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 border border-green-200 shadow-sm flex items-center gap-2 dark:bg-gray-800 dark:text-green-400 dark:border-green-800" role="alert">
+                    <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="font-bold">{{ $success_message }}</span>
+                </div>
+            @endif
 
             <form onsubmit="return validateGrievanceClaimForm(event)" wire:submit.prevent="track" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -163,13 +170,23 @@
                                 </td>
                                 <td class="px-5 py-4 text-center whitespace-nowrap">
                                     <div class="flex items-center justify-center gap-2">
-                                        <button type="button" wire:click="openModal({{ $index }}, 'grievance')" 
-                                            class="bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-500 hover:text-white hover:border-amber-500 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm">
-                                            File Grievance
+                                        <button type="button" wire:click="openModal({{ $index }}, 'grievance')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'grievance')"
+                                            class="bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-500 hover:text-white hover:border-amber-500 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 min-w-[90px] justify-center disabled:opacity-50">
+                                            <svg wire:loading wire:target="openModal({{ $index }}, 'grievance')" class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            <span wire:loading.remove wire:target="openModal({{ $index }}, 'grievance')">Grievance</span>
+                                            <span wire:loading wire:target="openModal({{ $index }}, 'grievance')">Loading...</span>
                                         </button>
-                                        <button type="button" wire:click="openModal({{ $index }}, 'claim')" 
-                                            class="bg-blue-100 text-blue-800 border border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm">
-                                            File Claim
+                                        <button type="button" wire:click="openModal({{ $index }}, 'claim')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'claim')"
+                                            class="bg-blue-100 text-blue-800 border border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 min-w-[80px] justify-center disabled:opacity-50">
+                                            <svg wire:loading wire:target="openModal({{ $index }}, 'claim')" class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            <span wire:loading.remove wire:target="openModal({{ $index }}, 'claim')">Claim</span>
+                                            <span wire:loading wire:target="openModal({{ $index }}, 'claim')">Loading...</span>
                                         </button>
                                     </div>
                                 </td>
@@ -247,6 +264,18 @@
                                 @error('objector_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
+                            @if($modal_type === 'grievance')
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Father's Name <span class="text-red-500">*</span>
+                                </label>
+                                <input type="text" wire:model.defer="father_name" required maxlength="250"
+                                    class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    placeholder="Enter Father's Name">
+                                @error('father_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+                            @endif
+
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
                                     Mobile Number <span class="text-red-500">*</span>
@@ -256,30 +285,116 @@
                                     placeholder="10-digit Mobile No">
                                 @error('objector_mobile') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
+
+                            <div class="min-w-0">
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Select Reason <span class="text-red-500">*</span>
+                                </label>
+                                <select wire:model.defer="reason_id" required
+                                    class="w-full truncate px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm">
+                                    <option value="">-- Select Reason --</option>
+                                    @foreach($reasons as $reason)
+                                    <option value="{{ $reason['id'] }}" title="{{ $reason['name'] }}">{{ $reason['name'] }}</option>
+                                    @endforeach
+                                </select>
+                                @error('reason_id') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
                         </div>
 
+                        @if($modal_type === 'grievance')
                         <div>
                             <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                                Select Reason <span class="text-red-500">*</span>
+                                Full Address (District, Block/Municipality, GP/Ward) <span class="text-red-500">*</span>
                             </label>
-                            <select wire:model.defer="reason_id" required
-                                class="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm">
-                                <option value="">-- Select Reason --</option>
-                                @foreach($reasons as $reason)
-                                <option value="{{ $reason['id'] }}">{{ $reason['name'] }}</option>
-                                @endforeach
-                            </select>
-                            @error('reason_id') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                                Remarks
-                            </label>
-                            <textarea wire:model.defer="remarks" rows="3" maxlength="1000"
+                            <textarea wire:model.defer="objector_address" rows="2" maxlength="1000" required
                                 class="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
-                                placeholder="Write your remarks here (optional)"></textarea>
-                            @error('remarks') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                                placeholder="E.g., Purba Bardhaman, Burdwan-I, Baghar-I GP"></textarea>
+                            @error('objector_address') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                        @endif
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    {{ $documentRules['button_text'] ?? 'Upload Document / নথি আপলোড করুন' }} (Optional)
+                                </label>
+                                <div class="flex items-center justify-center w-full">
+                                    <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-24 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-bray-800 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600 transition-colors">
+                                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                            <svg class="w-6 h-6 mb-2 text-gray-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                                            </svg>
+                                            <p class="text-[10px] text-gray-500 dark:text-gray-400"><span class="font-bold">Click to upload</span> or drag and drop</p>
+                                            <p class="text-[9px] text-gray-500 dark:text-gray-400">{{ $documentRules['displayExtensions'] ?? 'PDF, JPG, PNG' }} (Max {{ $documentRules['maxSize'] ?? 400 }}KB)</p>
+                                        </div>
+                                        <input id="dropzone-file" type="file" wire:model="document" accept=".{{ str_replace(',', ',.', $documentRules['extensions'] ?? 'pdf,jpg,jpeg,png') }}" class="hidden" />
+                                    </label>
+                                </div>
+                                <div wire:loading wire:target="document" class="text-xs text-orange-500 mt-1 font-bold">Uploading...</div>
+                                @if($document)
+                                    <div x-data="{ modalOpen: false, modalSrc: '' }" class="mt-2 flex flex-col gap-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs text-green-600 font-bold flex items-center gap-1">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                                Uploaded
+                                            </span>
+                                            
+                                            @if(str_starts_with($document->getMimeType(), 'image/'))
+                                                <button type="button" @click="
+                                                    let res = await $wire.getSecureDocumentUrl();
+                                                    if(res.success) {
+                                                        modalSrc = res.data;
+                                                        modalOpen = true;
+                                                    }
+                                                " class="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs font-medium transition-colors">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                                    View
+                                                </button>
+                                            @endif
+
+                                            <button type="button" wire:click="downloadDocument"
+                                                class="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs font-medium transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                                Download
+                                            </button>
+                                            
+                                            <button type="button" wire:click="removeDocument"
+                                                class="flex items-center gap-1 text-red-600 hover:text-red-800 text-xs font-medium transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                                Remove
+                                            </button>
+                                        </div>
+                                        <div class="text-[10px] text-gray-500 font-medium">File: {{ $document->getClientOriginalName() }}</div>
+
+                                        @if(str_starts_with($document->getMimeType(), 'image/'))
+                                            <!-- View Modal -->
+                                            <div x-show="modalOpen" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center">
+                                                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="modalOpen = false"></div>
+                                                <div class="bg-white p-4 max-w-3xl w-full rounded-xl relative z-10 border shadow-2xl m-4">
+                                                    <div class="flex justify-between items-center mb-3">
+                                                        <h2 class="text-lg font-bold text-gray-800">{{ $document->getClientOriginalName() }}</h2>
+                                                        <button type="button" @click="modalOpen = false" class="text-gray-500 hover:text-red-500 text-3xl font-bold leading-none">&times;</button>
+                                                    </div>
+                                                    <div class="flex justify-center bg-gray-50 rounded-lg p-2 border border-gray-100">
+                                                        <img :src="modalSrc" class="max-w-full max-h-[70vh] object-contain rounded">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+                                @error('document') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                    Remarks
+                                </label>
+                                <textarea wire:model.defer="remarks" rows="3" maxlength="1000"
+                                    class="w-full px-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm h-[96px]"
+                                    placeholder="Write your remarks here (optional)"></textarea>
+                                @error('remarks') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                            </div>
                         </div>
                     </form>
                 </div>
