@@ -310,8 +310,13 @@ class TrackGrievanceClaim extends Component
 
     protected function loadReasons(string $category)
     {
+        $districtId = $this->selected_district ?: ($this->selected_application['lgd_district_code'] ?? null);
+        $connection = $districtId ? \App\Facades\ZoneDB::getReadConnection((int) $districtId) : null;
         $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
-        $this->reasons = DB::table($table)->get()->map(function ($r) {
+
+        $query = $connection ? DB::connection($connection)->table($table) : DB::table($table);
+
+        $this->reasons = $query->get()->map(function ($r) {
             return [
                 'id' => $r->reason_id,
                 'name' => $r->reason_name
