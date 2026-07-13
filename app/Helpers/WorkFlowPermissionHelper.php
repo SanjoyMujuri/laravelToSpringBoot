@@ -430,7 +430,7 @@ class WorkFlowPermissionHelper
     }
     public static function canAnyAyStatusConsolidatedMisMenu($schemeId = null): bool
     {
-        return self::canAyStatusConsolidatedMisEnquiry($schemeId) || self::canAyStatusConsolidatedMisVerifier($schemeId) || self::canAyStatusConsolidatedMisApprover($schemeId);
+        return self::canAyStatusConsolidatedMisEnquiry($schemeId) || self::canAyStatusConsolidatedMisVerifier($schemeId) || self::canAyStatusConsolidatedMisApprover($schemeId) || self::canAyJksPfeConsolidatedMis($schemeId);
     }
     public static function canApplicantStatusCheck($schemeId = null): bool
     {
@@ -439,6 +439,10 @@ class WorkFlowPermissionHelper
     public static function canPaidOn3juneStatusMis($schemeId = null): bool
     {
         return self::hasPermission('paid-on-3june-status-mis', $schemeId);
+    }
+    public static function canAyJksPfeConsolidatedMis($schemeId = null): bool
+    {
+        return self::hasPermission('ay-jks-pfe-consolidated-mis', $schemeId);
     }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {

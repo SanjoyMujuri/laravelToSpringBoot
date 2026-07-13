@@ -330,9 +330,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 
     Route::controller(AYStatusConsolidatedMISController::class)->group(function () {
-        Route::get('/ay-status-consolidated-mis-enquiry', 'enquiryIndex')->name('ay-status-consolidated-mis-enquiry');
-        Route::get('/ay-status-consolidated-mis-verifier', 'verifierIndex')->name('ay-status-consolidated-mis-verifier');
-        Route::get('/ay-status-consolidated-mis-approver', 'approverIndex')->name('ay-status-consolidated-mis-approver');
+        Route::get('/ay-status-consolidated-mis-enquiry', 'enquiryIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisEnquiry')->name('ay-status-consolidated-mis-enquiry');
+        Route::get('/ay-status-consolidated-mis-verifier', 'verifierIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisVerifier')->name('ay-status-consolidated-mis-verifier');
+        Route::get('/ay-status-consolidated-mis-approver', 'approverIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisApprover')->name('ay-status-consolidated-mis-approver');
+        Route::get('/ay-jks-pfe-consolidated-mis', 'JksPfeConsolidatedMisIndex')->middleware('permission.redirect:canAyJksPfeConsolidatedMis')->name('ay-jks-pfe-consolidated-mis');
     });
 });
 

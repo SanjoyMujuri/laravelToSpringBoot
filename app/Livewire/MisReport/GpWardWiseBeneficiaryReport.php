@@ -174,7 +174,8 @@ class GpWardWiseBeneficiaryReport extends Component
                 'd.member_name',
                 'd.date_of_birth',
                 'd.mobile_no',
-                'd.gender'
+                'd.gender',
+                'd.epic_no'
             ])->orderBy('d.member_name', 'asc')->get();
 
             if ($results->isEmpty()) {
@@ -189,7 +190,8 @@ class GpWardWiseBeneficiaryReport extends Component
                     'member_name' => $row->member_name,
                     'mobile_no' => $row->mobile_no ?? 'N/A',
                     'date_of_birth' => $dob,
-                    'gender' => $row->gender ?? 'N/A'
+                    'gender' => $row->gender ?? 'N/A',
+                    'epic_no' => $row->epic_no ?? 'N/A'
                 ]);
             }
 
@@ -209,7 +211,8 @@ class GpWardWiseBeneficiaryReport extends Component
                     'Member Name',
                     'Mobile No',
                     'Date of Birth',
-                    'Gender'
+                    'Gender',
+                    'EPIC NO'
                 ]
             ];
 
@@ -239,7 +242,8 @@ class GpWardWiseBeneficiaryReport extends Component
                 'd.member_name',
                 'd.date_of_birth',
                 'd.mobile_no',
-                'd.gender'
+                'd.gender',
+                'd.epic_no'
             ])->orderBy('d.member_name', 'asc')
                 ->offset($offset)
                 ->limit($this->perPage)

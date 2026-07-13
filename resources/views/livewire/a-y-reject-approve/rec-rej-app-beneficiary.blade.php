@@ -148,6 +148,11 @@
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-rose-500 border border-rose-600 rounded-lg hover:bg-rose-600 transition shadow-sm">
                                     <i class="fas fa-times-circle"></i> Reject
                                 </button>
+                                <button type="button"
+                                    @click="$dispatch('open-revert-modal', { familyId: '{{ $member->family_id }}', lgdDistCode: '{{ $member->lgd_district_code ?? '' }}', appId: '{{ $member->full_app_id }}' })"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-500 border border-indigo-600 rounded-lg hover:bg-indigo-600 transition shadow-sm">
+                                    <i class="fas fa-undo-alt"></i> Revert to EO
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -221,6 +226,64 @@
                         class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed"
                         style="background: linear-gradient(135deg, #e11d48, #be123c);">
                         <i class="fas fa-times-circle"></i> Confirm Reject
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Revert to Enquiry Officer Confirmation Modal ───────────────────────── --}}
+    <div wire:ignore.self x-data="{ showRevertModal: false, familyIdToRevert: null, lgdDistCodeToRevert: null, appIdToRevert: null, localRevertRemarks: '', isReverting: false }"
+        x-show="showRevertModal" x-cloak
+        @open-revert-modal.window="showRevertModal = true; familyIdToRevert = $event.detail.familyId; lgdDistCodeToRevert = $event.detail.lgdDistCode; appIdToRevert = $event.detail.appId; localRevertRemarks = ''; $wire.call('resetRemarksError');"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+        <div class="relative w-full max-w-md mx-4" @click.away="if(!isReverting) showRevertModal = false">
+            <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-indigo-100">
+                {{-- Modal Header --}}
+                <div class="flex items-center justify-between p-5 border-b border-indigo-100 dark:border-gray-700"
+                    style="background: linear-gradient(135deg, #3730a3 0%, #4f46e5 100%);">
+                    <h3 class="text-base font-black text-white flex items-center gap-2">
+                        <i class="fas fa-undo-alt opacity-80"></i>
+                        Revert to Enquiry Officer
+                    </h3>
+                    <button type="button" @click="showRevertModal = false" :disabled="isReverting"
+                        class="p-1.5 text-white/70 hover:text-white rounded-full transition disabled:opacity-50">
+                        <i class="fas fa-times text-base"></i>
+                    </button>
+                </div>
+                {{-- Modal Body --}}
+                <div class="p-6 space-y-4">
+                    <div class="flex items-start gap-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-xl border border-indigo-100 dark:border-indigo-800">
+                        <i class="fas fa-info-circle text-indigo-500 mt-0.5"></i>
+                        <p class="text-sm text-gray-700 dark:text-gray-300">
+                            This will revert the <strong class="text-indigo-700 dark:text-indigo-400">entire application</strong>
+                            <span x-text="appIdToRevert ? '(' + appIdToRevert + ')' : ''" class="font-mono text-indigo-600"></span>
+                            back to the <strong class="text-indigo-700 dark:text-indigo-400">Enquiry Officer</strong> for re-processing.
+                        </p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">
+                            Remarks <span class="text-rose-600">*</span>
+                        </label>
+                        <textarea x-model="localRevertRemarks" rows="3"
+                            class="w-full text-sm px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 bg-gray-50 dark:bg-gray-800/50 dark:text-gray-200 transition-all placeholder-gray-400"
+                            placeholder="Enter reason for reverting to Enquiry Officer..."></textarea>
+                        @error('revert_remarks') <span class="text-xs text-rose-600 font-semibold">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                {{-- Modal Footer --}}
+                <div class="flex items-center justify-end px-5 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800 gap-2">
+                    <button type="button" @click="showRevertModal = false" :disabled="isReverting"
+                        class="px-5 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition disabled:opacity-50">
+                        Cancel
+                    </button>
+                    <button type="button"
+                        @click="isReverting = true; $wire.call('revertToEnquiryOfficer', familyIdToRevert, lgdDistCodeToRevert, localRevertRemarks).then((result) => { isReverting = false; if (result) { showRevertModal = false; } })"
+                        :disabled="isReverting"
+                        class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed"
+                        style="background: linear-gradient(135deg, #4f46e5, #3730a3);">
+                        <span x-show="!isReverting"><i class="fas fa-undo-alt"></i> Confirm Revert</span>
+                        <span x-show="isReverting"><i class="fas fa-spinner fa-spin"></i> Reverting...</span>
                     </button>
                 </div>
             </div>
