@@ -193,7 +193,8 @@ class TrackApplicantStatus extends Component
                 ->where('f.is_deleted', false);
 
             if ($this->selected_district) {
-                $query->where('fm.lgd_district_code', (int) $this->selected_district);
+                $query->where('fm.lgd_district_code', (int) $this->selected_district)
+                    ->where('f.lgd_district_code', (int) $this->selected_district);
             }
 
             if (is_numeric($value)) {
