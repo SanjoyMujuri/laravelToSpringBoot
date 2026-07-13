@@ -367,11 +367,11 @@ class TrackGrievanceClaim extends Component
 
             DB::commit();
 
-            $this->closeModal();
-            $this->dispatch('toastr', [
+            session()->flash('toastr', [
                 'type' => 'success', 
                 'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo . $docWarning
             ]);
+            return $this->redirect(route('grievance-claim-track'));
             $this->is_submitting = false;
 
         } catch (\Exception $e) {
