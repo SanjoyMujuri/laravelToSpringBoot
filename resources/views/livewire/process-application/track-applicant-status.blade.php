@@ -360,8 +360,8 @@
             } else if (type === 'mobile_no' && val.length !== 10) {
                 if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
                 hasError = true;
-            } else if (type === 'application_id' && (val.length > 12)) {
-                if (errorValue) errorValue.innerText = 'Application ID must 12 digits.';
+            } else if (type === 'application_id' && val.length !== 12) {
+                if (errorValue) errorValue.innerText = 'Application ID must be 12 digits.';
                 hasError = true;
             }
         }
