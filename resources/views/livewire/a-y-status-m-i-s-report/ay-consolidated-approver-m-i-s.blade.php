@@ -132,6 +132,17 @@
                                 Total Approval Pending<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                             </div>
                         </th>
+
+                        {{-- Total Approved --}}
+                        <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                            style="background-color:#065f46 !important; color:#d1fae5 !important; min-width:160px; border-color:#047857;">
+                            <div class="flex flex-col items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                Total Approved<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                            </div>
+                        </th>
                     </tr>
                 </thead>
 
@@ -197,6 +208,12 @@
                             {{ number_format($row['total_approval_pending']) }}
                         </td>
 
+                        {{-- Total Approved --}}
+                        <td class="px-3 py-2 text-center text-sm font-bold border border-gray-200"
+                            style="color:#065f46; background-color:#f0fdf4;">
+                            {{ number_format($row['total_approved']) }}
+                        </td>
+
                     </tr>
                     @endforeach
                 </tbody>
@@ -258,6 +275,12 @@
                         <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
                             style="color:#4338ca; background-color:#e0e7ff;">
                             {{ number_format($totals['total_approval_pending']) }}
+                        </td>
+
+                        {{-- Total Approved Grand Total --}}
+                        <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                            style="color:#065f46; background-color:#d1fae5;">
+                            {{ number_format($totals['total_approved']) }}
                         </td>
 
                     </tr>
