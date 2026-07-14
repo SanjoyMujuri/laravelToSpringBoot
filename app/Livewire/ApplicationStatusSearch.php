@@ -495,6 +495,16 @@ class ApplicationStatusSearch extends Component
                     'actor' => 'Office',
                     'icon' => 'enquiry'
                 ],
+                'REJECTED_A' => [
+                    'title' => 'Application Rejected',
+                    'actor' => 'Office',
+                    'icon' => 'reject'
+                ],
+                'REVERTED_A' => [
+                    'title' => 'Application Reverted',
+                    'actor' => 'Office',
+                    'icon' => 'revert'
+                ],
             ];
 
             if (!empty($res->logs)) {
@@ -537,7 +547,7 @@ class ApplicationStatusSearch extends Component
                         $map = $opTypeMap[$op];
 
                         $logLocation = "Block/Municipality: $blockName, District: $districtName";
-                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY'])) {
+                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A'])) {
                             $logLocation = "District: $districtName";
                         } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY'])) {
                             $logLocation = "Block/Municipality: $blockName";
