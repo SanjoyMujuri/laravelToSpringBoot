@@ -105,185 +105,201 @@ class RecRejAppBeneficiary extends Component
 
     public function rejectMember(string $memberId, string $familyId, $lgdDistCode = null, string $remarks = '')
     {
-        $this->resetErrorBag('remarks');
-        $remarks = trim($remarks);
-        if (empty($remarks)) {
-            $this->addError('remarks', 'Remarks are mandatory for recommending rejection.');
-            return false;
-        }
-
-        if (!$this->district_id) {
-            session()->flash('error', 'Session District ID is missing.');
-            return false;
-        }
-
-        DB::connection($this->connWrite)->beginTransaction();
-
-        try {
-            // Update only this specific member to status -103
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.family_members')
-                ->where('id', $memberId)
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistCode)
-                ->update([
-                    'next_level_role_id' => -103,
-                    'application_status' => 'REJECTED_A',
-                    'approval_datetime' => now(),
-                ]);
-
-            // Get family metadata for log table
-            $family = DB::connection($this->connRead)
-                ->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->where('lgd_district_code', $lgdDistCode)
-                ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code')
-                ->first();
-
-            $member = DB::connection($this->connRead)
-                ->table('dbt_apy.family_members')
-                ->where('id', $memberId)
-                ->where('lgd_district_code', $lgdDistCode)
-                ->select('family_serial', 'lgd_district_code')
-                ->first();
-
-            // Insert log row (safe logging)
-            try {
-                DB::connection($this->connWrite)
-                    ->table('dbt_apy.accept_reject_info')
-                    ->insert([
-                        'family_id' => $familyId,
-                        'member_id' => $memberId,
-                        'op_type' => 'REJECTED_A',
-                        'user_id' => Auth::id(),
-                        'remarks' => $remarks,
-                        'app_serial' => $family->app_serial ?? null,
-                        'family_serial' => $member->family_serial ?? null,
-                        'lgd_district_code' => $member->lgd_district_code ?? $family->lgd_district_code ?? null,
-                        'created_by_dist_code' => $family->created_by_dist_code ?? null,
-                        'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                        'ip_address' => request()->ip(),
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-            } catch (\Exception $logEx) {
-                Log::warning('Log insert failed during member rejection: ' . $logEx->getMessage());
+        if ($this->district_id == $lgdDistCode) {
+            $this->resetErrorBag('remarks');
+            $remarks = trim($remarks);
+            if (empty($remarks)) {
+                $this->addError('remarks', 'Remarks are mandatory for recommending rejection.');
+                return false;
             }
 
-            DB::connection($this->connWrite)->commit();
-            //session()->flash('success', 'Member has been successfully rejected.');
-            $this->dispatch('toastr', [
-                'type'    => 'success',
-                'message' => 'Member has been successfully rejected.',
-            ]);
-            $this->resetPage();
-            return true;
-        } catch (\Exception $e) {
-            DB::connection($this->connWrite)->rollBack();
-            Log::error('Rejection failed for member ' . $memberId . ': ' . $e->getMessage());
-            //session()->flash('error', 'Rejection failed: ' . $e->getMessage());
+            if (!$this->district_id) {
+                session()->flash('error', 'Session District ID is missing.');
+                return false;
+            }
+
+            DB::connection($this->connWrite)->beginTransaction();
+
+            try {
+                // Update only this specific member to status -103
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.family_members')
+                    ->where('id', $memberId)
+                    ->where('family_id', $familyId)
+                    ->where('lgd_district_code', $lgdDistCode)
+                    ->update([
+                        'next_level_role_id' => -103,
+                        'application_status' => 'REJECTED_A',
+                        'approval_datetime' => now(),
+                    ]);
+
+                // Get family metadata for log table
+                $family = DB::connection($this->connRead)
+                    ->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->where('lgd_district_code', $lgdDistCode)
+                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id')
+                    ->first();
+
+                $member = DB::connection($this->connRead)
+                    ->table('dbt_apy.family_members')
+                    ->where('id', $memberId)
+                    ->where('lgd_district_code', $lgdDistCode)
+                    ->select('family_serial', 'lgd_district_code')
+                    ->first();
+
+                // Insert log row (safe logging)
+                try {
+                    DB::connection($this->connWrite)
+                        ->table('dbt_apy.accept_reject_info')
+                        ->insert([
+                            'family_id' => $familyId,
+                            'member_id' => $memberId,
+                            'tmp_application_id' => $family->tmp_application_id ?? null,
+                            'op_type' => 'REJECTED_A',
+                            'user_id' => Auth::id(),
+                            'remarks' => $remarks,
+                            'app_serial' => $family->app_serial ?? null,
+                            'family_serial' => $member->family_serial ?? null,
+                            'lgd_district_code' => $member->lgd_district_code ?? $family->lgd_district_code ?? null,
+                            'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                            'ip_address' => request()->ip(),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                } catch (\Exception $logEx) {
+                    Log::warning('Log insert failed during member rejection: ' . $logEx->getMessage());
+                }
+
+                DB::connection($this->connWrite)->commit();
+                //session()->flash('success', 'Member has been successfully rejected.');
+                $this->dispatch('toastr', [
+                    'type'    => 'success',
+                    'message' => 'Member has been successfully rejected.',
+                ]);
+                $this->resetPage();
+                return true;
+            } catch (\Exception $e) {
+                DB::connection($this->connWrite)->rollBack();
+                Log::error('Rejection failed for member ' . $memberId . ': ' . $e->getMessage());
+                //session()->flash('error', 'Rejection failed: ' . $e->getMessage());
+                $this->dispatch('toastr', [
+                    'type'    => 'error',
+                    'message' => 'Member has been rejected failed.',
+                ]);
+                return false;
+            }
+        } else {
             $this->dispatch('toastr', [
                 'type'    => 'error',
-                'message' => 'Member has been rejected failed.',
+                'message' => 'You are not authorized to reject this member.',
             ]);
-            return false;
         }
     }
 
     public function revertToEnquiryOfficer(string $familyId, $lgdDistCode = null, string $remarks = '')
     {
-        $this->resetErrorBag('revert_remarks');
-        $remarks = trim($remarks);
-        if (empty($remarks)) {
-            $this->addError('revert_remarks', 'Remarks are mandatory for reverting to Enquiry Officer.');
-            return false;
-        }
-
-        if (!$this->district_id) {
-            session()->flash('error', 'Session District ID is missing.');
-            return false;
-        }
-
-        DB::connection($this->connWrite)->beginTransaction();
-
-        try {
-            // Get family metadata for log table
-            $family = DB::connection($this->connRead)
-                ->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->where('lgd_district_code', $lgdDistCode)
-                ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code')
-                ->first();
-
-            // Revert ALL members of this family back to Enquiry Officer
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistCode)
-                ->where('is_deleted', false)
-                ->update([
-                    'next_level_role_id' => 10,
-                    'application_status' => 'REVERTED_A',
-                ]);
-
-            // Also update the families table status
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->where('lgd_district_code', $lgdDistCode)
-                ->update([
-                    'next_level_role_id' => 10,
-                    'application_status' => 'REVERTED_A',
-                ]);
-
-            // Get all member IDs for logging
-            $memberIds = DB::connection($this->connRead)
-                ->table('dbt_apy.family_members')
-                ->where('family_id', $familyId)
-                ->where('lgd_district_code', $lgdDistCode)
-                ->where('is_deleted', false)
-                ->pluck('id', 'family_serial');
-
-            // Insert log rows (safe logging)
-            try {
-                foreach ($memberIds as $familySerial => $memberId) {
-                    DB::connection($this->connWrite)
-                        ->table('dbt_apy.accept_reject_info')
-                        ->insert([
-                            'family_id'                  => $familyId,
-                            'member_id'                  => $memberId,
-                            'op_type'                    => 'REVERTED_A',
-                            'user_id'                    => Auth::id(),
-                            'remarks'                    => $remarks,
-                            'app_serial'                 => $family->app_serial ?? null,
-                            'family_serial'              => $familySerial,
-                            'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
-                            'created_by_dist_code'       => $family->created_by_dist_code ?? null,
-                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                            'ip_address'                 => request()->ip(),
-                            'created_at'                 => now(),
-                            'updated_at'                 => now(),
-                        ]);
-                }
-            } catch (\Exception $logEx) {
-                Log::warning('Log insert failed during EO revert: ' . $logEx->getMessage());
+        if ($this->district_id == $lgdDistCode) {
+            $this->resetErrorBag('revert_remarks');
+            $remarks = trim($remarks);
+            if (empty($remarks)) {
+                $this->addError('revert_remarks', 'Remarks are mandatory for reverting to Enquiry Officer.');
+                return false;
             }
 
-            DB::connection($this->connWrite)->commit();
-            $this->dispatch('toastr', [
-                'type'    => 'success',
-                'message' => 'Application has been successfully reverted to Enquiry Officer.',
-            ]);
-            $this->resetPage();
-            return true;
-        } catch (\Exception $e) {
-            DB::connection($this->connWrite)->rollBack();
-            Log::error('EO Revert failed for family ' . $familyId . ': ' . $e->getMessage());
+            if (!$this->district_id) {
+                session()->flash('error', 'Session District ID is missing.');
+                return false;
+            }
+
+            DB::connection($this->connWrite)->beginTransaction();
+
+            try {
+                // Get family metadata for log table
+                $family = DB::connection($this->connRead)
+                    ->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->where('lgd_district_code', $lgdDistCode)
+                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id')
+                    ->first();
+
+                // Revert ALL members of this family back to Enquiry Officer
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.family_members')
+                    ->where('family_id', $familyId)
+                    ->where('lgd_district_code', $lgdDistCode)
+                    ->where('is_deleted', false)
+                    ->update([
+                        'next_level_role_id' => 10,
+                        'application_status' => 'REVERTED_A',
+                    ]);
+
+                // Also update the families table status
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->where('lgd_district_code', $lgdDistCode)
+                    ->update([
+                        'next_level_role_id' => 10,
+                        'application_status' => 'REVERTED_A',
+                    ]);
+
+                // Get all member IDs for logging
+                $memberIds = DB::connection($this->connRead)
+                    ->table('dbt_apy.family_members')
+                    ->where('family_id', $familyId)
+                    ->where('lgd_district_code', $lgdDistCode)
+                    ->where('is_deleted', false)
+                    ->pluck('id', 'family_serial');
+
+                // Insert log rows (safe logging)
+                try {
+                    foreach ($memberIds as $familySerial => $memberId) {
+                        DB::connection($this->connWrite)
+                            ->table('dbt_apy.accept_reject_info')
+                            ->insert([
+                                'family_id'                  => $familyId,
+                                'member_id'                  => $memberId,
+                                'tmp_application_id'         => $family->tmp_application_id ?? null,
+                                'op_type'                    => 'REVERTED_A',
+                                'user_id'                    => Auth::id(),
+                                'remarks'                    => $remarks,
+                                'app_serial'                 => $family->app_serial ?? null,
+                                'family_serial'              => $familySerial,
+                                'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
+                                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                                'ip_address'                 => request()->ip(),
+                                'created_at'                 => now(),
+                                'updated_at'                 => now(),
+                            ]);
+                    }
+                } catch (\Exception $logEx) {
+                    Log::warning('Log insert failed during EO revert: ' . $logEx->getMessage());
+                }
+
+                DB::connection($this->connWrite)->commit();
+                $this->dispatch('toastr', [
+                    'type'    => 'success',
+                    'message' => 'Application has been successfully reverted to Enquiry Officer.',
+                ]);
+                $this->resetPage();
+                return true;
+            } catch (\Exception $e) {
+                DB::connection($this->connWrite)->rollBack();
+                Log::error('EO Revert failed for family ' . $familyId . ': ' . $e->getMessage());
+                $this->dispatch('toastr', [
+                    'type'    => 'error',
+                    'message' => 'Revert failed: ' . $e->getMessage(),
+                ]);
+                return false;
+            }
+        } else {
             $this->dispatch('toastr', [
                 'type'    => 'error',
-                'message' => 'Revert failed: ' . $e->getMessage(),
+                'message' => 'You are not authorized to revert this member.',
             ]);
-            return false;
         }
     }
 

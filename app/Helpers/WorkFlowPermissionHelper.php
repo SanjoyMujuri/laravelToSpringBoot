@@ -400,17 +400,17 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-recommend-reject-approved-beneficiary', $schemeId);
     }
-    public static function canAyRejectApprovedBeneficiary($schemeId = null): bool
+    public static function canAyRejectRevertApprovedBeneficiary($schemeId = null): bool
     {
-        return self::hasPermission('ay-reject-approved-beneficiary', $schemeId);
+        return self::hasPermission('ay-reject-revert-approved-beneficiary', $schemeId);
     }
     public static function canAyRejectRecommendedBeneficiary($schemeId = null): bool
     {
         return self::hasPermission('ay-reject-recomended-beneficiary', $schemeId);
     }
-    public static function canAnyAyRejectMenu($schemeId = null): bool
+    public static function canAnyAyRejectRevertMenu($schemeId = null): bool
     {
-        return self::canAyRecommendationForRejectApprovedBeneficiary($schemeId) || self::canAyRejectApprovedBeneficiary($schemeId) || self::canAyRejectRecommendedBeneficiary($schemeId);
+        return self::canAyRecommendationForRejectApprovedBeneficiary($schemeId) || self::canAyRejectRevertApprovedBeneficiary($schemeId) || self::canAyRejectRecommendedBeneficiary($schemeId);
     }
     public static function canCreateOffices($schemeId = null): bool
     {

@@ -150,7 +150,7 @@ class RecomendRejectApprovedBeneficiary extends Component
             $family = DB::connection($this->connRead)->table('dbt_apy.families')
                 ->where('id', $familyId)
                 ->where('lgd_district_code', $this->district_id)
-                ->select('app_serial', 'created_by_dist_code', 'created_by_local_body_code')
+                ->select('app_serial', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id')
                 ->first();
 
             $member = DB::connection($this->connRead)->table('dbt_apy.family_members')
@@ -172,6 +172,7 @@ class RecomendRejectApprovedBeneficiary extends Component
                     'lgd_district_code' => $this->district_id,
                     'created_by_dist_code' => $family->created_by_dist_code,
                     'created_by_local_body_code' => $family->created_by_local_body_code,
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
                     'ip_address' => request()->ip(),
                     'created_at' => now(),
                     'updated_at' => now(),

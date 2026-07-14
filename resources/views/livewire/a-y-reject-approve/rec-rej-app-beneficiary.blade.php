@@ -185,7 +185,7 @@
     {{-- ── Reject Confirmation Modal ────────────────────────────────────────── --}}
     <div wire:ignore.self x-data="{ showRejectModal: false, memberIdToReject: null, familyIdToReject: null, lgdDistCodeToReject: null, localRemarks: '', isSubmitting: false }"
         x-show="showRejectModal" x-cloak
-        @open-reject-modal.window="showRejectModal = true; memberIdToReject = $event.detail.memberId; familyIdToReject = $event.detail.familyId; lgdDistCodeToReject = $event.detail.lgdDistCode; localRemarks = ''; $wire.call('resetRemarksError');"
+        @open-reject-modal.window="showRejectModal = true; memberIdToReject = $event.detail.memberId; familyIdToReject = $event.detail.familyId; lgdDistCodeToReject = $event.detail.lgdDistCode; localRemarks = '';"
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
         <div class="relative w-full max-w-md mx-4" @click.away="if(!isSubmitting) showRejectModal = false">
             <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-rose-100">
@@ -235,7 +235,7 @@
     {{-- ── Revert to Enquiry Officer Confirmation Modal ───────────────────────── --}}
     <div wire:ignore.self x-data="{ showRevertModal: false, familyIdToRevert: null, lgdDistCodeToRevert: null, appIdToRevert: null, localRevertRemarks: '', isReverting: false }"
         x-show="showRevertModal" x-cloak
-        @open-revert-modal.window="showRevertModal = true; familyIdToRevert = $event.detail.familyId; lgdDistCodeToRevert = $event.detail.lgdDistCode; appIdToRevert = $event.detail.appId; localRevertRemarks = ''; $wire.call('resetRemarksError');"
+        @open-revert-modal.window="showRevertModal = true; familyIdToRevert = $event.detail.familyId; lgdDistCodeToRevert = $event.detail.lgdDistCode; appIdToRevert = $event.detail.appId; localRevertRemarks = '';"
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
         <div class="relative w-full max-w-md mx-4" @click.away="if(!isReverting) showRevertModal = false">
             <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-indigo-100">
