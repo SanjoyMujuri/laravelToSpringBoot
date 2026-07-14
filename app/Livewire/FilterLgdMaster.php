@@ -17,6 +17,8 @@ class FilterLgdMaster extends Component
     public $button_show;
     public $entry_by_filter = false;
     public $entry_by = 'All';
+    /** Optional session key passed by parent pages to persist/restore the chosen LGD filter. */
+    public $session_key = null;
     public $visible = [
         'district_dropdown' => 0,
         'rural_urban_dropdown' => 0,
@@ -28,11 +30,12 @@ class FilterLgdMaster extends Component
         'resetChildFilters' => 'resetFilters',
     ];
 
-    public function mount($button_show = null, $entry_by_filter = false)
+    public function mount($button_show = null, $entry_by_filter = false, $session_key = null)
     {
         $select_lgd = session('lgd_session');
-        $this->button_show = $button_show;
+        $this->button_show    = $button_show;
         $this->entry_by_filter = $entry_by_filter;
+        $this->session_key    = $session_key;
 
         $login_type = null;
         if (!empty($select_lgd['office_type_id'])) {
@@ -92,6 +95,38 @@ class FilterLgdMaster extends Component
             $this->loadDistrictSubdivisions();
             $this->loadMunicipalities();
         }
+
+        // ── Restore previously chosen LGD filter from the dedicated session key ──
+        // This makes the dropdowns reflect what the user had selected before
+        // navigating away to process an application.
+        if ($this->session_key) {
+            $saved = session($this->session_key);
+            if (!empty($saved)) {
+                $this->selectedDistrict    = $saved['district_id']    ?? null;
+                $this->selectedRuralurban  = $saved['rural_urban']    ?? null;
+                $this->selectedSubdivision = $saved['subdivision_id'] ?? null;
+                $this->selectedBlockurban  = $saved['blockurban']     ?? null;
+                $this->selectedGpWard      = $saved['gp_ward']        ?? null;
+
+                // Re-load dependent dropdown data so the options render correctly.
+                // Only show subdivision_dropdown if the login context permits
+                // Rural/Urban switching — block-level users (login_type 153) are
+                // locked to Rural and must never see the subdivision dropdown.
+                if ($this->selectedRuralurban == 1 && $this->visible['rural_urban_dropdown'] == 1) {
+                    $this->visible['subdivision_dropdown'] = 1;
+                    $this->loadDistrictSubdivisions();
+                    if ($this->selectedSubdivision) {
+                        $this->loadMunicipalities();
+                    }
+                } elseif ($this->selectedRuralurban == 2) {
+                    $this->loadBlocks();
+                }
+                if ($this->selectedBlockurban) {
+                    $this->loadGpOrWard();
+                }
+            }
+        }
+
     }
     public function loadDistrictSubdivisions()
     {

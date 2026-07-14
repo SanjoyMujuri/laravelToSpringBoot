@@ -107,7 +107,7 @@ return $parts ? implode(' / ', $parts) : '—';
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-3">
 
         {{-- LGD Location Filter --}}
-        <livewire:filter-lgd-master :button_show="1" />
+        <livewire:filter-lgd-master :button_show="1" session_key="apy_approver_lgd_filter" />
 
         {{-- Search & Reset & Export --}}
         <div class="pt-2 border-t border-gray-100 dark:border-gray-700 flex flex-col md:flex-row gap-4 items-end">
