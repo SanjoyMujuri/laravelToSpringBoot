@@ -253,27 +253,36 @@ class RecRejAppBeneficiary extends Component
                     ->where('is_deleted', false)
                     ->pluck('id', 'family_serial');
 
-                // Insert log rows (safe logging)
+                // Insert log rows (safe logging — bulk insert)
                 try {
+                    $logRows = [];
+                    $now     = now();
+                    $ip      = request()->ip();
+                    $userId  = Auth::id();
+
                     foreach ($memberIds as $familySerial => $memberId) {
+                        $logRows[] = [
+                            'family_id'                  => $familyId,
+                            'member_id'                  => $memberId,
+                            'tmp_application_id'         => $family->tmp_application_id ?? null,
+                            'op_type'                    => 'REVERTED_A',
+                            'user_id'                    => $userId,
+                            'remarks'                    => $remarks,
+                            'app_serial'                 => $family->app_serial ?? null,
+                            'family_serial'              => $familySerial,
+                            'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
+                            'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                            'ip_address'                 => $ip,
+                            'created_at'                 => $now,
+                            'updated_at'                 => $now,
+                        ];
+                    }
+
+                    if (!empty($logRows)) {
                         DB::connection($this->connWrite)
                             ->table('dbt_apy.accept_reject_info')
-                            ->insert([
-                                'family_id'                  => $familyId,
-                                'member_id'                  => $memberId,
-                                'tmp_application_id'         => $family->tmp_application_id ?? null,
-                                'op_type'                    => 'REVERTED_A',
-                                'user_id'                    => Auth::id(),
-                                'remarks'                    => $remarks,
-                                'app_serial'                 => $family->app_serial ?? null,
-                                'family_serial'              => $familySerial,
-                                'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
-                                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
-                                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                                'ip_address'                 => request()->ip(),
-                                'created_at'                 => now(),
-                                'updated_at'                 => now(),
-                            ]);
+                            ->insert($logRows);
                     }
                 } catch (\Exception $logEx) {
                     Log::warning('Log insert failed during EO revert: ' . $logEx->getMessage());

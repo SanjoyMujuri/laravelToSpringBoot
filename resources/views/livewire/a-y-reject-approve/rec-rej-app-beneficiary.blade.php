@@ -145,14 +145,14 @@
                                 </button>
                                 @if (\App\Helpers\WorkFlowPermissionHelper::canApproveRejectBeneficiary())
                                 <button type="button"
-                                    @click="$dispatch('open-reject-modal', { memberId: '{{ $member->member_id }}', familyId: '{{ $member->family_id }}', lgdDistCode: '{{ $member->lgd_district_code ?? '' }}' })"
+                                    x-on:click="$dispatch('open-reject-modal', { memberId: '{{ $member->member_id }}', familyId: '{{ $member->family_id }}', lgdDistCode: '{{ $member->lgd_district_code ?? '' }}' })"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-rose-500 border border-rose-600 rounded-lg hover:bg-rose-600 transition shadow-sm">
                                     <i class="fas fa-times-circle"></i> Reject
                                 </button>
                                 @endif
                                 @if (\App\Helpers\WorkFlowPermissionHelper::canApproveRevertBeneficiary())
                                 <button type="button"
-                                    @click="$dispatch('open-revert-modal', { familyId: '{{ $member->family_id }}', lgdDistCode: '{{ $member->lgd_district_code ?? '' }}', appId: '{{ $member->full_app_id }}' })"
+                                    x-on:click="$dispatch('open-revert-modal', { familyId: '{{ $member->family_id }}', lgdDistCode: '{{ $member->lgd_district_code ?? '' }}', appId: '{{ $member->full_app_id }}' })"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-500 border border-indigo-600 rounded-lg hover:bg-indigo-600 transition shadow-sm">
                                     <i class="fas fa-undo-alt"></i> Revert to EO
                                 </button>
