@@ -222,7 +222,7 @@ class RecRejAppBeneficiary extends Component
                     ->where('lgd_district_code', $lgdDistCode)
                     ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
                     ->first();
-                $revertRoleId = ($family->create_mode === 'c') ? 4 : 9;
+                $revertRoleId = (strtolower($family->create_mode) === 'c') ? 4 : 9;
 
                 // Revert ALL members of this family back to Enquiry Officer
                 DB::connection($this->connWrite)
