@@ -138,7 +138,7 @@ class RecRejAppBeneficiary extends Component
                     ->table('dbt_apy.families')
                     ->where('id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
-                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code')
+                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id')
                     ->first();
 
                 $member = DB::connection($this->connRead)
@@ -155,6 +155,7 @@ class RecRejAppBeneficiary extends Component
                         ->insert([
                             'family_id' => $familyId,
                             'member_id' => $memberId,
+                            'tmp_application_id' => $family->tmp_application_id ?? null,
                             'op_type' => 'REJECTED_A',
                             'user_id' => Auth::id(),
                             'remarks' => $remarks,
@@ -220,7 +221,7 @@ class RecRejAppBeneficiary extends Component
                     ->table('dbt_apy.families')
                     ->where('id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
-                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code')
+                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id')
                     ->first();
 
                 // Revert ALL members of this family back to Enquiry Officer
@@ -260,6 +261,7 @@ class RecRejAppBeneficiary extends Component
                             ->insert([
                                 'family_id'                  => $familyId,
                                 'member_id'                  => $memberId,
+                                'tmp_application_id'         => $family->tmp_application_id ?? null,
                                 'op_type'                    => 'REVERTED_A',
                                 'user_id'                    => Auth::id(),
                                 'remarks'                    => $remarks,
