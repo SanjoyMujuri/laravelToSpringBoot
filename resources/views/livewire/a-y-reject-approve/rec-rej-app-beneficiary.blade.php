@@ -36,7 +36,7 @@
                     Reject/Revert Approved Beneficiary
                 </h2>
                 <p class="text-orange-100 text-xs mt-0.5">
-                    Review and Reject / Revert already approved beneficiaries.
+                    Review and Reject/Revert already approved beneficiaries.
                 </p>
             </div>
         </div>
