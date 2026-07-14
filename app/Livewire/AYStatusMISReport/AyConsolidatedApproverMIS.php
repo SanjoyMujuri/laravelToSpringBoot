@@ -206,7 +206,7 @@ class AyConsolidatedApproverMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
-                COUNT(1) FILTER (WHERE lb_data_paid_apy = true AND next_level_role_id >= 20 AND next_level_role_id < 30) AS pending_paid_3rd_june,
+                COUNT(1) FILTER (WHERE lb_data_paid_apy = true AND next_level_role_id >= 20 AND next_level_role_id < 30 AND fm.july_payment = false) AS pending_paid_3rd_june,
                 COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id <> '000000000000') AS pending_jks_marked,
                 COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id = '000000000000') AS pending_physical_marked,
                 COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30) AS total_approval_pending,
