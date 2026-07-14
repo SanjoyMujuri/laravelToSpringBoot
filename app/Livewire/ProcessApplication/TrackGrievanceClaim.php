@@ -176,7 +176,7 @@ class TrackGrievanceClaim extends Component
         try {
             $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function($results, $familiesMap) {
                 return $this->formatQueryResults($results, $familiesMap);
-            });
+            }, $this->debugTrace);
         } catch (\Exception $searchException) {
             Log::error('Search failed in TrackGrievanceClaim: ' . $searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
