@@ -57,7 +57,17 @@ class ApproverIndexTable extends Component
             $this->subdivision_id = $filters['subdivision_id'];
         }
         $this->blockurban = !empty($filters['blockurban']) ? $filters['blockurban'] : null;
-        $this->gp_ward = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
+        $this->gp_ward    = !empty($filters['gp_ward'])    ? $filters['gp_ward']    : null;
+
+        // Persist the chosen LGD filter so it survives navigation away and back.
+        session(['apy_approver_lgd_filter' => [
+            'district_id'    => $this->district_id,
+            'rural_urban'    => $this->rural_urban,
+            'subdivision_id' => $this->subdivision_id,
+            'blockurban'     => $this->blockurban,
+            'gp_ward'        => $this->gp_ward,
+        ]]);
+
         $this->resetPage();
     }
 
@@ -77,7 +87,19 @@ class ApproverIndexTable extends Component
 
         // $this->conn = ZoneDB::getReadConnection();
         $this->conn = ZoneDB::getWriteConnection();
-        // Populate session-based default LGD filters
+
+        // ── Restore persisted LGD filter (set when user changed the filter) ──
+        $saved = session('apy_approver_lgd_filter');
+        if (!empty($saved)) {
+            $this->district_id    = $saved['district_id']    ?? null;
+            $this->rural_urban    = $saved['rural_urban']    ?? null;
+            $this->subdivision_id = $saved['subdivision_id'] ?? null;
+            $this->blockurban     = $saved['blockurban']     ?? null;
+            $this->gp_ward        = $saved['gp_ward']        ?? null;
+            return;
+        }
+
+        // ── Fall back: populate from the user's login lgd_session ─────────────
         $select_lgd = session('lgd_session');
 
         if (!empty($select_lgd['district_id'])) {
@@ -85,40 +107,41 @@ class ApproverIndexTable extends Component
         }
 
         if (!empty($select_lgd['block_id'])) {
-            $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
+            $this->blockurban  = (int) Crypt::decryptString($select_lgd['block_id']);
             $this->rural_urban = 2;
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
-            $this->rural_urban = 1;
+            $this->rural_urban    = 1;
         }
     }
 
     public function resetFilters(): void
     {
-        $this->search = '';
+        $this->search          = '';
         $this->approver_filter = 1;
-        $this->district_id = null;
-        $this->rural_urban = null;
+
+        // ── Clear persisted LGD filter and restore login defaults ─────────────
+        session()->forget('apy_approver_lgd_filter');
+
+        $this->district_id    = null;
+        $this->rural_urban    = null;
         $this->subdivision_id = null;
-        $this->blockurban = null;
-        $this->gp_ward = null;
+        $this->blockurban     = null;
+        $this->gp_ward        = null;
 
         $select_lgd = session('lgd_session');
-
         if (!empty($select_lgd['district_id'])) {
             $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
         }
-
         if (!empty($select_lgd['block_id'])) {
-            $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
+            $this->blockurban  = (int) Crypt::decryptString($select_lgd['block_id']);
             $this->rural_urban = 2;
         }
-
         if (!empty($select_lgd['subdivision_id'])) {
             $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
-            $this->rural_urban = 1;
+            $this->rural_urban    = 1;
         }
 
         $this->resetPage();

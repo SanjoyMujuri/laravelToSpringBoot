@@ -260,8 +260,20 @@ class AnnapurnaYojanaVerificationController extends Controller
                 }
                 $age = $calcAge($m->date_of_birth);
                 $ageVal = is_numeric($age) ? (int) $age : 0;
+                if ($ageVal < 25 || $ageVal > 60) {
+                    return false;
+                }
 
-                return $ageVal >= 25 && $ageVal <= 60;
+                // Only include members the verifier still needs to act on.
+                // Members already verified (role 20), rejected (role < 0),
+                // or reverted (role 7/8/9) are excluded so that
+                // eligibleMemberIds.length always equals the number of
+                // members for which an action button is rendered —
+                // preventing the "Confirm Verification" button from being
+                // permanently locked when a family has been partially
+                // processed across multiple verifier sessions.
+                $mRoleId = isset($m->next_level_role_id) ? (int) $m->next_level_role_id : 10;
+                return $mRoleId === 18;
             })
             ->mapWithKeys(
                 fn($m) => [
