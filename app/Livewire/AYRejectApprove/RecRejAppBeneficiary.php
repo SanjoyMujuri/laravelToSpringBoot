@@ -130,7 +130,6 @@ class RecRejAppBeneficiary extends Component
                     ->update([
                         'next_level_role_id' => -103,
                         'application_status' => 'REJECTED_A',
-                        'approval_datetime' => now(),
                     ]);
 
                 // Get family metadata for log table
@@ -221,8 +220,9 @@ class RecRejAppBeneficiary extends Component
                     ->table('dbt_apy.families')
                     ->where('id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
-                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id')
+                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
                     ->first();
+                $revertRoleId = ($family->create_mode === 'c') ? 4 : 9;
 
                 // Revert ALL members of this family back to Enquiry Officer
                 DB::connection($this->connWrite)
@@ -231,7 +231,7 @@ class RecRejAppBeneficiary extends Component
                     ->where('lgd_district_code', $lgdDistCode)
                     ->where('is_deleted', false)
                     ->update([
-                        'next_level_role_id' => 10,
+                        'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED_A',
                     ]);
 
@@ -241,7 +241,7 @@ class RecRejAppBeneficiary extends Component
                     ->where('id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
                     ->update([
-                        'next_level_role_id' => 10,
+                        'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED_A',
                     ]);
 
