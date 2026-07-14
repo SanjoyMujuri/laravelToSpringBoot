@@ -323,7 +323,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::controller(AYRejAppBenController::class)->group(function () {
         Route::get('/ay-recommend-reject-approved-beneficiary', 'verifierIndex')->name('ay-recommend-reject-approved-beneficiary');
-        Route::get('/ay-reject-approved-beneficiary', 'approverIndex')->name('ay-reject-approved-beneficiary');
+        Route::get('/ay-reject-revert-approved-beneficiary', 'approverIndex')->middleware('permission.redirect:canAyRejectRevertApprovedBeneficiary')->name('ay-reject-revert-approved-beneficiary');
         Route::get('/ay-reject-recomended-beneficiary', 'approverRejectIndex')->name('ay-reject-recomended-beneficiary');
     });
     Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
