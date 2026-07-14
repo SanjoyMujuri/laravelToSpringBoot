@@ -329,14 +329,11 @@ class RecRejAppBeneficiary extends Component
                 $query = DB::connection($connection)
                     ->table('dbt_apy.family_members as fm')
                     ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
+                    ->where('f.lgd_district_code', $this->district_id)
+                    ->where('fm.lgd_district_code', $this->district_id)
                     ->where('fm.next_level_role_id', 30)
                     ->where('fm.is_deleted', false)
                     ->where('f.is_deleted', false);
-
-                if ($this->district_id) {
-                    $query->where('f.lgd_district_code', $this->district_id)
-                        ->where('fm.lgd_district_code', $this->district_id);
-                }
 
                 $type = $this->search_type;
                 $value = trim($this->search_value);
@@ -360,7 +357,7 @@ class RecRejAppBeneficiary extends Component
                     }
                 }
 
-                $rawResults = $query->select(
+                $rawResults = $query->select([
                     'fm.id as member_id',
                     'fm.member_name',
                     'fm.aadhaar_no',
@@ -371,7 +368,7 @@ class RecRejAppBeneficiary extends Component
                     'f.created_by_dist_code',
                     'f.lgd_district_code',
                     'f.address'
-                )->orderBy('fm.member_name', 'asc')
+                ])->orderBy('fm.member_name', 'asc')
                     ->paginate($this->perPage);
 
                 // Decorate with computed display fields
