@@ -33,10 +33,10 @@
             <div>
                 <h2 class="text-base font-bold text-white flex items-center gap-2">
                     <i class="fas fa-check-double opacity-80"></i>
-                    Reject Approved Beneficiary
+                    Reject/Revert Approved Beneficiary
                 </h2>
                 <p class="text-orange-100 text-xs mt-0.5">
-                    Review and reject already approved beneficiaries.
+                    Review and Reject / Revert already approved beneficiaries.
                 </p>
             </div>
         </div>
