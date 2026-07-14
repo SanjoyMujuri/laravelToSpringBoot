@@ -391,10 +391,10 @@ class MenuHelper
                 'permission' => 'canPaidOn3juneStatusMis',
             ],
             [
-                'label' => 'AY Reject Approved Beneficiary',
-                'key' => 'AYRejectApprovedBeneficiary',
+                'label' => 'AY Reject/Revert Approved Beneficiary',
+                'key' => 'AYRejectRevertApprovedBeneficiary',
                 'icon' => $icons['reject_x'],
-                'permission' => 'canAnyAyRejectMenu',
+                'permission' => 'canAnyAyRejectRevertMenu',
                 'children' => [
                     [
                         'label' => 'AY Recomendation for Reject Approved Beneficiary',
@@ -403,9 +403,9 @@ class MenuHelper
                         'icon' => $icons['child_chart'],
                     ],
                     [
-                        'label' => 'AY Reject Approved Beneficiary',
-                        'route' => 'ay-reject-approved-beneficiary',
-                        'permission' => 'canAyRejectApprovedBeneficiary',
+                        'label' => 'AY Reject/Revert Approved Beneficiary',
+                        'route' => 'ay-reject-revert-approved-beneficiary',
+                        'permission' => 'canAyRejectRevertApprovedBeneficiary',
                         'icon' => $icons['child_chart'],
                     ],
                     [
