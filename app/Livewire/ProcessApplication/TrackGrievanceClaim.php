@@ -23,6 +23,7 @@ class TrackGrievanceClaim extends Component
     public $districts = [];
 
     public ?array $trackResult = null;
+    public ?array $debugTrace = null;
     public $reasons = [];
     public string $elk_connection = 'track_application';
 
@@ -113,6 +114,7 @@ class TrackGrievanceClaim extends Component
         $this->is_modal_open = false;
         $this->document = null;
         $this->resetErrorBag();
+        $this->debugTrace = null;
     }
 
     public function track(): void
@@ -146,6 +148,31 @@ class TrackGrievanceClaim extends Component
                 return;
             }
         }
+        $this->debugTrace = [
+            'strategy' => null,
+            'elk' => [
+                'attempted' => false,
+                'url' => null,
+                'index' => null,
+                'payload' => null,
+                'duration_ms' => 0,
+                'status' => null,
+                'hits_count' => 0,
+                'filtered_count' => 0,
+                'error' => null,
+            ],
+            'db' => [
+                'attempted' => false,
+                'connection' => null,
+                'query_details' => null,
+                'duration_ms' => 0,
+                'status' => null,
+                'results_count' => 0,
+                'error' => null,
+            ],
+            'final_source' => 'None',
+        ];
+
         try {
             $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function($results, $familiesMap) {
                 return $this->formatQueryResults($results, $familiesMap);
@@ -253,8 +280,13 @@ class TrackGrievanceClaim extends Component
 
     protected function loadReasons(string $category)
     {
+        $districtId = $this->selected_district ?: ($this->selected_application['lgd_district_code'] ?? null);
+        $connection = $districtId ? \App\Facades\ZoneDB::getReadConnection((int) $districtId) : null;
         $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
-        $this->reasons = DB::table($table)->get()->map(function ($r) {
+
+        $query = $connection ? DB::connection($connection)->table($table) : DB::table($table);
+
+        $this->reasons = $query->get()->map(function ($r) {
             return [
                 'id' => $r->reason_id,
                 'name' => $r->reason_name
@@ -415,7 +447,7 @@ class TrackGrievanceClaim extends Component
                 'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
                 'app_serial' => $familyData->app_serial ?? 'N/A',
                 'family_serial' => $familyData->family_serial ?? null,
-                'head_of_family_id' => $familyData->head_of_family_id ?? null,
+                'head_of_family_id' => $row->head_of_family_id ?? null,
                 'name' => $row->member_name ?? 'N/A',
                 'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
                 'mobile_no' => $row->mobile_no ?? 'N/A',

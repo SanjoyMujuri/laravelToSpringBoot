@@ -121,6 +121,145 @@
             </form>
         </div>
 
+        {{-- Live Search Query & Connection Trace --}}
+        @if($debugTrace !== null)
+        <div class="px-6 py-5 bg-slate-900 text-slate-100 border-t border-b border-slate-800 font-mono text-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <span class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">
+                        Live Search Connection Trace (Developer Panel)
+                    </span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded text-[10px] bg-slate-800 border border-slate-700 text-slate-300 font-bold">
+                    Strategy: {{ $debugTrace['strategy'] }}
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {{-- ELK Trace Column --}}
+                <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3 relative overflow-hidden flex flex-col justify-between">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] {{ $debugTrace['elk']['attempted'] ? ($debugTrace['elk']['status'] === 200 ? 'bg-emerald-500' : 'bg-rose-500') : 'bg-slate-700' }}"></div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-slate-200 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                                1. Elasticsearch Connection
+                            </span>
+                            @if($debugTrace['elk']['attempted'])
+                                @if($debugTrace['elk']['status'] === 200)
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">STATUS 200</span>
+                                @else
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">STATUS {{ $debugTrace['elk']['status'] ?? 'ERROR' }}</span>
+                                @endif
+                            @else
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700">SKIPPED</span>
+                            @endif
+                        </div>
+
+                        @if($debugTrace['elk']['attempted'])
+                        <div class="space-y-2 text-slate-300 text-[11px] leading-relaxed">
+                            <div><span class="text-slate-500">Host / Index:</span> <span class="text-slate-300 select-all">{{ $debugTrace['elk']['index'] }}</span></div>
+                            <div><span class="text-slate-500">Endpoint:</span> <span class="text-blue-400 select-all">{{ $debugTrace['elk']['url'] }}</span></div>
+                            <div class="space-y-1">
+                                <span class="text-slate-500">Query Payload:</span>
+                                <pre class="p-2.5 bg-slate-900 border border-slate-800/80 rounded-lg text-[10px] text-slate-400 overflow-x-auto max-h-36 select-all font-mono leading-normal">{{ $debugTrace['elk']['payload'] }}</pre>
+                            </div>
+                            @if($debugTrace['elk']['error'])
+                            <div class="p-2.5 bg-rose-950/20 border border-rose-900/30 rounded-lg text-rose-400 overflow-x-auto select-all leading-normal">
+                                <span class="font-bold text-rose-300">Error:</span> {{ $debugTrace['elk']['error'] }}
+                            </div>
+                            @endif
+                        </div>
+                        @else
+                        <div class="text-slate-500 italic py-6 text-center text-[11px]">
+                            ELK query was bypassed under the active search strategy configuration.
+                        </div>
+                        @endif
+                    </div>
+
+                    @if($debugTrace['elk']['attempted'] && !$debugTrace['elk']['error'])
+                    <div class="flex justify-between items-center text-[10px] pt-3 border-t border-slate-800 text-slate-400 mt-3">
+                        <span>Raw Hits: <strong class="text-amber-400 font-mono font-bold">{{ $debugTrace['elk']['hits_count'] }}</strong></span>
+                        <span>Filtered Applied: <strong class="text-amber-400 font-mono font-bold">{{ $debugTrace['elk']['filtered_count'] }}</strong></span>
+                        <span>Latency: <strong class="text-blue-400 font-mono font-bold">{{ $debugTrace['elk']['duration_ms'] }}ms</strong></span>
+                    </div>
+                    @endif
+                </div>
+
+                {{-- DB Trace Column --}}
+                <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3 relative overflow-hidden flex flex-col justify-between">
+                    <div class="absolute top-0 left-0 right-0 h-[2px] {{ $debugTrace['db']['attempted'] ? ($debugTrace['db']['status'] === 'Success' ? 'bg-emerald-500' : 'bg-rose-500') : 'bg-slate-700' }}"></div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-slate-200 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
+                                2. Database Connection
+                            </span>
+                            @if($debugTrace['db']['attempted'])
+                                @if($debugTrace['db']['status'] === 'Success')
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">SUCCESS</span>
+                                @else
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">ERROR</span>
+                                @endif
+                            @else
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700">SKIPPED</span>
+                            @endif
+                        </div>
+
+                        @if($debugTrace['db']['attempted'])
+                        <div class="space-y-2 text-slate-300 text-[11px] leading-relaxed">
+                            <div>
+                                <span class="text-slate-500">Connection Resolved:</span>
+                                <span class="font-bold text-purple-300 bg-purple-950/40 border border-purple-900/30 px-2 py-0.5 rounded-md font-mono select-all">
+                                    {{ $debugTrace['db']['connection'] }}
+                                </span>
+                            </div>
+                            <div class="space-y-1">
+                                <span class="text-slate-500">Executed Operations:</span>
+                                <div class="p-2.5 bg-slate-900 border border-slate-800/80 rounded-lg text-[10px] text-slate-400 select-all font-mono leading-normal break-words">
+                                    {{ $debugTrace['db']['query_details'] }}
+                                </div>
+                            </div>
+                            @if($debugTrace['db']['error'])
+                            <div class="p-2.5 bg-rose-950/20 border border-rose-900/30 rounded-lg text-rose-400 overflow-x-auto select-all leading-normal">
+                                <span class="font-bold text-rose-300">Error:</span> {{ $debugTrace['db']['error'] }}
+                            </div>
+                            @endif
+                        </div>
+                        @else
+                        <div class="text-slate-500 italic py-6 text-center text-[11px]">
+                            Postgres query was skipped because Elasticsearch returned results successfully.
+                        </div>
+                        @endif
+                    </div>
+
+                    @if($debugTrace['db']['attempted'] && !$debugTrace['db']['error'])
+                    <div class="flex justify-between items-center text-[10px] pt-3 border-t border-slate-800 text-slate-400 mt-3">
+                        <span>Records Found: <strong class="text-amber-400 font-mono font-bold">{{ $debugTrace['db']['results_count'] }}</strong></span>
+                        <span>Latency: <strong class="text-blue-400 font-mono font-bold">{{ $debugTrace['db']['duration_ms'] }}ms</strong></span>
+                    </div>
+                    @endif
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center text-[10px] border-t border-slate-800 pt-3 text-slate-500 gap-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400">Final Resolved Data Source:</span>
+                    <span class="px-2.5 py-0.5 rounded font-extrabold text-[10px] bg-slate-800 border border-slate-700 text-amber-300 uppercase tracking-wide font-mono">
+                        {{ $debugTrace['final_source'] }}
+                    </span>
+                </div>
+                <div class="text-slate-500 italic">
+                    * Displays search workflow trace details for the last query.
+                </div>
+            </div>
+        </div>
+        @endif
+
         {{-- Results Section --}}
         @if($trackResult !== null)
         @if(count($trackResult) > 0)
