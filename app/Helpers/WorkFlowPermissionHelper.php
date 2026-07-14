@@ -408,7 +408,7 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-reject-recomended-beneficiary', $schemeId);
     }
-    public static function canAnyAyRejectMenu($schemeId = null): bool
+    public static function canAnyAyRejectRevertMenu($schemeId = null): bool
     {
         return self::canAyRecommendationForRejectApprovedBeneficiary($schemeId) || self::canAyRejectRevertApprovedBeneficiary($schemeId) || self::canAyRejectRecommendedBeneficiary($schemeId);
     }
