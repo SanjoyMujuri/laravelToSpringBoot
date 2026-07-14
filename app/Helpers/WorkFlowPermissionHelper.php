@@ -444,6 +444,14 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-jks-pfe-consolidated-mis', $schemeId);
     }
+    public static function canApproveRejectBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('ay-approve-reject-beneficiary', $schemeId);
+    }
+    public static function canApproveRevertBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('ay-approve-revert-beneficiary', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

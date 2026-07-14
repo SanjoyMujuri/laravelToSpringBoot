@@ -130,7 +130,6 @@ class RecRejAppBeneficiary extends Component
                     ->update([
                         'next_level_role_id' => -103,
                         'application_status' => 'REJECTED_A',
-                        'approval_datetime' => now(),
                     ]);
 
                 // Get family metadata for log table
@@ -221,8 +220,9 @@ class RecRejAppBeneficiary extends Component
                     ->table('dbt_apy.families')
                     ->where('id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
-                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id')
+                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
                     ->first();
+                $revertRoleId = (strtolower($family->create_mode) === 'c') ? 4 : 9;
 
                 // Revert ALL members of this family back to Enquiry Officer
                 DB::connection($this->connWrite)
@@ -231,7 +231,7 @@ class RecRejAppBeneficiary extends Component
                     ->where('lgd_district_code', $lgdDistCode)
                     ->where('is_deleted', false)
                     ->update([
-                        'next_level_role_id' => 10,
+                        'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED_A',
                     ]);
 
@@ -241,7 +241,7 @@ class RecRejAppBeneficiary extends Component
                     ->where('id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
                     ->update([
-                        'next_level_role_id' => 10,
+                        'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED_A',
                     ]);
 
@@ -253,27 +253,36 @@ class RecRejAppBeneficiary extends Component
                     ->where('is_deleted', false)
                     ->pluck('id', 'family_serial');
 
-                // Insert log rows (safe logging)
+                // Insert log rows (safe logging — bulk insert)
                 try {
+                    $logRows = [];
+                    $now     = now();
+                    $ip      = request()->ip();
+                    $userId  = Auth::id();
+
                     foreach ($memberIds as $familySerial => $memberId) {
+                        $logRows[] = [
+                            'family_id'                  => $familyId,
+                            'member_id'                  => $memberId,
+                            'tmp_application_id'         => $family->tmp_application_id ?? null,
+                            'op_type'                    => 'REVERTED_A',
+                            'user_id'                    => $userId,
+                            'remarks'                    => $remarks,
+                            'app_serial'                 => $family->app_serial ?? null,
+                            'family_serial'              => $familySerial,
+                            'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
+                            'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                            'ip_address'                 => $ip,
+                            'created_at'                 => $now,
+                            'updated_at'                 => $now,
+                        ];
+                    }
+
+                    if (!empty($logRows)) {
                         DB::connection($this->connWrite)
                             ->table('dbt_apy.accept_reject_info')
-                            ->insert([
-                                'family_id'                  => $familyId,
-                                'member_id'                  => $memberId,
-                                'tmp_application_id'         => $family->tmp_application_id ?? null,
-                                'op_type'                    => 'REVERTED_A',
-                                'user_id'                    => Auth::id(),
-                                'remarks'                    => $remarks,
-                                'app_serial'                 => $family->app_serial ?? null,
-                                'family_serial'              => $familySerial,
-                                'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
-                                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
-                                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                                'ip_address'                 => request()->ip(),
-                                'created_at'                 => now(),
-                                'updated_at'                 => now(),
-                            ]);
+                            ->insert($logRows);
                     }
                 } catch (\Exception $logEx) {
                     Log::warning('Log insert failed during EO revert: ' . $logEx->getMessage());
@@ -320,14 +329,11 @@ class RecRejAppBeneficiary extends Component
                 $query = DB::connection($connection)
                     ->table('dbt_apy.family_members as fm')
                     ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
+                    ->where('f.lgd_district_code', $this->district_id)
+                    ->where('fm.lgd_district_code', $this->district_id)
                     ->where('fm.next_level_role_id', 30)
                     ->where('fm.is_deleted', false)
                     ->where('f.is_deleted', false);
-
-                if ($this->district_id) {
-                    $query->where('f.lgd_district_code', $this->district_id)
-                        ->where('fm.lgd_district_code', $this->district_id);
-                }
 
                 $type = $this->search_type;
                 $value = trim($this->search_value);
@@ -351,7 +357,7 @@ class RecRejAppBeneficiary extends Component
                     }
                 }
 
-                $rawResults = $query->select(
+                $rawResults = $query->select([
                     'fm.id as member_id',
                     'fm.member_name',
                     'fm.aadhaar_no',
@@ -362,7 +368,7 @@ class RecRejAppBeneficiary extends Component
                     'f.created_by_dist_code',
                     'f.lgd_district_code',
                     'f.address'
-                )->orderBy('fm.member_name', 'asc')
+                ])->orderBy('fm.member_name', 'asc')
                     ->paginate($this->perPage);
 
                 // Decorate with computed display fields
