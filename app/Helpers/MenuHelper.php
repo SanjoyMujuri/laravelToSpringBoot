@@ -397,21 +397,9 @@ class MenuHelper
                 'permission' => 'canAnyAyRejectMenu',
                 'children' => [
                     [
-                        'label' => 'AY Recomendation for Reject Approved Beneficiary',
-                        'route' => 'ay-recommend-reject-approved-beneficiary',
-                        'permission' => 'canAyRecommendationForRejectApprovedBeneficiary',
-                        'icon' => $icons['child_chart'],
-                    ],
-                    [
                         'label' => 'AY Reject/Revert Approved Beneficiary',
                         'route' => 'ay-reject-revert-approved-beneficiary',
                         'permission' => 'canAyRejectRevertApprovedBeneficiary',
-                        'icon' => $icons['child_chart'],
-                    ],
-                    [
-                        'label' => 'AY Recomended for Reject Beneficiary',
-                        'route' => 'ay-reject-recomended-beneficiary',
-                        'permission' => 'canAyRejectRecommendedBeneficiary',
                         'icon' => $icons['child_chart'],
                     ],
                 ],
