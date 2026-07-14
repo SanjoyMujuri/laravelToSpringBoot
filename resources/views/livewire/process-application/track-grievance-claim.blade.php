@@ -343,9 +343,9 @@
             <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-2xl border border-gray-100 dark:border-gray-700">
                 
                 {{-- Modal Header --}}
-                <div class="px-6 py-4 border-b border-orange-600 flex items-center justify-between" style="background-color: #E27918;">
+                <div class="px-6 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 border-b border-orange-500/20 flex items-center justify-between shadow-[0_2px_10px_rgba(226,121,24,0.15)]">
                     <div class="flex items-center gap-3">
-                        <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-sm">
+                        <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/30 text-white shadow-inner backdrop-blur-sm">
                             @if($modal_type === 'grievance')
                             <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -356,44 +356,46 @@
                             </svg>
                             @endif
                         </div>
-                        <h3 class="text-lg font-extrabold tracking-wide leading-6 text-white uppercase drop-shadow-sm" id="modal-title">
+                        <h3 class="text-base md:text-lg font-bold tracking-wider leading-6 text-white uppercase drop-shadow-sm flex items-center gap-2" id="modal-title">
                             Submit {{ ucfirst($modal_type) }}
                         </h3>
                     </div>
                     <button type="button" wire:click="closeModal" class="rounded-full p-1.5 bg-white/10 text-white hover:bg-white/20 transition-colors focus:outline-none focus:ring-2 focus:ring-white">
                         <span class="sr-only">Close panel</span>
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
                 </div>
 
                 {{-- Modal Body --}}
                 <div class="px-6 py-6">
-                    <div class="bg-orange-50/60 dark:bg-orange-950/10 rounded-xl p-5 mb-6 border border-orange-200/60 dark:border-orange-950/30 shadow-sm relative overflow-hidden">
-                        <div class="absolute top-0 left-0 w-1.5 h-full bg-orange-500"></div>
-                        <h4 class="text-xs font-extrabold text-orange-800 dark:text-orange-400 mb-4 uppercase tracking-wider flex items-center gap-1.5">
-                            <svg class="w-4.5 h-4.5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            Target Application
+                    <div class="bg-gradient-to-br from-orange-50/70 via-orange-50/40 to-amber-50/10 dark:from-orange-950/10 dark:via-orange-950/5 dark:to-transparent rounded-2xl p-5 mb-6 border border-orange-200/40 dark:border-orange-900/30 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-orange-500 to-amber-500"></div>
+                        <h4 class="text-xs font-bold text-orange-800 dark:text-orange-400 mb-4 uppercase tracking-wider flex items-center gap-2">
+                            <span class="p-1 rounded-lg bg-orange-100/80 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </span>
+                            Target Application Details
                         </h4>
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
-                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Beneficiary ID</span>
-                                <span class="font-mono text-sm font-bold text-gray-900 dark:text-white mt-1">{{ $selected_application['app_serial'] }}</span>
+                            <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
+                                <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Beneficiary ID</span>
+                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['app_serial'] }}</span>
                             </div>
-                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
-                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Applicant Name</span>
-                                <span class="text-sm font-extrabold text-gray-900 dark:text-white mt-1 truncate" title="{{ $selected_application['name'] }}">{{ $selected_application['name'] }}</span>
+                            <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
+                                <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Applicant Name</span>
+                                <span class="text-xs font-extrabold text-gray-950 dark:text-white mt-1.5 break-words leading-tight" title="{{ $selected_application['name'] }}">{{ $selected_application['name'] }}</span>
                             </div>
-                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
-                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Aadhaar No</span>
-                                <span class="font-mono text-sm font-bold text-gray-900 dark:text-white mt-1">{{ $selected_application['aadhaar_no'] }}</span>
+                            <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
+                                <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Aadhaar No</span>
+                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['aadhaar_no'] }}</span>
                             </div>
-                            <div class="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-orange-100 dark:border-gray-700 shadow-sm flex flex-col justify-between">
-                                <span class="text-[10px] font-extrabold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Mobile No</span>
-                                <span class="font-mono text-sm font-bold text-gray-900 dark:text-white mt-1">{{ $selected_application['mobile_no'] }}</span>
+                            <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
+                                <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Mobile No</span>
+                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['mobile_no'] }}</span>
                             </div>
                         </div>
                     </div>
@@ -401,43 +403,43 @@
                     <form id="modal-form" wire:submit.prevent="submitForm" class="space-y-5">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     Submitter Name <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model.defer="objector_name" required maxlength="250"
-                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600"
                                     placeholder="Enter Name">
                                 @error('objector_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
                             @if($modal_type === 'grievance')
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     Father's Name <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model.defer="father_name" required maxlength="250"
-                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600"
                                     placeholder="Enter Father's Name">
                                 @error('father_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             @endif
 
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     Mobile Number <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model.defer="objector_mobile" required maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
-                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600"
                                     placeholder="10-digit Mobile No">
                                 @error('objector_mobile') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
                             <div class="min-w-0">
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     Select Reason <span class="text-red-500">*</span>
                                 </label>
                                 <select wire:model.defer="reason_id" required
-                                    class="w-full truncate px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm">
+                                    class="w-full truncate px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 cursor-pointer">
                                     <option value="">-- Select Reason --</option>
                                     @foreach($reasons as $reason)
                                     <option value="{{ $reason['id'] }}" title="{{ $reason['name'] }}">{{ $reason['name'] }}</option>
@@ -448,28 +450,34 @@
 
                             @if($modal_type === 'grievance')
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     Full Address (District, Block/Municipality, GP/Ward) <span class="text-red-500">*</span>
                                 </label>
                                 <textarea wire:model.defer="objector_address" rows="2" maxlength="1000" required
-                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm"
-                                    placeholder="E.g.District Name, Block/Municipality Name, GP/Ward Name"></textarea>
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 resize-none"
+                                    placeholder="E.g. District Name, Block/Municipality Name, GP/Ward Name"></textarea>
                                 @error('objector_address') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             @endif
 
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     {{ $documentRules['button_text'] ?? 'Upload Document / দাবি নথি আপলোড করুন' }} (Optional)
                                 </label>
                                 <div class="flex items-center justify-center w-full">
-                                    <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-24 border-2 border-orange-200 border-dashed rounded-lg cursor-pointer bg-orange-50/10 hover:bg-orange-50/30 dark:bg-gray-700 dark:border-gray-600 dark:hover:border-gray-500 dark:hover:bg-gray-600 transition-colors">
-                                        <div class="flex flex-col items-center justify-center pt-3 pb-3 text-center">
-                                            <svg class="w-6 h-6 mb-1 text-orange-500/80" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
-                                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
-                                            </svg>
-                                            <p class="text-[11px] text-gray-600 dark:text-gray-300"><span class="font-bold">Click to upload</span> or drag and drop</p>
-                                            <p class="text-[9px] text-gray-500 dark:text-gray-400">{{ $documentRules['displayExtensions'] ?? 'PDF, JPG, PNG' }} (Max {{ $documentRules['maxSize'] ?? 400 }}KB)</p>
+                                    <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-orange-200 dark:border-gray-700 rounded-xl cursor-pointer bg-orange-50/5 hover:bg-orange-50/15 dark:bg-gray-800/10 dark:hover:bg-gray-700/20 hover:border-orange-400 dark:hover:border-orange-500 transition-all duration-200 group relative">
+                                        <div class="flex flex-col items-center justify-center text-center">
+                                            <div class="p-1.5 rounded-lg bg-orange-100/55 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 group-hover:scale-110 transition-transform duration-200 mb-1.5">
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                                </svg>
+                                            </div>
+                                            <p class="text-[11px] text-gray-700 dark:text-gray-300 font-medium">
+                                                <span class="text-orange-600 dark:text-orange-400 font-bold hover:underline">Click to upload</span> or drag & drop
+                                            </p>
+                                            <p class="text-[9px] text-gray-500 dark:text-gray-400 mt-0.5 tracking-wide uppercase">
+                                                {{ $documentRules['displayExtensions'] ?? 'PDF, JPG, PNG' }} (Max {{ $documentRules['maxSize'] ?? 400 }}KB)
+                                            </p>
                                         </div>
                                         <input id="dropzone-file" type="file" wire:model="document" accept=".{{ str_replace(',', ',.', $documentRules['extensions'] ?? 'pdf,jpg,jpeg,png') }}" class="hidden" />
                                     </label>
@@ -477,9 +485,9 @@
                                 <div wire:loading wire:target="document" class="text-xs text-orange-500 mt-1 font-bold">Uploading...</div>
                                 @if($document)
                                     <div x-data="{ modalOpen: false, modalSrc: '' }" class="mt-2 flex flex-col gap-1">
-                                        <div class="flex items-center gap-2">
-                                            <span class="text-xs text-green-600 font-bold flex items-center gap-1">
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        <div class="flex items-center flex-wrap gap-2.5 p-2 bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-100 dark:border-emerald-950/30 rounded-xl">
+                                            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 bg-emerald-100 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg">
+                                                <svg class="w-3.5 h-3.5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                                                 Uploaded
                                             </span>
                                             
@@ -490,21 +498,21 @@
                                                         modalSrc = res.data;
                                                         modalOpen = true;
                                                     }
-                                                " class="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs font-medium transition-colors">
+                                                " class="flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-xs font-semibold transition-colors bg-blue-50 dark:bg-blue-950/20 px-2 py-0.5 rounded-lg border border-blue-100/50 dark:border-blue-950/30">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                                     View
                                                 </button>
                                             @endif
 
                                             <button type="button" wire:click="downloadDocument"
-                                                class="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs font-medium transition-colors">
+                                                class="flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-xs font-semibold transition-colors bg-blue-50 dark:bg-blue-950/20 px-2 py-0.5 rounded-lg border border-blue-100/50 dark:border-blue-950/30">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                                                 Download
                                             </button>
                                             
                                             <button type="button" wire:click="removeDocument"
-                                                class="flex items-center gap-1 text-red-600 hover:text-red-800 text-xs font-medium transition-colors">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                                class="flex items-center gap-1 text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 text-xs font-semibold transition-colors bg-rose-50 dark:bg-rose-950/20 px-2 py-0.5 rounded-lg border border-rose-100/50 dark:border-rose-950/30 ml-auto">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                                 Remove
                                             </button>
                                         </div>
@@ -531,11 +539,11 @@
                             </div>
 
                             <div class="@if($modal_type !== 'grievance') md:col-span-2 @endif">
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     Remarks
                                 </label>
                                 <textarea wire:model.defer="remarks" rows="3" maxlength="1000"
-                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-sm h-[96px]"
+                                    class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 resize-none h-[96px]"
                                     placeholder="Write your remarks here (optional)"></textarea>
                                 @error('remarks') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -544,18 +552,17 @@
                 </div>
 
                 {{-- Modal Footer --}}
-                <div class="bg-gray-50 dark:bg-gray-800/80 px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex flex-row-reverse gap-3">
+                <div class="bg-gray-50/80 dark:bg-gray-800/80 backdrop-blur-md px-6 py-5 border-t border-gray-100 dark:border-gray-700 flex flex-row-reverse gap-3 rounded-b-2xl shadow-inner">
                     <button type="submit" form="modal-form" wire:loading.attr="disabled"
-                        class="inline-flex w-full justify-center items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-bold text-white shadow-md sm:w-auto transition-all duration-200 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500"
-                        style="background-color: #E27918;">
+                        class="inline-flex w-full justify-center items-center gap-2 rounded-xl px-6 py-3 text-sm font-extrabold text-white shadow-lg bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 shadow-orange-500/20 hover:shadow-orange-500/30 sm:w-auto transition-all duration-200 transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed">
                         <svg wire:loading wire:target="submitForm" class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <svg wire:loading.remove wire:target="submitForm" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        <svg wire:loading.remove wire:target="submitForm" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                         Submit {{ ucfirst($modal_type) }}
                     </button>
-                    <button type="button" wire:click="closeModal" class="mt-3 inline-flex w-full justify-center rounded-lg bg-white dark:bg-gray-700 px-6 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-200 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 sm:mt-0 sm:w-auto transition-all focus:outline-none focus:ring-2 focus:ring-gray-400">
+                    <button type="button" wire:click="closeModal" class="mt-3 inline-flex w-full justify-center rounded-xl bg-white dark:bg-gray-700 px-6 py-3 text-sm font-extrabold text-gray-700 dark:text-gray-200 shadow-sm border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 sm:mt-0 sm:w-auto transition-all duration-200 transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer">
                         Cancel
                     </button>
                 </div>
