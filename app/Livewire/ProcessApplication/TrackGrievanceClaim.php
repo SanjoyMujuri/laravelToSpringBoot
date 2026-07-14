@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Auth;
 use App\Services\DocumentService;
 use Illuminate\Support\Facades\Http;
+use App\Services\ElkSearchHelper;
 
 class TrackGrievanceClaim extends Component
 {
@@ -23,6 +24,7 @@ class TrackGrievanceClaim extends Component
 
     public ?array $trackResult = null;
     public $reasons = [];
+    public string $elk_connection = 'track_application';
 
     // Modal and Submission Fields
     public bool $is_modal_open = false;
@@ -145,22 +147,9 @@ class TrackGrievanceClaim extends Component
             }
         }
         try {
-            $elkDbConfig = config('services.elk.elk_db', 2);
-            $results = [];
-
-            if ($elkDbConfig == 0) {
-                // ELK only
-                $results = $this->queryElasticsearch($type, $value, $district);
-            } elseif ($elkDbConfig == 1) {
-                // DB only
-                $results = $this->queryDatabase($type, $value, $district);
-            } else {
-                // First ELK, if empty then DB
-                $results = $this->queryElasticsearch($type, $value, $district);
-                if (empty($results)) {
-                    $results = $this->queryDatabase($type, $value, $district);
-                }
-            }
+            $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function($results, $familiesMap) {
+                return $this->formatQueryResults($results, $familiesMap);
+            });
         } catch (\Exception $searchException) {
             Log::error('Search failed in TrackGrievanceClaim: ' . $searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
@@ -409,162 +398,6 @@ class TrackGrievanceClaim extends Component
         }
 
         return true;
-    }
-
-    protected function queryElasticsearch(string $type, string $value, $district): array
-    {
-        $elkHost = 'http://172.25.134.250:9200';
-        if (!str_starts_with($elkHost, 'http')) {
-            $elkHost = 'http://' . $elkHost;
-        }
-        $zone = app(\App\Services\ZoneDatabaseManager::class)->resolveZone((int) $district);
-        $index = $zone === 'zone2' ? 'apy_family_member_data_all_z2' : 'apy_family_member_data_all_z1';
-        $url = "{$elkHost}/{$index}/_search";
-
-        $field = $type === 'application_id' ? 'app_serial' : $type;
-
-        $mustConditions = [
-            [
-                'match' => [
-                    $field => $value
-                ]
-            ]
-        ];
-
-        if ($district) {
-            $mustConditions[] = [
-                'match' => [
-                    'lgd_district_code' => $district
-                ]
-            ];
-        }
-
-        $payload = [
-            'size' => 100,
-            'query' => [
-                'bool' => [
-                    'must' => $mustConditions
-                ]
-            ]
-        ];
-
-        try {
-            $response = Http::timeout(5)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->post($url, $payload);
-
-            if ($response->successful()) {
-                $data = $response->json();
-                $hits = $data['hits']['hits'] ?? [];
-                $results = [];
-                foreach ($hits as $hit) {
-                    $source = $hit['_source'] ?? [];
-
-                    // Filter: must have applied for annapurna bhandar
-                    $applyingVal = $source['applying_for_annapurna_bhandar'] ?? $source['applyingforannapurnabhandar'] ?? null;
-                    $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't');
-
-                    if (!$isApplying) {
-                        continue;
-                    }
-
-                    $results[] = [
-                        'family_id' => $source['family_id'] ?? $source['familyid'] ?? null,
-                        'member_id' => $source['id'] ?? $source['member_id'] ?? null,
-                        'lgd_district_code' => $source['lgd_district_code'] ?? $source['lgddistrictcode'] ?? $district,
-                        'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? $source['lgdblockmccode'] ?? null,
-                        'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? $source['lgdgpwardcode'] ?? null,
-                        'app_serial' => $source['app_serial'] ?? $source['appaserial'] ?? 'N/A',
-                        'family_serial' => $source['family_serial'] ?? $source['familyserial'] ?? null,
-                        'head_of_family_id' => $source['head_of_family_id'] ?? $source['headoffamilyid'] ?? null,
-                        'name' => $source['member_name'] ?? $source['membername'] ?? 'N/A',
-                        'aadhaar_no' => $source['aadhaar_no'] ?? $source['aadhaarno'] ?? 'N/A',
-                        'mobile_no' => $source['mobile_no'] ?? $source['mobileno'] ?? 'N/A',
-                        'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
-                    ];
-                }
-                return $results;
-            }
-        } catch (\Exception $e) {
-            Log::warning('Elasticsearch query error in TrackGrievanceClaim: ' . $e->getMessage());
-        }
-        return [];
-    }
-
-    protected function queryDatabase(string $type, string $value, $district): array
-    {
-        $connection = \App\Facades\ZoneDB::getReadConnection((int) $district);
-
-        if ($type === 'application_id') {
-            $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
-                ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
-                ->where('f.lgd_district_code', $district)
-                ->where('fm.is_deleted', false)
-                ->where('f.is_deleted', false)
-                ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
-            if (is_numeric($value)) {
-                $query->where('f.app_serial', (int) $value);
-            } else {
-                $query->whereRaw('f.app_serial::text = ?', [$value]);
-            }
-            $results = $query->select(
-                'f.id as family_id',
-                'f.app_serial',
-                'f.family_serial',
-                'f.head_of_family_id',
-                'f.lgd_block_mc_code',
-                'f.lgd_gp_ward_code',
-                'f.lgd_district_code',
-                'fm.id as member_id',
-                'fm.member_name',
-                'fm.aadhaar_no',
-                'fm.mobile_no',
-                'f.created_at'
-            )->orderBy('f.created_at', 'desc')->get();
-
-            return $this->formatQueryResults($results, null);
-        } else {
-            $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
-                ->select([
-                    'fm.id as member_id',
-                    'fm.member_name',
-                    'fm.mobile_no',
-                    'fm.aadhaar_no',
-                    'fm.lgd_district_code',
-                    'fm.family_id',
-                ])
-                ->where('fm.lgd_district_code', $district)
-                ->where('fm.is_deleted', false)
-                ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
-
-            if ($type === 'aadhaar_no') {
-                $query->where('fm.aadhaar_no', $value);
-            } elseif ($type === 'mobile_no') {
-                $query->where('fm.mobile_no', $value);
-            }
-
-            $results = $query->get();
-
-            $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
-            $familiesMap = [];
-            if (!empty($familyIds)) {
-                $familiesData = DB::connection($connection)->table('dbt_apy.families')
-                    ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
-                    ->where('lgd_district_code', $district)
-                    ->where(function ($q) use ($familyIds) {
-                        foreach ($familyIds as $id) {
-                            $q->orWhere('id', $id);
-                        }
-                    })
-                    ->where('is_deleted', false)
-                    ->get();
-                foreach ($familiesData as $fd) {
-                    $familiesMap[$fd->id] = $fd;
-                }
-            }
-
-            return $this->formatQueryResults($results, $familiesMap);
-        }
     }
 
     protected function formatQueryResults($results, $familiesMap)
