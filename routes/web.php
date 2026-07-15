@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AadhaarCheckerController;
 use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
@@ -335,7 +336,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-status-consolidated-mis-approver', 'approverIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisApprover')->name('ay-status-consolidated-mis-approver');
         Route::get('/ay-jks-pfe-consolidated-mis', 'JksPfeConsolidatedMisIndex')->middleware('permission.redirect:canAyJksPfeConsolidatedMis')->name('ay-jks-pfe-consolidated-mis');
     });
+
+    Route::controller(AdminController::class)->group(function () {
+        Route::get('/lgd-mismatch-report', 'lgdMismatchReport')->name('lgd-mismatch-report');
+    });
 });
+
 
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 
@@ -345,3 +351,4 @@ Route::controller(DocumentTestController::class)->group(function () {
     Route::get('/document-tester', 'index')->name('document-tester.index');
     Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');
 });
+
