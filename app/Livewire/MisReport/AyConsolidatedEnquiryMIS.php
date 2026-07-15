@@ -288,12 +288,27 @@ class AyConsolidatedEnquiryMIS extends Component
 
     private function getBlockSubdivisionReport(int $districtId): array
     {
-        $stats = $this->fetchAndMerge(
+        $blockStats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_block_mc_code',
             'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
             [$districtId]
         );
+
+        $subdivisionStats = $this->fetchAndMerge(
+            $this->resolveConnections(),
+            'created_by_local_body_code',
+            'lgd_district_code = ? AND created_by_local_body_code IS NOT NULL',
+            [$districtId]
+        );
+
+        $stats = [];
+        foreach ($blockStats as $code => $data) {
+            $stats[$code] = $data;
+        }
+        foreach ($subdivisionStats as $code => $data) {
+            $stats[$code] = $data;
+        }
 
         $blocks = Block::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($b) => (object) ['location_id' => $b->lgd_code, 'location_name' => strtoupper($b->name) . ' (Block)']);
