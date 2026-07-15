@@ -25,10 +25,35 @@ class DocumentTestController extends Controller
      */
     public function index(Request $request)
     {
-        $responseId       = $request->query('response_id');
-        $districtId       = $request->query('district_id');
-        $mobileNo         = $request->query('mobile_no');
-        $familyMemberId   = $request->query('family_member_id');
+        // Handle clear request
+        if ($request->has('clear')) {
+            session()->forget(['dt_district_id', 'dt_mobile_no', 'dt_family_member_id']);
+            return redirect()->route('document-tester.index');
+        }
+
+        // If there are query parameters in the URL, save them to session and redirect
+        if ($request->hasAny(['district_id', 'mobile_no', 'family_member_id'])) {
+            if ($request->has('district_id')) {
+                session(['dt_district_id' => $request->query('district_id')]);
+            }
+            if ($request->has('mobile_no')) {
+                session(['dt_mobile_no' => $request->query('mobile_no')]);
+            }
+            if ($request->has('family_member_id')) {
+                session(['dt_family_member_id' => $request->query('family_member_id')]);
+            } else {
+                // If they submitted the main search form without family_member_id, clear the previous selection
+                session()->forget('dt_family_member_id');
+            }
+
+            return redirect()->route('document-tester.index');
+        }
+
+        // Retrieve values from session
+        $districtId       = session('dt_district_id');
+        $mobileNo         = session('dt_mobile_no');
+        $familyMemberId   = session('dt_family_member_id');
+        $responseId       = null;
 
         // Fetch all active districts for the dropdown
         $districts = \App\Models\District::orderBy('name', 'asc')->get();
@@ -77,6 +102,7 @@ class DocumentTestController extends Controller
                 // If familyMemberId is not explicitly set, auto-select the first matched member
                 if (!$familyMemberId && !empty($matchedMembers)) {
                     $familyMemberId = $matchedMembers[0]->id;
+                    session(['dt_family_member_id' => $familyMemberId]);
                 }
             }
 

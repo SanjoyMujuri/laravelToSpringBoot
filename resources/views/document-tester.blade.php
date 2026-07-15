@@ -246,54 +246,12 @@
 </div>
 
 <!-- ══════════════════════════════════════════════════
-     SECTION 1: Direct document view by response_id
-     ══════════════════════════════════════════════════ -->
-<div class="card">
-    <div class="card-title"><span class="dot" style="background:#f97316"></span> Direct Document View (by Response ID)</div>
-
-    <form method="GET" action="{{ route('document-tester.index') }}">
-        {{-- preserve other query params --}}
-        @if($familyMemberId)<input type="hidden" name="family_member_id" value="{{ $familyMemberId }}">@endif
-        @if($districtId)<input type="hidden" name="district_id" value="{{ $districtId }}">@endif
-        @if($mobileNo)<input type="hidden" name="mobile_no" value="{{ $mobileNo }}">@endif
-
-        <div class="form-grid">
-            <div class="form-group">
-                <label>Response ID (Document Storage ID)</label>
-                <input type="text" name="response_id"
-                       value="{{ $responseId }}"
-                       placeholder="e.g. abc123-uuid-from-db" />
-            </div>
-        </div>
-
-        <div class="btn-row">
-            <button type="submit" class="btn btn-primary">🔍 Preview Document</button>
-            @if($responseId)
-                <a href="{{ route('document-tester.view', ['response_id' => $responseId]) }}"
-                   target="_blank" class="btn btn-success">⬆ Open in New Tab</a>
-            @endif
-        </div>
-    </form>
-
-    @if($responseId)
-        <hr class="divider">
-        <div class="card-title"><span class="dot" style="background:#22c55e"></span> Preview: {{ $responseId }}</div>
-        <iframe class="viewer-frame"
-                src="{{ route('document-tester.view', ['response_id' => $responseId]) }}"
-                title="Document Preview">
-        </iframe>
-    @endif
-</div>
-
-<!-- ══════════════════════════════════════════════════
-     SECTION 2: Browse documents by family_member_id
+     SECTION: Browse documents by family member
      ══════════════════════════════════════════════════ -->
 <div class="card">
     <div class="card-title"><span class="dot" style="background:#8b5cf6"></span> Browse Documents by Family Member</div>
 
     <form method="GET" action="{{ route('document-tester.index') }}" id="member-form">
-        @if($responseId)<input type="hidden" name="response_id" value="{{ $responseId }}">@endif
-
         <div class="form-grid">
             <div class="form-group">
                 <label>District</label>
@@ -313,19 +271,12 @@
                        value="{{ $mobileNo }}"
                        placeholder="Enter 10-digit mobile number" />
             </div>
-            <div class="form-group">
-                <label>Or Family Member ID (UUID) [Optional]</label>
-                <input type="text" name="family_member_id"
-                       id="family_member_id_input"
-                       value="{{ $familyMemberId }}"
-                       placeholder="UUID of the family member" />
-            </div>
         </div>
 
         <div class="btn-row">
             <button type="submit" class="btn btn-primary">🔎 Load Documents</button>
             @if($familyMemberId || $mobileNo || $districtId)
-                <a href="{{ route('document-tester.index') }}" class="btn btn-outline">✕ Clear</a>
+                <a href="{{ route('document-tester.index', ['clear' => 1]) }}" class="btn btn-outline">✕ Clear</a>
             @endif
         </div>
     </form>
@@ -337,11 +288,7 @@
             <div class="card-title" style="margin-bottom: 0.5rem;"><span class="dot" style="background:#3b82f6"></span> Family Members found with Mobile No: {{ $mobileNo }}</div>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                 @foreach($matchedMembers as $member)
-                    <a href="{{ route('document-tester.index', array_filter([
-                           'district_id' => $districtId,
-                           'mobile_no' => $mobileNo,
-                           'family_member_id' => $member->id,
-                       ])) }}" 
+                    <a href="{{ route('document-tester.index', ['family_member_id' => $member->id]) }}" 
                        class="btn {{ $member->id === $familyMemberId ? 'btn-primary' : 'btn-outline' }}"
                        style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
                        {{ $member->member_name }} {{ $member->is_hof ? '(HoF)' : '' }} - Family Serial: #{{ $member->family_serial }}
@@ -375,9 +322,7 @@
         @if(empty($documents))
             <div class="empty-state">
                 <div class="icon">📂</div>
-                <p>No documents found for family member ID:<br>
-                    <code style="color:#94a3b8">{{ $familyMemberId }}</code>
-                </p>
+                <p>No documents found for this family member.</p>
             </div>
         @else
             <div class="alert alert-info" style="margin-bottom:1rem;">
@@ -390,8 +335,6 @@
                         <tr>
                             <th>#</th>
                             <th>Document Type</th>
-                            <th>Doc Type ID</th>
-                            <th>Response ID</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -403,12 +346,6 @@
                                     <span class="badge badge-blue">{{ $doc['doc_name'] }}</span>
                                 </td>
                                 <td>
-                                    <span class="badge badge-green">{{ $doc['doc_type_id'] }}</span>
-                                </td>
-                                <td>
-                                    <span class="response-id">{{ $doc['response_id'] }}</span>
-                                </td>
-                                <td>
                                     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
                                         {{-- Open in new tab --}}
                                         <a href="{{ $doc['view_url'] }}"
@@ -416,17 +353,6 @@
                                            class="btn btn-success"
                                            style="padding:0.35rem 0.8rem;font-size:0.78rem;">
                                             👁 View
-                                        </a>
-                                        {{-- Preview inline (reload page with response_id) --}}
-                                        <a href="{{ route('document-tester.index', array_filter([
-                                               'response_id'       => $doc['response_id'],
-                                               'family_member_id'  => $familyMemberId,
-                                               'district_id'       => $districtId,
-                                               'mobile_no'         => $mobileNo,
-                                           ])) }}"
-                                           class="btn btn-outline"
-                                           style="padding:0.35rem 0.8rem;font-size:0.78rem;">
-                                            🖼 Preview
                                         </a>
                                     </div>
                                 </td>
@@ -436,32 +362,6 @@
                 </table>
             </div>
         @endif
-    @endif
-</div>
-
-{{-- ── Quick Reference ── --}}
-<div class="card">
-    <div class="card-title"><span class="dot" style="background:#64748b"></span> Quick Reference — Document Types</div>
-    <div style="overflow-x:auto;">
-        <table class="doc-table">
-            <thead>
-                <tr>
-                    <th>Doc Type ID</th>
-                    <th>Document Name</th>
-                    <th>Allowed Extensions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($docMasterMap as $typeId => $doc)
-                    <tr>
-                        <td><span class="badge badge-blue">{{ $typeId }}</span></td>
-                        <td>{{ $doc['doc_name'] }}</td>
-                        <td style="color:#64748b;font-size:0.78rem;">{{ $doc['extensions'] ?? '—' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
 </div>
 
 <script>
