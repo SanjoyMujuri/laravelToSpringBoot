@@ -254,7 +254,8 @@
     <form method="GET" action="{{ route('document-tester.index') }}">
         {{-- preserve other query params --}}
         @if($familyMemberId)<input type="hidden" name="family_member_id" value="{{ $familyMemberId }}">@endif
-        @if($lgdDistrictCode)<input type="hidden" name="lgd_district_code" value="{{ $lgdDistrictCode }}">@endif
+        @if($districtId)<input type="hidden" name="district_id" value="{{ $districtId }}">@endif
+        @if($mobileNo)<input type="hidden" name="mobile_no" value="{{ $mobileNo }}">@endif
 
         <div class="form-grid">
             <div class="form-group">
@@ -295,14 +296,25 @@
 
         <div class="form-grid">
             <div class="form-group">
-                <label>LGD District Code</label>
-                <input type="text" name="lgd_district_code"
-                       id="lgd_district_code"
-                       value="{{ $lgdDistrictCode }}"
-                       placeholder="e.g. 310" />
+                <label>District</label>
+                <select name="district_id" id="district_id" required>
+                    <option value="">-- Select District --</option>
+                    @foreach($districts as $d)
+                        <option value="{{ $d->id }}" {{ $d->id == $districtId ? 'selected' : '' }}>
+                            {{ $d->name }} (LGD: {{ $d->lgd_code }})
+                        </option>
+                    @endforeach
+                </select>
             </div>
             <div class="form-group">
-                <label>Family Member ID (UUID)</label>
+                <label>Mobile Number</label>
+                <input type="text" name="mobile_no"
+                       id="mobile_no"
+                       value="{{ $mobileNo }}"
+                       placeholder="Enter 10-digit mobile number" />
+            </div>
+            <div class="form-group">
+                <label>Or Family Member ID (UUID) [Optional]</label>
                 <input type="text" name="family_member_id"
                        id="family_member_id_input"
                        value="{{ $familyMemberId }}"
@@ -312,11 +324,32 @@
 
         <div class="btn-row">
             <button type="submit" class="btn btn-primary">🔎 Load Documents</button>
-            @if($familyMemberId)
+            @if($familyMemberId || $mobileNo || $districtId)
                 <a href="{{ route('document-tester.index') }}" class="btn btn-outline">✕ Clear</a>
             @endif
         </div>
     </form>
+
+    {{-- ── Matched Members by Mobile No ── --}}
+    @if(!empty($matchedMembers))
+        <hr class="divider">
+        <div style="margin-bottom: 1rem;">
+            <div class="card-title" style="margin-bottom: 0.5rem;"><span class="dot" style="background:#3b82f6"></span> Family Members found with Mobile No: {{ $mobileNo }}</div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                @foreach($matchedMembers as $member)
+                    <a href="{{ route('document-tester.index', array_filter([
+                           'district_id' => $districtId,
+                           'mobile_no' => $mobileNo,
+                           'family_member_id' => $member->id,
+                       ])) }}" 
+                       class="btn {{ $member->id === $familyMemberId ? 'btn-primary' : 'btn-outline' }}"
+                       style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                       {{ $member->member_name }} {{ $member->is_hof ? '(HoF)' : '' }} - Family Serial: #{{ $member->family_serial }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     {{-- ── Dropdown: Switch member within same family ── --}}
     @if(!empty($membersList))
@@ -388,7 +421,8 @@
                                         <a href="{{ route('document-tester.index', array_filter([
                                                'response_id'       => $doc['response_id'],
                                                'family_member_id'  => $familyMemberId,
-                                               'lgd_district_code' => $lgdDistrictCode,
+                                               'district_id'       => $districtId,
+                                               'mobile_no'         => $mobileNo,
                                            ])) }}"
                                            class="btn btn-outline"
                                            style="padding:0.35rem 0.8rem;font-size:0.78rem;">
@@ -433,12 +467,11 @@
 <script>
 /**
  * When the user picks a different member from the dropdown,
- * reload the page preserving lgd_district_code and response_id.
+ * reload the page preserving other query parameters.
  */
 function switchMember(memberId) {
     const url = new URL(window.location.href);
     url.searchParams.set('family_member_id', memberId);
-    // Keep response_id & lgd_district_code if present
     window.location.href = url.toString();
 }
 </script>

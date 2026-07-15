@@ -26,8 +26,27 @@ class DocumentTestController extends Controller
     public function index(Request $request)
     {
         $responseId       = $request->query('response_id');
+        $districtId       = $request->query('district_id');
+        $mobileNo         = $request->query('mobile_no');
         $familyMemberId   = $request->query('family_member_id');
-        $lgdDistrictCode  = $request->query('lgd_district_code');
+
+        // Fetch all active districts for the dropdown
+        $districts = \App\Models\District::orderBy('name', 'asc')->get();
+
+        $lgdDistrictCode = null;
+        $conn = null;
+
+        if ($districtId) {
+            $selectedDistrict = \App\Models\District::find($districtId);
+            if ($selectedDistrict) {
+                $lgdDistrictCode = $selectedDistrict->lgd_code;
+                try {
+                    $conn = \App\Facades\ZoneDB::getReadConnection($selectedDistrict->id);
+                } catch (\Throwable $e) {
+                    Log::warning("Could not resolve zone connection for district ID: {$districtId}. Error: " . $e->getMessage());
+                }
+            }
+        }
 
         // Load document master JSON for type names
         $documentMasterPath = public_path('js/document-master.json');
@@ -39,63 +58,86 @@ class DocumentTestController extends Controller
         $docMasterMap = collect($documentMaster)->keyBy('doc_type_id')->toArray();
 
         // ── Fetch documents for the selected family_member_id ──
+        $matchedMembers = [];
         $documents   = [];
         $membersList = [];
         $familyId    = null;
 
-        if ($familyMemberId && $lgdDistrictCode) {
-            // Get the family_id so we can list all siblings for the dropdown
-            $memberRow = DB::table('dbt_apy.family_members')
-                ->where('id', $familyMemberId)
-                ->where('lgd_district_code', $lgdDistrictCode)
-                ->where('is_deleted', false)
-                ->select('id', 'family_id', 'member_name', 'is_hof', 'family_serial')
-                ->first();
-
-            if ($memberRow) {
-                $familyId = $memberRow->family_id;
-
-                // Fetch all members of the same family for the dropdown
-                $membersList = DB::table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
+        if ($conn && $lgdDistrictCode) {
+            // If mobile number is searched
+            if ($mobileNo) {
+                $matchedMembers = DB::connection($conn)->table('dbt_apy.family_members')
+                    ->where('mobile_no', $mobileNo)
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
-                    ->select('id', 'member_name', 'is_hof', 'family_serial')
-                    ->orderByDesc('is_hof')
-                    ->orderBy('family_serial')
+                    ->select('id', 'family_id', 'member_name', 'is_hof', 'family_serial', 'mobile_no')
                     ->get()
                     ->toArray();
 
-                // Fetch all documents for the selected member (no doc_type_id filter — show ALL)
-                $dbDocs = DB::table('dbt_apy.family_member_documents')
-                    ->where('family_member_id', $familyMemberId)
+                // If familyMemberId is not explicitly set, auto-select the first matched member
+                if (!$familyMemberId && !empty($matchedMembers)) {
+                    $familyMemberId = $matchedMembers[0]->id;
+                }
+            }
+
+            if ($familyMemberId) {
+                // Get the family_id so we can list all siblings for the dropdown
+                $memberRow = DB::connection($conn)->table('dbt_apy.family_members')
+                    ->where('id', $familyMemberId)
                     ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('is_deleted', false)
-                    ->select('family_member_id', 'doc_type_id', 'response_id', 'created_at')
-                    ->orderBy('doc_type_id')
-                    ->get();
+                    ->select('id', 'family_id', 'member_name', 'is_hof', 'family_serial')
+                    ->first();
 
-                foreach ($dbDocs as $doc) {
-                    $docName = $docMasterMap[$doc->doc_type_id]['doc_name'] ?? 'Document (type: ' . $doc->doc_type_id . ')';
-                    $documents[] = [
-                        'doc_type_id' => $doc->doc_type_id,
-                        'response_id' => $doc->response_id,
-                        'doc_name'    => $docName,
-                        'view_url'    => route('document-tester.view', ['response_id' => $doc->response_id]),
-                        'created_at'  => $doc->created_at,
-                    ];
+                if ($memberRow) {
+                    $familyId = $memberRow->family_id;
+
+                    // Fetch all members of the same family for the dropdown
+                    $membersList = DB::connection($conn)->table('dbt_apy.family_members')
+                        ->where('family_id', $familyId)
+                        ->where('lgd_district_code', $lgdDistrictCode)
+                        ->where('is_deleted', false)
+                        ->select('id', 'member_name', 'is_hof', 'family_serial')
+                        ->orderByDesc('is_hof')
+                        ->orderBy('family_serial')
+                        ->get()
+                        ->toArray();
+
+                    // Fetch all documents for the selected member (no doc_type_id filter — show ALL)
+                    $dbDocs = DB::connection($conn)->table('dbt_apy.family_member_documents')
+                        ->where('family_member_id', $familyMemberId)
+                        ->where('lgd_district_code', $lgdDistrictCode)
+                        ->where('is_deleted', false)
+                        ->select('family_member_id', 'doc_type_id', 'response_id', 'created_at')
+                        ->orderBy('doc_type_id')
+                        ->get();
+
+                    foreach ($dbDocs as $doc) {
+                        $docName = $docMasterMap[$doc->doc_type_id]['doc_name'] ?? 'Document (type: ' . $doc->doc_type_id . ')';
+                        $documents[] = [
+                            'doc_type_id' => $doc->doc_type_id,
+                            'response_id' => $doc->response_id,
+                            'doc_name'    => $docName,
+                            'view_url'    => route('document-tester.view', ['response_id' => $doc->response_id]),
+                            'created_at'  => $doc->created_at,
+                        ];
+                    }
                 }
             }
         }
 
         return view('document-tester', [
             'responseId'      => $responseId,
+            'districtId'      => $districtId,
+            'mobileNo'        => $mobileNo,
             'familyMemberId'  => $familyMemberId,
             'lgdDistrictCode' => $lgdDistrictCode,
             'documents'       => $documents,
             'membersList'     => $membersList,
             'familyId'        => $familyId,
             'docMasterMap'    => $docMasterMap,
+            'districts'       => $districts,
+            'matchedMembers'  => $matchedMembers,
         ]);
     }
 
