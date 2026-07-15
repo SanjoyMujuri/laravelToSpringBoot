@@ -441,7 +441,7 @@ class MenuHelper
                         'icon' => $icons['child_chart'],
                     ],
                     [
-                        'label' => 'AY JKS PFE Consolidated MIS',
+                        'label' => 'AY JKS PAE Consolidated MIS',
                         'route' => 'ay-jks-pfe-consolidated-mis',
                         'permission' => 'canAyJksPfeConsolidatedMis',
                         'icon' => $icons['child_chart'],
