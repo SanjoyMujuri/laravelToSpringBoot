@@ -4,10 +4,11 @@
         body:has(select#rural_urban option[value="1"]:checked) label[for="subdivision_id"]::after,
         body:has(select#rural_urban option[value="1"]:checked) label[for="blockurban"]::after {
             content: " *";
-            color: rgb(185 28 28); /* Tailwind text-red-700 */
+            color: rgb(185 28 28);
+            /* Tailwind text-red-700 */
             font-weight: 700;
         }
-        
+
         /* Add red star to Block if Rural (2) is selected */
         body:has(select#rural_urban option[value="2"]:checked) label[for="blockurban"]::after {
             content: " *";
@@ -28,10 +29,7 @@
                     {{ config('jblbConf.headLine') }}: Beneficiary Listing Applied in Annapurna Yojana.
                 </p>
             </div>
-            <svg class="w-12 h-12 text-white opacity-25" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
+            <x-icon.mis-report />
         </div>
 
         {{-- MIS Report Livewire Component --}}
