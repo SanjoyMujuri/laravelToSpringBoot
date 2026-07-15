@@ -270,7 +270,7 @@ class AyConsolidatedEnquiryMIS extends Component
     {
         $stats     = $this->fetchAndMerge(
             ['zone1_read', 'zone2_read'],
-            'created_by_dist_code'
+            'lgd_district_code'
         );
         $districts = District::where('is_active', 1)->orderBy('name', 'asc')->get();
 
@@ -290,8 +290,8 @@ class AyConsolidatedEnquiryMIS extends Component
     {
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
-            'created_by_local_body_code',
-            'created_by_dist_code = ? AND created_by_local_body_code IS NOT NULL',
+            'lgd_block_mc_code',
+            'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
             [$districtId]
         );
 
@@ -311,8 +311,8 @@ class AyConsolidatedEnquiryMIS extends Component
     {
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
-            'created_by_local_body_code',
-            'created_by_dist_code = ? AND created_by_local_body_code IS NOT NULL',
+            'lgd_block_mc_code',
+            'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL',
             [$districtId]
         );
 
@@ -370,7 +370,7 @@ class AyConsolidatedEnquiryMIS extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'lgd_district_code = ? AND created_by_local_body_code = ? AND lgd_gp_ward_code IS NOT NULL',
+            'lgd_district_code = ? AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL',
             [$districtId, $blockId]
         );
 
