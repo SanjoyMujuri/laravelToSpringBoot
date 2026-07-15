@@ -466,7 +466,7 @@ class AyConsolidatedVerificationMIS extends Component
                 'Verification Pending (Under Enquiry)',
                 'Verification Pending (Paid on 3rd June)',
                 'Verification Pending (JKS Marked)',
-                'Verification Pending (Physical Form Marked)',
+                'Verification Pending (Physical Application Marked)',
                 'Total Verification Completed',
             ]
         ];
@@ -479,7 +479,7 @@ class AyConsolidatedVerificationMIS extends Component
                 'Verification Pending (Under Enquiry)' => (int) $row['pending_under_enq'],
                 'Verification Pending (Paid on 3rd June)' => (int) $row['pending_paid_3rd_june'],
                 'Verification Pending (JKS Marked)' => (int) $row['pending_jks_marked'],
-                'Verification Pending (Physical Form Marked)' => (int) $row['pending_physical_marked'],
+                'Verification Pending (Physical Application Marked)' => (int) $row['pending_physical_marked'],
                 'Total Verification Completed' => (int) $row['total_verif_completed'],
             ];
         });
@@ -493,7 +493,7 @@ class AyConsolidatedVerificationMIS extends Component
                 'Verification Pending (Under Enquiry)' => (int) $t['pending_under_enq'],
                 'Verification Pending (Paid on 3rd June)' => (int) $t['pending_paid_3rd_june'],
                 'Verification Pending (JKS Marked)' => (int) $t['pending_jks_marked'],
-                'Verification Pending (Physical Form Marked)' => (int) $t['pending_physical_marked'],
+                'Verification Pending (Physical Application Marked)' => (int) $t['pending_physical_marked'],
                 'Total Verification Completed' => (int) $t['total_verif_completed'],
             ]);
         }

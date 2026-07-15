@@ -1,30 +1,35 @@
 @php
-/**
-* Helpers (available inside this blade only)
-*/
+    /**
+     * Helpers (available inside this blade only)
+     */
 
-/** Mask Aadhaar — show only last 4 digits */
-$maskAadhaar = fn(?string $no): string =>
-$no ? str_repeat('×', max(0, strlen(trim($no)) - 4)) . substr(trim($no), -4) : '—';
+    /** Mask Aadhaar — show only last 4 digits */
+    $maskAadhaar = fn(?string $no): string =>
+        $no ? str_repeat('×', max(0, strlen(trim($no)) - 4)) . substr(trim($no), -4) : '—';
 
-/** Build readable address from family row */
-$buildAddress = function ($row): string {
-$parts = [];
-if (strtoupper($row->area_type ?? '') === 'RURAL') {
-if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-if ($row->block ?? null) $parts[] = 'Block: ' . $row->block;
-if ($row->gp ?? null) $parts[] = 'GP: ' . $row->gp;
-} else {
-if ($row->district ?? null) $parts[] = 'Dist: ' . $row->district;
-if ($row->ulb ?? null) $parts[] = 'ULB: ' . $row->ulb;
-if ($row->ward ?? null) $parts[] = 'Ward: ' . $row->ward;
-}
-return $parts ? implode(' / ', $parts) : '—';
-};
+    /** Build readable address from family row */
+    $buildAddress = function ($row): string {
+        $parts = [];
+        if (strtoupper($row->area_type ?? '') === 'RURAL') {
+            if ($row->district ?? null)
+                $parts[] = 'Dist: ' . $row->district;
+            if ($row->block ?? null)
+                $parts[] = 'Block: ' . $row->block;
+            if ($row->gp ?? null)
+                $parts[] = 'GP: ' . $row->gp;
+        } else {
+            if ($row->district ?? null)
+                $parts[] = 'Dist: ' . $row->district;
+            if ($row->ulb ?? null)
+                $parts[] = 'ULB: ' . $row->ulb;
+            if ($row->ward ?? null)
+                $parts[] = 'Ward: ' . $row->ward;
+        }
+        return $parts ? implode(' / ', $parts) : '—';
+    };
 @endphp
 
-<div class="w-full space-y-4" wire:loading.class="opacity-60"
-    x-data="{
+<div class="w-full space-y-4" wire:loading.class="opacity-60" x-data="{
         selected: [],
         showModal: false,
         remarks: '',
@@ -70,41 +75,47 @@ return $parts ? implode(' / ', $parts) : '—';
 
     {{-- Toast/Session messages --}}
     @if (session()->has('success'))
-    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl shadow-sm flex items-center gap-3">
-        <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span class="text-sm font-semibold">{{ session('success') }}</span>
-    </div>
+        <div
+            class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl shadow-sm flex items-center gap-3">
+            <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="text-sm font-semibold">{{ session('success') }}</span>
+        </div>
     @endif
 
     @if (session()->has('error'))
-    <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl shadow-sm flex items-center gap-3">
-        <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        <span class="text-sm font-semibold">{{ session('error') }}</span>
-    </div>
+        <div
+            class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl shadow-sm flex items-center gap-3">
+            <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="text-sm font-semibold">{{ session('error') }}</span>
+        </div>
     @endif
 
     @if ($errors->any())
-    <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl shadow-sm space-y-1">
-        <div class="flex items-center gap-3">
-            <svg class="w-5 h-5 text-rose-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span class="text-sm font-bold">Validation Failed:</span>
+        <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl shadow-sm space-y-1">
+            <div class="flex items-center gap-3">
+                <svg class="w-5 h-5 text-rose-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="text-sm font-bold">Validation Failed:</span>
+            </div>
+            <ul class="list-disc list-inside text-xs pl-8 font-semibold">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
-        <ul class="list-disc list-inside text-xs pl-8 font-semibold">
-            @foreach ($errors->all() as $error)
-            <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
     @endif
 
     {{-- ── Filters ─────────────────────────────────────────────────────────── --}}
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-3">
+    <div
+        class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-3">
 
         {{-- LGD Location Filter --}}
         <livewire:filter-lgd-master :button_show="1" session_key="apy_approver_lgd_filter" />
@@ -115,16 +126,15 @@ return $parts ? implode(' / ', $parts) : '—';
                 <label class="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">Search</label>
                 <div class="flex gap-2">
                     <div class="relative flex-1">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+                        <span
+                            class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
                             </svg>
                         </span>
-                        <input wire:model="search" wire:keydown.enter="$refresh"
-                            type="text"
-                            placeholder="App ID / HoF Name / Mobile No"
-                            class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg
+                        <input wire:model="search" wire:keydown.enter="$refresh" type="text"
+                            placeholder="App ID / HoF Name / Mobile No" class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg
                                    focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500
                                    dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                     </div>
@@ -137,24 +147,30 @@ return $parts ? implode(' / ', $parts) : '—';
 
             <div class="flex gap-2">
                 @if ($search)
-                <button wire:click="resetFilters"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
-                               text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                    Clear Filters
-                </button>
+                    <button wire:click="resetFilters" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
+                                       text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        Clear Filters
+                    </button>
                 @endif
 
                 <button wire:click="exportExcel"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm dark:bg-emerald-500 dark:hover:bg-emerald-600">
-                    <svg wire:loading.remove wire:target="exportExcel" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    <svg wire:loading.remove wire:target="exportExcel" class="w-3.5 h-3.5" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                    <svg wire:loading wire:target="exportExcel" class="w-3.5 h-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    <svg wire:loading wire:target="exportExcel" class="w-3.5 h-3.5 animate-spin"
+                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                        </circle>
+                        <path class="opacity-75" fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                        </path>
                     </svg>
                     Export to Excel
                 </button>
@@ -164,89 +180,83 @@ return $parts ? implode(' / ', $parts) : '—';
 
     {{-- ── Bulk Approve Toolbar (visible only when members are selected) ──── --}}
     @if($canBulkApprove)
-    <div class="flex items-center justify-between gap-3 px-1"
-        x-show="selected.length > 0"
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0 -translate-y-1"
-        x-transition:enter-end="opacity-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100 translate-y-0"
-        x-transition:leave-end="opacity-0 -translate-y-1"
-        style="display:none;">
-        <div class="flex items-center gap-2 text-sm text-emerald-700 font-semibold">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span x-text="selected.length + ' member(s) selected'"></span>
-        </div>
-        <div class="flex items-center gap-2">
-            <button @click="selected = []"
-                class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        <div class="flex items-center justify-between gap-3 px-1" x-show="selected.length > 0"
+            x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-1"
+            x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 -translate-y-1"
+            style="display:none;">
+            <div class="flex items-center gap-2 text-sm text-emerald-700 font-semibold">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                Clear
-            </button>
-            <button @click="openModal()"
-                class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-                Bulk Approve
-            </button>
+                <span x-text="selected.length + ' member(s) selected'"></span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button @click="selected = []"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Clear
+                </button>
+                <button @click="openModal()"
+                    class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Bulk Approve
+                </button>
+            </div>
         </div>
-    </div>
     @endif
 
     {{-- ── Table ─────────────────────────────────────────────────────────── --}}
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <div
+        class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
 
         <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
             <div class="flex">
                 @if($enquiry_conn)
-                {{-- Tab 1: Under Enquiry Verified --}}
-                <button wire:click="$set('approver_filter', 1)"
-                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $approver_filter == 1
-                        ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
-                        : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
-                    <i class="fas fa-clock mr-1.5 text-[10px]"></i>
-                    Under Enquiry Verified
-                </button>
+                            {{-- Tab 1: Under Enquiry Verified --}}
+                            <button wire:click="$set('approver_filter', 1)"
+                                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                                            {{ $approver_filter == 1
+                    ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
+                    : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
+                                <i class="fas fa-clock mr-1.5 text-[10px]"></i>
+                                Under Enquiry Verified
+                            </button>
                 @endif
                 {{-- Tab 2: Paid on June --}}
-                <button wire:click="$set('approver_filter', 3)"
-                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                <button wire:click="$set('approver_filter', 3)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 3
-                        ? 'border-amber-600 text-amber-700 bg-amber-50/60 dark:text-amber-400 dark:bg-amber-950/20'
-                        : 'border-transparent text-gray-500 hover:text-amber-600 hover:bg-amber-50/30 dark:hover:bg-gray-700' }}">
+    ? 'border-amber-600 text-amber-700 bg-amber-50/60 dark:text-amber-400 dark:bg-amber-950/20'
+    : 'border-transparent text-gray-500 hover:text-amber-600 hover:bg-amber-50/30 dark:hover:bg-gray-700' }}">
                     <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
                     Paid on June
                 </button>
                 {{-- Tab 3: JKS Entry --}}
-                <button wire:click="$set('approver_filter', 5)"
-                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                <button wire:click="$set('approver_filter', 5)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 5
-                        ? 'border-blue-600 text-blue-700 bg-blue-50/60 dark:text-blue-400 dark:bg-blue-950/20'
-                        : 'border-transparent text-gray-500 hover:text-blue-600 hover:bg-blue-50/30 dark:hover:bg-gray-700' }}">
+    ? 'border-blue-600 text-blue-700 bg-blue-50/60 dark:text-blue-400 dark:bg-blue-950/20'
+    : 'border-transparent text-gray-500 hover:text-blue-600 hover:bg-blue-50/30 dark:hover:bg-gray-700' }}">
                     <i class="fas fa-file-alt mr-1.5 text-[10px]"></i>
                     JKS Entry
                 </button>
-                {{-- Tab 4: Physical Form -Earlier --}}
-                <button wire:click="$set('approver_filter', 6)"
-                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                {{-- Tab 4: Physical Application -Earlier --}}
+                <button wire:click="$set('approver_filter', 6)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 6
-                        ? 'border-pink-600 text-pink-700 bg-pink-50/60 dark:text-pink-400 dark:bg-pink-950/20'
-                        : 'border-transparent text-gray-500 hover:text-pink-600 hover:bg-pink-50/30 dark:hover:bg-gray-700' }}">
+    ? 'border-pink-600 text-pink-700 bg-pink-50/60 dark:text-pink-400 dark:bg-pink-950/20'
+    : 'border-transparent text-gray-500 hover:text-pink-600 hover:bg-pink-50/30 dark:hover:bg-gray-700' }}">
                     <i class="fas fa-file-signature mr-1.5 text-[10px]"></i>
-                    Physical Form -Earlier
+                    Physical Application -Earlier
                 </button>
                 {{-- Tab 5: After Verification --}}
-                <button wire:click="$set('approver_filter', 2)"
-                    class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                <button wire:click="$set('approver_filter', 2)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 2
-                        ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
-                        : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
+    ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
+    : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
                     <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
                     Verified
                 </button>
@@ -254,14 +264,13 @@ return $parts ? implode(' / ', $parts) : '—';
         </div>
 
         {{-- Loading bar --}}
-        <div wire:loading.delay
-            class="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500
+        <div wire:loading.delay class="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500
                    animate-pulse rounded-t-2xl">
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
                 @php
-                    $headerColor = match((int)$approver_filter) {
+                    $headerColor = match ((int) $approver_filter) {
                         1 => '#6d28d9', // violet-700
                         3 => '#b45309', // amber-700
                         5 => '#1d4ed8', // blue-700
@@ -270,40 +279,40 @@ return $parts ? implode(' / ', $parts) : '—';
                         default => '#047857',
                     };
                 @endphp
-                <thead style="background-color: {{ $headerColor }} !important; color: #ffffff !important;" class="text-xs uppercase tracking-wider">
+                <thead style="background-color: {{ $headerColor }} !important; color: #ffffff !important;"
+                    class="text-xs uppercase tracking-wider">
                     @php
-                    /* Build page-level entries for Alpine select-all */
-                    $pageEntries = [];
-                    foreach ($families as $fid => $fMembers) {
-                    $fFirst = $fMembers->first();
-                    $dCode = str_pad($fFirst->created_by_dist_code ?? '', 3, '0', STR_PAD_LEFT);
-                    foreach ($fMembers as $fm) {
-                    if (($fm->member_role_id ?? 0) == 20 && !empty($fm->applying_for_annapurna_bhandar)) {
-                    $pageEntries[] = [
-                    'key' => $fid . '::' . $fm->member_id,
-                    'family_id' => $fid,
-                    'member_id' => $fm->member_id,
-                    'familyLabel' => $dCode . ($fm->app_serial ?? ''),
-                    'memberLabel' => $dCode . ($fm->family_serial ?? ''),
-                    'app_serial' => (string)($fm->app_serial ?? ''),
-                    'family_serial'=> (string)($fm->family_serial ?? ''),
-                    'hofName' => (string)($fFirst->hof_name ?? $fFirst->member_name ?? ''),
-                    'memberName' => (string)($fm->member_name ?? ''),
-                    ];
-                    }
-                    }
-                    }
-                    $pageEntriesJson = json_encode($pageEntries);
+                        /* Build page-level entries for Alpine select-all */
+                        $pageEntries = [];
+                        foreach ($families as $fid => $fMembers) {
+                            $fFirst = $fMembers->first();
+                            $dCode = str_pad($fFirst->created_by_dist_code ?? '', 3, '0', STR_PAD_LEFT);
+                            foreach ($fMembers as $fm) {
+                                if (($fm->member_role_id ?? 0) == 20 && !empty($fm->applying_for_annapurna_bhandar)) {
+                                    $pageEntries[] = [
+                                        'key' => $fid . '::' . $fm->member_id,
+                                        'family_id' => $fid,
+                                        'member_id' => $fm->member_id,
+                                        'familyLabel' => $dCode . ($fm->app_serial ?? ''),
+                                        'memberLabel' => $dCode . ($fm->family_serial ?? ''),
+                                        'app_serial' => (string) ($fm->app_serial ?? ''),
+                                        'family_serial' => (string) ($fm->family_serial ?? ''),
+                                        'hofName' => (string) ($fFirst->hof_name ?? $fFirst->member_name ?? ''),
+                                        'memberName' => (string) ($fm->member_name ?? ''),
+                                    ];
+                                }
+                            }
+                        }
+                        $pageEntriesJson = json_encode($pageEntries);
                     @endphp
                     <tr style="background-color: {{ $headerColor }} !important;">
                         {{-- Select-all checkbox --}}
                         <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap w-10">
                             @if($canBulkApprove && count($pageEntries) > 0)
-                            <input type="checkbox"
-                                class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
-                                :checked="(function(e){ return e.length > 0 && e.every(x => selected.some(s => s.key === x.key)); })({{ $pageEntriesJson }})"
-                                @click="toggleAll({{ $pageEntriesJson }})"
-                                title="Select / Deselect All on this page" />
+                                <input type="checkbox"
+                                    class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
+                                    :checked="(function(e){ return e.length > 0 && e.every(x => selected.some(s => s.key === x.key)); })({{ $pageEntriesJson }})"
+                                    @click="toggleAll({{ $pageEntriesJson }})" title="Select / Deselect All on this page" />
                             @endif
                         </th>
                         <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">#</th>
@@ -318,155 +327,161 @@ return $parts ? implode(' / ', $parts) : '—';
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                     @forelse ($families as $familyId => $members)
-                    @php
-                    $firstMember = $members->first();
-                    $hofName = $firstMember->hof_name ?? $firstMember->member_name;
-                    $hofMobile = $firstMember->hof_mobile ?? $firstMember->mobile_no;
-                    $rowBg = $loop->even ? 'bg-white dark:bg-gray-800' : 'bg-emerald-50/30 dark:bg-gray-750';
-                    $totalCount = count($members);
-                    $verifiedCount = $members->filter(fn($m) => $m->member_role_id == 20 && !empty($m->applying_for_annapurna_bhandar))->count();
-                    $eligibleMembers = $members->filter(fn($m) => ($m->member_role_id ?? 0) == 20 && !empty($m->applying_for_annapurna_bhandar));
-                    $distCodePadded = str_pad($firstMember->created_by_dist_code ?? '', 3, '0', STR_PAD_LEFT);
-                    $familyLabel = $distCodePadded . ($firstMember->app_serial ?? '');
-                    @endphp
-                    <tr class="{{ $rowBg }} hover:bg-emerald-50/60 dark:hover:bg-gray-700 transition-colors">
+                        @php
+                            $firstMember = $members->first();
+                            $hofName = $firstMember->hof_name ?? $firstMember->member_name;
+                            $hofMobile = $firstMember->hof_mobile ?? $firstMember->mobile_no;
+                            $rowBg = $loop->even ? 'bg-white dark:bg-gray-800' : 'bg-emerald-50/30 dark:bg-gray-750';
+                            $totalCount = count($members);
+                            $verifiedCount = $members->filter(fn($m) => $m->member_role_id == 20 && !empty($m->applying_for_annapurna_bhandar))->count();
+                            $eligibleMembers = $members->filter(fn($m) => ($m->member_role_id ?? 0) == 20 && !empty($m->applying_for_annapurna_bhandar));
+                            $distCodePadded = str_pad($firstMember->created_by_dist_code ?? '', 3, '0', STR_PAD_LEFT);
+                            $familyLabel = $distCodePadded . ($firstMember->app_serial ?? '');
+                        @endphp
+                        <tr class="{{ $rowBg }} hover:bg-emerald-50/60 dark:hover:bg-gray-700 transition-colors">
 
-                        {{-- Checkboxes: one per eligible member stacked vertically --}}
-                        <td class="px-4 py-3 text-center align-top">
-                            @if($canBulkApprove)
-                            @forelse ($eligibleMembers as $em)
-                            @php $memberLabel = $distCodePadded . ($em->family_serial ?? ''); @endphp
-                            <div class="flex items-center justify-center py-0.5"
-                                title="Family: {{ $familyLabel }} | Member: {{ $memberLabel }}">
-                                <input type="checkbox"
-                                    class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
-                                    :checked="isChecked('{{ $familyId }}', '{{ $em->member_id }}')"
-                                    @click="toggle('{{ $familyId }}', '{{ $em->member_id }}', '{{ $familyLabel }}', '{{ $memberLabel }}', '{{ $em->app_serial }}', '{{ $em->family_serial }}', '{{ addslashes($hofName) }}', '{{ addslashes($em->member_name) }}')" />
-                            </div>
-                            @empty
-                            <span class="text-[10px] text-gray-300">&#8212;</span>
-                            @endforelse
-                            @else
-                            <span class="text-[10px] text-gray-300">&#8212;</span>
-                            @endif
-                        </td>
-
-                        {{-- Row # --}}
-                        <td class="px-4 py-3 text-xs text-gray-400 font-mono align-top">{{ ($paginator->currentPage() - 1) * $perPage + $loop->iteration }}</td>
-
-                        {{-- App Serial / ID --}}
-                        <td class="px-4 py-3 whitespace-nowrap align-top">
-                            <div class="flex flex-col gap-0.5">
-                                @if($firstMember->app_serial)
-                                <span class="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 w-fit">
-                                    {{ $firstMember->created_by_dist_code . $firstMember->app_serial }}
-                                </span>
+                            {{-- Checkboxes: one per eligible member stacked vertically --}}
+                            <td class="px-4 py-3 text-center align-top">
+                                @if($canBulkApprove)
+                                    @forelse ($eligibleMembers as $em)
+                                        @php $memberLabel = $distCodePadded . ($em->family_serial ?? ''); @endphp
+                                        <div class="flex items-center justify-center py-0.5"
+                                            title="Family: {{ $familyLabel }} | Member: {{ $memberLabel }}">
+                                            <input type="checkbox"
+                                                class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
+                                                :checked="isChecked('{{ $familyId }}', '{{ $em->member_id }}')"
+                                                @click="toggle('{{ $familyId }}', '{{ $em->member_id }}', '{{ $familyLabel }}', '{{ $memberLabel }}', '{{ $em->app_serial }}', '{{ $em->family_serial }}', '{{ addslashes($hofName) }}', '{{ addslashes($em->member_name) }}')" />
+                                        </div>
+                                    @empty
+                                        <span class="text-[10px] text-gray-300">&#8212;</span>
+                                    @endforelse
+                                @else
+                                    <span class="text-[10px] text-gray-300">&#8212;</span>
                                 @endif
-                            </div>
-                        </td>
+                            </td>
 
-                        {{-- Head of Family --}}
-                        <td class="px-4 py-3 align-top">
-                            <div class="flex items-center gap-2 mb-1">
-                                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
-                                    {{ strtoupper(substr($hofName ?? '?', 0, 1)) }}
-                                </div>
-                                <div>
-                                    <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm leading-tight">
-                                        {{ $hofName ?? '—' }} <span class="text-[10px] font-normal text-emerald-600 bg-emerald-100 px-1 rounded">HoF</span>
-                                    </p>
-                                    @if($hofMobile)
-                                    <span class="font-mono text-[11px] text-gray-500"><i class="fas fa-phone-alt text-[10px]"></i> {{ $hofMobile }}</span>
+                            {{-- Row # --}}
+                            <td class="px-4 py-3 text-xs text-gray-400 font-mono align-top">
+                                {{ ($paginator->currentPage() - 1) * $perPage + $loop->iteration }}
+                            </td>
+
+                            {{-- App Serial / ID --}}
+                            <td class="px-4 py-3 whitespace-nowrap align-top">
+                                <div class="flex flex-col gap-0.5">
+                                    @if($firstMember->app_serial)
+                                        <span
+                                            class="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 w-fit">
+                                            {{ $firstMember->created_by_dist_code . $firstMember->app_serial }}
+                                        </span>
                                     @endif
                                 </div>
-                            </div>
-                        </td>
+                            </td>
 
-                        {{-- Members List with member-id badge for approvable ones --}}
-                        <td class="px-4 py-3 align-top">
-                            <div class="flex flex-col gap-1.5">
-                                @foreach($members as $m)
-                                <div class="text-xs flex items-start gap-1">
-                                    <i class="fas fa-user-circle text-gray-400 mt-0.5"></i>
+                            {{-- Head of Family --}}
+                            <td class="px-4 py-3 align-top">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <div
+                                        class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                                        {{ strtoupper(substr($hofName ?? '?', 0, 1)) }}
+                                    </div>
                                     <div>
-                                        <span class="font-medium text-gray-700 dark:text-gray-200">{{ $m->member_name }}</span>
-                                        @if(!$m->is_hof)
-                                        <span class="text-gray-400 text-[10px]">
-                                            ({{ ucfirst(strtolower($m->gender ?? 'U')) }})
-                                        </span>
-                                        @endif
-                                        @if(($m->member_role_id ?? 0) == 20 && !empty($m->applying_for_annapurna_bhandar))
-                                        <span class="ml-1 font-mono text-[9px] text-teal-600 bg-teal-50 px-1 rounded border border-teal-100">
-                                            {{ $distCodePadded }}{{ $m->family_serial }}
-                                        </span>
+                                        <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm leading-tight">
+                                            {{ $hofName ?? '—' }} <span
+                                                class="text-[10px] font-normal text-emerald-600 bg-emerald-100 px-1 rounded">HoF</span>
+                                        </p>
+                                        @if($hofMobile)
+                                            <span class="font-mono text-[11px] text-gray-500"><i
+                                                    class="fas fa-phone-alt text-[10px]"></i> {{ $hofMobile }}</span>
                                         @endif
                                     </div>
                                 </div>
-                                @endforeach
-                            </div>
-                        </td>
+                            </td>
 
-                        {{-- Verified Members --}}
-                        <td class="px-4 py-3 text-center align-top">
-                            <div class="flex flex-col items-center gap-1 mt-1">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold
-                                    {{ $verifiedCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500' }}">
-                                    <i class="fas fa-user-shield text-[9px]"></i>
-                                    {{ $verifiedCount }} / {{ $totalCount }}
-                                </span>
-                            </div>
-                        </td>
+                            {{-- Members List with member-id badge for approvable ones --}}
+                            <td class="px-4 py-3 align-top">
+                                <div class="flex flex-col gap-1.5">
+                                    @foreach($members as $m)
+                                        <div class="text-xs flex items-start gap-1">
+                                            <i class="fas fa-user-circle text-gray-400 mt-0.5"></i>
+                                            <div>
+                                                <span
+                                                    class="font-medium text-gray-700 dark:text-gray-200">{{ $m->member_name }}</span>
+                                                @if(!$m->is_hof)
+                                                    <span class="text-gray-400 text-[10px]">
+                                                        ({{ ucfirst(strtolower($m->gender ?? 'U')) }})
+                                                    </span>
+                                                @endif
+                                                @if(($m->member_role_id ?? 0) == 20 && !empty($m->applying_for_annapurna_bhandar))
+                                                    <span
+                                                        class="ml-1 font-mono text-[9px] text-teal-600 bg-teal-50 px-1 rounded border border-teal-100">
+                                                        {{ $distCodePadded }}{{ $m->family_serial }}
+                                                    </span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </td>
 
-                        {{-- Location --}}
-                        <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 max-w-[180px] align-top">
-                            <div class="leading-snug">{{ $buildAddress($firstMember) }}</div>
-                        </td>
+                            {{-- Verified Members --}}
+                            <td class="px-4 py-3 text-center align-top">
+                                <div class="flex flex-col items-center gap-1 mt-1">
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold
+                                            {{ $verifiedCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500' }}">
+                                        <i class="fas fa-user-shield text-[9px]"></i>
+                                        {{ $verifiedCount }} / {{ $totalCount }}
+                                    </span>
+                                </div>
+                            </td>
 
-                        {{-- Area Type --}}
-                        <td class="px-4 py-3 text-center align-top">
-                            @if($firstMember->area_type)
-                            <span class="px-2 py-0.5 text-[10px] font-bold rounded
-                                {{ strtoupper($firstMember->area_type) === 'RURAL'
+                            {{-- Location --}}
+                            <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 max-w-[180px] align-top">
+                                <div class="leading-snug">{{ $buildAddress($firstMember) }}</div>
+                            </td>
+
+                            {{-- Area Type --}}
+                            <td class="px-4 py-3 text-center align-top">
+                                @if($firstMember->area_type)
+                                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded
+                                                                                {{ strtoupper($firstMember->area_type) === 'RURAL'
                                     ? 'bg-emerald-100 text-emerald-700'
                                     : 'bg-sky-100 text-sky-700' }}">
-                                {{ ucfirst(strtolower($firstMember->area_type)) }}
-                            </span>
-                            @endif
-                        </td>
+                                                        {{ ucfirst(strtolower($firstMember->area_type)) }}
+                                                    </span>
+                                @endif
+                            </td>
 
-                        {{-- Action — View Form only --}}
-                        <td class="px-4 py-3 text-center whitespace-nowrap align-top">
-                            <a href="{{ route('annapurna-yojana.details', ['family_id' => $firstMember->family_id, 'type' => 'approver']) }}"
-                                title="View Application & Process Members"
-                                x-on:click="$dispatch('showloader')"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
-                                           rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
-                                           dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7
-                                                -1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                View & Process
-                            </a>
-                        </td>
-                    </tr>
+                            {{-- Action — View Form only --}}
+                            <td class="px-4 py-3 text-center whitespace-nowrap align-top">
+                                <a href="{{ route('annapurna-yojana.details', ['family_id' => $firstMember->family_id, 'type' => 'approver']) }}"
+                                    title="View Application & Process Members" x-on:click="$dispatch('showloader')"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
+                                                   rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
+                                                   dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7
+                                                        -1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    View & Process
+                                </a>
+                            </td>
+                        </tr>
                     @empty
-                    <tr>
-                        <td colspan="9" class="px-6 py-16 text-center">
-                            <div class="flex flex-col items-center gap-3 text-gray-400">
-                                <svg class="w-12 h-12 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
-                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
-                                           M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                                </svg>
-                                <p class="text-sm font-semibold text-gray-500">No applications found</p>
-                                <p class="text-xs text-gray-400">Try adjusting your search or filter criteria</p>
-                            </div>
-                        </td>
-                    </tr>
+                        <tr>
+                            <td colspan="9" class="px-6 py-16 text-center">
+                                <div class="flex flex-col items-center gap-3 text-gray-400">
+                                    <svg class="w-12 h-12 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
+                                                   M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                    </svg>
+                                    <p class="text-sm font-semibold text-gray-500">No applications found</p>
+                                    <p class="text-xs text-gray-400">Try adjusting your search or filter criteria</p>
+                                </div>
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -478,12 +493,11 @@ return $parts ? implode(' / ', $parts) : '—';
 
             <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                 <label for="approverPerPage" class="font-medium">Rows per page:</label>
-                <select id="approverPerPage" wire:model.live="perPage"
-                    class="border border-gray-200 rounded-md px-2 py-1 text-xs
+                <select id="approverPerPage" wire:model.live="perPage" class="border border-gray-200 rounded-md px-2 py-1 text-xs
                            dark:bg-gray-700 dark:border-gray-600 dark:text-white
                            focus:ring-2 focus:ring-violet-500">
                     @foreach ([10, 15, 25, 50, 100] as $n)
-                    <option value="{{ $n }}">{{ $n }}</option>
+                        <option value="{{ $n }}">{{ $n }}</option>
                     @endforeach
                 </select>
                 <span>
@@ -500,30 +514,21 @@ return $parts ? implode(' / ', $parts) : '—';
     </div>
 
     {{-- ============================================================
-         BULK APPROVE CONFIRMATION MODAL
-         ============================================================ --}}
-    <div x-show="showModal"
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0"
-        x-transition:enter-end="opacity-100"
-        x-transition:leave="transition ease-in duration-150"
-        x-transition:leave-start="opacity-100"
-        x-transition:leave-end="opacity-0"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4"
-        style="display:none;">
+    BULK APPROVE CONFIRMATION MODAL
+    ============================================================ --}}
+    <div x-show="showModal" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display:none;">
 
         {{-- Backdrop --}}
         <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" @click="showModal = false"></div>
 
         {{-- Dialog panel --}}
         <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg mx-auto overflow-hidden"
-            x-transition:enter="transition ease-out duration-200"
-            x-transition:enter-start="opacity-0 scale-95"
-            x-transition:enter-end="opacity-100 scale-100"
-            x-transition:leave="transition ease-in duration-150"
-            x-transition:leave-start="opacity-100 scale-100"
-            x-transition:leave-end="opacity-0 scale-95"
-            @click.stop>
+            x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" @click.stop>
 
             {{-- Modal Header --}}
             <div class="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600">
@@ -540,7 +545,8 @@ return $parts ? implode(' / ', $parts) : '—';
                 </div>
                 <button @click="showModal = false" class="text-white/70 hover:text-white transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
@@ -550,11 +556,14 @@ return $parts ? implode(' / ', $parts) : '—';
 
                 {{-- Warning --}}
                 <div class="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                    <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                     </svg>
                     <p class="text-xs text-amber-700 font-medium leading-snug">
-                        You are about to <strong>approve</strong> the listed member(s). This action cannot be undone. Please review before confirming.
+                        You are about to <strong>approve</strong> the listed member(s). This action cannot be undone.
+                        Please review before confirming.
                     </p>
                 </div>
 
@@ -565,11 +574,16 @@ return $parts ? implode(' / ', $parts) : '—';
                         <table class="w-full text-xs">
                             <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
-                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">#</th>
-                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Family ID</th>
-                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">HoF Name</th>
-                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Member ID</th>
-                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Member Name</th>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">#
+                                    </th>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">
+                                        Family ID</th>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">HoF
+                                        Name</th>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">
+                                        Member ID</th>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">
+                                        Member Name</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 dark:divide-gray-600">
@@ -577,15 +591,19 @@ return $parts ? implode(' / ', $parts) : '—';
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                                         <td class="px-3 py-2 text-gray-400 font-mono" x-text="idx + 1"></td>
                                         <td class="px-3 py-2">
-                                            <span class="font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100"
+                                            <span
+                                                class="font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100"
                                                 x-text="item.familyLabel"></span>
                                         </td>
-                                        <td class="px-3 py-2 text-gray-700 dark:text-gray-200" x-text="item.hofName"></td>
+                                        <td class="px-3 py-2 text-gray-700 dark:text-gray-200" x-text="item.hofName">
+                                        </td>
                                         <td class="px-3 py-2">
-                                            <span class="font-mono font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-100"
+                                            <span
+                                                class="font-mono font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-100"
                                                 x-text="item.memberLabel"></span>
                                         </td>
-                                        <td class="px-3 py-2 text-gray-700 dark:text-gray-200" x-text="item.memberName"></td>
+                                        <td class="px-3 py-2 text-gray-700 dark:text-gray-200" x-text="item.memberName">
+                                        </td>
                                     </tr>
                                 </template>
                             </tbody>
@@ -595,12 +613,11 @@ return $parts ? implode(' / ', $parts) : '—';
 
                 {{-- Remarks (optional) --}}
                 <div>
-                    <label for="bulkApproveRemarks" class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
+                    <label for="bulkApproveRemarks"
+                        class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
                         Remarks <span class="text-gray-400 font-normal">(Optional)</span>
                     </label>
-                    <textarea id="bulkApproveRemarks"
-                        x-model="remarks"
-                        rows="3"
+                    <textarea id="bulkApproveRemarks" x-model="remarks" rows="3"
                         placeholder="Enter remarks for Bulk Approval"
                         class="w-full text-sm border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:bg-gray-700 dark:text-white resize-none transition"
                         maxlength="1000"></textarea>
@@ -609,9 +626,7 @@ return $parts ? implode(' / ', $parts) : '—';
 
             {{-- Modal Footer with hidden form --}}
             <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30">
-                <form id="bulkApproveForm"
-                    method="POST"
-                    action="{{ route('annapurna-yojana.bulk-approve-list') }}">
+                <form id="bulkApproveForm" method="POST" action="{{ route('annapurna-yojana.bulk-approve-list') }}">
                     @csrf
                     {{-- Alpine injects hidden inputs dynamically from selected[] --}}
                     <template x-for="item in selected" :key="item.key">
@@ -629,12 +644,13 @@ return $parts ? implode(' / ', $parts) : '—';
                             class="px-4 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600">
                             Cancel
                         </button>
-                        <button type="button" @click="submitBulkApprove()"
-                            :disabled="isSubmitting"
+                        <button type="button" @click="submitBulkApprove()" :disabled="isSubmitting"
                             class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg hover:from-emerald-700 hover:to-teal-700 shadow-sm transition disabled:opacity-75 disabled:cursor-not-allowed">
                             <span x-show="!isSubmitting">
-                                <svg class="w-3.5 h-3.5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                <svg class="w-3.5 h-3.5 inline mr-1" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7" />
                                 </svg>
                                 Confirm Bulk Approve
                             </span>

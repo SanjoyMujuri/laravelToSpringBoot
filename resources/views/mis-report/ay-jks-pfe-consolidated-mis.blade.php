@@ -6,7 +6,7 @@
             style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%);">
             <div>
                 <h1 class="text-lg font-bold text-white tracking-wide">
-                    {{ config('jblbConf.headLine') }} — Jana Kalyan Sibir / Physical Form Earlier Report
+                    {{ config('jblbConf.headLine') }} — Jana Kalyan Sibir / Physical Application Earlier Report
                 </h1>
                 <p class="text-teal-100 text-xs mt-0.5">
                     Family Level Data Collection Form Status
