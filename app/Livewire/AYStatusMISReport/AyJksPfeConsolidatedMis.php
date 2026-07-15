@@ -294,7 +294,7 @@ class AyJksPfeConsolidatedMis extends Component
     {
         $stats = $this->fetchAndMerge(
             ['zone1_read', 'zone2_read'],
-            'created_by_dist_code'
+            'lgd_district_code'
         );
         $districts = District::where('is_active', 1)->orderBy('name', 'asc')->get();
 
@@ -312,12 +312,27 @@ class AyJksPfeConsolidatedMis extends Component
 
     private function getBlockSubdivisionReport(int $districtId): array
     {
-        $stats = $this->fetchAndMerge(
+        $blockStats = $this->fetchAndMerge(
             $this->resolveConnections(),
-            'created_by_local_body_code',
-            'fm.created_by_dist_code = ? AND fm.created_by_local_body_code IS NOT NULL',
+            'lgd_block_mc_code',
+            'fm.lgd_district_code = ? AND fm.lgd_block_mc_code IS NOT NULL',
             [$districtId]
         );
+
+        $subdivisionStats = $this->fetchAndMerge(
+            $this->resolveConnections(),
+            'created_by_local_body_code',
+            'fm.lgd_district_code = ? AND fm.created_by_local_body_code IS NOT NULL',
+            [$districtId]
+        );
+
+        $stats = [];
+        foreach ($blockStats as $code => $data) {
+            $stats[$code] = $data;
+        }
+        foreach ($subdivisionStats as $code => $data) {
+            $stats[$code] = $data;
+        }
 
         $blocks = Block::where('district_id', $districtId)->orderBy('name', 'asc')->get()
             ->map(fn($b) => (object) ['location_id' => $b->lgd_code, 'location_name' => strtoupper($b->name) . ' (Block)']);
@@ -334,8 +349,8 @@ class AyJksPfeConsolidatedMis extends Component
     {
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
-            'created_by_local_body_code',
-            'fm.created_by_dist_code = ? AND fm.created_by_local_body_code IS NOT NULL',
+            'lgd_block_mc_code',
+            'fm.lgd_district_code = ? AND fm.lgd_block_mc_code IS NOT NULL',
             [$districtId]
         );
 
@@ -390,7 +405,7 @@ class AyJksPfeConsolidatedMis extends Component
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'fm.lgd_district_code = ? AND fm.created_by_local_body_code = ? AND fm.lgd_gp_ward_code IS NOT NULL',
+            'fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ? AND fm.lgd_gp_ward_code IS NOT NULL',
             [$districtId, $blockId]
         );
 
