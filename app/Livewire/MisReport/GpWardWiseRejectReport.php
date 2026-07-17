@@ -89,6 +89,15 @@ class GpWardWiseRejectReport extends Component
         $blockMcCode = !empty($filters['blockurban']) ? $filters['blockurban'] : $this->block_mc_code;
         $gpWard = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
 
+        $isReset = !empty($filters['is_reset']);
+        if ($isReset) {
+            $this->showReport = false;
+            $this->filterGpWard = null;
+            $this->resetPage();
+            $this->dispatch('hideLoader');
+            return;
+        }
+
         if (empty($districtId)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select District.']);
             $this->dispatch('hideLoader');

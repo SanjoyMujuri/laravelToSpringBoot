@@ -348,6 +348,7 @@ class FilterLgdMaster extends Component
             'blockurban'     => $this->selectedBlockurban  ?? null,
             'gp_ward'        => null,
             'entry_by'       => 'All',
+            'is_reset'       => true,
         ]);
     }
 

@@ -54,6 +54,15 @@ class GpWardWiseEnquiryQueueReport extends Component
         $blockMcCode = !empty($filters['blockurban']) ? $filters['blockurban'] : $this->block_mc_code;
         $gpWard = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
 
+        $isReset = !empty($filters['is_reset']);
+        if ($isReset) {
+            $this->showReport = false;
+            $this->totalRecords = 0;
+            $this->filterGpWard = null;
+            $this->dispatch('hideLoader');
+            return;
+        }
+
         if (empty($districtId)) {
             $this->dispatch('toastr', ['type' => 'warning', 'message' => 'Please select District.']);
             $this->dispatch('hideLoader');
@@ -168,6 +177,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ->table('dbt_apy.enquiry_queue')
                 ->select([
                     'app_serial',
+                    'lgd_district_code',
                     'area_type',
                     'hof_name',
                     'hof_mobile',
@@ -194,7 +204,7 @@ class GpWardWiseEnquiryQueueReport extends Component
 
                 $exportData->push([
                     'sl_no'                        => $index + 1,
-                    'app_serial'                   => $row->app_serial,
+                    'app_serial'                   => $row->lgd_district_code . $row->app_serial,
                     'area_type'                    => $row->area_type,
                     'hof_name'                     => $row->hof_name,
                     'hof_mobile'                   => $row->hof_mobile,
