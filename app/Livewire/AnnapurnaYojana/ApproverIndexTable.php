@@ -35,11 +35,11 @@ class ApproverIndexTable extends Component
     public $conn = null;
     public bool $canBulkApprove = false;
     public $enquiry_conn = true;
-    public int $approver_filter = 1; // 1 => Under Enquiry Verified, 2 => After Verification
+    public int $approver_filter = 7; // 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
 
     protected $queryString = [
         'search' => ['except' => ''],
-        'approver_filter' => ['except' => 1],
+        'approver_filter' => ['except' => 7],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -122,7 +122,7 @@ class ApproverIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search = '';
-        $this->approver_filter = 1;
+        $this->approver_filter = 7;
 
         // ── Clear persisted LGD filter and restore login defaults ─────────────
         session()->forget('apy_approver_lgd_filter');
@@ -216,12 +216,18 @@ class ApproverIndexTable extends Component
 
 
         if ($this->approver_filter == 1 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquiry  = TRUE AND fm.under_enquiry  = TRUE)';
+            $conditions[] = '(f.under_enquiry  = TRUE OR fm.under_enquiry  = TRUE)';
         } elseif ($this->approver_filter == 2 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)';
+            $conditions[] = '(f.under_enquiry  = FALSE OR fm.under_enquiry  = FALSE)';
         }
 
-        if ($this->approver_filter == 3) {
+        if ($this->approver_filter == 7) {
+            // Tab: Paid on July — specific role conditions + paid flag
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = 'fm.july_payment = true';
+        } elseif ($this->approver_filter == 3) {
             // Tab: Paid on June — specific role conditions + paid flag
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';

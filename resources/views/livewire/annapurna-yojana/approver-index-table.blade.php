@@ -147,8 +147,9 @@
 
             <div class="flex gap-2">
                 @if ($search)
-                    <button wire:click="resetFilters" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
-                                       text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
+                    <button wire:click="resetFilters"
+                        class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
+                                                   text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M6 18L18 6M6 6l12 12" />
@@ -217,11 +218,19 @@
 
         <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
             <div class="flex">
+                {{-- Tab 7: Paid on July --}}
+                <button wire:click="$set('approver_filter', 7)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $approver_filter == 7
+    ? 'border-indigo-600 text-indigo-700 bg-indigo-50/60 dark:text-indigo-400 dark:bg-indigo-950/20'
+    : 'border-transparent text-gray-500 hover:text-indigo-600 hover:bg-indigo-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
+                    July Lot
+                </button>
                 @if($enquiry_conn)
                             {{-- Tab 1: Under Enquiry Verified --}}
                             <button wire:click="$set('approver_filter', 1)"
                                 class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                            {{ $approver_filter == 1
+                                                                                {{ $approver_filter == 1
                     ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
                     : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
                                 <i class="fas fa-clock mr-1.5 text-[10px]"></i>
@@ -276,6 +285,7 @@
                         5 => '#1d4ed8', // blue-700
                         6 => '#be185d', // pink-700
                         2 => '#047857', // emerald-700
+                        7 => '#4338ca', // indigo-700
                         default => '#047857',
                     };
                 @endphp
@@ -428,7 +438,7 @@
                                 <div class="flex flex-col items-center gap-1 mt-1">
                                     <span
                                         class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold
-                                            {{ $verifiedCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500' }}">
+                                                        {{ $verifiedCount > 0 ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500' }}">
                                         <i class="fas fa-user-shield text-[9px]"></i>
                                         {{ $verifiedCount }} / {{ $totalCount }}
                                     </span>
@@ -444,7 +454,7 @@
                             <td class="px-4 py-3 text-center align-top">
                                 @if($firstMember->area_type)
                                                     <span class="px-2 py-0.5 text-[10px] font-bold rounded
-                                                                                {{ strtoupper($firstMember->area_type) === 'RURAL'
+                                                                                                                                                        {{ strtoupper($firstMember->area_type) === 'RURAL'
                                     ? 'bg-emerald-100 text-emerald-700'
                                     : 'bg-sky-100 text-sky-700' }}">
                                                         {{ ucfirst(strtolower($firstMember->area_type)) }}
@@ -457,13 +467,14 @@
                                 <a href="{{ route('annapurna-yojana.details', ['family_id' => $firstMember->family_id, 'type' => 'approver']) }}"
                                     title="View Application & Process Members" x-on:click="$dispatch('showloader')"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
-                                                   rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
-                                                   dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
+                                                               rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
+                                                               dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7
-                                                        -1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7
+                                                                    -1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                     View & Process
                                 </a>
@@ -474,8 +485,9 @@
                             <td colspan="9" class="px-6 py-16 text-center">
                                 <div class="flex flex-col items-center gap-3 text-gray-400">
                                     <svg class="w-12 h-12 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
-                                                   M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
+                                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
+                                                               M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                     </svg>
                                     <p class="text-sm font-semibold text-gray-500">No applications found</p>
                                     <p class="text-xs text-gray-400">Try adjusting your search or filter criteria</p>
