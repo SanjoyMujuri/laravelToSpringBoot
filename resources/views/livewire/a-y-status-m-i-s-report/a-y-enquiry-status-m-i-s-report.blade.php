@@ -77,6 +77,14 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
                                 <div class="flex flex-col items-center gap-1">
+                                    Paid in July (Pending)<br><span class="font-normal opacity-90 text-[11px]">(No.
+                                        Members)</span>
+                                </div>
+                            </th>
+
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
+                                <div class="flex flex-col items-center gap-1">
                                     Paid on 3rd June (Pending)<br><span class="font-normal opacity-90 text-[11px]">(No.
                                         Members)</span>
                                 </div>
@@ -131,6 +139,10 @@
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                    {{ number_format($row['paid_on_july_pending']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['paid_on_june_pending']) }}
                                 </td>
 
@@ -167,6 +179,10 @@
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['under_enquiry_pending']) }}
+                                </td>
+
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                    {{ number_format($totals['paid_on_july_pending']) }}
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">

@@ -117,7 +117,14 @@
                                             class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                                     </div>
                                 </th> --}}
-
+                                {{-- Approval Pending (Paid in July) --}}
+                                <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                                    style="background-color:#0284c7 !important; color:#e0f2fe !important; min-width:175px; border-color:#0369a1;">
+                                    <div class="flex flex-col items-center gap-1">
+                                        Approval Pending (Paid in July)<br><span
+                                            class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                    </div>
+                                </th>
                                 {{-- Approval Pending (Paid on 3rd June) --}}
                                 <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                                     style="background-color:#0284c7 !important; color:#e0f2fe !important; min-width:175px; border-color:#0369a1;">
@@ -210,6 +217,12 @@
                                     {{ number_format($row['final_approval_pending']) }}
                                 </td> --}}
 
+                                {{-- Approval Pending (Paid in July) --}}
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                                    style="color:#0284c7;">
+                                    {{ number_format($row['pending_paid_on_july']) }}
+                                </td>
+
                                 {{-- Approval Pending (Paid on 3rd June) --}}
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
                                     style="color:#0284c7;">
@@ -278,6 +291,12 @@
                                     style="color:#065f46; background-color:#d1fae5;">
                                     {{ number_format($totals['final_approval_pending']) }}
                                 </td> --}}
+
+                                {{-- Approval Pending (Paid in July) Total --}}
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"
+                                    style="color:#0284c7; background-color:#e0f2fe;">
+                                    {{ number_format($totals['pending_paid_on_july']) }}
+                                </td>
 
                                 {{-- Approval Pending (Paid on 3rd June) Total --}}
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200"

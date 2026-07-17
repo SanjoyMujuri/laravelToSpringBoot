@@ -206,6 +206,7 @@ class AyConsolidatedApproverMIS extends Component
         return "
             SELECT
                 {$groupCol} AS group_code,
+                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30 AND july_payment = true) AS pending_paid_on_july,
                 COUNT(1) FILTER (WHERE lb_data_paid_apy = true AND detail_status is null AND next_level_role_id >= 20 AND next_level_role_id < 30 AND july_payment = false) AS pending_paid_3rd_june,
                 COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND detail_status is null AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id <> '000000000000') AS pending_jks_marked,
                 COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND detail_status is null AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id = '000000000000') AS pending_physical_marked,
@@ -264,6 +265,7 @@ class AyConsolidatedApproverMIS extends Component
             if (!isset($stats[$code])) {
                 $stats[$code] = $this->emptyStats();
             }
+            $stats[$code]['pending_paid_on_july'] += (int) ($row->pending_paid_on_july ?? 0);
             $stats[$code]['pending_paid_3rd_june'] += (int) ($row->pending_paid_3rd_june ?? 0);
             $stats[$code]['pending_jks_marked'] += (int) ($row->pending_jks_marked ?? 0);
             $stats[$code]['pending_physical_marked'] += (int) ($row->pending_physical_marked ?? 0);
@@ -277,6 +279,7 @@ class AyConsolidatedApproverMIS extends Component
     private function emptyStats(): array
     {
         return [
+            'pending_paid_on_july' => 0,
             'pending_paid_3rd_june' => 0,
             'pending_jks_marked' => 0,
             'pending_physical_marked' => 0,
@@ -462,7 +465,7 @@ class AyConsolidatedApproverMIS extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_approval_pending', 'total_approved'];
+        $keys = ['pending_paid_on_july','pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_approval_pending', 'total_approved'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -503,6 +506,7 @@ class AyConsolidatedApproverMIS extends Component
             [
                 'Sl. No.',
                 $loc,
+                'Approval Pending (Paid in July)',
                 'Approval Pending (Paid on 3rd June)',
                 'Approval Pending (JKS Marked)',
                 'Approval Pending (Physical Application Marked)',
@@ -515,6 +519,7 @@ class AyConsolidatedApproverMIS extends Component
             return [
                 'Sl. No.' => $i + 1,
                 $loc => $row['location_name'],
+                'Approval Pending (Paid in July)' => (int) $row['pending_paid_on_july'],
                 'Approval Pending (Paid on 3rd June)' => (int) $row['pending_paid_3rd_june'],
                 'Approval Pending (JKS Marked)' => (int) $row['pending_jks_marked'],
                 'Approval Pending (Physical Application Marked)' => (int) $row['pending_physical_marked'],
@@ -528,6 +533,7 @@ class AyConsolidatedApproverMIS extends Component
             $exportData->push([
                 'Sl. No.' => '',
                 $loc => 'Grand Total',
+                'Approval Pending (Paid in July)' => (int) $t['pending_paid_on_july'],
                 'Approval Pending (Paid on 3rd June)' => (int) $t['pending_paid_3rd_june'],
                 'Approval Pending (JKS Marked)' => (int) $t['pending_jks_marked'],
                 'Approval Pending (Physical Application Marked)' => (int) $t['pending_physical_marked'],

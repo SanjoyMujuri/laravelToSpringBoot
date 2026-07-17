@@ -179,6 +179,7 @@ class AyConsolidatedVerificationMIS extends Component
                 {$groupCol} AS group_code,
                 COUNT(1) FILTER (WHERE f.next_level_role_id > 10 AND f.next_level_role_id < 20) AS total_verif_pending,
                 COUNT(1) FILTER (WHERE f.under_enquiry = true AND f.next_level_role_id > 10 AND f.next_level_role_id < 20) AS pending_under_enq,
+                COUNT(1) FILTER (WHERE f.next_level_role_id > 10 AND f.next_level_role_id < 20 AND f.july_payment = true) AS pending_paid_on_july,
                 COUNT(1) FILTER (WHERE f.lb_data_paid_apy = true AND f.detail_status is null AND f.next_level_role_id > 10 AND f.next_level_role_id < 20 AND f.july_payment = false) AS pending_paid_3rd_june,
                 COUNT(1) FILTER (WHERE f.next_level_role_id > 10 AND f.detail_status is null AND f.next_level_role_id < 20 AND f.jks_id IS NOT NULL AND f.jks_id <> '000000000000') AS pending_jks_marked,
                 COUNT(1) FILTER (WHERE f.next_level_role_id > 10 AND f.detail_status is null AND f.next_level_role_id < 20 AND f.jks_id IS NOT NULL AND f.jks_id = '000000000000') AS pending_physical_marked,
@@ -238,6 +239,7 @@ class AyConsolidatedVerificationMIS extends Component
             }
             $stats[$code]['total_verif_pending'] += (int) ($row->total_verif_pending ?? 0);
             $stats[$code]['pending_under_enq'] += (int) ($row->pending_under_enq ?? 0);
+            $stats[$code]['pending_paid_on_july'] += (int) ($row->pending_paid_on_july ?? 0);
             $stats[$code]['pending_paid_3rd_june'] += (int) ($row->pending_paid_3rd_june ?? 0);
             $stats[$code]['pending_jks_marked'] += (int) ($row->pending_jks_marked ?? 0);
             $stats[$code]['pending_physical_marked'] += (int) ($row->pending_physical_marked ?? 0);
@@ -252,6 +254,7 @@ class AyConsolidatedVerificationMIS extends Component
         return [
             'total_verif_pending' => 0,
             'pending_under_enq' => 0,
+            'pending_paid_on_july' => 0,
             'pending_paid_3rd_june' => 0,
             'pending_jks_marked' => 0,
             'pending_physical_marked' => 0,
@@ -436,7 +439,7 @@ class AyConsolidatedVerificationMIS extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['total_verif_pending', 'pending_under_enq', 'pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_verif_completed'];
+        $keys = ['total_verif_pending', 'pending_under_enq', 'pending_paid_on_july', 'pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_verif_completed'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -479,6 +482,7 @@ class AyConsolidatedVerificationMIS extends Component
                 $loc,
                 'Total Verification Pending',
                 'Verification Pending (Under Enquiry)',
+                'Verification Pending (Paid in July)',
                 'Verification Pending (Paid on 3rd June)',
                 'Verification Pending (JKS Marked)',
                 'Verification Pending (Physical Application Marked)',
@@ -492,6 +496,7 @@ class AyConsolidatedVerificationMIS extends Component
                 $loc => $row['location_name'],
                 'Total Verification Pending' => (int) $row['total_verif_pending'],
                 'Verification Pending (Under Enquiry)' => (int) $row['pending_under_enq'],
+                'Verification Pending (Paid in July)' => (int) $row['pending_paid_on_july'],
                 'Verification Pending (Paid on 3rd June)' => (int) $row['pending_paid_3rd_june'],
                 'Verification Pending (JKS Marked)' => (int) $row['pending_jks_marked'],
                 'Verification Pending (Physical Application Marked)' => (int) $row['pending_physical_marked'],
@@ -506,6 +511,7 @@ class AyConsolidatedVerificationMIS extends Component
                 $loc => 'Grand Total',
                 'Total Verification Pending' => (int) $t['total_verif_pending'],
                 'Verification Pending (Under Enquiry)' => (int) $t['pending_under_enq'],
+                'Verification Pending (Paid in July)' => (int) $t['pending_paid_on_july'],
                 'Verification Pending (Paid on 3rd June)' => (int) $t['pending_paid_3rd_june'],
                 'Verification Pending (JKS Marked)' => (int) $t['pending_jks_marked'],
                 'Verification Pending (Physical Application Marked)' => (int) $t['pending_physical_marked'],

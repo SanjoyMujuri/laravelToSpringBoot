@@ -179,6 +179,7 @@ class AYEnquiryStatusMISReport extends Component
                 fm.{$groupCol} AS group_code,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10) AS total_enquiry_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.under_enquiry = true) AS under_enquiry_pending,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.july_payment = true) AS paid_on_july_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.lb_data_paid_apy = true AND fm.july_payment = false) AS paid_on_june_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND (fm.jks_id IS NOT NULL AND fm.jks_id <> '000000000000')) AS jks_marked_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND (fm.jks_id IS NOT NULL AND fm.jks_id = '000000000000')) AS phy_form_marked_pending,
@@ -238,6 +239,7 @@ class AYEnquiryStatusMISReport extends Component
             }
             $stats[$code]['total_enquiry_pending'] += (int) ($row->total_enquiry_pending ?? 0);
             $stats[$code]['under_enquiry_pending'] += (int) ($row->under_enquiry_pending ?? 0);
+            $stats[$code]['paid_on_july_pending'] += (int) ($row->paid_on_july_pending ?? 0);
             $stats[$code]['paid_on_june_pending'] += (int) ($row->paid_on_june_pending ?? 0);
             $stats[$code]['jks_marked_pending'] += (int) ($row->jks_marked_pending ?? 0);
             $stats[$code]['phy_form_marked_pending'] += (int) ($row->phy_form_marked_pending ?? 0);
@@ -252,6 +254,7 @@ class AYEnquiryStatusMISReport extends Component
         return [
             'total_enquiry_pending' => 0,
             'under_enquiry_pending' => 0,
+            'paid_on_july_pending' => 0,
             'paid_on_june_pending' => 0,
             'jks_marked_pending' => 0,
             'phy_form_marked_pending' => 0,
@@ -436,7 +439,7 @@ class AYEnquiryStatusMISReport extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['total_enquiry_pending', 'under_enquiry_pending', 'paid_on_june_pending', 'jks_marked_pending', 'phy_form_marked_pending', 'total_enquiry_completed'];
+        $keys = ['total_enquiry_pending', 'under_enquiry_pending', 'paid_on_july_pending', 'paid_on_june_pending', 'jks_marked_pending', 'phy_form_marked_pending', 'total_enquiry_completed'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -479,6 +482,7 @@ class AYEnquiryStatusMISReport extends Component
                 $loc,
                 'Total Enquiry Pending',
                 'Under Enquiry (Pending)',
+                'Paid in July (Pending)',
                 'Paid on 3rd June (Pending)',
                 'JKS Marked (Pending)',
                 'Physical Application Marked (Pending)',
@@ -492,6 +496,7 @@ class AYEnquiryStatusMISReport extends Component
                 $loc => $row['location_name'],
                 'Total Enquiry Pending' => (int) $row['total_enquiry_pending'],
                 'Under Enquiry (Pending)' => (int) $row['under_enquiry_pending'],
+                'Paid in July (Pending)' => (int) $row['paid_on_july_pending'],
                 'Paid on 3rd June (Pending)' => (int) $row['paid_on_june_pending'],
                 'JKS Marked (Pending)' => (int) $row['jks_marked_pending'],
                 'Physical Application Marked (Pending)' => (int) $row['phy_form_marked_pending'],
@@ -506,6 +511,7 @@ class AYEnquiryStatusMISReport extends Component
                 $loc => 'Grand Total',
                 'Total Enquiry Pending' => (int) $t['total_enquiry_pending'],
                 'Under Enquiry (Pending)' => (int) $t['under_enquiry_pending'],
+                'Paid in July (Pending)' => (int) $t['paid_on_july_pending'],
                 'Paid on 3rd June (Pending)' => (int) $t['paid_on_june_pending'],
                 'JKS Marked (Pending)' => (int) $t['jks_marked_pending'],
                 'Physical Application Marked (Pending)' => (int) $t['phy_form_marked_pending'],

@@ -71,6 +71,11 @@
 
                             <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
                                 style="background-color:#b45309 !important; color:#fef3c7 !important; min-width:150px; border-color:#92400e;">
+                                Verification Pending<br><span class="font-normal opacity-90 text-[11px]">(Paid in July)</span>
+                            </th>
+
+                            <th class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold"
+                                style="background-color:#b45309 !important; color:#fef3c7 !important; min-width:150px; border-color:#92400e;">
                                 Verification Pending<br><span class="font-normal opacity-90 text-[11px]">(Paid on 3rd
                                     June)</span>
                             </th>
@@ -114,6 +119,10 @@
                                 </td>
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
                                     style="color:#b45309;">
+                                    {{ number_format($row['pending_paid_on_july']) }}
+                                </td>
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
+                                    style="color:#b45309;">
                                     {{ number_format($row['pending_paid_3rd_june']) }}
                                 </td>
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200"
@@ -146,6 +155,10 @@
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200"
                                     style="color:#b45309; background-color:#fef3c7;">
                                     {{ number_format($totals['pending_under_enq']) }}
+                                </td>
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200"
+                                    style="color:#b45309; background-color:#fef3c7;">
+                                    {{ number_format($totals['pending_paid_on_july']) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-orange-200"
                                     style="color:#b45309; background-color:#fef3c7;">
