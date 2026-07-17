@@ -68,7 +68,7 @@ class ElkSearchHelper
             $elkHost = 'http://' . $elkHost;
         }
         $index = config("elk.connections.{$connection}.index", 'fldc_family_member_all_details');
-        $url = rtrim($elkHost, '/') . "/{$index}/_search";
+        $url = rtrim($elkHost, '/') . "/{$index}";
         $field = $type === 'application_id' ? 'app_serial' : $type;
         $mustConditions = [
             [
