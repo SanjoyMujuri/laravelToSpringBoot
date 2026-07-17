@@ -73,10 +73,12 @@ use App\Livewire\MisReport\LotMisReport;
 use App\Livewire\MisReport\LotWiseApproveTrack;
 use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
 use App\Livewire\MisReport\GpWardWiseRejectReport;
+use App\Livewire\MisReport\GpWardWiseEnquiryQueueReport;
 use App\Livewire\MisReport\LotWiseApproveTrackPayment;
 use App\Http\Controllers\AYRejAppBenController;
 use App\Http\Controllers\DocumentTestController;
 use App\Http\Controllers\MisReport\GrievanceClaimTrackController;
+use App\Http\Controllers\MisReport\GpWardWiseEnquiryQueueReportController;
 use App\Livewire\ElasticSearchTester;
 
 // Guest Routes
@@ -305,6 +307,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('paid-on-3june-status-mis', 'digitalizationStatusIndex')->middleware('permission.redirect:canPaidOn3juneStatusMis')->name('paid-on-3june-status-mis');
     });
 
+    Route::get('gp-ward-wise-enquiry-queue-report', [GpWardWiseEnquiryQueueReportController::class, 'index'])->name('gp-ward-wise-enquiry-queue-report');
+
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');
     Route::get('ay-mis-consolidate', AnnapurnaYojanaConsolidatedMIS::class)->name('ay-mis-consolidate');
@@ -354,4 +358,3 @@ Route::controller(DocumentTestController::class)->group(function () {
     Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');
     Route::post('/document-tester/upload', 'uploadDocumentForMember')->name('document-tester.upload');
 });
-
