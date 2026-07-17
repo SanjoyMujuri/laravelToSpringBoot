@@ -329,7 +329,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
 
-
     Route::controller(AYStatusConsolidatedMISController::class)->group(function () {
         Route::get('/ay-status-consolidated-mis-enquiry', 'enquiryIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisEnquiry')->name('ay-status-consolidated-mis-enquiry');
         Route::get('/ay-status-consolidated-mis-verifier', 'verifierIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisVerifier')->name('ay-status-consolidated-mis-verifier');
