@@ -212,9 +212,9 @@
                                                 <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
                                                 {{ $result['status_label'] }}
                                             </span>
-                                            @if(!empty($result['show_pay_details']) || !empty($result['is_payment_failed']))
+                                            @if(!empty($result['show_pay_details']) || !empty($result['is_payment_failed']) || !empty($result['is_not_available_in_db']))
                                             <button type="button"
-                                                wire:click="showPaymentDetails('{{ $result['member_id'] }}', '{{ str_replace("'", "\\'", $result['member_name']) }}', {{ !empty($result['is_payment_failed']) ? 'true' : 'false' }})"
+                                                wire:click="showPaymentDetails('{{ $result['member_id'] }}', '{{ str_replace("'", "\\'", $result['member_name']) }}', {{ !empty($result['is_payment_failed']) ? 'true' : 'false' }}, {{ !empty($result['is_not_available_in_db']) ? 'true' : 'false' }})"
                                                 class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded shadow transition-all duration-200">
                                                 <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -289,8 +289,8 @@
 
             {{-- Modal Footer --}}
             <div class="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700">
-                @if($isPaymentFailedModal)
-                <button type="button" wire:click="handleInformationCorrected" wire:confirm="Are you sure you want to process this failed payment detail?"
+                @if($isPaymentFailedModal || $isNotAvailableInDbModal)
+                <button type="button" wire:click="handleInformationCorrected" wire:confirm="Are you sure you want to correct this information?"
                     class="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-all duration-200">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />

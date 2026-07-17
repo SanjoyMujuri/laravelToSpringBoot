@@ -26,6 +26,7 @@ class TrackApplicantStatus1 extends Component
     public string $selectedMemberName = '';
     public $selectedMemberId = null;
     public bool $isPaymentFailedModal = false;
+    public bool $isNotAvailableInDbModal = false;
 
     protected $validationAttributes = [
         'selected_district' => 'district',
@@ -310,6 +311,7 @@ class TrackApplicantStatus1 extends Component
         $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
 
         $isPaymentFailed = false;
+        $isNotAvailableInDb = false;
 
         if (!$applyingForAy) {
             $statusLabel = 'Not applied for AY';
@@ -369,7 +371,11 @@ class TrackApplicantStatus1 extends Component
             $statusStr = ($paymentStatus !== null && trim($paymentStatus) !== '') ? (string) trim($paymentStatus) : null;
 
             if ($isEligible && $statusStr !== null && $statusStr !== '0' && $statusStr !== '00' && $statusStr !== 'N/A') {
-                $isPaymentFailed = true;
+                if ($statusStr === '2') {
+                    $isNotAvailableInDb = true;
+                } else {
+                    $isPaymentFailed = true;
+                }
             }
         }
 
@@ -385,6 +391,7 @@ class TrackApplicantStatus1 extends Component
             'eligibility_label' => ($isEligible === true) ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => null,
             'is_payment_failed' => $isPaymentFailed, // Updated based on payment status
+            'is_not_available_in_db' => $isNotAvailableInDb,
             'raw_data' => $row,
             'show_pay_details' => $showPayDetails,
         ];
@@ -419,11 +426,12 @@ class TrackApplicantStatus1 extends Component
         return 'Response Pending';
     }
 
-    public function showPaymentDetails($memberId, $memberName, $isPaymentFailed = false)
+    public function showPaymentDetails($memberId, $memberName, $isPaymentFailed = false, $isNotAvailableInDb = false)
     {
         $this->selectedMemberId = $memberId;
         $this->selectedMemberName = $memberName;
         $this->isPaymentFailedModal = (bool) $isPaymentFailed;
+        $this->isNotAvailableInDbModal = (bool) $isNotAvailableInDb;
         $this->paymentDetails = null;
 
         try {
@@ -482,6 +490,7 @@ class TrackApplicantStatus1 extends Component
         $this->selectedMemberName = '';
         $this->selectedMemberId = null;
         $this->isPaymentFailedModal = false;
+        $this->isNotAvailableInDbModal = false;
     }
 
     public function handleInformationCorrected()
