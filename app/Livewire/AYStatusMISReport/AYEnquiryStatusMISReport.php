@@ -179,7 +179,7 @@ class AYEnquiryStatusMISReport extends Component
                 fm.{$groupCol} AS group_code,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10) AS total_enquiry_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.under_enquiry = true) AS under_enquiry_pending,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.lb_data_paid_apy = true AND fm.july_payment = false) AS paid_on_june_pending,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.lb_data_paid_apy = true) AS paid_on_june_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND (fm.jks_id IS NOT NULL AND fm.jks_id <> '000000000000')) AS jks_marked_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND (fm.jks_id IS NOT NULL AND fm.jks_id = '000000000000')) AS phy_form_marked_pending,
                 COUNT(1) FILTER (WHERE (fm.next_level_role_id > 10)) AS total_enquiry_completed
