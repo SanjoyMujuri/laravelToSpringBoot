@@ -350,6 +350,7 @@ Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'ins
 Route::controller(DocumentTestController::class)->group(function () {
     Route::get('/document-tester', 'index')->name('document-tester.index');
     Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');
+    Route::post('/document-tester/upload', 'uploadDocumentForMember')->name('document-tester.upload');
 });
 
 Route::get('/debug-elk-mapping', function () {

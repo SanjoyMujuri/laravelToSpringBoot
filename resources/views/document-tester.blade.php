@@ -245,6 +245,18 @@
     ⚠️ This page is for development/testing only. It should be removed or protected before production deployment.
 </div>
 
+@if(session('success'))
+    <div class="alert alert-info" style="background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25); color: #86efac; margin-bottom: 1rem;">
+        ✅ {{ session('success') }}
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert alert-warning" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #fca5a5; margin-bottom: 1rem;">
+        ❌ {{ session('error') }}
+    </div>
+@endif
+
 <!-- ══════════════════════════════════════════════════
      SECTION: Browse documents by family member
      ══════════════════════════════════════════════════ -->
@@ -362,6 +374,36 @@
                 </table>
             </div>
         @endif
+
+        <hr class="divider">
+        <div style="margin-top: 1.5rem;">
+            <div class="card-title" style="margin-bottom: 0.5rem;"><span class="dot" style="background:#22c55e"></span> Upload New Document</div>
+            <form action="{{ route('document-tester.upload') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="district_id" value="{{ $districtId }}">
+                <input type="hidden" name="family_member_id" value="{{ $familyMemberId }}">
+                
+                <div class="form-grid" style="margin-top: 1rem;">
+                    <div class="form-group">
+                        <label>Document Type</label>
+                        <select name="doc_type_id" required>
+                            <option value="">-- Select Document Type --</option>
+                            @foreach($docMasterMap as $typeId => $type)
+                                <option value="{{ $typeId }}">{{ $type['doc_name'] ?? 'Type '.$typeId }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select File (PDF, JPEG, JPG, PNG)</label>
+                        <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required style="padding: 0.45rem 0.85rem;" />
+                    </div>
+                </div>
+                
+                <div class="btn-row">
+                    <button type="submit" class="btn btn-success">📤 Upload & Save</button>
+                </div>
+            </form>
+        </div>
     @endif
 </div>
 

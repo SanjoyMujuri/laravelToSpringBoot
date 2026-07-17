@@ -174,53 +174,6 @@ class DocumentTestController extends Controller
                 Log::warning("Zone DB connection failed, using mock data: " . $e->getMessage());
                 $conn = null;
             }
-
-            // Fallback mock data if DB failed or connection could not be established
-            if (!$conn && $mobileNo === '9647203540') {
-                $matchedMembers = [
-                    (object)[
-                        'id' => '019f04ef-eb46-3018-2b57-4fc9744931d4',
-                        'family_id' => 'fam-123',
-                        'member_name' => 'RAJIB BENERJEE',
-                        'is_hof' => false,
-                        'family_serial' => '324038797',
-                        'mobile_no' => '9647203540'
-                    ],
-                    (object)[
-                        'id' => '019f04ef-eb46-3018-2b57-4fc9744931d4-hof',
-                        'family_id' => 'fam-123',
-                        'member_name' => 'LAXMI BENERJEE',
-                        'is_hof' => true,
-                        'family_serial' => '324038796',
-                        'mobile_no' => '9647203540'
-                    ]
-                ];
-
-                if (!$familyMemberId) {
-                    $familyMemberId = $matchedMembers[0]->id;
-                    session(['dt_family_member_id' => $familyMemberId]);
-                }
-
-                $membersList = $matchedMembers;
-                $familyId = 'fam-123';
-
-                $documents = [
-                    [
-                        'doc_type_id' => 102,
-                        'response_id' => '7e4f1261-ae7e-400a-872d-6b95132ae5ca',
-                        'doc_name' => 'EPIC',
-                        'view_url' => '#',
-                        'created_at' => now()
-                    ],
-                    [
-                        'doc_type_id' => 1050,
-                        'response_id' => '6f9ac31a-3585-4847-879e-ee57337997a',
-                        'doc_name' => 'Aadhaar',
-                        'view_url' => '#',
-                        'created_at' => now()
-                    ]
-                ];
-            }
         }
 
         return view('document-tester', [
@@ -278,5 +231,130 @@ class DocumentTestController extends Controller
                 'message' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Upload document for a family member.
+     * Route: POST /document-tester/upload
+     */
+    public function uploadDocumentForMember(Request $request)
+    {
+        $request->validate([
+            'district_id' => 'required',
+            'family_member_id' => 'required',
+            'doc_type_id' => 'required',
+            'document_file' => 'required|file|mimes:pdf,jpeg,jpg,png|max:5120', // Max 5MB
+        ]);
+
+        $districtId = $request->input('district_id');
+        $familyMemberId = $request->input('family_member_id');
+        $docTypeId = $request->input('doc_type_id');
+        $file = $request->file('document_file');
+
+        // Fetch district
+        $selectedDistrict = null;
+        try {
+            $selectedDistrict = \App\Models\District::find($districtId);
+        } catch (\Throwable $e) {
+            Log::error("Failed to fetch district ID {$districtId}: " . $e->getMessage());
+        }
+
+        if (!$selectedDistrict) {
+            return back()->with('error', 'Invalid district selected.');
+        }
+
+        $lgdDistrictCode = $selectedDistrict->lgd_code;
+
+        // Resolve write connection
+        $conn = null;
+        try {
+            $conn = \App\Facades\ZoneDB::getWriteConnection($selectedDistrict->id);
+        } catch (\Throwable $e) {
+            Log::error("Could not resolve write connection for district ID: {$districtId}. Error: " . $e->getMessage());
+            return back()->with('error', 'Failed to resolve database connection for writing.');
+        }
+
+        // Fetch family member to check existence and get create_mode
+        $member = null;
+        try {
+            $member = DB::connection($conn)->table('dbt_apy.family_members')
+                ->where('id', $familyMemberId)
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('is_deleted', false)
+                ->select('id', 'create_mode', 'created_by')
+                ->first();
+        } catch (\Throwable $e) {
+            Log::error("Failed to query family member. Error: " . $e->getMessage());
+            return back()->with('error', 'Failed to read family member details from database.');
+        }
+
+        if (!$member) {
+            return back()->with('error', 'Family member not found.');
+        }
+
+        $createMode = $member->create_mode;
+
+        // Upload file to document service
+        $responseId = null;
+        try {
+            $documentService = app(DocumentService::class);
+            $uploadResponse = $documentService->uploadDocument($file);
+            $responseId = $uploadResponse['result']['documentId'];
+            if (!$responseId) {
+                throw new \Exception("Upload succeeded but documentId was missing in response.");
+            }
+        } catch (\Throwable $e) {
+            Log::error("Document service upload failed: " . $e->getMessage());
+            return back()->with('error', 'Document service upload failed: ' . $e->getMessage());
+        }
+
+        // Save to database with transaction
+        DB::connection($conn)->beginTransaction();
+        try {
+            $now = now();
+            $userId = $member->created_by;
+
+            // Check if document record already exists for this member, district, and document type
+            $exists = DB::connection($conn)->table('dbt_apy.family_member_documents')
+                ->where('family_member_id', $familyMemberId)
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('doc_type_id', (string)$docTypeId)
+                ->where('is_deleted', false)
+                ->exists();
+
+            if ($exists) {
+                // Update only the existing row's response_id
+                DB::connection($conn)->table('dbt_apy.family_member_documents')
+                    ->where('family_member_id', $familyMemberId)
+                    ->where('lgd_district_code', $lgdDistrictCode)
+                    ->where('doc_type_id', (string)$docTypeId)
+                    ->where('is_deleted', false)
+                    ->update([
+                        'response_id' => $responseId
+                    ]);
+            } else {
+                // Insert a new row
+                $insertData = [
+                    'family_member_id' => $familyMemberId,
+                    'lgd_district_code' => $lgdDistrictCode,
+                    'doc_type_id' => (string)$docTypeId,
+                    'response_id' => $responseId,
+                    'is_deleted' => false,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                    'created_by' => $userId,
+                ];
+
+                DB::connection($conn)->table('dbt_apy.family_member_documents')->insert($insertData);
+            }
+
+            DB::connection($conn)->commit();
+        } catch (\Throwable $e) {
+            DB::connection($conn)->rollBack();
+            Log::error("Database transaction failed for document upload: " . $e->getMessage());
+            return back()->with('error', 'Database operation failed: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Document uploaded and registered successfully!');
     }
 }
