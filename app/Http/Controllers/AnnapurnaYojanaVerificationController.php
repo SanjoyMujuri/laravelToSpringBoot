@@ -825,7 +825,9 @@ class AnnapurnaYojanaVerificationController extends Controller
         $validator = Validator::make($request->all(), [
             'family_id' => 'required|string',
             'lgd_district_code' => 'nullable|string',
-            'remarks' => 'required|string|max:1000',
+            'remarks' => 'required|string|min:15|max:1000',
+        ], [
+            'remarks.min' => 'Enter Valid Remarks. Minimum 15 Characters',
         ]);
 
         if ($validator->fails()) {
@@ -2415,8 +2417,10 @@ class AnnapurnaYojanaVerificationController extends Controller
         $validator = Validator::make($request->all(), [
             'family_id' => 'required|string',
             'member_id' => 'required|string',
-            'remarks' => 'required|string|max:1000',
+            'remarks' => 'required|string|min:15|max:1000',
             'lgd_district_code' => 'required|string',
+        ], [
+            'remarks.min' => 'Enter Valid Remarks. Minimum 15 Characters',
         ]);
 
         if ($validator->fails()) {

@@ -1913,7 +1913,7 @@
                                                                bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
                                                                hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
                                 <i class="fas fa-pause-circle text-base"></i>
-                                Held-Up Family
+                                Further verification required
                             </button>
 
                             {{-- Accept --}}
@@ -2074,8 +2074,8 @@
                     <div
                         class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 bg-fuchsia-50 dark:bg-fuchsia-900/20">
                         <h3 class="text-base font-black text-fuchsia-800 dark:text-fuchsia-300 flex items-center gap-2">
-                            <i class="fas fa-pause-circle text-fuchsia-500"></i>
-                            Held-Up Family Application
+                             <i class="fas fa-pause-circle text-fuchsia-500"></i>
+                             Further verification required Application
                         </h3>
                         <button type="button" @click="showHeldUpFamilyModal = false"
                             class="p-1.5 text-gray-400 hover:text-gray-600 rounded-full transition">
@@ -2087,10 +2087,10 @@
                         <div class="bg-fuchsia-50/60 rounded-xl p-4 text-sm text-fuchsia-800 border border-fuchsia-100">
                             <p class="font-semibold flex items-center gap-1">
                                 <i class="fas fa-info-circle text-fuchsia-500"></i>
-                                Hold Up this family application?
+                                Mark this family application as further verification required?
                             </p>
                             <p class="text-xs mt-1 text-fuchsia-700">The family and all its members will be
-                                marked as <strong>Held-UP</strong>. Remarks are mandatory.
+                                marked as <strong>Further Verification Required</strong>. Remarks are mandatory.
                             </p>
                             <p class="font-mono text-base font-bold mt-2">Family #{{ $cons_Family_id }}</p>
                         </div>
@@ -2098,9 +2098,10 @@
                             <label class="block text-xs font-bold text-fuchsia-700 uppercase tracking-wide mb-1">
                                 Remarks <span class="text-rose-500">*</span>
                             </label>
-                            <textarea name="remarks" rows="3" required
-                                placeholder="Provide a reason for holding up this application..."
+                            <textarea name="remarks" rows="3" required minlength="15"
+                                placeholder="Provide a reason for further verification (minimum 15 characters)..."
                                 class="w-full text-xs p-3.5 border border-fuchsia-200 rounded-2xl focus:ring-fuchsia-500 focus:border-fuchsia-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                            <p class="text-rose-500 text-xs font-semibold mt-1">Enter Valid Remarks. Minimum 15 Characters</p>
                         </div>
                     </div>
                     {{-- Footer --}}
@@ -2112,7 +2113,7 @@
                         </button>
                         <button type="submit" :disabled="isSubmitting"
                             class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-fuchsia-500 to-pink-600 hover:from-fuchsia-600 hover:to-pink-700 disabled:opacity-75 disabled:cursor-not-allowed">
-                            <span x-show="!isSubmitting">Confirm Held-Up</span>
+                            <span x-show="!isSubmitting">Confirm Further Verification Required</span>
                             <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
@@ -2314,7 +2315,7 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
             <div class="relative w-full max-w-md mx-4">
                 <form :action="actionUrl" method="POST"
-                    @submit="if (actionRole === 'verifier') { $event.preventDefault(); saveMemberDecision(); } else if (actionRole === 'approver' && actionOpType === 'Revert') { if (!confirm('You Cannot Revert a single member, on Revert whole application (with all members) will be reverted')) { $event.preventDefault(); } } else if (actionRole === 'approver' && actionOpType === 'HeldUp') { if (!confirm('You Cannot Held-Up a single member, on Held-Up whole application (with all members) will Heldup')) { $event.preventDefault(); } }"
+                    @submit="if (actionRole === 'verifier') { $event.preventDefault(); saveMemberDecision(); } else if (actionRole === 'approver' && actionOpType === 'Revert') { if (!confirm('You Cannot Revert a single member, on Revert whole application (with all members) will be reverted')) { $event.preventDefault(); } } else if (actionRole === 'approver' && actionOpType === 'HeldUp') { if (!confirm('You cannot mark a single member for further verification. The whole application (with all members) will be marked for further verification.')) { $event.preventDefault(); } }"
                     class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
                     @csrf
                     <input type="hidden" name="family_id" value="{{ $family_id }}">
@@ -2376,7 +2377,7 @@
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                 <option value="">-- Select Process Action --</option>
                                 <option value="Approve">Approve Member</option>
-                                <option value="HeldUp">Held-Up Member</option>
+                                <option value="HeldUp">Further verification required</option>
                                 <option value="Revert">Revert Member</option>
                                 <option value="Reject">Reject Member</option>
                             </select>
@@ -2464,8 +2465,10 @@
                             </label>
                             <textarea name="remarks" rows="3"
                                 :required="actionOpType === 'HeldUp' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
+                                :minlength="actionOpType === 'HeldUp' ? 15 : null"
                                 x-model="remarks" placeholder="Add remarks explaining your decision..."
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                            <p x-show="actionOpType === 'HeldUp'" class="text-rose-500 text-xs font-semibold mt-1">Enter Valid Remarks. Minimum 15 Characters</p>
                         </div>
 
                         {{-- Warning for Approver Revert --}}
@@ -2486,7 +2489,7 @@
                                 <i class="fas fa-exclamation-circle text-fuchsia-500"></i>
                                 Caution
                             </p>
-                            <p class="mt-1">You Cannot Held-Up a single member, on Held-Up whole application (with all members) will Heldup</p>
+                            <p class="mt-1">You cannot mark a single member for further verification. The whole application (with all members) will be marked for further verification.</p>
                         </div>
                     </div>
 
