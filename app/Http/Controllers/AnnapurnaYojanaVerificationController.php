@@ -246,7 +246,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         $canAcceptRejectFamily =
             !$isApprover && in_array($familyRoleId, [10, 15, 13]) && !$familyRejected && !$familyIsReverted && !$familyAccepted;
         $familyCreateMode = strtoupper($family->create_mode ?? '');
-        $canRevertFamily = TRUE;
+        $canRevertFamily = FALSE;
         $canProcessMembersVerifier = !$isApprover && $familyAccepted;
         $canProcessMembersApprover = $isApprover;
 
@@ -905,6 +905,7 @@ class AnnapurnaYojanaVerificationController extends Controller
         DB::connection($this->connWrite)->beginTransaction();
         try {
             if ($hasRevert) {
+                return redirect()->route('dashboard')->with('error', 'Revert Funationality is Not Available Currently !!');
                 $createMode = strtolower($family_data['family']['create_mode'] ?? '');
                 $revertRoleId = ($createMode === 'c') ? 6 : 8;
 
@@ -1254,6 +1255,7 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function revertFamily(Request $request)
     {
+        return redirect()->route('dashboard')->with('error', 'Revert Funationality is Not Available Currently !!');
         $validator = Validator::make($request->all(), [
             'family_id' => 'required|string',
             'lgd_district_code' => 'nullable|string',
@@ -1651,6 +1653,8 @@ class AnnapurnaYojanaVerificationController extends Controller
      */
     public function revert(Request $request)
     {
+        return redirect()->route('dashboard')->with('error', 'Revert Funationality is Not Available Currently !!');
+
         $validator = Validator::make($request->all(), [
             'family_id' => 'required|string',
             'member_id' => 'nullable|string',
