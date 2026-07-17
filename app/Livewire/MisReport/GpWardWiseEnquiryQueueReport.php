@@ -210,7 +210,8 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ]
             ];
 
-            $fileName = 'Enquiry_Queue_List_' . date('Ymd_His') . '.xlsx';
+            $gpNameClean = str_replace([' ', '/', '\\', ':', '*', '?', '"', '<', '>', '|'], '_', strtolower($gpWardName));
+            $fileName = 'Enquiry_Queue_List_' . $gpNameClean . '_' . date('Ymd_His') . '.xlsx';
             return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
         } catch (\Exception $e) {
             Log::error('Enquiry Queue wise export error: ' . $e->getMessage());
