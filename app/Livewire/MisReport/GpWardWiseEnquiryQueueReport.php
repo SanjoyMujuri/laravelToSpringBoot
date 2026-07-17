@@ -20,6 +20,8 @@ class GpWardWiseEnquiryQueueReport extends Component
     public $districtsMap = [];
     public $blocksMap = [];
     public $gpsMap = [];
+    public $ulbsMap = [];
+    public $assembliesMap = [];
 
     public $showReport = false;
     public $reportGeneratedAt = null;
@@ -71,7 +73,7 @@ class GpWardWiseEnquiryQueueReport extends Component
         $this->filterGpWard = (int) $gpWard;
         $this->district_id = (int) $districtId;
         $this->block_mc_code = (int) $blockMcCode;
-        
+
         try {
             $connection = ZoneDB::getReadConnection($this->district_id);
             $this->totalRecords = DB::connection($connection)
@@ -134,6 +136,7 @@ class GpWardWiseEnquiryQueueReport extends Component
             $rawUlbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
             foreach ($rawUlbs as $u) {
                 $this->blocksMap[$u['id']] = strtoupper($u['text']);
+                $this->ulbsMap[$u['id']] = strtoupper($u['text']);
             }
             $rawGps = $this->getMasterDataArray('gps.js', 'gps');
             foreach ($rawGps as $g) {
@@ -142,6 +145,10 @@ class GpWardWiseEnquiryQueueReport extends Component
             $rawWards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
             foreach ($rawWards as $w) {
                 $this->gpsMap[$w['id']] = strtoupper($w['text']);
+            }
+            $rawAssemblies = $this->getMasterDataArray('assemblies.js', 'assemblies');
+            foreach ($rawAssemblies as $a) {
+                $this->assembliesMap[$a['id']] = strtoupper($a['text']);
             }
         } catch (\Exception $e) {
             Log::error('Error loading locations map: ' . $e->getMessage());
@@ -160,9 +167,13 @@ class GpWardWiseEnquiryQueueReport extends Component
             $results = DB::connection($connection)
                 ->table('dbt_apy.enquiry_queue')
                 ->select([
-                    'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code',
-                    'area_type', 'ulb', 'hof_name', 'hof_mobile', 'address',
-                    'hof_assembly_constituency_no', 'hof_part_no'
+                    'app_serial',
+                    'area_type',
+                    'hof_name',
+                    'hof_mobile',
+                    'address',
+                    'hof_assembly_constituency_no',
+                    'hof_part_no'
                 ])
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lgd_block_mc_code', $this->block_mc_code)
@@ -179,18 +190,16 @@ class GpWardWiseEnquiryQueueReport extends Component
 
             $exportData = collect();
             foreach ($results as $index => $row) {
+                $assemblyName = $this->assembliesMap[$row->hof_assembly_constituency_no] ?? $row->hof_assembly_constituency_no ?? 'N/A';
+
                 $exportData->push([
                     'sl_no'                        => $index + 1,
                     'app_serial'                   => $row->app_serial,
-                    'lgd_district_code'            => $row->lgd_district_code,
-                    'lgd_block_mc_code'            => $row->lgd_block_mc_code,
-                    'lgd_gp_ward_code'             => $row->lgd_gp_ward_code,
                     'area_type'                    => $row->area_type,
-                    'ulb'                          => $row->ulb,
                     'hof_name'                     => $row->hof_name,
                     'hof_mobile'                   => $row->hof_mobile,
                     'address'                      => $row->address,
-                    'hof_assembly_constituency_no' => $row->hof_assembly_constituency_no,
+                    'hof_assembly_constituency_no' => $assemblyName,
                     'hof_part_no'                  => $row->hof_part_no
                 ]);
             }
@@ -204,9 +213,14 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ],
                 [],
                 [
-                    'Sl. No.', 'App Serial', 'LGD District Code', 'LGD Block/MC Code', 'LGD GP/Ward Code',
-                    'Area Type', 'ULB', 'HOF Name', 'HOF Mobile', 'Address',
-                    'HOF Assembly Constituency No', 'HOF Part No'
+                    'Sl. No.',
+                    'App Serial',
+                    'Area Type',
+                    'HOF Name',
+                    'HOF Mobile',
+                    'Address',
+                    'HOF Assembly Constituency Name',
+                    'HOF Part No'
                 ]
             ];
 
