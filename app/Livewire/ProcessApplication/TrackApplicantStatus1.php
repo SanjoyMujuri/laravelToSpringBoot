@@ -26,6 +26,7 @@ class TrackApplicantStatus1 extends Component
     public string $selectedMemberName = '';
     public $selectedMemberId = null;
     public bool $isPaymentFailedModal = false;
+    public bool $isNotAvailableInDbModal = false;
 
     protected $validationAttributes = [
         'selected_district' => 'district',
@@ -199,26 +200,33 @@ class TrackApplicantStatus1 extends Component
 
             $results = $query->get();
 
-            // Fetch payment_status
+            // Fetch cross check data
             $memberIds = collect($results)->pluck('id')->filter()->unique()->values()->toArray();
-            $paymentStatuses = [];
+            $crossCheckData = [];
             if (!empty($memberIds)) {
-                $paymentStatuses = DB::connection($connection)
+                $crossCheckData = DB::connection($connection)
                     ->table('cross_check.family_members_apy_july_final')
+                    ->select('id', 'payment_status', 'aadhaar_seeding_status')
                     ->where('lgd_district_code', (int) $this->selected_district)
                     ->where(function ($q) use ($memberIds) {
                         foreach ($memberIds as $id) {
                             $q->orWhere('id', $id);
                         }
                     })
-                    ->pluck('payment_status', 'id')
+                    ->get()
+                    ->keyBy('id')
+                    ->map(function($item) {
+                        return (array) $item;
+                    })
                     ->toArray();
             }
 
             $formatted = [];
             foreach ($results as $row) {
                 $rowArray = (array) $row;
-                $rowArray['payment_status'] = $paymentStatuses[$rowArray['id'] ?? ''] ?? null;
+                $rowId = $rowArray['id'] ?? '';
+                $rowArray['payment_status'] = $crossCheckData[$rowId]['payment_status'] ?? null;
+                $rowArray['aadhaar_seeding_status'] = $crossCheckData[$rowId]['aadhaar_seeding_status'] ?? null;
                 $formatted[] = $this->formatResultRow($rowArray, true);
             }
             return $formatted;
@@ -271,19 +279,24 @@ class TrackApplicantStatus1 extends Component
                     ->toArray();
             }
 
-            // Fetch payment_status
+            // Fetch cross check data
             $memberIds = collect($results)->pluck('id')->filter()->unique()->values()->toArray();
-            $paymentStatuses = [];
+            $crossCheckData = [];
             if (!empty($memberIds)) {
-                $paymentStatuses = DB::connection($connection)
+                $crossCheckData = DB::connection($connection)
                     ->table('cross_check.family_members_apy_july_final')
+                    ->select('id', 'payment_status', 'aadhaar_seeding_status')
                     ->where('lgd_district_code', (int) $this->selected_district)
                     ->where(function ($q) use ($memberIds) {
                         foreach ($memberIds as $id) {
                             $q->orWhere('id', $id);
                         }
                     })
-                    ->pluck('payment_status', 'id')
+                    ->get()
+                    ->keyBy('id')
+                    ->map(function($item) {
+                        return (array) $item;
+                    })
                     ->toArray();
             }
 
@@ -291,7 +304,9 @@ class TrackApplicantStatus1 extends Component
             foreach ($results as $row) {
                 $rowArray = (array) $row;
                 $rowArray['app_serial'] = $familiesMap[$rowArray['family_id'] ?? ''] ?? null;
-                $rowArray['payment_status'] = $paymentStatuses[$rowArray['id'] ?? ''] ?? null;
+                $rowId = $rowArray['id'] ?? '';
+                $rowArray['payment_status'] = $crossCheckData[$rowId]['payment_status'] ?? null;
+                $rowArray['aadhaar_seeding_status'] = $crossCheckData[$rowId]['aadhaar_seeding_status'] ?? null;
                 $formatted[] = $this->formatResultRow($rowArray, true);
             }
             return $formatted;
@@ -310,6 +325,7 @@ class TrackApplicantStatus1 extends Component
         $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
 
         $isPaymentFailed = false;
+        $isNotAvailableInDb = false;
 
         if (!$applyingForAy) {
             $statusLabel = 'Not applied for AY';
@@ -366,10 +382,19 @@ class TrackApplicantStatus1 extends Component
 
             // Payment Failed Check
             $paymentStatus = $row['payment_status'] ?? $row['paymentstatus'] ?? null;
+            $aadhaarSeedingStatus = $row['aadhaar_seeding_status'] ?? $row['aadhaarseedingstatus'] ?? null;
             $statusStr = ($paymentStatus !== null && trim($paymentStatus) !== '') ? (string) trim($paymentStatus) : null;
+            $seedingStatusStr = ($aadhaarSeedingStatus !== null && trim($aadhaarSeedingStatus) !== '') ? (string) trim($aadhaarSeedingStatus) : null;
 
             if ($isEligible && $statusStr !== null && $statusStr !== '0' && $statusStr !== '00' && $statusStr !== 'N/A') {
                 $isPaymentFailed = true;
+            }
+
+            if ($seedingStatusStr === '2' || $statusStr === '2') {
+                $isNotAvailableInDb = true;
+                if ($statusStr === '2') {
+                    $isPaymentFailed = false; // ensure we don't mix them up
+                }
             }
         }
 
@@ -385,6 +410,7 @@ class TrackApplicantStatus1 extends Component
             'eligibility_label' => ($isEligible === true) ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => null,
             'is_payment_failed' => $isPaymentFailed, // Updated based on payment status
+            'is_not_available_in_db' => $isNotAvailableInDb,
             'raw_data' => $row,
             'show_pay_details' => $showPayDetails,
         ];
@@ -419,11 +445,12 @@ class TrackApplicantStatus1 extends Component
         return 'Response Pending';
     }
 
-    public function showPaymentDetails($memberId, $memberName, $isPaymentFailed = false)
+    public function showPaymentDetails($memberId, $memberName, $isPaymentFailed = false, $isNotAvailableInDb = false)
     {
         $this->selectedMemberId = $memberId;
         $this->selectedMemberName = $memberName;
         $this->isPaymentFailedModal = (bool) $isPaymentFailed;
+        $this->isNotAvailableInDbModal = (bool) $isNotAvailableInDb;
         $this->paymentDetails = null;
 
         try {
@@ -482,6 +509,7 @@ class TrackApplicantStatus1 extends Component
         $this->selectedMemberName = '';
         $this->selectedMemberId = null;
         $this->isPaymentFailedModal = false;
+        $this->isNotAvailableInDbModal = false;
     }
 
     public function handleInformationCorrected()

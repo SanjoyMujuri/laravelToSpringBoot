@@ -25,4 +25,9 @@ class AYStatusConsolidatedMISController extends Controller
     {
         return view('mis-report.ay-jks-pfe-consolidated-mis');
     }
+
+    public function consolidatedStatusIndex(Request $request)
+    {
+        return view('mis-report.ay-consolidated-status-report');
+    }
 }
