@@ -452,6 +452,15 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-approve-revert-beneficiary', $schemeId);
     }
+    public static function canGpWardWiseEnquiryQueueReport($schemeId = null): bool
+    {
+        return self::hasPermission('gp-ward-wise-enquiry-queue-report', $schemeId);
+    }
+    public static function canDownloadGPWardWiseEnquiryQueueReport($schemeId = null): bool
+    {
+        return self::hasPermission('download-gp-ward-wise-enquiry-queue-report', $schemeId);
+    }
+
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

@@ -307,7 +307,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('paid-on-3june-status-mis', 'digitalizationStatusIndex')->middleware('permission.redirect:canPaidOn3juneStatusMis')->name('paid-on-3june-status-mis');
     });
 
-    Route::get('gp-ward-wise-enquiry-queue-report', [GpWardWiseEnquiryQueueReportController::class, 'index'])->name('gp-ward-wise-enquiry-queue-report');
+    Route::get('gp-ward-wise-enquiry-queue-report', [GpWardWiseEnquiryQueueReportController::class, 'index'])->middleware('permission.redirect:canGpWardWiseEnquiryQueueReport')->name('gp-ward-wise-enquiry-queue-report');
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');

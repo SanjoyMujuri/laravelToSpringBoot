@@ -395,6 +395,12 @@ class MenuHelper
                 'level_code' => 101,
             ],
             [
+                'label' => 'Gp Ward Wise Enquiry Queue List',
+                'icon' => $icons['report_chart'],
+                'route' => 'gp-ward-wise-enquiry-queue-report',
+                'permission' => 'canGpWardWiseEnquiryQueueReport',
+            ],
+            [
                 'label' => 'AY Reject/Revert Approved Beneficiary',
                 'key' => 'AYRejectRevertApprovedBeneficiary',
                 'icon' => $icons['reject_x'],
