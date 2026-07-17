@@ -63,11 +63,11 @@ class ElkSearchHelper
 
     public static function queryElasticsearch(string $type, string $value, $district, string $connection, ?array &$debugTrace = null): array
     {
-        $elkHost = config("elk.connections.{$connection}.host", 'http://172.25.134.250:9200');
+        $elkHost = config("elk.connections.{$connection}.host", 'http://172.25.145.141:9200');
         if (!str_starts_with($elkHost, 'http')) {
             $elkHost = 'http://' . $elkHost;
         }
-        $index = config("elk.connections.{$connection}.index", 'apy_family_member_data_all_z1');
+        $index = config("elk.connections.{$connection}.index", 'fldc_family_member_all_details');
         $url = rtrim($elkHost, '/') . "/{$index}/_search";
         $field = $type === 'application_id' ? 'app_serial' : $type;
         $mustConditions = [
