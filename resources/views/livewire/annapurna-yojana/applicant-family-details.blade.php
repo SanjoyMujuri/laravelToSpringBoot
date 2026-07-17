@@ -2,6 +2,7 @@
     activeMemberTab: {},
     aadhaarVisible: {},
     showAcceptModal: false,
+    showHeldUpFamilyModal: false,
     showRejectFamilyModal: false,
     showRevertFamilyModal: false,
     showRecommendEnquiryModal: false,
@@ -144,6 +145,9 @@
             if (val === 'Approve') {
                 this.actionUrl = '{{ route('annapurna-yojana.approve') }}';
                 this.remarksRequired = false;
+            } else if (val === 'HeldUp') {
+                this.actionUrl = '{{ route('annapurna-yojana.heldup') }}';
+                this.remarksRequired = true;
             } else if (val === 'Revert') {
                 this.actionUrl = '{{ route('annapurna-yojana.revert') }}';
                 this.remarksRequired = true;
@@ -330,8 +334,8 @@
                 <span class="text-[11px] text-gray-500 uppercase font-bold tracking-wider">Enquiry Attachment:</span>
                 <button type="button" @click.prevent="openDocViewer('{{ $enquiryAttachmentUrl }}')"
                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold
-                          bg-violet-50 text-violet-700 border border-violet-200
-                          hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
+                                      bg-violet-50 text-violet-700 border border-violet-200
+                                      hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
                     <i class="fas fa-file-alt text-[10px]"></i>
                     View Attachment
                     <i class="fas fa-external-link-alt text-[10px] ml-0.5 opacity-70"></i>
@@ -584,7 +588,7 @@
 
             <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden"
                 x-init="activeMemberTab['{{ $m->memberIdKey }}'] = 'family_identity';
-                    aadhaarVisible['{{ $m->memberIdKey }}'] = false">
+                                aadhaarVisible['{{ $m->memberIdKey }}'] = false">
 
                 {{-- Profile Summary Header --}}
                 <div
@@ -624,13 +628,13 @@
                                         <span
                                             class="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded border animate-pulse"
                                             :class="memberDecisions['{{ $m->id }}'].op_type === 'Verify' ?
-                                                        'bg-blue-50 text-blue-700 border-blue-200' :
-                                                        (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ?
-                                                            'bg-orange-50 text-orange-700 border-orange-200' :
-                                                            'bg-red-50 text-red-700 border-red-200')">
+                                                                                'bg-blue-50 text-blue-700 border-blue-200' :
+                                                                                (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ?
+                                                                                    'bg-orange-50 text-orange-700 border-orange-200' :
+                                                                                    'bg-red-50 text-red-700 border-red-200')">
                                             <span
                                                 x-text="memberDecisions['{{ $m->id }}'].op_type === 'Verify' ? 'To be Verified' :
-                                                              (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ? 'To be Reverted' : 'To be Rejected')"></span>
+                                                                                      (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ? 'To be Reverted' : 'To be Rejected')"></span>
                                             (Draft)
                                         </span>
                                     </template>
@@ -772,8 +776,8 @@
                     @endphp
                     @foreach ($memberTabs as $tabKey => $tabLabel)
                         <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'" :class="activeMemberTab['{{ $m->memberIdKey }}'] === '{{ $tabKey }}' ?
-                                        'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
-                                        'border-transparent hover:text-gray-700 hover:border-gray-300'"
+                                                                'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
+                                                                'border-transparent hover:text-gray-700 hover:border-gray-300'"
                             class="px-4 py-3 transition duration-150">
                             {{ $tabLabel }}
                         </button>
@@ -790,7 +794,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-user text-gray-400"></i> Basic
-                                Details</h5>
+                                Details
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -819,7 +824,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-address-book text-gray-400"></i> Contact &
-                                Relation</h5>
+                                Relation
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -870,7 +876,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-id-card text-gray-400"></i> Identity
-                                Details</h5>
+                                Details
+                            </h5>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div
                                     class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
@@ -976,7 +983,8 @@
                         <div class="space-y-4">
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
-                                <i class="fas fa-receipt text-gray-400"></i> Ration Card Details</h5>
+                                <i class="fas fa-receipt text-gray-400"></i> Ration Card Details
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1011,7 +1019,8 @@
                         <div class="space-y-4">
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
-                                <i class="fas fa-building text-gray-400"></i> Real Estate / Pucca Rooms</h5>
+                                <i class="fas fa-building text-gray-400"></i> Real Estate / Pucca Rooms
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1033,7 +1042,8 @@
                         <div class="space-y-4">
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
-                                <i class="fas fa-seedling text-gray-400"></i> Land & Agriculture</h5>
+                                <i class="fas fa-seedling text-gray-400"></i> Land & Agriculture
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1066,7 +1076,8 @@
                         <div class="space-y-4">
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
-                                <i class="fas fa-car text-gray-400"></i> Automobile Ownership</h5>
+                                <i class="fas fa-car text-gray-400"></i> Automobile Ownership
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1109,7 +1120,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-heartbeat text-gray-400"></i> Health
-                                Insurance</h5>
+                                Insurance
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1155,7 +1167,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-file-invoice-dollar text-gray-400"></i> Income &
-                                Tax</h5>
+                                Tax
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1197,7 +1210,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-briefcase text-gray-400"></i>
-                                Employment Details</h5>
+                                Employment Details
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1234,7 +1248,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-landmark text-gray-400"></i> Posts &
-                                Pensions</h5>
+                                Pensions
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1279,7 +1294,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-file-signature text-gray-400"></i>
-                                Additional Declarations</h5>
+                                Additional Declarations
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1325,7 +1341,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-id-badge text-gray-400"></i>
-                                Other Certificates & IDs</h5>
+                                Other Certificates & IDs
+                            </h5>
                             @if (!empty($m->other_ids) && count($m->other_ids) > 0)
                                 <div class="space-y-3">
                                     @foreach ($m->other_ids as $otherId)
@@ -1377,7 +1394,8 @@
                                 <h5
                                     class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                     <i class="fas fa-child text-gray-400"></i>
-                                    Children's Details</h5>
+                                    Children's Details
+                                </h5>
                                 <div
                                     class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                     <span
@@ -1455,7 +1473,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-hand-holding-usd text-gray-400"></i>
-                                Government Schemes</h5>
+                                Government Schemes
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1509,7 +1528,8 @@
                             <h5
                                 class="text-[11px] font-extrabold text-gray-500 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700 pb-2 flex items-center gap-2">
                                 <i class="fas fa-leaf text-gray-400"></i> Annapurna
-                                Yojana</h5>
+                                Yojana
+                            </h5>
                             <div
                                 class="bg-white dark:bg-gray-800 p-3.5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all group">
                                 <span
@@ -1720,7 +1740,8 @@
                                                 @foreach($memberFieldDiffs as $diff)
                                                     <tr class="hover:bg-amber-50/50 transition">
                                                         <td class="py-2 px-3 font-semibold text-gray-700 whitespace-nowrap">
-                                                            {{ $diff['label'] }}</td>
+                                                            {{ $diff['label'] }}
+                                                        </td>
                                                         <td class="py-2 px-3">
                                                             <span
                                                                 class="inline-block bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded font-mono break-all">
@@ -1886,37 +1907,49 @@
 
                     <div class="flex flex-wrap items-center gap-3">
                         @if ($canAcceptRejectFamily)
+                            {{-- Held-Up Family --}}
+                            <button @click="showHeldUpFamilyModal = true"
+                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                               bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
+                                                               hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
+                                <i class="fas fa-pause-circle text-base"></i>
+                                Held-Up Family
+                            </button>
+
                             {{-- Accept --}}
-                            <button @click="showAcceptModal = true" class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                       bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
-                                       hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
+                            <button @click="showAcceptModal = true"
+                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                               bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
+                                                               hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
                                 <i class="fas fa-check-circle text-base"></i>
                                 Accept the Application
                             </button>
 
                             <!-- {{-- Recommend for Enquiry --}}
-                            <button @click="showRecommendEnquiryModal = true"
-                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                       bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl
-                                       hover:from-violet-600 hover:to-purple-700 shadow-lg shadow-violet-500/20 transition">
-                                <i class="fas fa-search-plus text-base"></i>
-                                Recommend for Enquiry
-                            </button> -->
+                                                    <button @click="showRecommendEnquiryModal = true"
+                                                        class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                               bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl
+                                                               hover:from-violet-600 hover:to-purple-700 shadow-lg shadow-violet-500/20 transition">
+                                                        <i class="fas fa-search-plus text-base"></i>
+                                                        Recommend for Enquiry
+                                                    </button> -->
 
                             @if ($canRevertFamily)
                                 {{-- Revert (only for Office create_mode O/o) --}}
-                                <button @click="showRevertFamilyModal = true" class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                           bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl
-                                           hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/20 transition">
+                                <button @click="showRevertFamilyModal = true"
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                                               bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl
+                                                                               hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/20 transition">
                                     <i class="fas fa-undo text-base"></i>
                                     Revert the Application
                                 </button>
                             @endif
 
                             {{-- Reject --}}
-                            <button @click="showRejectFamilyModal = true" class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                       bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
-                                       hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
+                            <button @click="showRejectFamilyModal = true"
+                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                               bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
+                                                               hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
                                 <i class="fas fa-times-circle text-base"></i>
                                 Reject the Application
                             </button>
@@ -1930,8 +1963,8 @@
                                         </span>
                                         <button type="button" @click="tryConfirmVerification()"
                                             :class="Object.keys(memberDecisions).length === eligibleMemberIds.length ?
-                                                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 text-white cursor-pointer' :
-                                                            'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-60'"
+                                                                                                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 text-white cursor-pointer' :
+                                                                                                            'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-60'"
                                             class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold rounded-xl transition">
                                             <i class="fas fa-check-double text-base"></i>
                                             Confirm Verification
@@ -2020,6 +2053,66 @@
                         <button type="submit" :disabled="isSubmitting"
                             class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 disabled:opacity-75 disabled:cursor-not-allowed">
                             <span x-show="!isSubmitting">Confirm & Send to Enquiry</span>
+                            <span x-show="isSubmitting" x-cloak>Submitting...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- ── HELD-UP FAMILY MODAL (Verifier) ── --}}
+        <div x-show="showHeldUpFamilyModal" x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+            <div class="relative w-full max-w-md mx-4">
+                <form action="{{ route('annapurna-yojana.heldup-family') }}" method="POST"
+                    class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden"
+                    x-data="{ isSubmitting: false }" @submit="isSubmitting = true; $dispatch('showloader')">
+                    @csrf
+                    <input type="hidden" name="family_id" value="{{ $family_id }}">
+                    <input type="hidden" name="lgd_district_code" value="{{ $family->lgd_district_code ?? '' }}">
+                    {{-- Header --}}
+                    <div
+                        class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700 bg-fuchsia-50 dark:bg-fuchsia-900/20">
+                        <h3 class="text-base font-black text-fuchsia-800 dark:text-fuchsia-300 flex items-center gap-2">
+                            <i class="fas fa-pause-circle text-fuchsia-500"></i>
+                            Held-Up Family Application
+                        </h3>
+                        <button type="button" @click="showHeldUpFamilyModal = false"
+                            class="p-1.5 text-gray-400 hover:text-gray-600 rounded-full transition">
+                            <i class="fas fa-times text-base"></i>
+                        </button>
+                    </div>
+                    {{-- Body --}}
+                    <div class="p-6 space-y-4">
+                        <div class="bg-fuchsia-50/60 rounded-xl p-4 text-sm text-fuchsia-800 border border-fuchsia-100">
+                            <p class="font-semibold flex items-center gap-1">
+                                <i class="fas fa-info-circle text-fuchsia-500"></i>
+                                Hold Up this family application?
+                            </p>
+                            <p class="text-xs mt-1 text-fuchsia-700">The family and all its members will be
+                                marked as <strong>Held-UP</strong>. Remarks are mandatory.
+                            </p>
+                            <p class="font-mono text-base font-bold mt-2">Family #{{ $cons_Family_id }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-fuchsia-700 uppercase tracking-wide mb-1">
+                                Remarks <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea name="remarks" rows="3" required
+                                placeholder="Provide a reason for holding up this application..."
+                                class="w-full text-xs p-3.5 border border-fuchsia-200 rounded-2xl focus:ring-fuchsia-500 focus:border-fuchsia-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
+                        </div>
+                    </div>
+                    {{-- Footer --}}
+                    <div
+                        class="flex items-center justify-end p-5 border-t border-gray-100 dark:border-gray-700 bg-slate-50/50 gap-2">
+                        <button type="button" @click="showHeldUpFamilyModal = false"
+                            class="px-5 py-2 text-xs font-semibold text-gray-500 bg-white border rounded-xl hover:bg-gray-100 transition">
+                            Cancel
+                        </button>
+                        <button type="submit" :disabled="isSubmitting"
+                            class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition bg-gradient-to-r from-fuchsia-500 to-pink-600 hover:from-fuchsia-600 hover:to-pink-700 disabled:opacity-75 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">Confirm Held-Up</span>
                             <span x-show="isSubmitting" x-cloak>Submitting...</span>
                         </button>
                     </div>
@@ -2221,7 +2314,7 @@
             class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
             <div class="relative w-full max-w-md mx-4">
                 <form :action="actionUrl" method="POST"
-                    @submit="if (actionRole === 'verifier') { $event.preventDefault(); saveMemberDecision(); } else if (actionRole === 'approver' && actionOpType === 'Revert') { if (!confirm('You Cannot Revert a single member, on Revert whole application (with all members) will be reverted')) { $event.preventDefault(); } }"
+                    @submit="if (actionRole === 'verifier') { $event.preventDefault(); saveMemberDecision(); } else if (actionRole === 'approver' && actionOpType === 'Revert') { if (!confirm('You Cannot Revert a single member, on Revert whole application (with all members) will be reverted')) { $event.preventDefault(); } } else if (actionRole === 'approver' && actionOpType === 'HeldUp') { if (!confirm('You Cannot Held-Up a single member, on Held-Up whole application (with all members) will Heldup')) { $event.preventDefault(); } }"
                     class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
                     @csrf
                     <input type="hidden" name="family_id" value="{{ $family_id }}">
@@ -2268,7 +2361,7 @@
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                 <option value="">-- Select Process Action --</option>
                                 <option value="Verify">Verify Member</option>
-                                {{-- <option value="Revert">Revert Member</option> --}}
+                                <option value="Revert">Revert Member</option>
                                 <option value="Reject">Reject Member</option>
                             </select>
                         </div>
@@ -2283,7 +2376,8 @@
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                 <option value="">-- Select Process Action --</option>
                                 <option value="Approve">Approve Member</option>
-                                {{-- <option value="Revert">Revert Member</option> --}}
+                                <option value="HeldUp">Held-Up Member</option>
+                                <option value="Revert">Revert Member</option>
                                 <option value="Reject">Reject Member</option>
                             </select>
                         </div>
@@ -2362,14 +2456,14 @@
 
                         {{-- Remarks Field --}}
                         <div
-                            x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
+                            x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || actionOpType === 'HeldUp' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
                                 Remarks <span
-                                    x-show="(actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
+                                    x-show="actionOpType === 'HeldUp' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
                                     class="text-rose-500">*</span>
                             </label>
                             <textarea name="remarks" rows="3"
-                                :required="(actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
+                                :required="actionOpType === 'HeldUp' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
                                 x-model="remarks" placeholder="Add remarks explaining your decision..."
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
                         </div>
@@ -2383,6 +2477,16 @@
                             </p>
                             <p class="mt-1">You Cannot Revert a single member, on Revert whole application (with all
                                 members) will be reverted</p>
+                        </div>
+
+                        {{-- Warning for Approver Held-Up --}}
+                        <div x-show="actionRole === 'approver' && actionOpType === 'HeldUp'"
+                            class="bg-fuchsia-50 dark:bg-fuchsia-950/10 border border-fuchsia-200 dark:border-fuchsia-900 rounded-2xl p-4 text-xs text-fuchsia-800 dark:text-fuchsia-300">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <i class="fas fa-exclamation-circle text-fuchsia-500"></i>
+                                Caution
+                            </p>
+                            <p class="mt-1">You Cannot Held-Up a single member, on Held-Up whole application (with all members) will Heldup</p>
                         </div>
                     </div>
 
@@ -2398,10 +2502,12 @@
                             class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed"
                             :class="actionOpType === 'Verify' || actionOpType === 'Approve' ?
                             'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/10' :
-                            (actionOpType === 'Revert' ?
-                                'bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-orange-500/10' :
-                                'bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 shadow-rose-500/10'
-                                )">
+                            (actionOpType === 'HeldUp' ?
+                                'bg-gradient-to-r from-fuchsia-500 to-pink-600 hover:from-fuchsia-600 hover:to-pink-700 shadow-fuchsia-500/10' :
+                                (actionOpType === 'Revert' ?
+                                    'bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-orange-500/10' :
+                                    'bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 shadow-rose-500/10'
+                                    ))">
                             Submit Decision
                         </button>
                     </div>
