@@ -353,23 +353,3 @@ Route::controller(DocumentTestController::class)->group(function () {
     Route::post('/document-tester/upload', 'uploadDocumentForMember')->name('document-tester.upload');
 });
 
-Route::get('/debug-elk-mapping', function () {
-    try {
-        $response = Illuminate\Support\Facades\Http::timeout(5)->get('http://172.25.145.141:9200/fldc_family_member_all_details/_mapping');
-        return response()->json($response->json());
-    } catch (\Exception $e) {
-        return response()->json(['error' => $e->getMessage()]);
-    }
-});
-
-Route::get('/debug-elk-sample', function () {
-    try {
-        $response = Illuminate\Support\Facades\Http::timeout(5)->post('http://172.25.145.141:9200/fldc_family_member_all_details/_search', [
-            'size' => 1
-        ]);
-        return response()->json($response->json());
-    } catch (\Exception $e) {
-        return response()->json(['error' => $e->getMessage()]);
-    }
-});
-

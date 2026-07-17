@@ -68,8 +68,22 @@ class ElkSearchHelper
             $elkHost = 'http://' . $elkHost;
         }
         $index = config("elk.connections.{$connection}.index", 'fldc_family_member_all_details');
-        $url = rtrim($elkHost, '/') . "/{$index}";
-        $field = $type === 'application_id' ? 'app_serial' : $type;
+        $url = rtrim($elkHost, '/') . "/{$index}/_search";
+        
+        // Dynamically map search field based on the index name
+        $field = $type;
+        if ($index === 'fldc_family_member_all_details') {
+            if ($type === 'application_id') {
+                $field = 'application_id';
+            } elseif ($type === 'mobile_no') {
+                $field = 'mobile_list';
+            } elseif ($type === 'aadhaar_no') {
+                $field = 'aadhaar_list';
+            }
+        } else {
+            $field = $type === 'application_id' ? 'app_serial' : $type;
+        }
+
         $mustConditions = [
             [
                 'match' => [
@@ -130,27 +144,83 @@ class ElkSearchHelper
                 foreach ($hits as $hit) {
                     $source = $hit['_source'] ?? [];
 
-                    // Filter: must have applied for annapurna bhandar
-                    $applyingVal = $source['applying_for_annapurna_bhandar'] ?? $source['applyingforannapurnabhandar'] ?? null;
-                    $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't');
+                    // Check if it is the new nested family details format (has member_details)
+                    if (isset($source['member_details'])) {
+                        $memberDetailsStr = $source['member_details'] ?? '[]';
+                        $members = json_decode($memberDetailsStr, true);
+                        if (!is_array($members)) {
+                            $members = [];
+                        }
 
-                    if (!$isApplying) {
-                        continue;
+                        // Determine HOF ID
+                        $hofId = null;
+                        foreach ($members as $m) {
+                            if (!empty($m['is_hof'])) {
+                                $hofId = $m['member_id'] ?? null;
+                                break;
+                            }
+                        }
+
+                        foreach ($members as $member) {
+                            // Filter: must have applied for annapurna bhandar
+                            $applyingVal = $member['applying_for_annapurna_bhandar'] ?? null;
+                            $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't');
+
+                            if (!$isApplying) {
+                                continue;
+                            }
+
+                            // If searching by mobile/aadhaar, only return the specific matching member
+                            if ($type === 'mobile_no') {
+                                $memberMobile = $member['mobile_no'] ?? $member['mobile'] ?? '';
+                                if ($memberMobile != $value) {
+                                    continue;
+                                }
+                            } elseif ($type === 'aadhaar_no') {
+                                $memberAadhaar = $member['aadhaar_no'] ?? $member['aadhaar'] ?? '';
+                                if ($memberAadhaar != $value) {
+                                    continue;
+                                }
+                            }
+
+                            $results[] = [
+                                'family_id' => $source['family_id'] ?? null,
+                                'member_id' => $member['member_id'] ?? null,
+                                'lgd_district_code' => $source['lgd_district_code'] ?? $district,
+                                'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? null,
+                                'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? null,
+                                'app_serial' => $source['application_no'] ?? $source['application_id'] ?? 'N/A',
+                                'family_serial' => $source['family_serial'] ?? null,
+                                'head_of_family_id' => $hofId,
+                                'name' => $member['member_name'] ?? 'N/A',
+                                'aadhaar_no' => $member['aadhaar_no'] ?? $member['aadhaar'] ?? 'N/A',
+                                'mobile_no' => $member['mobile_no'] ?? $member['mobile'] ?? 'N/A',
+                                'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
+                            ];
+                        }
+                    } else {
+                        // Old flat document format
+                        $applyingVal = $source['applying_for_annapurna_bhandar'] ?? $source['applyingforannapurnabhandar'] ?? null;
+                        $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't');
+
+                        if (!$isApplying) {
+                            continue;
+                        }
+                        $results[] = [
+                            'family_id' => $source['family_id'] ?? $source['familyid'] ?? null,
+                            'member_id' => $source['id'] ?? $source['member_id'] ?? null,
+                            'lgd_district_code' => $source['lgd_district_code'] ?? $source['lgddistrictcode'] ?? $district,
+                            'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? $source['lgdblockmccode'] ?? null,
+                            'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? $source['lgdgpwardcode'] ?? null,
+                            'app_serial' => $source['app_serial'] ?? $source['appaserial'] ?? 'N/A',
+                            'family_serial' => $source['family_serial'] ?? $source['familyserial'] ?? null,
+                            'head_of_family_id' => $source['head_of_family_id'] ?? $source['headoffamilyid'] ?? null,
+                            'name' => $source['member_name'] ?? $source['membername'] ?? 'N/A',
+                            'aadhaar_no' => $source['aadhaar_no'] ?? $source['aadhaarno'] ?? 'N/A',
+                            'mobile_no' => $source['mobile_no'] ?? $source['mobileno'] ?? 'N/A',
+                            'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
+                        ];
                     }
-                    $results[] = [
-                        'family_id' => $source['family_id'] ?? $source['familyid'] ?? null,
-                        'member_id' => $source['id'] ?? $source['member_id'] ?? null,
-                        'lgd_district_code' => $source['lgd_district_code'] ?? $source['lgddistrictcode'] ?? $district,
-                        'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? $source['lgdblockmccode'] ?? null,
-                        'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? $source['lgdgpwardcode'] ?? null,
-                        'app_serial' => $source['app_serial'] ?? $source['appaserial'] ?? 'N/A',
-                        'family_serial' => $source['family_serial'] ?? $source['familyserial'] ?? null,
-                        'head_of_family_id' => $source['head_of_family_id'] ?? $source['headoffamilyid'] ?? null,
-                        'name' => $source['member_name'] ?? $source['membername'] ?? 'N/A',
-                        'aadhaar_no' => $source['aadhaar_no'] ?? $source['aadhaarno'] ?? 'N/A',
-                        'mobile_no' => $source['mobile_no'] ?? $source['mobileno'] ?? 'N/A',
-                        'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
-                    ];
                 }
 
                 if ($debugTrace !== null) {
