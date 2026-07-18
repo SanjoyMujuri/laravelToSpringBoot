@@ -460,6 +460,13 @@ class MenuHelper
                         'icon' => $icons['levelcode_icon'],
                         'level_code' => 906,
                     ],
+                    [
+                        'label' => 'AY July Lot Consolidated MIS',
+                        'route' => 'ay-consolidated-mis-july',
+                        'permission' => 'canAyConsolidatedMisJuly',
+                        'icon' => $icons['levelcode_icon'],
+                        'level_code' => 907,
+                    ],
                 ],
             ],
         ];

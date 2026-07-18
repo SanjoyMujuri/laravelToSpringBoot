@@ -460,6 +460,11 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('download-gp-ward-wise-enquiry-queue-report', $schemeId);
     }
+    public static function canAyConsolidatedMisJuly($schemeId = null): bool
+    {
+        return self::hasPermission('ay-consolidated-mis-july', $schemeId);
+    }
+
 
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
