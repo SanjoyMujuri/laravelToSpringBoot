@@ -50,6 +50,7 @@ use App\Livewire\ProcessApplication\ExportExcelSubmittedLists;
 use App\Livewire\ProcessApplication\RevertedApplicationsList;
 use App\Livewire\ProcessApplication\SubmittedApplicationsList;
 use App\Livewire\ProcessApplication\SchemeApplicationsList;
+use App\Livewire\ProcessApplication\HeldUpApplicationsList;
 use App\Livewire\RoleOfficeTypeMappings\Create;
 use App\Livewire\RolerankManagement;
 use App\Livewire\SchemeTabFieldManager;
@@ -314,6 +315,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('ay-mis-consolidate', AnnapurnaYojanaConsolidatedMIS::class)->name('ay-mis-consolidate');
     Route::get('/verifier-applications-list', VerifierApplicationsList::class)->middleware('permission.redirect:canVerifierApplicationsList')->name('verifier-applications-list');
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
+    Route::get('/held-up-applications', HeldUpApplicationsList::class)->name('held-up-applications');
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
     Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport')->name('gp-ward-wise-beneficiary-report');
