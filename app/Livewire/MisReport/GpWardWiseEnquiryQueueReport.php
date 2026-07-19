@@ -219,7 +219,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                     'area_type'                    => $row->area_type,
                     'hof_name'                     => $row->hof_name,
                     'hof_mobile'                   => $row->hof_mobile,
-                    'annapurna_bhandar_members'    => $row->annapurna_bhandar_members ?? 'N/A',
+                    'annapurna_members'            => $row->annapurna_bhandar_members ?? 'N/A',
                     'address'                      => $row->address,
                     'hof_assembly_constituency_no' => $assemblyName,
                     'hof_part_no'                  => $row->hof_part_no
@@ -240,7 +240,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                     'Area Type',
                     'HOF Name',
                     'HOF Mobile',
-                    'Annapurna Bhandar Members',
+                    'Annapurna Applied Members',
                     'Address',
                     'HOF Assembly Constituency Name',
                     'HOF Part No'
