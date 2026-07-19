@@ -215,7 +215,7 @@ class GpWardWiseEnquiryQueueReport extends Component
 
                 $exportData->push([
                     'sl_no'                        => $index + 1,
-                    'app_serial'                   => $row->lgd_district_code . $row->app_serial,
+                    'app_serial'                   => ' ' . $row->lgd_district_code . $row->app_serial,
                     'area_type'                    => $row->area_type,
                     'hof_name'                     => $row->hof_name,
                     'hof_mobile'                   => $row->hof_mobile,
