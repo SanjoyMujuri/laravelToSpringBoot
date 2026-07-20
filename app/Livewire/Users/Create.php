@@ -224,7 +224,9 @@ class Create extends Component
         $maxUsers = $defaultMax;
         if ($roleObj && $officeObj) {
             $roleName = strtolower(trim($roleObj->name));
-            if (!str_contains($roleName, 'delegated') && str_contains($roleName, 'operator')) {
+            if (str_contains($roleName, 'delegated verifier')) {
+                $maxUsers = $officeObj->max_delegated_verifier ?? $defaultMax;
+            } elseif (!str_contains($roleName, 'delegated') && str_contains($roleName, 'operator')) {
                 $maxUsers = $officeObj->max_operator ?? $defaultMax;
             } elseif (!str_contains($roleName, 'delegated') && str_contains($roleName, 'verifier')) {
                 $maxUsers = $officeObj->max_verifier ?? $defaultMax;
