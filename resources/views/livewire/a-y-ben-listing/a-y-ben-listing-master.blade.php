@@ -472,19 +472,14 @@
                                                 {{ $ben->date_of_birth ? \Carbon\Carbon::parse($ben->date_of_birth)->format('d-M-Y') : '—' }}
                                             </td>
                                             <!-- Aadhaar (Masked with alpine show/hide support) -->
-                                            <td class="px-4 py-3 text-gray-750 dark:text-gray-300 font-mono text-xs"
-                                                x-data="{ reveal: false }">
+                                            <td class="px-4 py-3 text-gray-750 dark:text-gray-300 font-mono text-xs">
                                                 @if(!empty($ben->aadhaar_no))
                                                     @php
                                                         $aadhaar = trim($ben->aadhaar_no);
                                                         $masked = 'XXXX-XXXX-' . substr($aadhaar, -4);
                                                     @endphp
                                                     <div class="flex items-center gap-1.5">
-                                                        <span x-text="reveal ? '{{ $aadhaar }}' : '{{ $masked }}'"></span>
-                                                        <button @click="reveal = !reveal" type="button"
-                                                            class="text-[10px] text-blue-600 dark:text-blue-400 hover:underline focus:outline-none bg-blue-50 dark:bg-gray-900 px-1 py-0.5 rounded border border-blue-100 dark:border-gray-700 transition-colors">
-                                                            <span x-text="reveal ? 'Mask' : 'Unmask'"></span>
-                                                        </button>
+                                                        <span>{{ $masked }}</span>
                                                     </div>
                                                 @else
                                                     —
