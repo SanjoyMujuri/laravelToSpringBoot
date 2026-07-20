@@ -186,6 +186,7 @@ class TrackApplicantStatus extends Component
                     'fm.detail_status',
                     'fm.next_level_role_id',
                     'fm.under_enquiry',
+                    'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                     'fm.create_mode',
                 ])
