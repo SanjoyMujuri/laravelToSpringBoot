@@ -190,9 +190,9 @@ class AyJksPfeConsolidatedMis extends Component
 
         // Determine tab filter
         if ($this->activeTab === 1) {
-            $tabFilter = "AND (fm.jks_id IS NOT NULL AND fm.jks_id <> '000000000000')";
+            $tabFilter = "AND (fm.jks_id IS NOT NULL AND fm.jks_id <> '0000000000000')";
         } else {
-            $tabFilter = "AND (fm.jks_id IS NOT NULL AND fm.jks_id = '000000000000')";
+            $tabFilter = "AND (fm.jks_id IS NOT NULL AND fm.jks_id = '0000000000000')";
         }
 
         return "

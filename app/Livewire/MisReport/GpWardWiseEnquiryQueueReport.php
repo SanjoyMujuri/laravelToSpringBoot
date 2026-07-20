@@ -185,7 +185,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                     'hof_assembly_constituency_no',
                     'hof_part_no',
                     DB::raw("(
-                        SELECT string_agg(m.member_name || ' (Mobile No: ' || COALESCE(NULLIF(m.mobile_no, ''), '—') || ', EPIC: ' || COALESCE(NULLIF(NULLIF(m.epic_no, 'NNNNN'), ''), '—') || ')', ' | ')
+                        SELECT string_agg('• ' || m.member_name || ' (Mob: ' || COALESCE(NULLIF(m.mobile_no, ''), '—') || ', EPIC: ' || COALESCE(NULLIF(NULLIF(m.epic_no, 'NNNNN'), ''), '—') || ')', chr(10))
                         FROM jsonb_to_recordset(
                             CASE 
                                 WHEN members IS NULL THEN '[]'::jsonb 
@@ -206,7 +206,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ->get();
 
             if ($results->isEmpty()) {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found in enquiry queue to export.']);
+                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found in enquiry queue to Download.']);
                 return;
             }
 
@@ -250,7 +250,7 @@ class GpWardWiseEnquiryQueueReport extends Component
 
             $gpNameClean = str_replace([' ', '/', '\\', ':', '*', '?', '"', '<', '>', '|'], '_', strtolower($gpWardName));
             $fileName = 'Enquiry_Queue_List_' . $gpNameClean . '_' . date('Ymd_His') . '.xlsx';
-            return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
+            return Excel::download(new DynamicTableExport($exportData, $headings, ['F']), $fileName);
         } catch (\Exception $e) {
             Log::error('Enquiry Queue wise export error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
