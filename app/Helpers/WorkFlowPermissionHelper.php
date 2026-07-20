@@ -212,6 +212,41 @@ class WorkFlowPermissionHelper
         return self::hasPermission('ay-ben-listing', $schemeId);
     }
 
+    public static function canAyBenListingReport($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing-report', $schemeId);
+    }
+
+    public static function canAyBenListingSubmitted($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing-submitted', $schemeId);
+    }
+
+    public static function canAyBenListingEnquiry($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing-enquiry', $schemeId);
+    }
+
+    public static function canAyBenListingVerified($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing-verified', $schemeId);
+    }
+
+    public static function canAyBenListingApproved($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing-approved', $schemeId);
+    }
+
+    public static function canAyBenListingReverted($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing-reverted', $schemeId);
+    }
+
+    public static function canAyBenListingRejected($schemeId = null): bool
+    {
+        return self::hasPermission('ay-ben-listing-rejected', $schemeId);
+    }
+
     public static function canApplicationStatusSearch($schemeId = null): bool
     {
         return self::hasPermission('application-status-search', $schemeId);

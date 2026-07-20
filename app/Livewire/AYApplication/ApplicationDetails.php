@@ -62,7 +62,7 @@ class ApplicationDetails extends Component
             return view('livewire.a-y-application.application-details', ['error' => 'Missing required parameters.']);
         }
 
-        $connRead = class_exists(ZoneDB::class) ? ZoneDB::getReadConnection() : config('database.default');
+        $connRead = class_exists(ZoneDB::class) ? ZoneDB::getReadConnection($this->distCode) : config('database.default');
 
         $familyQuery = 'SELECT id, lgd_district_code, area_type, lgd_block_mc_code, lgd_gp_ward_code, application_status, next_level_role_id, created_by_dist_code, address, has_digital_ration_card, ration_card_household_id, lifting_monthly_ration, total_family_members, no_of_literate_adults, no_of_illiterate_adults, total_annual_family_income, is_agreed, app_serial, create_mode, enquiry_remarks, enquiry_datetime, enquiry_conducted_by FROM dbt_apy.families WHERE lgd_district_code = ? ';
         $familyParams = [$this->distCode];
