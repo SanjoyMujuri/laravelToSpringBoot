@@ -202,6 +202,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ->where('enquiry_done', 'N')
                 ->where('next_level_role_id', 10)
                 ->where('july_payment', true)
+                ->orderBy('hof_name', 'asc')
                 ->get();
 
             if ($results->isEmpty()) {
