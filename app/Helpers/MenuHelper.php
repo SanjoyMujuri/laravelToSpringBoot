@@ -274,6 +274,12 @@ class MenuHelper
                 'permission' => 'canAyBenListing',
             ],
             [
+                'label' => 'AY Beneficiary List Report',
+                'icon' => $icons['applied_users'],
+                'route' => 'ay-ben-listing-report',
+                'permission' => 'canAyBenListingReport',
+            ],
+            [
                 'label' => 'Annapurna Applied MIS Reports',
                 'key' => 'AnnapurnaAppliedMISReports',
                 'icon' => $icons['mis_report'],
