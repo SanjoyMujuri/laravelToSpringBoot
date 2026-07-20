@@ -185,14 +185,14 @@ class GpWardWiseEnquiryQueueReport extends Component
                     'hof_assembly_constituency_no',
                     'hof_part_no',
                     DB::raw("(
-                        SELECT string_agg(m.member_name || ' (' || m.mobile_no || ')', ', ')
+                        SELECT string_agg(m.member_name || ' (' || m.mobile_no || ', EPIC: ' || COALESCE(NULLIF(NULLIF(m.epic_no, 'NNNNN'), ''), '—') || ')', ' | ')
                         FROM jsonb_to_recordset(
                             CASE 
                                 WHEN members IS NULL THEN '[]'::jsonb 
                                 WHEN members::text = '' THEN '[]'::jsonb 
                                 ELSE members::jsonb 
                             END
-                        ) AS m(member_name text, mobile_no text, applying_for_annapurna_bhandar boolean)
+                        ) AS m(member_name text, mobile_no text, epic_no text, applying_for_annapurna_bhandar boolean)
                         WHERE m.applying_for_annapurna_bhandar = true
                     ) AS annapurna_bhandar_members")
                 ])
