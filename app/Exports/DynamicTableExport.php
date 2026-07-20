@@ -85,6 +85,14 @@ class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNull
                     ->setWrapText(true);
             }
         }
+
+        // Align all data cells vertically to the TOP
+        $highestRow = $sheet->getHighestRow();
+        $highestColumn = $sheet->getHighestColumn();
+        $startRow = $isMultiDimensional ? count($this->headings) + 1 : 2;
+        $sheet->getStyle("A{$startRow}:{$highestColumn}{$highestRow}")
+            ->getAlignment()
+            ->setVertical(Alignment::VERTICAL_TOP);
     }
 
     private function getColumnLetter($index)

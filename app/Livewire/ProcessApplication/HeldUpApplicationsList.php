@@ -143,6 +143,12 @@ class HeldUpApplicationsList extends Component
         $this->resetPage();
     }
 
+    public function updatingFilterDistrict()
+    {
+        $this->isSearchClicked = true;
+        $this->resetPage();
+    }
+
     private function getMasterDataArray($filename, $varName)
     {
         return Cache::rememberForever('master_data_json_' . $filename, function () use ($filename) {
@@ -196,6 +202,8 @@ class HeldUpApplicationsList extends Component
 
     public function render()
     {
+        $maps = $this->getLocationMaps();
+        
         if (!$this->isSearchClicked) {
             $submissions = new LengthAwarePaginator([], 0, $this->perPage);
             return view('livewire.process-application.held-up-applications-list', [
@@ -203,6 +211,7 @@ class HeldUpApplicationsList extends Component
                 'districtsMap' => [],
                 'blocksMap' => [],
                 'gpsMap' => [],
+                'allDistricts' => $maps['districtsMap'],
             ]);
         }
 
@@ -260,7 +269,8 @@ class HeldUpApplicationsList extends Component
         }
 
         // Apply Hold Type condition
-        $query->where('fm.next_level_role_id', $this->holdType);
+        $actualHoldType = explode('_', $this->holdType)[0];
+        $query->where('fm.next_level_role_id', $actualHoldType);
 
         if (!empty(trim($this->search))) {
             $search = trim($this->search);
@@ -286,6 +296,7 @@ class HeldUpApplicationsList extends Component
             'districtsMap' => $maps['districtsMap'],
             'blocksMap' => $maps['blocksMap'],
             'gpsMap' => $maps['gpsMap'],
+            'allDistricts' => $maps['districtsMap'],
         ]);
     }
 
@@ -299,7 +310,8 @@ class HeldUpApplicationsList extends Component
         [$where, $bindings] = $this->buildWhere();
 
         try {
-            $prefix = $this->holdType == 17 ? '_AY_Verifier_Hold_Data' : '_AY_Approver_Hold_Data';
+            $actualHoldType = explode('_', $this->holdType)[0];
+            $prefix = $actualHoldType == 17 ? '_AY_Verifier_Hold_Data' : '_AY_Approver_Hold_Data';
             return app(\App\Services\ApplicationExportService::class)->exportData(
                 $where,
                 $bindings,
@@ -317,9 +329,10 @@ class HeldUpApplicationsList extends Component
         $conditions = [];
         $bindings   = [];
 
+        $actualHoldType = explode('_', $this->holdType)[0];
         $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
         $conditions[] = 'fm.next_level_role_id = ?';
-        $bindings[]   = $this->holdType;
+        $bindings[]   = $actualHoldType;
 
         if ($this->filterDistrict) {
             $conditions[] = 'fm.created_by_dist_code = ?';
@@ -382,7 +395,7 @@ class HeldUpApplicationsList extends Component
     #[On('filtersApplied')]
     public function handleFiltersApplied($filters)
     {
-        $this->filterDistrict = $filters['district_id'] ?? null;
+        $this->filterDistrict = $filters['district_id'] ?? $this->filterDistrict;
         $this->filterRuralUrban = $filters['rural_urban'] ?? null;
         $this->filterSubdivision = $filters['subdivision_id'] ?? null;
         $this->filterBlockUrban = $filters['blockurban'] ?? null;
@@ -394,6 +407,7 @@ class HeldUpApplicationsList extends Component
 
     public function toggleFamilyMembers($familyId, $districtId = null, $blockMcCode = null, $gpWardCode = null)
     {
+        $familyId = (string) $familyId;
         if ($this->expandedFamilyId === $familyId) {
             $this->expandedFamilyId = null;
             $this->familyMembers = [];
@@ -413,7 +427,7 @@ class HeldUpApplicationsList extends Component
             $this->familyMembers = json_decode(json_encode($query
                 ->where('family_id', $familyId)
                 ->where('is_deleted', false)
-                ->where('is_hof', false)
+                ->whereRaw('(applying_for_annapurna_bhandar IS NULL OR applying_for_annapurna_bhandar = false)')
                 ->select('member_name', 'relation_with_head_of_family', 'aadhaar_no', 'mobile_no')
                 ->get()), true);
         }
