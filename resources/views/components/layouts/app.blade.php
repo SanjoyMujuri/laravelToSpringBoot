@@ -14,13 +14,14 @@
     <!-- Favicon Icon -->
     <link rel="shortcut icon" href="{{ asset('images/' . config('jblbConf.headerlogo')) }}">
 
+    <!-- CSRF Token — dynamically generated per session, used by Livewire & JS -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <!-- Styles -->
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('js/chart.js') }}"></script>
-    <script>
-        window.assetBaseUrl = "{{ rtrim(asset(''), '/') }}/";
-    </script>
+    {{-- assetBaseUrl removed — unused and exposes server path --}}
     <!-- PWA -->
     <meta name="theme-color" content="#e67e22"/>
     <link rel="apple-touch-icon" href="{{ asset('images/default-icon-192x192.png') }}"> 

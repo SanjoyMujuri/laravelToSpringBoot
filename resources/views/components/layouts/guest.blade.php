@@ -15,6 +15,9 @@
 
     <!-- Favicon Icon -->
     <link rel="shortcut icon" href="{{ asset('images/' . config('jblbConf.headerlogo')) }}">
+    <!-- CSRF Token -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <!-- Style Css -->
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -23,9 +26,7 @@
             background-image: url("{{ asset('images/' . config('jblbConf.bg_image')) }}");
         }
     </style>
-    <script>
-        window.assetBaseUrl = "{{ rtrim(asset(''), '/') }}/";
-    </script>
+    {{-- assetBaseUrl removed — exposes server path (security) --}}
     <!-- PWA -->
     <meta name="theme-color" content="#e67e22"/>
     <link rel="apple-touch-icon" href="{{ asset('images/default-icon-192x192.png') }}">
