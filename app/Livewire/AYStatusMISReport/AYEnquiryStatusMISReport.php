@@ -181,8 +181,8 @@ class AYEnquiryStatusMISReport extends Component
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.under_enquiry = true) AS under_enquiry_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.july_payment = true AND fm.under_enquiry = false) AS paid_on_july_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.lb_data_paid_apy = true AND fm.under_enquiry = false AND fm.july_payment = false) AS paid_on_june_pending,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.under_enquiry = false AND (fm.jks_id IS NOT NULL AND fm.jks_id <> '000000000000')) AS jks_marked_pending,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.under_enquiry = false AND (fm.jks_id IS NOT NULL AND fm.jks_id = '000000000000')) AS phy_form_marked_pending,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.under_enquiry = false AND (fm.jks_id IS NOT NULL AND fm.jks_id <> '0000000000000')) AS jks_marked_pending,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.detail_status is null AND fm.under_enquiry = false AND (fm.jks_id IS NOT NULL AND fm.jks_id = '0000000000000')) AS phy_form_marked_pending,
                 COUNT(1) FILTER (WHERE (fm.next_level_role_id > 10)) AS total_enquiry_completed
             FROM dbt_apy.family_members fm
             WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where}
