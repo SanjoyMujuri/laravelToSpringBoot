@@ -30,4 +30,10 @@ class AYStatusConsolidatedMISController extends Controller
     {
         return view('mis-report.ay-consolidated-status-report');
     }
+
+    public function consolidatedMisJulyIndex(Request $request)
+    {
+        return view('mis-report.ay-consolidated-mis-july');
+    }
 }
+

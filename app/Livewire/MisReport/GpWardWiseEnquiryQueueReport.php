@@ -183,7 +183,18 @@ class GpWardWiseEnquiryQueueReport extends Component
                     'hof_mobile',
                     'address',
                     'hof_assembly_constituency_no',
-                    'hof_part_no'
+                    'hof_part_no',
+                    DB::raw("(
+                        SELECT string_agg(m.member_name || ' (Mobile No: ' || COALESCE(NULLIF(m.mobile_no, ''), '—') || ', EPIC: ' || COALESCE(NULLIF(NULLIF(m.epic_no, 'NNNNN'), ''), '—') || ')', ' | ')
+                        FROM jsonb_to_recordset(
+                            CASE 
+                                WHEN members IS NULL THEN '[]'::jsonb 
+                                WHEN members::text = '' THEN '[]'::jsonb 
+                                ELSE members::jsonb 
+                            END
+                        ) AS m(member_name text, mobile_no text, epic_no text, applying_for_annapurna_bhandar boolean)
+                        WHERE m.applying_for_annapurna_bhandar = true
+                    ) AS annapurna_bhandar_members")
                 ])
                 ->where('lgd_district_code', $this->district_id)
                 ->where('lgd_block_mc_code', $this->block_mc_code)
@@ -191,6 +202,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ->where('enquiry_done', 'N')
                 ->where('next_level_role_id', 10)
                 ->where('july_payment', true)
+                ->orderBy('hof_name', 'asc')
                 ->get();
 
             if ($results->isEmpty()) {
@@ -204,10 +216,11 @@ class GpWardWiseEnquiryQueueReport extends Component
 
                 $exportData->push([
                     'sl_no'                        => $index + 1,
-                    'app_serial'                   => $row->lgd_district_code . $row->app_serial,
+                    'app_serial'                   => ' ' . $row->lgd_district_code . $row->app_serial,
                     'area_type'                    => $row->area_type,
                     'hof_name'                     => $row->hof_name,
                     'hof_mobile'                   => $row->hof_mobile,
+                    'annapurna_members'            => $row->annapurna_bhandar_members ?? 'N/A',
                     'address'                      => $row->address,
                     'hof_assembly_constituency_no' => $assemblyName,
                     'hof_part_no'                  => $row->hof_part_no
@@ -224,10 +237,11 @@ class GpWardWiseEnquiryQueueReport extends Component
                 [],
                 [
                     'Sl. No.',
-                    'App Serial',
+                    'Application ID',
                     'Area Type',
                     'HOF Name',
-                    'HOF Mobile',
+                    'HOF Mobile No',
+                    'Annapurna Applied Members',
                     'Address',
                     'HOF Assembly Constituency Name',
                     'HOF Part No'
