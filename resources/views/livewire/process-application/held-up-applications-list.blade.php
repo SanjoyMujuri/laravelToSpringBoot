@@ -84,7 +84,7 @@
             </div>
             <div>
                 <h1 class="text-xl font-bold text-gray-900 dark:text-white">
-                    Held-Up Applications
+                    {{ $this->holdTypeOptions[$holdType] ?? 'Held-Up Applications' }}
                 </h1>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
                     {{ config('jblbConf.headLine') ?? 'Scheme' }} / অন্নপূর্ণা যোজনা হোল্ড আপ তালিকা
