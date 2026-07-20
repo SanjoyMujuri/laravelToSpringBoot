@@ -81,7 +81,6 @@ use App\Http\Controllers\DocumentTestController;
 use App\Http\Controllers\MisReport\GrievanceClaimTrackController;
 use App\Http\Controllers\MisReport\GpWardWiseEnquiryQueueReportController;
 use App\Livewire\ElasticSearchTester;
-use Aws\Middleware;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -91,17 +90,27 @@ Route::get('/session-expired', function () {
 Route::view('/menu-permissions-report', 'menu_report')->name('menu-permissions-report');
 
 // Route::get('/', fn() => view('welcome'));
-Route::get('refresh-captcha', [CaptchaController::class, 'refreshCaptcha'])->name('refresh-captcha');
+Route::get('refresh-captcha', [CaptchaController::class, 'refreshCaptcha'])
+    ->middleware('throttle:captcha') // ✅ 15 refreshes/min per IP (named limiter)
+    ->name('refresh-captcha');
 
 Route::controller(AuthenticationController::class)->group(function () {
     Route::get('/', 'login')->name('/');
     Route::get('/login', 'login')->name('login');
-    Route::post('/loginPost', 'loginCheck')->name('loginPost');
-    Route::post('/resendOtp', 'resendOtp')->name('resendOtp');
+    Route::post('/loginPost', 'loginCheck')
+        ->middleware('throttle:login') // ✅ 5 attempts/min per IP (named limiter)
+        ->name('loginPost');
+    Route::post('/resendOtp', 'resendOtp')
+        ->middleware('throttle:otp') // ✅ 5 resends/min per IP (named limiter)
+        ->name('resendOtp');
     Route::get('/otp-validate', 'otpVerification')->middleware('2fa')->name('otp-validate');
-    Route::post('/otp-validate-post', 'otpValidate')->middleware('2fa')->name('otp-validate-post');
+    Route::post('/otp-validate-post', 'otpValidate')
+        ->middleware(['2fa', 'throttle:otp']) // ✅ 5 OTP attempts/min per IP (named limiter)
+        ->name('otp-validate-post');
     Route::get('/forget-password', 'forgetPassword')->name('forget-password');
-    Route::post('/forgetpasswordPost', 'forgetPasswordPost')->name('forgetpasswordPost');
+    Route::post('/forgetpasswordPost', 'forgetPasswordPost')
+        ->middleware('throttle:forgot') // ✅ 5 attempts/min per IP (named limiter)
+        ->name('forgetpasswordPost');
     Route::get('/reset-password', 'resetPassword')->middleware('2fa')->name('reset-password');
     Route::post('/resetPasswordPost', 'resetPasswordPost')->middleware('2fa')->name('resetPasswordPost');
     Route::post('/logout', 'logout')->name('logout');

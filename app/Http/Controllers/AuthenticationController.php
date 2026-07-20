@@ -38,7 +38,7 @@ class AuthenticationController extends Controller
 
     public function login()
     {
-        if (auth()->check()) {
+        if (Auth::check()) {
             return redirect()->route('dashboard');
         }
 
@@ -146,6 +146,7 @@ class AuthenticationController extends Controller
                 $user = User::where('id', $user_id)->where('is_active', 1)->first();
                 $request->session()->flush();
                 Auth::login($user);
+                $request->session()->regenerate(); // ✅ Regenerate session ID & CSRF token on login
 
                 return redirect('/dashboard');
             }
@@ -265,6 +266,7 @@ class AuthenticationController extends Controller
 
         $request->session()->flush();
         Auth::login($user); // LogSuccessfulLogin listener: sets is_login=1 and tracks new session
+        $request->session()->regenerate(); // ✅ Regenerate session ID & CSRF token on login
 
         // Log the force-logout event
         activity('auth')

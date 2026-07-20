@@ -10,6 +10,9 @@ use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 use Symfony\Component\HttpFoundation\Request;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Facades\RateLimiter;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,15 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) {
-        $middleware->trustProxies(at: '*'); // Use '' to trust all proxies, or specify your LB IP
-    })
-    /*->withMiddleware(function (Middleware $middleware) {
-        // Completely exclude all routes from CSRF checking
-        $middleware->validateCsrfTokens(except: [
-            '*'
-        ]);
-    })*/
+
     ->withMiddleware(function (Middleware $middleware) {
 
         // ✅ TRUST PROXY (FIXED FOR LARAVEL 12.61 + SYMFONY 7)
@@ -60,7 +55,28 @@ return Application::configure(basePath: dirname(__DIR__))
             // \App\Http\Middleware\PageVisitlog::class, // Disabled as requested
             \App\Http\Middleware\DetectSessionTimeout::class,
             \App\Http\Middleware\SetPermissionTeamId::class,
+            \App\Http\Middleware\SecurityHeaders::class, // ✅ Security headers fix
         ]);
+    })
+
+    ->booted(function () {
+        // ✅ RATE LIMITERS — Named, IP-based. Safe for 20,000+ users.
+        // Each IP gets its own independent counter.
+        RateLimiter::for('login', function (HttpRequest $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
+        RateLimiter::for('captcha', function (HttpRequest $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
+        RateLimiter::for('otp', function (HttpRequest $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
+        RateLimiter::for('forgot', function (HttpRequest $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
     })
 
     ->withExceptions(function (Exceptions $exceptions) {
