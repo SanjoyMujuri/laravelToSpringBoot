@@ -208,8 +208,8 @@ class AyConsolidatedApproverMIS extends Component
                 {$groupCol} AS group_code,
                 COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30 AND july_payment = true) AS pending_paid_on_july,
                 COUNT(1) FILTER (WHERE lb_data_paid_apy = true AND detail_status is null AND next_level_role_id >= 20 AND next_level_role_id < 30 AND july_payment = false) AS pending_paid_3rd_june,
-                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND detail_status is null AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id <> '000000000000') AS pending_jks_marked,
-                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND detail_status is null AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id = '000000000000') AS pending_physical_marked,
+                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND detail_status is null AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id <> '0000000000000') AS pending_jks_marked,
+                COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND detail_status is null AND next_level_role_id < 30 AND jks_id IS NOT NULL AND jks_id = '0000000000000') AS pending_physical_marked,
                 COUNT(1) FILTER (WHERE next_level_role_id >= 20 AND next_level_role_id < 30) AS total_approval_pending,
                 COUNT(1) FILTER (WHERE next_level_role_id = 30) AS total_approved
             FROM dbt_apy.family_members
@@ -465,7 +465,7 @@ class AyConsolidatedApproverMIS extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['pending_paid_on_july','pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_approval_pending', 'total_approved'];
+        $keys = ['pending_paid_on_july', 'pending_paid_3rd_june', 'pending_jks_marked', 'pending_physical_marked', 'total_approval_pending', 'total_approved'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
