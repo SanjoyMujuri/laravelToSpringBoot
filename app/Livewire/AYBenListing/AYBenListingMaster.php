@@ -1,0 +1,337 @@
+<?php
+
+namespace App\Livewire\AYBenListing;
+
+use App\Facades\ZoneDB;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Livewire\Component;
+use Livewire\WithPagination;
+use Livewire\Attributes\On;
+
+class AYBenListingMaster extends Component
+{
+    use WithPagination;
+
+    public string $type = 'SELECT'; // 'SELECT', 'S', 'E', 'V', 'A', 'RE', 'RJ'
+    public $selectedFamilyId = null;
+    public $search = '';
+    public $perPage = 10;
+
+    // Filter properties (LGD scope)
+    public $filterDistrict = null;
+    public $filterRuralUrban = null;
+    public $filterSubdivision = null;
+    public $filterBlockUrban = null;
+    public $filterGpWard = null;
+
+    // Maps for address display
+    public $districtsMap = [];
+    public $blocksMap = [];
+    public $gpsMap = [];
+
+    protected $conn;
+
+    public function boot()
+    {
+        try {
+            $districtId = $this->filterDistrict;
+            if (empty($districtId)) {
+                $selectLgd = session('lgd_session');
+                if (!empty($selectLgd['district_id'])) {
+                    try {
+                        $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
+                        $this->filterDistrict = $districtId;
+                    } catch (\Exception $e) {
+                        // ignore
+                    }
+                }
+            }
+
+            if ($districtId) {
+                $this->conn = ZoneDB::getReadConnection($districtId);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
+        }
+    }
+
+    public function mount($type = 'SELECT')
+    {
+        $this->type = strtoupper($type);
+        $this->loadLocationMaps();
+
+        $selectLgd = session('lgd_session');
+        if (!empty($selectLgd)) {
+            if (!empty($selectLgd['district_id'])) {
+                $this->filterDistrict = (int) Crypt::decryptString($selectLgd['district_id']);
+            }
+            if (!empty($selectLgd['block_id'])) {
+                $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['block_id']);
+            }
+            if (!empty($selectLgd['subdivision_id'])) {
+                $this->filterSubdivision = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+            }
+            if (!empty($selectLgd['municipalitiy_id'])) {
+                $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['municipalitiy_id']);
+            }
+            if (!empty($selectLgd['ward_id'])) {
+                $this->filterGpWard = (int) Crypt::decryptString($selectLgd['ward_id']);
+            }
+            if (!empty($selectLgd['panchayat_id'])) {
+                $this->filterGpWard = (int) Crypt::decryptString($selectLgd['panchayat_id']);
+            }
+        }
+    }
+
+    public function setReportType($newType)
+    {
+        $newType = strtoupper($newType);
+
+        if ($newType === 'S' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingSubmitted()) { abort(403); }
+        if ($newType === 'E' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingEnquiry()) { abort(403); }
+        if ($newType === 'V' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingVerified()) { abort(403); }
+        if ($newType === 'A' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingApproved()) { abort(403); }
+        if ($newType === 'RE' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingReverted()) { abort(403); }
+        if ($newType === 'RJ' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingRejected()) { abort(403); }
+
+        $this->type = $newType;
+        $this->selectedFamilyId = null; // Reset selection on tab change
+        $this->resetPage();
+        $this->dispatch('hideLoader');
+    }
+
+    public function viewDetails($familyId)
+    {
+        $this->selectedFamilyId = $familyId;
+        $this->dispatch('hideLoader');
+    }
+
+    public function closeDetails()
+    {
+        $this->selectedFamilyId = null;
+        $this->dispatch('hideLoader');
+    }
+
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingPerPage()
+    {
+        $this->resetPage();
+    }
+
+    #[On('filtersApplied')]
+    public function handleFiltersApplied($filters)
+    {
+        $this->filterDistrict = $filters['district_id'] ?? null;
+        $this->filterRuralUrban = $filters['rural_urban'] ?? null;
+        $this->filterSubdivision = $filters['subdivision_id'] ?? null;
+        $this->filterBlockUrban = $filters['blockurban'] ?? null;
+        $this->filterGpWard = $filters['gp_ward'] ?? null;
+
+        $this->resetPage();
+        $this->dispatch('hideLoader');
+    }
+
+    private function getMasterDataArray($filename, $varName)
+    {
+        $filePath = public_path('js/master-data/' . $filename);
+        if (!file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/' . $filename);
+            if (!file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    protected function loadLocationMaps()
+    {
+        try {
+            $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
+            foreach ($rawDistricts as $d) {
+                $this->districtsMap[$d['id']] = strtoupper($d['text']);
+            }
+
+            $rawBlocks = $this->getMasterDataArray('blocks.js', 'blocks');
+            foreach ($rawBlocks as $b) {
+                $this->blocksMap[$b['id']] = strtoupper($b['text']);
+            }
+
+            $rawUlbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
+            foreach ($rawUlbs as $u) {
+                $this->blocksMap[$u['id']] = strtoupper($u['text']);
+            }
+
+            $rawGps = $this->getMasterDataArray('gps.js', 'gps');
+            foreach ($rawGps as $g) {
+                $this->gpsMap[$g['id']] = strtoupper($g['text']);
+            }
+
+            $rawWards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
+            foreach ($rawWards as $w) {
+                $this->gpsMap[$w['id']] = strtoupper($w['text']);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error loading locations map: ' . $e->getMessage());
+        }
+    }
+
+    public function getReportDetails()
+    {
+        $titles = [
+            'S' => 'Submitted Beneficiaries',
+            'E' => 'Enquiry Processed Beneficiaries',
+            'V' => 'Verified Beneficiaries',
+            'A' => 'Approved Beneficiaries',
+            'RE' => 'Reverted Beneficiaries',
+            'RJ' => 'Rejected Beneficiaries',
+        ];
+
+        $subtitles = [
+            'S' => 'Applications submitted and pending processing (next_level_role_id = 10).',
+            'E' => 'Applications with enquiry processed status (next_level_role_id = 13 or 15).',
+            'V' => 'Applications verified by the Verifier role (next_level_role_id = 20).',
+            'A' => 'Applications approved by the Approver role (next_level_role_id = 30).',
+            'RE' => 'Applications that have been reverted back for correction (next_level_role_id < 0).',
+            'RJ' => 'Applications that have been permanently rejected (next_level_role_id < 0).',
+        ];
+
+        return [
+            'title' => $titles[$this->type] ?? 'Beneficiary List Report',
+            'subtitle' => $subtitles[$this->type] ?? 'Beneficiary listing applied in Annapurna Yojana.',
+        ];
+    }
+
+    public function render()
+    {
+        $effectiveDistrictId = $this->filterDistrict;
+
+        // If no district is specified or type is SELECT, return empty list
+        if (empty($effectiveDistrictId) || $this->type === 'SELECT') {
+            $beneficiaries = new LengthAwarePaginator([], 0, $this->perPage);
+            return view('livewire.a-y-ben-listing.a-y-ben-listing-master', [
+                'beneficiaries' => $beneficiaries,
+                'reportDetails' => $this->getReportDetails(),
+            ]);
+        }
+
+        // Base Query Builder
+        $query = DB::connection($this->conn)
+            ->table('dbt_apy.families as f')
+            ->join('dbt_apy.family_members as fm', 'f.id', '=', 'fm.family_id')
+            ->where('fm.applying_for_annapurna_bhandar', true)
+            ->where('f.is_deleted', false)
+            ->where('fm.is_deleted', false)
+            ->where('f.lgd_district_code', (int) $effectiveDistrictId)
+            ->where('fm.lgd_district_code', (int) $effectiveDistrictId);
+
+        // Apply Report Type filters
+        switch ($this->type) {
+            case 'S':
+                // Submitted: next_level_role_id = 10
+                $query->where('fm.next_level_role_id', 10);
+                break;
+            case 'E':
+                // Enquiry Processed: next_level_role_id IN (13, 14, 15)
+                $query->whereIn('fm.next_level_role_id', [13, 14, 15]);
+                break;
+            case 'V':
+                // Verified: next_level_role_id = 20
+                $query->where('fm.next_level_role_id', 20);
+                break;
+            case 'A':
+                // Approved: next_level_role_id = 30
+                $query->where('fm.next_level_role_id', 30);
+                break;
+            case 'RE':
+                // Reverted: next_level_role_id between 4 and 9 (inclusive)
+                $query->whereBetween('fm.next_level_role_id', [4, 9]);
+                break;
+            case 'RJ':
+                // Rejected: next_level_role_id < 0
+                $query->where('fm.next_level_role_id', '<', 0);
+                break;
+        }
+
+        // Apply other LGD filters if selected
+        if (!empty($this->filterBlockUrban)) {
+            $query->where('f.lgd_block_mc_code', (int) $this->filterBlockUrban);
+        } elseif (!empty($this->filterSubdivision)) {
+            $query->where('f.lgd_block_mc_code', (int) $this->filterSubdivision);
+        }
+
+        if (!empty($this->filterGpWard)) {
+            $query->where('f.lgd_gp_ward_code', (int) $this->filterGpWard);
+        }
+
+        // Apply Search filters
+        if (!empty(trim($this->search))) {
+            $searchVal = trim($this->search);
+            $query->where(function ($q) use ($searchVal) {
+                if (is_numeric($searchVal)) {
+                    if (strlen($searchVal) === 10) {
+                        $q->where('fm.mobile_no', $searchVal);
+                    } elseif (strlen($searchVal) === 12) {
+                        $q->where('fm.aadhaar_no', $searchVal);
+                    } else {
+                        // Check Application ID (lgd_district_code + app_serial)
+                        $q->whereRaw("CONCAT(f.lgd_district_code::text, f.app_serial::text) = ?", [$searchVal])
+                            ->orWhereRaw("CONCAT(f.lgd_district_code::text, fm.family_serial::text) = ?", [$searchVal]);
+                    }
+                } else {
+                    $q->whereRaw("LOWER(fm.member_name) LIKE ?", ['%' . strtolower($searchVal) . '%']);
+                }
+            });
+        }
+        // dd($query->toRawSql());
+        // Fetch subquery HOF name, address, codes and target columns
+        $query->select([
+            'f.id as family_id',
+            'f.lgd_district_code',
+            'f.lgd_block_mc_code',
+            'f.lgd_gp_ward_code',
+            'f.address',
+            'f.area_type',
+            'f.app_serial',
+            'f.next_level_role_id',
+            'fm.family_serial',
+            'fm.member_name',
+            'fm.relation_with_head_of_family',
+            'fm.date_of_birth',
+            'fm.aadhaar_no',
+            'fm.mobile_no',
+            'fm.create_mode',
+            DB::raw("(SELECT hof.member_name FROM dbt_apy.family_members hof WHERE hof.family_id = f.id AND hof.is_hof = TRUE AND hof.is_deleted = FALSE LIMIT 1) as hof_name")
+        ]);
+
+        $paginated = $query->orderBy('f.id', 'desc')->paginate($this->perPage);
+
+        return view('livewire.a-y-ben-listing.a-y-ben-listing-master', [
+            'beneficiaries' => $paginated,
+            'reportDetails' => $this->getReportDetails(),
+        ]);
+    }
+}

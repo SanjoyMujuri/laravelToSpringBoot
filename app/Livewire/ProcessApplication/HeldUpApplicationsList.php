@@ -407,6 +407,7 @@ class HeldUpApplicationsList extends Component
 
     public function toggleFamilyMembers($familyId, $districtId = null, $blockMcCode = null, $gpWardCode = null)
     {
+        $familyId = (string) $familyId;
         if ($this->expandedFamilyId === $familyId) {
             $this->expandedFamilyId = null;
             $this->familyMembers = [];
@@ -426,7 +427,7 @@ class HeldUpApplicationsList extends Component
             $this->familyMembers = json_decode(json_encode($query
                 ->where('family_id', $familyId)
                 ->where('is_deleted', false)
-                ->where('is_hof', false)
+                ->whereRaw('(applying_for_annapurna_bhandar IS NULL OR applying_for_annapurna_bhandar = false)')
                 ->select('member_name', 'relation_with_head_of_family', 'aadhaar_no', 'mobile_no')
                 ->get()), true);
         }

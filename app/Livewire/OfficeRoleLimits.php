@@ -69,12 +69,15 @@ class OfficeRoleLimits extends Component
         $this->validate([
             'limits.*.max_operator' => 'nullable|integer|min:0',
             'limits.*.max_verifier' => 'nullable|integer|min:0',
+            'limits.*.max_delegated_verifier' => 'nullable|integer|min:0',
             'limits.*.max_enquiry_officer' => 'nullable|integer|min:0',
         ], [
             'limits.*.max_operator.min' => 'Must be at least 0.',
             'limits.*.max_operator.integer' => 'Must be a valid number.',
             'limits.*.max_verifier.min' => 'Must be at least 0.',
             'limits.*.max_verifier.integer' => 'Must be a valid number.',
+            'limits.*.max_delegated_verifier.min' => 'Must be at least 0.',
+            'limits.*.max_delegated_verifier.integer' => 'Must be a valid number.',
             'limits.*.max_enquiry_officer.min' => 'Must be at least 0.',
             'limits.*.max_enquiry_officer.integer' => 'Must be a valid number.',
         ]);
@@ -96,6 +99,10 @@ class OfficeRoleLimits extends Component
                 }
                 if (isset($limit['max_verifier']) && $limit['max_verifier'] < $userCounts[$id]['verifier']) {
                     $this->addError("limits.{$id}.max_verifier", "Cannot be less than present ({$userCounts[$id]['verifier']})");
+                    $hasErrors = true;
+                }
+                if (isset($limit['max_delegated_verifier']) && $limit['max_delegated_verifier'] < $userCounts[$id]['delegated_verifier']) {
+                    $this->addError("limits.{$id}.max_delegated_verifier", "Cannot be less than present ({$userCounts[$id]['delegated_verifier']})");
                     $hasErrors = true;
                 }
             }
@@ -138,6 +145,14 @@ class OfficeRoleLimits extends Component
                         $updateData['max_verifier'] = $val;
                     }
                 }
+                if (array_key_exists('max_delegated_verifier', $limit)) {
+                    $val = $limit['max_delegated_verifier'];
+                    if (empty($val)) {
+                        $updateData['max_delegated_verifier'] = max($userCounts[$id]['delegated_verifier'], $defaultMax);
+                    } else {
+                        $updateData['max_delegated_verifier'] = $val;
+                    }
+                }
             }
 
             if (in_array($office->office_type_id, [156, 159])) {
@@ -176,6 +191,9 @@ class OfficeRoleLimits extends Component
 
                 $verifierCount = $userCounts[$office->id]['verifier'] ?? 0;
                 $updateData['max_verifier'] = max($verifierCount, $defaultMax);
+
+                $delegatedVerifierCount = $userCounts[$office->id]['delegated_verifier'] ?? 0;
+                $updateData['max_delegated_verifier'] = max($delegatedVerifierCount, $defaultMax);
             }
 
             if (in_array($office->office_type_id, [156, 159])) {
@@ -200,7 +218,7 @@ class OfficeRoleLimits extends Component
             'district:id,name',
             'officeType:code,name'
         ])
-            ->select('id', 'name', 'district_id', 'office_type_id', 'max_operator', 'max_verifier', 'max_enquiry_officer')
+            ->select('id', 'name', 'district_id', 'office_type_id', 'max_operator', 'max_verifier', 'max_delegated_verifier', 'max_enquiry_officer')
             ->whereIn('office_type_id', [153, 154, 156, 159]);
 
         if (!empty($this->selectedDistrict)) {
@@ -235,6 +253,7 @@ class OfficeRoleLimits extends Component
                 if (in_array($office->office_type_id, [153, 154])) {
                     $limitData['max_operator'] = empty($office->max_operator) ? max($userCounts[$office->id]['operator'], $defaultMax) : $office->max_operator;
                     $limitData['max_verifier'] = empty($office->max_verifier) ? max($userCounts[$office->id]['verifier'], $defaultMax) : $office->max_verifier;
+                    $limitData['max_delegated_verifier'] = empty($office->max_delegated_verifier) ? max($userCounts[$office->id]['delegated_verifier'], $defaultMax) : $office->max_delegated_verifier;
                 }
 
                 if (in_array($office->office_type_id, [156, 159])) {
@@ -288,6 +307,10 @@ class OfficeRoleLimits extends Component
             !str_contains(strtolower(trim($r->name)), 'delegated')
         )->pluck('id')->toArray();
 
+        $delegatedVerifierRoles = $roles->filter(fn($r) =>
+            str_contains(strtolower(trim($r->name)), 'delegated verifier')
+        )->pluck('id')->toArray();
+
         $enquiryRoles = $roles->filter(fn($r) =>
             str_contains(strtolower(trim($r->name)), 'enquiry officer') &&
             !str_contains(strtolower(trim($r->name)), 'delegated')
@@ -295,7 +318,7 @@ class OfficeRoleLimits extends Component
 
         $userCounts = [];
         foreach ($officeIds as $id) {
-            $userCounts[$id] = ['operator' => 0, 'verifier' => 0, 'enquiry' => 0];
+            $userCounts[$id] = ['operator' => 0, 'verifier' => 0, 'delegated_verifier' => 0, 'enquiry' => 0];
         }
 
         foreach ($counts as $count) {
@@ -305,6 +328,7 @@ class OfficeRoleLimits extends Component
 
             if (in_array($rId, $operatorRoles)) $userCounts[$oId]['operator'] += $c;
             if (in_array($rId, $verifierRoles)) $userCounts[$oId]['verifier'] += $c;
+            if (in_array($rId, $delegatedVerifierRoles)) $userCounts[$oId]['delegated_verifier'] += $c;
             if (in_array($rId, $enquiryRoles)) $userCounts[$oId]['enquiry'] += $c;
         }
 

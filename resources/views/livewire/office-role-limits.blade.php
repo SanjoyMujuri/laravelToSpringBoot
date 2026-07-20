@@ -112,13 +112,15 @@
                     <thead class="bg-[#a03c17] text-white">
                         <tr class="text-xs uppercase tracking-wider">
                             <th class="py-4 px-4 font-semibold w-[20%]">OFFICE DETAILS</th>
-                            <th class="py-4 px-4 font-semibold w-[20%]">LOCATION</th>
-                            <th class="py-4 px-2 font-semibold text-center w-[10%]">PRESENT<br>OPERATORS</th>
-                            <th class="py-4 px-2 font-semibold text-center w-[10%]">MAX<br>OPERATORS</th>
-                            <th class="py-4 px-2 font-semibold text-center w-[10%]">PRESENT<br>VERIFIERS</th>
-                            <th class="py-4 px-2 font-semibold text-center w-[10%]">MAX<br>VERIFIERS</th>
-                            <th class="py-4 px-2 font-semibold text-center w-[10%]">PRESENT<br>ENQUIRY OFFICER</th>
-                            <th class="py-4 px-2 font-semibold text-center w-[10%]">MAX<br>ENQUIRY OFFICER</th>
+                            <th class="py-4 px-4 font-semibold w-[14%]">LOCATION</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[8%]">PRESENT<br>OPERATORS</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[8%]">MAX<br>OPERATORS</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[8%]">PRESENT<br>VERIFIERS</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[8%]">MAX<br>VERIFIERS</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[9%]">PRESENT<br>DELEGATED<br>VERIFIERS</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[9%]">MAX<br>DELEGATED<br>VERIFIERS</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[8%]">PRESENT<br>ENQUIRY OFFICER</th>
+                            <th class="py-4 px-2 font-semibold text-center w-[8%]">MAX<br>ENQUIRY OFFICER</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -187,6 +189,29 @@
                                 @endif
                             </td>
 
+                            <!-- Present Delegated Verifiers -->
+                            <td class="py-4 px-4 text-center">
+                                @if(in_array($office->office_type_id, [153, 154]))
+                                <div class="inline-block border border-orange-200 rounded-md bg-slate-50 text-slate-500 shadow-sm w-24 py-2 text-sm font-medium">
+                                    {{ $userCounts[$office->id]['delegated_verifier'] }}
+                                </div>
+                                @else
+                                <div class="text-center text-slate-400 font-medium">-</div>
+                                @endif
+                            </td>
+
+                            <!-- Max Delegated Verifiers -->
+                            <td class="py-4 px-4">
+                                @if(in_array($office->office_type_id, [153, 154]))
+                                <div class="mx-auto border border-orange-300 rounded-md bg-white shadow-sm focus-within:ring-2 focus-within:ring-orange-500 focus-within:border-transparent transition w-24 overflow-hidden">
+                                    <input type="number" min="{{ max(0, $userCounts[$office->id]['delegated_verifier']) }}" class="w-full border-0 text-center font-bold text-slate-800 py-2 text-sm focus:outline-none focus:ring-0 bg-transparent" wire:model="limits.{{ $office->id }}.max_delegated_verifier">
+                                </div>
+                                @error('limits.'.$office->id.'.max_delegated_verifier') <div class="text-red-500 text-[11px] mt-1.5 text-center font-medium">{{ $message }}</div> @enderror
+                                @else
+                                <div class="text-center text-slate-400 font-medium">-</div>
+                                @endif
+                            </td>
+
                             <!-- Present Enquiry -->
                             <td class="py-4 px-4 text-center">
                                 @if(in_array($office->office_type_id, [156, 159]))
@@ -212,7 +237,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="8" class="text-center py-12">
+                            <td colspan="10" class="text-center py-12">
                                 <div class="mb-4">
                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-slate-300 mx-auto">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776" />

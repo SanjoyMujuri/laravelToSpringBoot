@@ -6,6 +6,7 @@ use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\AYBenListingReportController;
 use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
@@ -358,6 +359,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::controller(AdminController::class)->group(function () {
         Route::get('/lgd-mismatch-report', 'lgdMismatchReport')->name('lgd-mismatch-report');
+    });
+
+    Route::controller(AYBenListingReportController::class)->group(function () {
+        Route::get('ay-ben-listing-report', 'index')->middleware('permission.redirect:canAyBenListingReport')->name('ay-ben-listing-report');
     });
 });
 

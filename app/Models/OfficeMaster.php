@@ -24,6 +24,7 @@ class OfficeMaster extends BaseAuditableModel
         'scheme_id',
         'max_operator',
         'max_verifier',
+        'max_delegated_verifier',
         'max_enquiry_officer'
     ];
 
