@@ -84,7 +84,7 @@
             </div>
             <div>
                 <h1 class="text-xl font-bold text-gray-900 dark:text-white">
-                    {{ $this->holdTypeOptions[$holdType] ?? 'Held-Up Applications' }}
+                    {{ $this->holdTypeOptions[explode('_', $holdType)[0]] ?? 'Held-Up Applications' }}
                 </h1>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
                     {{ config('jblbConf.headLine') ?? 'Scheme' }} / অন্নপূর্ণা যোজনা হোল্ড আপ তালিকা
@@ -93,13 +93,31 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-3">
+            <!-- District Selector -->
+            <div class="relative flex items-center gap-2">
+                <span class="font-medium text-gray-600 dark:text-gray-300 text-sm">District:</span>
+                <select wire:model.live="filterDistrict"
+                    class="appearance-none pl-4 pr-10 py-2 text-sm font-bold bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl text-amber-900 dark:text-amber-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
+                    <option value="">-- Select District --</option>
+                    @foreach($allDistricts as $id => $name)
+                        <option value="{{ $id }}">{{ $name }}</option>
+                    @endforeach
+                </select>
+                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-amber-600 dark:text-amber-400">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </div>
+            </div>
+
             <!-- Hold Type Selector -->
             <div class="relative flex items-center gap-2">
                 <span class="font-medium text-gray-600 dark:text-gray-300 text-sm">Role Status:</span>
                 <select wire:model.live="holdType"
-                    class="appearance-none pl-4 pr-10 py-2 text-sm font-bold bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl text-amber-900 dark:text-amber-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
+                    {{ empty($filterDistrict) ? 'disabled' : '' }}
+                    class="appearance-none pl-4 pr-10 py-2 text-sm font-bold bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl text-amber-900 dark:text-amber-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 shadow-sm {{ empty($filterDistrict) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer' }}">
                     @foreach($this->holdTypeOptions as $val => $desc)
-                        <option value="{{ $val }}">{{ $desc }}</option>
+                        <option value="{{ $val }}{{ $filterDistrict ? '_' . $filterDistrict : '' }}">{{ $desc }}</option>
                     @endforeach
                 </select>
                 <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-amber-600 dark:text-amber-400">
