@@ -73,6 +73,13 @@ class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNull
             $colLetter = $this->getColumnLetter($colCount);
             $sheet->getStyle("A1:{$colLetter}1")->getFont()->setBold(true);
         }
+
+        // Enable WrapText for all cells in the worksheet so newlines display properly
+        $highestRow = $sheet->getHighestRow();
+        $highestColumn = $sheet->getHighestColumn();
+        $sheet->getStyle("A1:{$highestColumn}{$highestRow}")
+            ->getAlignment()
+            ->setWrapText(true);
     }
 
     private function getColumnLetter($index)
