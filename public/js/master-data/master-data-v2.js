@@ -15,8 +15,9 @@
         'dynamic-form.js',
     ];
 
-    // Use the global asset URL defined in Blade templates via the asset() helper
-    let basePath = (window.assetBaseUrl || '/') + 'js/master-data/';
+    // Auto-detect base path directly from the script tag URL without needing window.assetBaseUrl
+    let scriptSrc = document.currentScript ? document.currentScript.src : '';
+    let basePath = scriptSrc ? scriptSrc.substring(0, scriptSrc.lastIndexOf('/') + 1) : '/js/master-data/';
     let loaded = 0;
 
     files.forEach(file => {
