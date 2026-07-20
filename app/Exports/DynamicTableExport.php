@@ -15,11 +15,13 @@ class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNull
 {
     protected $data;
     protected $headings;
+    protected $wrapColumns;
 
-    public function __construct(Collection $data, array $headings)
+    public function __construct(Collection $data, array $headings, array $wrapColumns = [])
     {
         $this->data = $data;
         $this->headings = $headings;
+        $this->wrapColumns = $wrapColumns;
     }
 
     public function collection(): Collection
@@ -74,12 +76,15 @@ class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNull
             $sheet->getStyle("A1:{$colLetter}1")->getFont()->setBold(true);
         }
 
-        // Enable WrapText for all cells in the worksheet so newlines display properly
-        $highestRow = $sheet->getHighestRow();
-        $highestColumn = $sheet->getHighestColumn();
-        $sheet->getStyle("A1:{$highestColumn}{$highestRow}")
-            ->getAlignment()
-            ->setWrapText(true);
+        // Enable WrapText only for specified columns
+        if (!empty($this->wrapColumns)) {
+            $highestRow = $sheet->getHighestRow();
+            foreach ($this->wrapColumns as $col) {
+                $sheet->getStyle("{$col}1:{$col}{$highestRow}")
+                    ->getAlignment()
+                    ->setWrapText(true);
+            }
+        }
     }
 
     private function getColumnLetter($index)
