@@ -206,7 +206,7 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ->get();
 
             if ($results->isEmpty()) {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found in enquiry queue to export.']);
+                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found in enquiry queue to Download.']);
                 return;
             }
 
