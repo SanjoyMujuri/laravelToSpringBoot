@@ -236,10 +236,10 @@ class GpWardWiseEnquiryQueueReport extends Component
                 [],
                 [
                     'Sl. No.',
-                    'App Serial',
+                    'Application ID',
                     'Area Type',
                     'HOF Name',
-                    'HOF Mobile',
+                    'HOF Mobile No',
                     'Annapurna Applied Members',
                     'Address',
                     'HOF Assembly Constituency Name',
