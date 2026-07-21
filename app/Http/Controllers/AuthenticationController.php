@@ -378,6 +378,7 @@ class AuthenticationController extends Controller
 
             if ($smsResult['success'] && $smsTracked && $otpStored) {
                 DB::commit();
+                request()->session()->regenerateToken();
 
                 return redirect()->route('otp-validate', [
                     'source_type' => Crypt::encrypt($sourceType),
