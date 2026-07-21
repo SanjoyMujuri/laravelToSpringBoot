@@ -101,7 +101,7 @@
                     class="appearance-none pl-4 pr-10 py-2 text-sm font-bold bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl text-amber-900 dark:text-amber-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 shadow-sm {{ $isDistrictLocked ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer' }}">
                     <option value="">-- Select District --</option>
                     @foreach($allDistricts as $id => $name)
-                        <option value="{{ $id }}">{{ $name }}</option>
+                    <option value="{{ $id }}">{{ $name }}</option>
                     @endforeach
                 </select>
                 <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-amber-600 dark:text-amber-400">
@@ -118,7 +118,7 @@
                     {{ empty($filterDistrict) ? 'disabled' : '' }}
                     class="appearance-none pl-4 pr-10 py-2 text-sm font-bold bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl text-amber-900 dark:text-amber-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 shadow-sm {{ empty($filterDistrict) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer' }}">
                     @foreach($this->holdTypeOptions as $val => $desc)
-                        <option value="{{ $val }}{{ $filterDistrict ? '_' . $filterDistrict : '' }}">{{ $desc }}</option>
+                    <option value="{{ $val }}{{ $filterDistrict ? '_' . $filterDistrict : '' }}">{{ $desc }}</option>
                     @endforeach
                 </select>
                 <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-amber-600 dark:text-amber-400">
@@ -157,6 +157,7 @@
     <!-- Table Card -->
     <div
         class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-xl overflow-hidden">
+        @if($isSearchClicked)
         <!-- Integrated Header & Toolbar -->
         <div class="px-6 py-4 border-b border-gray-150 dark:border-gray-750 bg-amber-50/20 dark:bg-gray-900/20">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -248,7 +249,6 @@
             </div>
         </div>
 
-        @if($isSearchClicked)
         <div class="overflow-x-auto w-full">
             <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750 mobile-card-table">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
@@ -352,76 +352,77 @@
                         </td>
                     </tr>
                     @if ($expandedFamilyId === (string) $sub->family_id)
-                        <tr class="bg-amber-50/10 dark:bg-gray-900/40">
-                            <td colspan="7"
-                                class="px-6 py-4 border-b border-orange-100/60 dark:border-gray-750">
-                                <div class="pl-6 border-l-2 border-amber-300 dark:border-amber-700 ml-2">
-                                    <h4
-                                        class="text-xs font-bold text-gray-700 dark:text-gray-300 mb-3 uppercase tracking-wider flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                        </svg>
-                                        Family Members
-                                    </h4>
-                                    @if (count($familyMembers) > 0)
-                                        <div
-                                            class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 w-full">
-                                            <table
-                                                class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400 mobile-card-table">
-                                                <thead
-                                                    class="bg-gray-50 dark:bg-gray-900/50 text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
-                                                    <tr>
-                                                        <th class="py-2.5 px-4 font-semibold">Name</th>
-                                                        <th class="py-2.5 px-4 font-semibold">Relation</th>
-                                                        <th class="py-2.5 px-4 font-semibold">Aadhaar</th>
-                                                        <th class="py-2.5 px-4 font-semibold">Mobile</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
-                                                    @foreach ($familyMembers as $member)
-                                                        <tr
-                                                            class="hover:bg-gray-50 dark:hover:bg-gray-800/80 transition-colors">
-                                                            <td
-                                                                class="py-2.5 px-4 font-medium text-gray-800 dark:text-gray-200">
-                                                                <span class="mobile-label">Name</span>
-                                                                <span>{{ $member['member_name'] ?? 'N/A' }}</span></td>
-                                                            <td class="py-2.5 px-4">
-                                                                <span class="mobile-label">Relation</span>
-                                                                <span
-                                                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                                                                    {{ $member['relation_with_head_of_family'] ?? 'N/A' }}
-                                                                </span>
-                                                            </td>
-                                                            <td class="py-2.5 px-4 font-mono">
-                                                                <span class="mobile-label">Aadhaar</span>
-                                                                <span>{{ !empty($member['aadhaar_no']) ? 'XXXX - XXXX - ' . substr($member['aadhaar_no'], -4) : 'N/A' }}</span>
-                                                            </td>
-                                                            <td class="py-2.5 px-4 font-mono">
-                                                                <span class="mobile-label">Mobile</span>
-                                                                <span>{{ !empty($member['mobile_no']) ? $member['mobile_no'] : 'N/A' }}</span>
-                                                            </td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    @else
-                                        <div
-                                            class="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-900/20 p-3 rounded-lg border border-amber-100 dark:border-amber-900/30">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"
-                                                stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                    stroke-width="2"
-                                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
-                                            No other family members associated with this application.
-                                        </div>
-                                    @endif
+                    <tr class="bg-amber-50/10 dark:bg-gray-900/40">
+                        <td colspan="7"
+                            class="px-6 py-4 border-b border-orange-100/60 dark:border-gray-750">
+                            <div class="pl-6 border-l-2 border-amber-300 dark:border-amber-700 ml-2">
+                                <h4
+                                    class="text-xs font-bold text-gray-700 dark:text-gray-300 mb-3 uppercase tracking-wider flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                    Family Members
+                                </h4>
+                                @if (count($familyMembers) > 0)
+                                <div
+                                    class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 w-full">
+                                    <table
+                                        class="min-w-full text-xs text-left text-gray-600 dark:text-gray-400 mobile-card-table">
+                                        <thead
+                                            class="bg-gray-50 dark:bg-gray-900/50 text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
+                                            <tr>
+                                                <th class="py-2.5 px-4 font-semibold">Name</th>
+                                                <th class="py-2.5 px-4 font-semibold">Relation</th>
+                                                <th class="py-2.5 px-4 font-semibold">Aadhaar</th>
+                                                <th class="py-2.5 px-4 font-semibold">Mobile</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
+                                            @foreach ($familyMembers as $member)
+                                            <tr
+                                                class="hover:bg-gray-50 dark:hover:bg-gray-800/80 transition-colors">
+                                                <td
+                                                    class="py-2.5 px-4 font-medium text-gray-800 dark:text-gray-200">
+                                                    <span class="mobile-label">Name</span>
+                                                    <span>{{ $member['member_name'] ?? 'N/A' }}</span>
+                                                </td>
+                                                <td class="py-2.5 px-4">
+                                                    <span class="mobile-label">Relation</span>
+                                                    <span
+                                                        class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                                                        {{ $member['relation_with_head_of_family'] ?? 'N/A' }}
+                                                    </span>
+                                                </td>
+                                                <td class="py-2.5 px-4 font-mono">
+                                                    <span class="mobile-label">Aadhaar</span>
+                                                    <span>{{ !empty($member['aadhaar_no']) ? 'XXXX - XXXX - ' . substr($member['aadhaar_no'], -4) : 'N/A' }}</span>
+                                                </td>
+                                                <td class="py-2.5 px-4 font-mono">
+                                                    <span class="mobile-label">Mobile</span>
+                                                    <span>{{ !empty($member['mobile_no']) ? $member['mobile_no'] : 'N/A' }}</span>
+                                                </td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
                                 </div>
-                            </td>
-                        </tr>
+                                @else
+                                <div
+                                    class="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-900/20 p-3 rounded-lg border border-amber-100 dark:border-amber-900/30">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    No other family members associated with this application.
+                                </div>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
                     @endif
                     @empty
                     <tr>

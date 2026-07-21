@@ -144,7 +144,7 @@ class HeldUpApplicationsList extends Component
 
     public function updatingHoldType()
     {
-        $this->isSearchClicked = true;
+        $this->isSearchClicked = false;
         $this->resetPage();
     }
 
@@ -172,7 +172,7 @@ class HeldUpApplicationsList extends Component
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Unauthorized attempt to change locked district!']);
             return;
         }
-        $this->isSearchClicked = true;
+        $this->isSearchClicked = false;
         $this->resetPage();
     }
 
