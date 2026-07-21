@@ -6,6 +6,7 @@ use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\AuthenticationTestController;
 use App\Http\Controllers\AYBenListingReportController;
 use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -381,3 +382,15 @@ Route::controller(DocumentTestController::class)->group(function () {
     Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');
     Route::post('/document-tester/upload', 'uploadDocumentForMember')->name('document-tester.upload');
 });
+
+Route::controller(AuthenticationTestController::class)->group(function () {
+    Route::get('/login-test', 'loginTest')->name('login-test');
+    Route::post('/loginPost-test', 'loginCheckTest')
+        ->middleware('throttle:login')
+        ->name('loginPost-test');
+    Route::get('/reset-password-test', 'resetPasswordTest')->middleware('2fa')->name('reset-password-test');
+    Route::post('/resetPasswordPost-test', 'resetPasswordPostTest')->middleware('2fa')->name('resetPasswordPost-test');
+});
+
+
+
