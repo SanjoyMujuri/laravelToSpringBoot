@@ -179,6 +179,7 @@ class RevertRejectToApprove extends Component
             ->table('dbt_apy.families')
             ->where('id', $familyId)
             ->where('lgd_district_code', $this->district_id)
+            ->select(['id', 'app_serial', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id'])
             ->first();
 
         $this->familyMembers = DB::connection($this->connRead)
@@ -186,6 +187,7 @@ class RevertRejectToApprove extends Component
             ->where('family_id', $familyId)
             ->where('lgd_district_code', $this->district_id)
             ->where('is_deleted', false)
+            ->select(['id', 'member_name', 'mobile_no', 'aadhaar_no', 'application_status', 'next_level_role_id'])
             ->get();
     }
 
@@ -239,6 +241,7 @@ class RevertRejectToApprove extends Component
             $member = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
                 ->where('id', $memberId)
+                ->select(['id', 'family_id', 'is_hof', 'relation_with_head_of_family', 'family_serial'])
                 ->first();
 
             if (!$member) {
@@ -247,25 +250,35 @@ class RevertRejectToApprove extends Component
 
             $familyId = $member->family_id;
 
-            // Update family member
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.family_members')
-                ->where('id', $memberId)
-                ->update([
-                    'next_level_role_id' => 30,
-                    'application_status' => 'APPROVE',
-                    'updated_at' => now(),
-                ]);
+            $isHof = $member->is_hof || strcasecmp(trim($member->relation_with_head_of_family ?? ''), 'self') === 0;
 
-            // Update family
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->update([
-                    'next_level_role_id' => 18,
-                    'application_status' => 'ACCEPTED',
-                    'updated_at' => now(),
-                ]);
+            // Update family member(s)
+            $memberQuery = DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members');
+
+            if ($isHof) {
+                $memberQuery->where('family_id', $familyId)->where('is_deleted', false);
+            } else {
+                $memberQuery->where('id', $memberId);
+            }
+
+            $memberQuery->update([
+                'next_level_role_id' => 30,
+                'application_status' => 'APPROVE',
+                'updated_at' => now(),
+            ]);
+
+            // Update family only if HOF
+            if ($isHof) {
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update([
+                        'next_level_role_id' => 18,
+                        'application_status' => 'ACCEPTED',
+                        'updated_at' => now(),
+                    ]);
+            }
 
             // Fetch previous IP
             $previousLog = DB::connection($this->connRead)
@@ -327,6 +340,7 @@ class RevertRejectToApprove extends Component
             $member = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
                 ->where('id', $memberId)
+                ->select(['id', 'family_id', 'is_hof', 'relation_with_head_of_family', 'family_serial'])
                 ->first();
 
             if (!$member) {
@@ -335,23 +349,35 @@ class RevertRejectToApprove extends Component
 
             $familyId = $member->family_id;
 
-            // Update family member
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.family_members')
-                ->where('id', $memberId)
-                ->update([
-                    'next_level_role_id' => 10,
-                    'application_status' => 'REJECT TO ENQUIRY',
-                ]);
+            $isHof = $member->is_hof || strcasecmp(trim($member->relation_with_head_of_family ?? ''), 'self') === 0;
 
-            // Update family
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->update([
-                    'next_level_role_id' => 10,
-                    'application_status' => 'REJECT TO ENQUIRY',
-                ]);
+            // Update family member(s)
+            $memberQuery = DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members');
+
+            if ($isHof) {
+                $memberQuery->where('family_id', $familyId)->where('is_deleted', false);
+            } else {
+                $memberQuery->where('id', $memberId);
+            }
+
+            $memberQuery->update([
+                'next_level_role_id' => 10,
+                'application_status' => 'REJECT TO ENQUIRY',
+                'updated_at' => now(),
+            ]);
+
+            // Update family only if HOF
+            if ($isHof) {
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->update([
+                        'next_level_role_id' => 10,
+                        'application_status' => 'REJECT TO ENQUIRY',
+                        'updated_at' => now(),
+                    ]);
+            }
 
             // Fetch previous IP
             $previousLog = DB::connection($this->connRead)
