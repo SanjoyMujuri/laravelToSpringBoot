@@ -197,6 +197,11 @@ class WorkFlowPermissionHelper
         return self::hasPermission('reverted-applications-list', $schemeId);
     }
 
+    public static function canViewHeldUpApplicationsList($schemeId = null): bool
+    {
+        return self::hasPermission('view-held-up-applications', $schemeId);
+    }
+
     public static function canCheckAadhaarDuplicate($schemeId = null): bool
     {
         return self::hasPermission('aadhaar-checker-duplicate', $schemeId);
@@ -443,9 +448,17 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-reject-recomended-beneficiary', $schemeId);
     }
+    public static function canAyRevertRejectToApprove($schemeId = null): bool
+    {
+        return self::hasPermission('ay-revert-reject-to-approve', $schemeId);
+    }
+    public static function canAyModifyStatus($schemeId = null): bool
+    {
+        return self::hasPermission('ay-modify-status', $schemeId);
+    }
     public static function canAnyAyRejectRevertMenu($schemeId = null): bool
     {
-        return self::canAyRecommendationForRejectApprovedBeneficiary($schemeId) || self::canAyRejectRevertApprovedBeneficiary($schemeId) || self::canAyRejectRecommendedBeneficiary($schemeId);
+        return self::canAyRecommendationForRejectApprovedBeneficiary($schemeId) || self::canAyRejectRevertApprovedBeneficiary($schemeId) || self::canAyRejectRecommendedBeneficiary($schemeId) || self::canAyRevertRejectToApprove($schemeId);
     }
     public static function canCreateOffices($schemeId = null): bool
     {
