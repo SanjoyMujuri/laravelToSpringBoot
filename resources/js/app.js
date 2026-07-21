@@ -1,4 +1,6 @@
 import "./bootstrap";
+import CryptoJS from "crypto-js";
+window.CryptoJS = CryptoJS;
 import "./validations";
 // import '../../vendor/masmerise/livewire-toaster/resources/js';
 import toastr from "toastr";
