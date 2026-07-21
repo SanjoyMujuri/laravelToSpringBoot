@@ -99,9 +99,9 @@ return [
     'cipher' => 'AES-256-CBC',
 
     'key' => env('APP_KEY'),
-    'encryption_key' => '237dc22efefdfb68c3cb713411707a96',
+    'encryption_key' => 'AyDbT#0101@d0',    // 16 characters
 
-    'encryption_iv' => '237dc22efefdfb68c3cb713411707a96',
+    'encryption_iv' => 'd0@101#TbDyA',      // 16 characters
     'previous_keys' => [
         ...array_filter(
             explode(',', env('APP_PREVIOUS_KEYS', ''))
