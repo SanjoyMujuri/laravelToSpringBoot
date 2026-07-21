@@ -1,164 +1,234 @@
+@once
+<style>
+    .lotus-container {
+        position: relative;
+        width: 140px;
+        height: 140px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: lotus-spin 15s linear infinite;
+        contain: layout paint;
+    }
+
+    @keyframes lotus-spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    .lotus-petal {
+        position: absolute;
+        transform-origin: 100% 100%;
+        top: 50%;
+        left: 50%;
+        border-radius: 0 50% 50% 50%;
+        will-change: transform;
+    }
+
+    .lotus-petal-outer {
+        width: 46px;
+        height: 46px;
+        margin-top: -46px;
+        margin-left: -46px;
+        background: linear-gradient(135deg, rgba(244, 114, 182, 0.85), rgba(190, 24, 93, 0.85));
+        box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.4), 0 0 15px rgba(219, 39, 119, 0.3);
+        animation: bloom-outer 3s ease-in-out infinite alternate;
+    }
+
+    .lotus-petal-inner {
+        width: 32px;
+        height: 32px;
+        margin-top: -32px;
+        margin-left: -32px;
+        background: linear-gradient(135deg, rgba(251, 207, 232, 0.9), rgba(219, 39, 119, 0.85));
+        box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.5), 0 0 12px rgba(219, 39, 119, 0.4);
+        animation: bloom-inner 3s ease-in-out infinite alternate;
+        animation-delay: 0.5s;
+    }
+
+    .lotus-petal-center-layer {
+        width: 18px;
+        height: 18px;
+        margin-top: -18px;
+        margin-left: -18px;
+        background: linear-gradient(135deg, rgba(254, 240, 138, 0.95), rgba(234, 179, 8, 0.9));
+        box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.7), 0 0 10px rgba(234, 179, 8, 0.5);
+        animation: bloom-center 3s ease-in-out infinite alternate;
+        animation-delay: 1s;
+    }
+
+    .lotus-core {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        background: radial-gradient(circle, #fef08a, #ca8a04);
+        border-radius: 50%;
+        box-shadow: 0 0 15px #facc15, 0 0 30px #eab308;
+        z-index: 10;
+        animation: core-glow 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes bloom-outer {
+        0% {
+            transform: rotate(calc(var(--angle) + 45deg)) scale(0.6) translateZ(0);
+            border-radius: 0 50% 50% 50%;
+        }
+
+        100% {
+            transform: rotate(calc(var(--angle) + 45deg)) scale(1.15) translateZ(0);
+            border-radius: 0 42% 50% 42%;
+        }
+    }
+
+    @keyframes bloom-inner {
+        0% {
+            transform: rotate(calc(var(--angle) + 45deg)) scale(0.45) translateZ(0);
+        }
+
+        100% {
+            transform: rotate(calc(var(--angle) + 45deg)) scale(1.05) translateZ(0);
+        }
+    }
+
+    @keyframes bloom-center {
+        0% {
+            transform: rotate(calc(var(--angle) + 45deg)) scale(0.3) translateZ(0);
+        }
+
+        100% {
+            transform: rotate(calc(var(--angle) + 45deg)) scale(1) translateZ(0);
+        }
+    }
+
+    @keyframes core-glow {
+        0% {
+            transform: scale(0.8) translateZ(0);
+            box-shadow: 0 0 10px #facc15;
+        }
+
+        100% {
+            transform: scale(1.2) translateZ(0);
+            box-shadow: 0 0 25px #fde047, 0 0 40px #eab308;
+        }
+    }
+
+    .lotus-glass-panel {
+        background: rgba(255, 255, 255, 0.98);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 1);
+        contain: layout paint;
+    }
+
+    .dark .lotus-glass-panel {
+        background: rgba(17, 24, 39, 0.95);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    /* Floating magical particles */
+    .lotus-particle {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        background: #fbcfe8;
+        border-radius: 50%;
+        box-shadow: 0 0 12px #f472b6, 0 0 20px #be185d;
+        opacity: 0;
+        animation: float-particle 4s ease-in-out infinite;
+    }
+
+    .lotus-p-1 {
+        top: 15%;
+        left: 25%;
+        animation-delay: 0s;
+    }
+
+    .lotus-p-2 {
+        top: 85%;
+        left: 75%;
+        animation-delay: 1.2s;
+    }
+
+    .lotus-p-3 {
+        top: 25%;
+        left: 85%;
+        animation-delay: 2.4s;
+    }
+
+    .lotus-p-4 {
+        top: 80%;
+        left: 20%;
+        animation-delay: 3.6s;
+    }
+
+    @keyframes float-particle {
+        0% {
+            transform: translateY(0) scale(0.5);
+            opacity: 0;
+        }
+
+        50% {
+            transform: translateY(-30px) scale(1.2);
+            opacity: 0.9;
+        }
+
+        100% {
+            transform: translateY(-60px) scale(0.5);
+            opacity: 0;
+        }
+    }
+</style>
+@endonce
+
 <div wire:loading.flex
     {{ $attributes }}
+    style="contain: layout paint;"
     class="fixed inset-0 z-[9999] bg-gray-900/60 dark:bg-gray-900/80 backdrop-blur-md items-center justify-center transition-all duration-500">
 
-    <style>
-        .world-first-loader {
-            position: relative;
-            width: 120px;
-            height: 120px;
-            perspective: 800px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+    <div class="lotus-glass-panel relative flex flex-col items-center justify-center px-16 py-12 rounded-[2.5rem]">
 
-        /* The Core */
-        .liquid-core {
-            position: absolute;
-            width: 44px;
-            height: 44px;
-            background: linear-gradient(135deg, #fbbf24, #ea580c);
-            border-radius: 50%;
-            animation: core-pulse 1.5s ease-in-out infinite alternate, core-spin 4s linear infinite;
-            box-shadow: 0 0 30px rgba(245, 158, 11, 1), inset 0 0 15px rgba(255, 255, 255, 0.8);
-            z-index: 10;
-            will-change: transform;
-        }
+        <!-- Floating Particles -->
+        <div class="lotus-particle lotus-p-1"></div>
+        <div class="lotus-particle lotus-p-2"></div>
+        <div class="lotus-particle lotus-p-3"></div>
+        <div class="lotus-particle lotus-p-4"></div>
 
-        @keyframes core-pulse {
-            0% {
-                transform: scale(0.85);
-            }
+        <div class="lotus-container mb-6 mt-2">
+            <!-- Outer Petals (8) -->
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 0deg;"></div>
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 45deg;"></div>
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 90deg;"></div>
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 135deg;"></div>
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 180deg;"></div>
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 225deg;"></div>
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 270deg;"></div>
+            <div class="lotus-petal lotus-petal-outer" style="--angle: 315deg;"></div>
 
-            100% {
-                transform: scale(1.15);
-            }
-        }
+            <!-- Inner Petals (8) -->
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 22.5deg;"></div>
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 67.5deg;"></div>
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 112.5deg;"></div>
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 157.5deg;"></div>
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 202.5deg;"></div>
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 247.5deg;"></div>
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 292.5deg;"></div>
+            <div class="lotus-petal lotus-petal-inner" style="--angle: 337.5deg;"></div>
 
-        @keyframes core-spin {
-            to {
-                transform: rotate(360deg);
-            }
-        }
+            <!-- Center Petals (8) -->
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 0deg;"></div>
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 45deg;"></div>
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 90deg;"></div>
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 135deg;"></div>
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 180deg;"></div>
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 225deg;"></div>
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 270deg;"></div>
+            <div class="lotus-petal lotus-petal-center-layer" style="--angle: 315deg;"></div>
 
-        /* 3D Quantum Orbits */
-        .q-orbit {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            border: 4px solid rgba(245, 158, 11, 0.7);
-            box-shadow: 0 0 20px rgba(245, 158, 11, 0.6), inset 0 0 20px rgba(245, 158, 11, 0.6);
-            transform-style: preserve-3d;
-            will-change: transform;
-        }
-
-        .q-orbit-1 {
-            animation: orbit-1 4s linear infinite;
-            border-color: #f59e0b rgba(245, 158, 11, 0.3) rgba(245, 158, 11, 0.3) rgba(245, 158, 11, 0.3);
-        }
-
-        .q-orbit-2 {
-            animation: orbit-2 5s linear infinite;
-            border-color: rgba(234, 88, 12, 0.3) #ea580c rgba(234, 88, 12, 0.3) rgba(234, 88, 12, 0.3);
-        }
-
-        .q-orbit-3 {
-            animation: orbit-3 6s linear infinite;
-            border-color: rgba(180, 83, 9, 0.3) rgba(180, 83, 9, 0.3) #b45309 rgba(180, 83, 9, 0.3);
-        }
-
-        @keyframes orbit-1 {
-            0% {
-                transform: rotateX(65deg) rotateY(0deg) rotateZ(0deg);
-            }
-
-            100% {
-                transform: rotateX(65deg) rotateY(0deg) rotateZ(360deg);
-            }
-        }
-
-        @keyframes orbit-2 {
-            0% {
-                transform: rotateX(65deg) rotateY(60deg) rotateZ(0deg);
-            }
-
-            100% {
-                transform: rotateX(65deg) rotateY(60deg) rotateZ(360deg);
-            }
-        }
-
-        @keyframes orbit-3 {
-            0% {
-                transform: rotateX(65deg) rotateY(-60deg) rotateZ(0deg);
-            }
-
-            100% {
-                transform: rotateX(65deg) rotateY(-60deg) rotateZ(360deg);
-            }
-        }
-
-        /* Orbiting Electrons */
-        .q-electron {
-            position: absolute;
-            top: -8px;
-            left: 50%;
-            width: 16px;
-            height: 16px;
-            margin-left: -8px;
-            background: #fff;
-            border-radius: 50%;
-            box-shadow: 0 0 20px #fff, 0 0 40px #fbbf24;
-            transform: rotateX(90deg);
-            /* Keeps the electron spherical in 3D space */
-            will-change: transform;
-        }
-
-        /* Text Animation */
-        .holo-text {
-            background: linear-gradient(to right, #ea580c, #f59e0b, #b45309, #ea580c);
-            background-size: 200% auto;
-            color: transparent;
-            -webkit-background-clip: text;
-            background-clip: text;
-            animation: holo-shine 2.5s linear infinite;
-            letter-spacing: 0.15em;
-        }
-
-        @keyframes holo-shine {
-            to {
-                background-position: 200% center;
-            }
-        }
-
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.98);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), inset 0 0 0 1px rgba(255, 255, 255, 1);
-        }
-
-        .dark .glass-panel {
-            background: rgba(17, 24, 39, 0.98);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-        }
-    </style>
-
-    <div class="glass-panel relative flex flex-col items-center justify-center p-12 rounded-[2.5rem]">
-
-        <div class="world-first-loader mb-8">
-            <div class="liquid-core"></div>
-
-            <div class="q-orbit q-orbit-1">
-                <div class="q-electron"></div>
-            </div>
-
-            <div class="q-orbit q-orbit-2">
-                <div class="q-electron" style="background:#fde68a; box-shadow: 0 0 10px #fde68a, 0 0 20px #f59e0b;"></div>
-            </div>
-
-            <div class="q-orbit q-orbit-3">
-                <div class="q-electron" style="background:#fef3c7; box-shadow: 0 0 10px #fef3c7, 0 0 20px #d97706;"></div>
-            </div>
+            <!-- Glowing Core -->
+            <div class="lotus-core"></div>
         </div>
     </div>
 </div>
