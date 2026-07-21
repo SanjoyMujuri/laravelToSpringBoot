@@ -74,13 +74,7 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
-
-
-
-
         //        URL::forceRootUrl(config('app.url'));
-
-
         // User::observe(UserObserver::class);
 
         if (app()->environment('local', 'staging')) {
@@ -96,6 +90,6 @@ class AppServiceProvider extends ServiceProvider
 
         DB::macro('zoneWriteTable', function (string $table, ?int $districtId = null) {
             return DB::connection(ZoneDB::getWriteConnection($districtId))->table($table);
-        });     
+        });
     }
 }

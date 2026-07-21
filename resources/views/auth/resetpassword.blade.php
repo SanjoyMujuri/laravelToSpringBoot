@@ -28,7 +28,7 @@
         </div>
 
         <div class="flex flex-col sm:flex-row items-center gap-3">
-            <x-publicForm.text-input id="captcha" class="w-full sm:w-[55%] h-12 px-5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" type="text" name="captcha" :value="old('captcha')"
+            <x-publicForm.text-input id="captcha" class="w-full sm:w-[55%] h-12 px-5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" type="text" name="captcha" :value="old('captcha')" maxlength="6"
                 autofocus autocomplete="off" placeholder="Captcha" />
             <x-publicForm.captcha />
         </div>
@@ -41,12 +41,37 @@
     </form>
 
     <script>
-        function refreshCaptcha() {
+        function refreshCaptcha(btn) {
+            let button = btn || (event && event.currentTarget);
+            let svg = button ? button.querySelector('svg') : null;
+            let container = document.getElementById('captcha-container');
+
+            if (button) button.disabled = true;
+            if (svg) svg.classList.add('animate-spin');
+
+            function stopSpinner() {
+                if (button) button.disabled = false;
+                if (svg) svg.classList.remove('animate-spin');
+            }
+
             fetch("{{ route('refresh-captcha') }}")
                 .then(response => response.text())
                 .then(data => {
-                    document.getElementById('captcha-container').innerHTML = data;
-                });
+                    if (container) {
+                        container.innerHTML = data;
+                        let img = container.querySelector('img');
+                        if (img) {
+                            let tempImg = new Image();
+                            tempImg.onload = tempImg.onerror = stopSpinner;
+                            tempImg.src = img.src;
+                        } else {
+                            stopSpinner();
+                        }
+                    } else {
+                        stopSpinner();
+                    }
+                })
+                .catch(err => stopSpinner());
         }
 
         function encryptPasswordsforLoginForm() {
