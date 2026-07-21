@@ -1,26 +1,50 @@
 <!-- <div class="flex w-full sm:w-[45%] h-14 border border-gray-300 rounded-xl overflow-hidden"> -->
 <div id="captcha-container"
-    class="w-full sm:w-[44%] h-12 object-contain border sm:border-y border-gray-300 rounded-xl sm:rounded-xl">
-    <img src="{{ config('app.url') }}/captcha/math?{{ \Illuminate\Support\Str::random(8) }}" alt="captcha">
+    class="h-12 flex-1 sm:flex-none overflow-hidden border border-gray-300 rounded-xl flex items-center justify-center bg-slate-100 shadow-sm p-1.5">
+    <img src="{{ config('app.url') }}/captcha/flat?{{ \Illuminate\Support\Str::random(8) }}" alt="captcha" class="h-full w-auto object-contain rounded-lg">
 </div>
-<button type="button" onclick="refreshCaptcha()"
+<button type="button" onclick="refreshCaptcha(this)"
     {{ $attributes->merge([
         'class' =>
-            'w-full sm:w-[16%] h-12 bg-[#0f6dfad6] flex items-center justify-center rounded-xl sm:rounded-r-xl sm:rounded-l-none border border-gray-300',
+            'h-12 w-12 bg-white hover:bg-slate-100 text-slate-600 hover:text-blue-600 flex items-center justify-center rounded-xl border border-gray-300 shadow-sm shrink-0 transition-all duration-200 active:scale-95',
     ]) }}>
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26" width="20" height="20" fill="currentColor">
-        <path
-            d="M13.8 0C7.88 0 4.08 4.29 4 10H0.5c-.2 0-.4.11-.4.31 0 .2 0 .4.1.5l6 7.7c.1.1.2.2.4.2s.3-.1.4-.2l6-7.7c.1-.1.1-.3 0-.5-.1-.2-.3-.3-.4-.3H9C9.07 2.46 12.92.79 13.81.09 14.01 0 14.01 0 13.81 0zM19.5 7.34c-.15 0-.3.05-.4.16l-6 7.69c-.1.2-.1.4 0 .5.1.2.3.3.4.3H17c-.07 7.54-3.93 9.21-4.82 9.91-.2.1-.2.1 0 .1 5.93 0 9.73-4.29 9.81-10h3.4c.2 0 .4-.11.4-.31 0-.2 0-.4-.1-.5l-6-7.69c-.1-.11-.25-.16-.4-.16z" />
+    <svg class="w-5 h-5 transition-transform duration-500 ease-in-out" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
     </svg>
 </button>
 <!-- </div> -->
 
 <script>
-    function refreshCaptcha() {
+    function refreshCaptcha(btn) {
+        let button = btn || (event && event.currentTarget);
+        let svg = button ? button.querySelector('svg') : null;
+        let container = document.getElementById('captcha-container');
+
+        if (button) button.disabled = true;
+        if (svg) svg.classList.add('animate-spin');
+
+        function stopSpinner() {
+            if (button) button.disabled = false;
+            if (svg) svg.classList.remove('animate-spin');
+        }
+
         fetch("{{ route('refresh-captcha') }}")
             .then(response => response.text())
             .then(data => {
-                document.getElementById('captcha-container').innerHTML = data;
-            });
+                if (container) {
+                    container.innerHTML = data;
+                    let img = container.querySelector('img');
+                    if (img) {
+                        let tempImg = new Image();
+                        tempImg.onload = tempImg.onerror = stopSpinner;
+                        tempImg.src = img.src;
+                    } else {
+                        stopSpinner();
+                    }
+                } else {
+                    stopSpinner();
+                }
+            })
+            .catch(err => stopSpinner());
     }
 </script>

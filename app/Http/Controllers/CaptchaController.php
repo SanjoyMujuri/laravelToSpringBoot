@@ -8,7 +8,7 @@ class CaptchaController extends Controller
 {
     public function refreshCaptcha()
     {
-        return '<img src="'.config('app.url').'/captcha/math?'.Str::random(8).'" alt="captcha">';
+        return '<img src="'.config('app.url').'/captcha/flat?'.Str::random(8).'" alt="captcha" class="h-full w-auto object-contain rounded-lg">';
 
     }
 }

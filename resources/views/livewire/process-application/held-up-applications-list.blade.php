@@ -97,7 +97,8 @@
             <div class="relative flex items-center gap-2">
                 <span class="font-medium text-gray-600 dark:text-gray-300 text-sm">District:</span>
                 <select wire:model.live="filterDistrict"
-                    class="appearance-none pl-4 pr-10 py-2 text-sm font-bold bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl text-amber-900 dark:text-amber-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
+                    {{ $isDistrictLocked ? 'disabled' : '' }}
+                    class="appearance-none pl-4 pr-10 py-2 text-sm font-bold bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 rounded-xl text-amber-900 dark:text-amber-100 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 shadow-sm {{ $isDistrictLocked ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer' }}">
                     <option value="">-- Select District --</option>
                     @foreach($allDistricts as $id => $name)
                         <option value="{{ $id }}">{{ $name }}</option>
