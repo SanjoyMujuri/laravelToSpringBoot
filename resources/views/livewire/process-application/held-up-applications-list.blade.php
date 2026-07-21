@@ -1,6 +1,6 @@
 <div class="w-full space-y-6 relative">
-    <!-- Full Page Loader -->
-    <x-full-page-loader wire:target="search, createMode, perPage, gotoPage, nextPage, previousPage, holdType" />
+    <!-- Simple Unique Loader -->
+    <x-simple-loader wire:target="search, createMode, perPage, gotoPage, nextPage, previousPage, holdType" />
 
     <!-- Header Card -->
     <div
