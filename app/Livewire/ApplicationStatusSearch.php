@@ -505,6 +505,31 @@ class ApplicationStatusSearch extends Component
                     'actor' => 'Office',
                     'icon' => 'revert'
                 ],
+                'ENQUIRY_REJECTED' => [
+                    'title' => 'Enquiry Rejected',
+                    'actor' => 'Office',
+                    'icon' => 'enquiry'
+                ],
+                'HELDUP_A' => [
+                    'title' => 'Application Held Up',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'heldup'
+                ],
+                'HELDUP_V' => [
+                    'title' => 'Application Held Up',
+                    'actor' => 'Office (Verifier)',
+                    'icon' => 'heldup'
+                ],
+                'RECOMEND_FOR_REJECT' => [
+                    'title' => 'Recommended for Rejection',
+                    'actor' => 'Office (Verifier)',
+                    'icon' => 'reject'
+                ],
+                'REJECT_RECOMENDED' => [
+                    'title' => 'Application Rejected',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'reject'
+                ],
             ];
 
             if (!empty($res->logs)) {
@@ -547,9 +572,9 @@ class ApplicationStatusSearch extends Component
                         $map = $opTypeMap[$op];
 
                         $logLocation = "Block/Municipality: $blockName, District: $districtName";
-                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A'])) {
+                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A', 'REJECT_RECOMENDED', 'HELDUP_A'])) {
                             $logLocation = "District: $districtName";
-                        } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY'])) {
+                        } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY', 'RECOMEND_FOR_REJECT', 'HELDUP_V'])) {
                             $logLocation = "Block/Municipality: $blockName";
                         }
 

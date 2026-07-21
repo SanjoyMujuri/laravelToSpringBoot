@@ -23,6 +23,7 @@ class HeldUpApplicationsList extends Component
     public $isSearchClicked = false;
     public $createMode = 'o';
     public $perPage = 10;
+    public $isDistrictLocked = false;
 
     // Properties for Application Preview Modal
     public $expandedFamilyId = null;
@@ -58,8 +59,27 @@ class HeldUpApplicationsList extends Component
 
     protected $conn;
 
+    private function getSessionDistrictId()
+    {
+        $selectLgd = session('lgd_session');
+        if (!empty($selectLgd) && !empty($selectLgd['district_id'])) {
+            try {
+                return (int) Crypt::decryptString($selectLgd['district_id']);
+            } catch (\Exception $e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     public function boot()
     {
+        $sessionDistrict = $this->getSessionDistrictId();
+        if ($sessionDistrict) {
+            $this->filterDistrict = $sessionDistrict;
+            $this->isDistrictLocked = true;
+        }
+
         try {
             $districtId = $this->filterDistrict;
             if (empty($districtId)) {
@@ -88,8 +108,10 @@ class HeldUpApplicationsList extends Component
     {
         $selectLgd = session('lgd_session');
         if (! empty($selectLgd)) {
-            if (! empty($selectLgd['district_id'])) {
-                $this->filterDistrict = (int) Crypt::decryptString($selectLgd['district_id']);
+            $sessionDistrict = $this->getSessionDistrictId();
+            if ($sessionDistrict) {
+                $this->filterDistrict = $sessionDistrict;
+                $this->isDistrictLocked = true;
                 try {
                     $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
                 } catch (\Exception $e) {
@@ -143,8 +165,13 @@ class HeldUpApplicationsList extends Component
         $this->resetPage();
     }
 
-    public function updatingFilterDistrict()
+    public function updatedFilterDistrict($value)
     {
+        if ($this->isDistrictLocked && $value != $this->getSessionDistrictId()) {
+            $this->filterDistrict = $this->getSessionDistrictId();
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Unauthorized attempt to change locked district!']);
+            return;
+        }
         $this->isSearchClicked = true;
         $this->resetPage();
     }
@@ -202,6 +229,10 @@ class HeldUpApplicationsList extends Component
 
     public function render()
     {
+        if ($this->isDistrictLocked) {
+            $this->filterDistrict = $this->getSessionDistrictId();
+        }
+
         $maps = $this->getLocationMaps();
         
         if (!$this->isSearchClicked) {
@@ -326,6 +357,10 @@ class HeldUpApplicationsList extends Component
 
     private function buildWhere(): array
     {
+        if ($this->isDistrictLocked) {
+            $this->filterDistrict = $this->getSessionDistrictId();
+        }
+
         $conditions = [];
         $bindings   = [];
 
