@@ -1,7 +1,7 @@
 <x-layouts.guest>
     <!-- Session Status -->
     <x-errors class="mt-4" />
-    <form class="mt-4 space-y-5" action="{{ route('resetPasswordPost') }}" method="POST">
+    <form class="mt-4 space-y-5" action="{{ route('resetPasswordPost') }}" method="POST" onsubmit="return encryptPasswords()">
         @csrf
         <input type="hidden" name="token_id" value="{{Crypt::encrypt($user_id)}}">
         <input type="hidden" name="source_type" value="{{Crypt::encrypt($source_type)}}">
@@ -74,10 +74,19 @@
                 .catch(err => stopSpinner());
         }
 
-        function encryptPasswordsforLoginForm() {
-            encryptPasswords(
-                document.getElementById('password'),
-            );
+        function encryptPasswords() {
+            let key = CryptoJS.enc.Utf8.parse('{{ config('app.encryption_key') }}');
+            let iv = CryptoJS.enc.Utf8.parse('{{ config('app.encryption_iv') }}');
+            let pwdInput = document.getElementsByName('user_password')[0];
+            let confPwdInput = document.getElementsByName('confirm_user_password')[0];
+
+            if (pwdInput && pwdInput.value) {
+                pwdInput.value = CryptoJS.AES.encrypt(pwdInput.value, key, { iv: iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }).toString();
+            }
+            if (confPwdInput && confPwdInput.value) {
+                confPwdInput.value = CryptoJS.AES.encrypt(confPwdInput.value, key, { iv: iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }).toString();
+            }
+            return true;
         }
     </script>
 </x-layouts.guest>

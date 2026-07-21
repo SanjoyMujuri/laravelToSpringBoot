@@ -13,6 +13,26 @@ class ResetPasswordPostRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation()
+    {
+        $key = config('app.encryption_key');
+        $iv = config('app.encryption_iv');
+
+        $decrypted_user_password = openssl_decrypt($this->user_password, 'AES-128-CBC', $key, 0, $iv);
+        $decrypted_confirm_user_password = openssl_decrypt($this->confirm_user_password, 'AES-128-CBC', $key, 0, $iv);
+
+        if ($decrypted_user_password !== false) {
+            $this->merge([
+                'user_password' => $decrypted_user_password,
+            ]);
+        }
+        if ($decrypted_confirm_user_password !== false) {
+            $this->merge([
+                'confirm_user_password' => $decrypted_confirm_user_password,
+            ]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *

@@ -56,6 +56,17 @@ class AuthenticationController extends Controller
     {
         $userData = $request->validated();
 
+        try {
+            $key = config('app.encryption_key');
+            $iv = config('app.encryption_iv');
+            $decryptedPassword = openssl_decrypt($userData['password'], 'AES-128-CBC', $key, 0, $iv);
+            if ($decryptedPassword !== false) {
+                $userData['password'] = $decryptedPassword;
+            }
+        } catch (\Exception $e) {
+            // keep original if decryption fails
+        }
+
         $userObj = $this->userService->findbyMobile($userData['mobile_no']);
 
         if (is_null($userObj)) {
@@ -180,7 +191,7 @@ class AuthenticationController extends Controller
 
     public function resetPasswordPost(ResetPasswordPostRequest $request)
     {
-        $request->validated();
+        $userData = $request->validated();
 
         $user_id = Crypt::decrypt($request->get('token_id'));
         $source_type = Crypt::decrypt($request->get('source_type'));

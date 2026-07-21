@@ -100,6 +100,21 @@ return [
 
     'key' => env('APP_KEY'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Password Encryption Key & IV (AES-128-CBC)
+    |--------------------------------------------------------------------------
+    |
+    | Used for frontend-to-backend password encryption.
+    | Key and IV must each be exactly 16 characters (128-bit).
+    | These are project-specific secrets — do NOT share or commit to version control.
+    |
+    */
+
+    'encryption_key' => '237dc22efefdfb68c3cb713411707a96',
+
+    'encryption_iv' => '237dc22efefdfb68c3cb713411707a96',
+
     'previous_keys' => [
         ...array_filter(
             explode(',', env('APP_PREVIOUS_KEYS', ''))
