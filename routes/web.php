@@ -6,6 +6,7 @@ use App\Http\Controllers\AnnapurnaMISController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
+use App\Http\Controllers\AuthenticationTestController;
 use App\Http\Controllers\AYBenListingReportController;
 use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -82,6 +83,7 @@ use App\Http\Controllers\DocumentTestController;
 use App\Http\Controllers\MisReport\GrievanceClaimTrackController;
 use App\Http\Controllers\MisReport\GpWardWiseEnquiryQueueReportController;
 use App\Livewire\ElasticSearchTester;
+use App\Livewire\AYRejectApprove\RevertRejectToApprove;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -326,7 +328,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('ay-mis-consolidate', AnnapurnaYojanaConsolidatedMIS::class)->name('ay-mis-consolidate');
     Route::get('/verifier-applications-list', VerifierApplicationsList::class)->middleware('permission.redirect:canVerifierApplicationsList')->name('verifier-applications-list');
     Route::get('/approver-applications-list', ApproverApplicationsList::class)->middleware('permission.redirect:canApproverApplicationsList')->name('approver-applications-list');
-    Route::get('/held-up-applications', HeldUpApplicationsList::class)->name('held-up-applications');
+    Route::get('/held-up-applications', HeldUpApplicationsList::class)->middleware('permission.redirect:canViewHeldUpApplicationsList')->name('held-up-applications');
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
     Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport')->name('gp-ward-wise-beneficiary-report');
@@ -347,6 +349,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-reject-recomended-beneficiary', 'approverRejectIndex')->middleware('permission.redirect:canAyRejectRecommendedBeneficiary')->name('ay-reject-recomended-beneficiary');
     });
     Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
+
+    Route::get('/ay-revert-reject-to-approve', RevertRejectToApprove::class)
+        ->middleware('permission.redirect:canAyRevertRejectToApprove')
+        ->name('ay-revert-reject-to-approve');
 
     Route::controller(AYStatusConsolidatedMISController::class)->group(function () {
         Route::get('/ay-status-consolidated-mis-enquiry', 'enquiryIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisEnquiry')->name('ay-status-consolidated-mis-enquiry');
@@ -376,3 +382,15 @@ Route::controller(DocumentTestController::class)->group(function () {
     Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');
     Route::post('/document-tester/upload', 'uploadDocumentForMember')->name('document-tester.upload');
 });
+
+Route::controller(AuthenticationTestController::class)->group(function () {
+    Route::get('/login-test', 'loginTest')->name('login-test');
+    Route::post('/loginPost-test', 'loginCheckTest')
+        ->middleware('throttle:login')
+        ->name('loginPost-test');
+    Route::get('/reset-password-test', 'resetPasswordTest')->middleware('2fa')->name('reset-password-test');
+    Route::post('/resetPasswordPost-test', 'resetPasswordPostTest')->middleware('2fa')->name('resetPasswordPost-test');
+});
+
+
+

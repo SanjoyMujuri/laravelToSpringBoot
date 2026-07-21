@@ -141,6 +141,12 @@ class MenuHelper
                         'icon' => $icons['child_back'],
                     ],
                     [
+                        'label' => 'Held Up Applications',
+                        'route' => 'held-up-applications',
+                        'permission' => 'canViewHeldUpApplicationsList',
+                        'icon' => $icons['child_pending'],
+                    ],
+                    [
                         'label' => 'Family Member Schemes',
                         'route' => 'family-member-schemes',
                         'permission' => 'canFamilyMemberSchemes',
@@ -428,6 +434,12 @@ class MenuHelper
                         'label' => 'AY Recomended for Reject Beneficiary',
                         'route' => 'ay-reject-recomended-beneficiary',
                         'permission' => 'canAyRejectRecommendedBeneficiary',
+                        'icon' => $icons['child_chart'],
+                    ],
+                    [
+                        'label' => 'Approve Rejected Beneficiary',
+                        'route' => 'ay-revert-reject-to-approve',
+                        'permission' => 'canAyRevertRejectToApprove',
                         'icon' => $icons['child_chart'],
                     ],
                 ],
