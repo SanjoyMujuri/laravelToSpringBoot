@@ -34,7 +34,12 @@ class ApproverIndexTable extends Component
     public int $perPage = 10;
     public $conn = null;
     public bool $canBulkApprove = false;
-    public $enquiry_conn = true;
+    public $enquiry_conn = false;
+    public $verified_conn = false;
+    public $july_lot_conn = true;
+    public $paid_on_june_conn = false;
+    public $jks_entry_conn = false;
+    public $physical_application_conn = false;
     public int $approver_filter = 7; // 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
 
     protected $queryString = [
@@ -217,29 +222,31 @@ class ApproverIndexTable extends Component
 
         if ($this->approver_filter == 1 && $this->enquiry_conn) {
             $conditions[] = '(f.under_enquiry  = TRUE OR fm.under_enquiry  = TRUE)';
-        } elseif ($this->approver_filter == 2 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquiry  = FALSE OR fm.under_enquiry  = FALSE)';
+        } elseif ($this->approver_filter == 2 && $this->verified_conn) {
+            if ($this->enquiry_conn) {
+                $conditions[] = '(f.under_enquiry  = FALSE OR fm.under_enquiry  = FALSE)';
+            }
         }
 
-        if ($this->approver_filter == 7) {
+        if ($this->approver_filter == 7 && $this->july_lot_conn) {
             // Tab: Paid on July — specific role conditions + paid flag
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = 'fm.july_payment = true';
-        } elseif ($this->approver_filter == 3) {
+        } elseif ($this->approver_filter == 3 && $this->paid_on_june_conn) {
             // Tab: Paid on June — specific role conditions + paid flag
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = 'fm.lb_data_paid_apy = true';
-        } elseif ($this->approver_filter == 5) {
+        } elseif ($this->approver_filter == 5 && $this->jks_entry_conn) {
             // Tab 3: JKS Entry
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id <> '0000000000000')";
-        } elseif ($this->approver_filter == 6) {
+        } elseif ($this->approver_filter == 6 && $this->physical_application_conn) {
             // Tab 4: Physical Application -Earlier
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';

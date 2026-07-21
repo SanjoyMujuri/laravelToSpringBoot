@@ -71,6 +71,12 @@
                                     Verification Pending<br><span class="font-normal opacity-90 text-[11px]">(Enquiry Done)</span>
                                 </div>
                             </th>
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
+                                <div class="flex flex-col items-center gap-1">
+                                    Further Verification Required<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                </div>
+                            </th>
 
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
@@ -123,6 +129,9 @@
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['verification_pending']) }}
                                 </td>
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
+                                    {{ number_format($row['further_verification_req']) }}
+                                </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['verification_complete']) }}
@@ -161,6 +170,9 @@
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
                                     {{ number_format($totals['verification_pending']) }}
+                                </td>
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
+                                    {{ number_format($totals['further_verification_req']) }}
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">

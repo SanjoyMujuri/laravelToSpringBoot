@@ -18,9 +18,8 @@
         </div>
 
         <div class="flex flex-col sm:flex-row items-center gap-2">
-            <x-publicForm.text-input id="captcha" name="captcha" placeholder="Captcha" :value="old('captcha')" maxlength="2"
+            <x-publicForm.text-input id="captcha" name="captcha" placeholder="Captcha" :value="old('captcha')" maxlength="6"
                 class="w-full sm:w-[55%] h-12 px-5 text-lg border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-                x-data x-on:input="$event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
                 required />
             <x-publicForm.captcha />
         </div>

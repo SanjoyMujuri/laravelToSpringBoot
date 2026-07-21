@@ -179,6 +179,7 @@ class AyConsolidatedMisJuly extends Component
                 fm.{$groupCol} AS group_code,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.july_payment = true) AS enquiry_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND fm.july_payment = true) AS verification_pending,
+                COUNT(1) FILTER (WHERE (fm.next_level_role_id = 17 OR fm.next_level_role_id = 26) AND fm.july_payment = true) AS further_verification_req,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 20 AND fm.july_payment = true) AS verification_complete,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.july_payment = true) AS approval_done,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id BETWEEN 4 AND 9 AND fm.july_payment = true) AS revert,
@@ -238,6 +239,7 @@ class AyConsolidatedMisJuly extends Component
             }
             $stats[$code]['enquiry_pending'] += (int) ($row->enquiry_pending ?? 0);
             $stats[$code]['verification_pending'] += (int) ($row->verification_pending ?? 0);
+            $stats[$code]['further_verification_req'] += (int) ($row->further_verification_req ?? 0);
             $stats[$code]['verification_complete'] += (int) ($row->verification_complete ?? 0);
             $stats[$code]['approval_done'] += (int) ($row->approval_done ?? 0);
             $stats[$code]['revert'] += (int) ($row->revert ?? 0);
@@ -252,6 +254,7 @@ class AyConsolidatedMisJuly extends Component
         return [
             'enquiry_pending' => 0,
             'verification_pending' => 0,
+            'further_verification_req' => 0,
             'verification_complete' => 0,
             'approval_done' => 0,
             'revert' => 0,
@@ -436,7 +439,7 @@ class AyConsolidatedMisJuly extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['enquiry_pending', 'verification_pending', 'verification_complete', 'approval_done', 'revert', 'reject'];
+        $keys = ['enquiry_pending', 'verification_pending', 'further_verification_req', 'verification_complete', 'approval_done', 'revert', 'reject'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -479,6 +482,7 @@ class AyConsolidatedMisJuly extends Component
                 $loc,
                 'Enquiry Pending',
                 'Verification Pending (Enquiry Done)',
+                'Further Verification Required',
                 'Verification Complete (Approval Pending)',
                 'Approval Done',
                 'Revert',
@@ -492,6 +496,7 @@ class AyConsolidatedMisJuly extends Component
                 $loc => $row['location_name'],
                 'Enquiry Pending' => (int) $row['enquiry_pending'],
                 'Verification Pending (Enquiry Done)' => (int) $row['verification_pending'],
+                'Further Verification Required'=> (int) $row['further_verification_req'],
                 'Verification Complete (Approval Pending)' => (int) $row['verification_complete'],
                 'Approval Done' => (int) $row['approval_done'],
                 'Revert' => (int) $row['revert'],
@@ -506,6 +511,7 @@ class AyConsolidatedMisJuly extends Component
                 $loc => 'Grand Total',
                 'Enquiry Pending' => (int) $t['enquiry_pending'],
                 'Verification Pending (Enquiry Done)' => (int) $t['verification_pending'],
+                'Further Verification Required'=> (int) $t['further_verification_req'],
                 'Verification Complete (Approval Pending)' => (int) $t['verification_complete'],
                 'Approval Done' => (int) $t['approval_done'],
                 'Revert' => (int) $t['revert'],

@@ -219,6 +219,7 @@
         <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
             <div class="flex">
                 {{-- Tab 7: Paid on July --}}
+                @if($july_lot_conn)
                 <button wire:click="$set('approver_filter', 7)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 7
     ? 'border-indigo-600 text-indigo-700 bg-indigo-50/60 dark:text-indigo-400 dark:bg-indigo-950/20'
@@ -226,6 +227,7 @@
                     <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
                     July Lot
                 </button>
+                @endif
                 @if($enquiry_conn)
                             {{-- Tab 1: Under Enquiry Verified --}}
                             <button wire:click="$set('approver_filter', 1)"
@@ -238,6 +240,7 @@
                             </button>
                 @endif
                 {{-- Tab 2: Paid on June --}}
+                @if($paid_on_june_conn)
                 <button wire:click="$set('approver_filter', 3)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 3
     ? 'border-amber-600 text-amber-700 bg-amber-50/60 dark:text-amber-400 dark:bg-amber-950/20'
@@ -245,7 +248,9 @@
                     <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
                     Paid on June
                 </button>
+                @endif
                 {{-- Tab 3: JKS Entry --}}
+                @if($jks_entry_conn)
                 <button wire:click="$set('approver_filter', 5)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 5
     ? 'border-blue-600 text-blue-700 bg-blue-50/60 dark:text-blue-400 dark:bg-blue-950/20'
@@ -253,7 +258,9 @@
                     <i class="fas fa-file-alt mr-1.5 text-[10px]"></i>
                     JKS Entry
                 </button>
+                @endif
                 {{-- Tab 4: Physical Application -Earlier --}}
+                @if($physical_application_conn)
                 <button wire:click="$set('approver_filter', 6)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 6
     ? 'border-pink-600 text-pink-700 bg-pink-50/60 dark:text-pink-400 dark:bg-pink-950/20'
@@ -261,7 +268,9 @@
                     <i class="fas fa-file-signature mr-1.5 text-[10px]"></i>
                     Physical Application -Earlier
                 </button>
+                @endif
                 {{-- Tab 5: After Verification --}}
+                @if($verified_conn)
                 <button wire:click="$set('approver_filter', 2)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
                     {{ $approver_filter == 2
     ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
@@ -269,6 +278,7 @@
                     <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
                     Verified
                 </button>
+                @endif
             </div>
         </div>
 
