@@ -4,6 +4,8 @@ namespace App\Livewire\AYBenListing;
 
 use App\Exports\DynamicTableExport;
 use App\Facades\ZoneDB;
+use App\Helpers\WorkFlowPermissionHelper;
+use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -150,9 +152,34 @@ class AYBenListingMaster extends Component
         $this->dispatch('hideLoader');
     }
 
-    public function updatingSearch()
+    public function doSearch($value = '')
     {
-        $this->resetPage();
+        $value = trim($value);
+
+        // Allow clearing search
+        if ($value === '') {
+            $this->search = '';
+            $this->resetPage();
+            $this->dispatch('hideLoader');
+            return;
+        }
+
+        if (is_numeric($value)) {
+            $len = strlen($value);
+            // 10 digits = mobile, 9 digits = serial, 12 digits = district(3)+serial(9)
+            if ($len === 10 || $len === 9 || $len === 12) {
+                $this->search = $value;
+                $this->resetPage();
+            }
+        } else {
+            // Name search: require at least 3 characters
+            if (strlen($value) >= 3) {
+                $this->search = $value;
+                $this->resetPage();
+            }
+        }
+
+        $this->dispatch('hideLoader');
     }
 
     public function updatingPerPage()
@@ -174,9 +201,9 @@ class AYBenListingMaster extends Component
         $results = $query->orderBy('f.app_serial')->orderBy('fm.family_serial')->orderBy('f.lgd_district_code')->orderBy('f.lgd_block_mc_code')->orderBy('f.lgd_gp_ward_code')->orderBy('fm.member_name')->get();
 
         $data = $results->map(function ($row) {
-            $appId = str_pad($row->lgd_district_code, 3, '0', STR_PAD_LEFT) . str_pad($row->app_serial, 7, '0', STR_PAD_LEFT);
-            $memberId = str_pad($row->lgd_district_code, 3, '0', STR_PAD_LEFT) . str_pad($row->family_serial, 7, '0', STR_PAD_LEFT);
-            $dob = $row->date_of_birth ? \Carbon\Carbon::parse($row->date_of_birth)->format('d-M-Y') : '—';
+            $appId = ' ' . $row->lgd_district_code . $row->app_serial;
+            $memberId = ' ' . $row->lgd_district_code . $row->family_serial;
+            $dob = $row->date_of_birth ? Carbon::parse($row->date_of_birth)->format('d-M-Y') : '—';
 
             return [
                 $appId,
@@ -362,7 +389,11 @@ class AYBenListingMaster extends Component
                 break;
             case 'E':
                 // Enquiry Processed: next_level_role_id IN (13, 14, 15)
-                $query->whereIn('fm.next_level_role_id', [13, 14, 15]);
+                $query->where(function ($q) {
+                    $q->where('fm.next_level_role_id', 13)
+                      ->orWhere('fm.next_level_role_id', 14)
+                      ->orWhere('fm.next_level_role_id', 15);
+                });
                 break;
             case 'V':
                 // Verified: next_level_role_id = 20
@@ -398,14 +429,21 @@ class AYBenListingMaster extends Component
             $searchVal = trim($this->search);
             $query->where(function ($q) use ($searchVal) {
                 if (is_numeric($searchVal)) {
-                    if (strlen($searchVal) === 10) {
+                    $len = strlen($searchVal);
+                    if ($len === 10) {
                         $q->where('fm.mobile_no', $searchVal);
-                    } elseif (strlen($searchVal) === 12) {
-                        $q->where('fm.aadhaar_no', $searchVal);
+                    } elseif ($len === 12) {
+                        $q->where('fm.aadhaar_no', $searchVal)
+                            ->orWhere(function ($q) use ($searchVal) {
+                                $serial = substr($searchVal, 3);
+                                $q->where('f.app_serial', (int) $serial)
+                                    ->orWhere('fm.family_serial', (int) $serial);
+                            });
+                    } elseif ($len === 9) {
+                        $q->where('f.app_serial', (int) $searchVal)
+                            ->orWhere('fm.family_serial', (int) $searchVal);
                     } else {
-                        // Check Application ID (lgd_district_code + app_serial)
-                        $q->whereRaw("CONCAT(f.lgd_district_code::text, f.app_serial::text) = ?", [$searchVal])
-                            ->orWhereRaw("CONCAT(f.lgd_district_code::text, fm.family_serial::text) = ?", [$searchVal]);
+                        $q->where('epic_no', $searchVal);
                     }
                 } else {
                     $q->whereRaw("LOWER(fm.member_name) LIKE ?", ['%' . strtolower($searchVal) . '%']);
@@ -438,20 +476,20 @@ class AYBenListingMaster extends Component
 
     private function getGridCols()
     {
-        $canS = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingSubmitted() ? 1 : 0;
-        $canE = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingEnquiry() ? 1 : 0;
-        $canV = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingVerified() ? 1 : 0;
-        $canA = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingApproved() ? 1 : 0;
-        $canRe = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingReverted() ? 1 : 0;
-        $canRj = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingRejected() ? 1 : 0;
+        $canS = WorkFlowPermissionHelper::canAyBenListingSubmitted() ? 1 : 0;
+        $canE = WorkFlowPermissionHelper::canAyBenListingEnquiry() ? 1 : 0;
+        $canV = WorkFlowPermissionHelper::canAyBenListingVerified() ? 1 : 0;
+        $canA = WorkFlowPermissionHelper::canAyBenListingApproved() ? 1 : 0;
+        $canRe = WorkFlowPermissionHelper::canAyBenListingReverted() ? 1 : 0;
+        $canRj = WorkFlowPermissionHelper::canAyBenListingRejected() ? 1 : 0;
         $totalCards = $canS + $canE + $canV + $canA + $canRe + $canRj;
-        
+
         if ($totalCards == 2) {
             return 'lg:grid-cols-2 lg:max-w-3xl lg:mx-auto';
         } elseif ($totalCards == 1) {
             return 'lg:grid-cols-1 lg:max-w-sm lg:mx-auto';
         }
-        
+
         return 'lg:grid-cols-3';
     }
 
