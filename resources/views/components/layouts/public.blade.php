@@ -408,6 +408,7 @@ $pageIcon = 'fas fa-file-alt';
             color: #fbbf24 !important;
         }
     </style>
+    @include('partials.anti_inspect')
 </head>
 
 <body x-data="$store.app">

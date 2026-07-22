@@ -12,6 +12,11 @@ use App\Facades\ZoneDB;
 
 class TrackApplicantStatus extends Component
 {
+    private static ?array $blocksCache = null;
+    private static ?array $gpsCache = null;
+    private static ?array $ulbsCache = null;
+    private static ?array $wardsCache = null;
+
     public string $search_type = 'aadhaar_no';
     public string $search_value = '';
     public $selected_district = '';
@@ -189,6 +194,8 @@ class TrackApplicantStatus extends Component
                     'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                     'fm.create_mode',
+                    'fm.lgd_block_mc_code',
+                    'fm.lgd_gp_ward_code',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false);
@@ -228,6 +235,8 @@ class TrackApplicantStatus extends Component
                     'fm.applying_for_annapurna_bhandar',
                     'fm.family_id',
                     'fm.create_mode',
+                    'fm.lgd_block_mc_code',
+                    'fm.lgd_gp_ward_code',
                 ])
                 ->where('fm.is_deleted', false);
 
@@ -274,6 +283,53 @@ class TrackApplicantStatus extends Component
     {
         $appSerial = $row['app_serial'] ?? $row['appaserial'] ?? 'N/A';
         $distCode = $row['lgd_district_code'] ?? $row['created_by_dist_code'] ?? '';
+        $blockMcNo = $row['lgd_block_mc_code'];
+        $gpWardNo = $row['lgd_gp_ward_code'];
+        $blockMcName = '';
+        $gpWardName = '';
+        if (strlen((string)$blockMcNo) == 4) {
+            if (self::$blocksCache === null) {
+                self::$blocksCache = [];
+                foreach ($this->getMasterDataArray('blocks.js', 'blocks') as $item) {
+                    if (isset($item['id'])) {
+                        self::$blocksCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$gpsCache === null) {
+                self::$gpsCache = [];
+                foreach ($this->getMasterDataArray('gps.js', 'gps') as $item) {
+                    if (isset($item['id'])) {
+                        self::$gpsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $blockName = self::$blocksCache[(int)$blockMcNo] ?? 'N/A';
+            $gpName = self::$gpsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Block - ' . $blockName;
+            $gpWardName = 'Panchayat - ' . $gpName;
+        } else {
+            if (self::$ulbsCache === null) {
+                self::$ulbsCache = [];
+                foreach ($this->getMasterDataArray('ulbs.js', 'ulbs') as $item) {
+                    if (isset($item['id'])) {
+                        self::$ulbsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$wardsCache === null) {
+                self::$wardsCache = [];
+                foreach ($this->getMasterDataArray('ulb_wards.js', 'ulb_wards') as $item) {
+                    if (isset($item['id'])) {
+                        self::$wardsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $ulbName = self::$ulbsCache[(int)$blockMcNo] ?? 'N/A';
+            $wardName = self::$wardsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Municipality - ' . $ulbName;
+            $gpWardName = 'Ward - ' . $wardName;
+        }
         $detailStatus = $row['detail_status'] ?? null;
         $isEligible = ($detailStatus !== null && (int)$detailStatus === -1) ? false : true;
         $showPayDetails = 0;
@@ -363,6 +419,8 @@ class TrackApplicantStatus extends Component
             'ekyc_issue' => null,
             'raw_data' => $row,
             'show_pay_details' => $showPayDetails,
+            'blockMcName' => $blockMcName,
+            'gpWardName' => $gpWardName,
         ];
     }
 
