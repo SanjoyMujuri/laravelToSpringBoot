@@ -287,6 +287,18 @@ class VerifierIndexTable extends Component
         }
 
 
+
+        if ($this->district_id == 315) {
+            $enquiry_conn = true;
+            $enquiry_processed_conn = true;
+            $accepted_applications_conn = true;
+            $july_lot_conn = true;
+            $paid_on_june_conn = true;
+            $jks_entry_conn = true;
+            $physical_application_conn = true;
+        }
+
+
         // Verifier tab filter:
         if ($this->verifier_filter == 7 && $this->july_lot_conn) {
             // Tab (Paid on July): members paid in APY with applied for annapurna bhandar
@@ -321,7 +333,9 @@ class VerifierIndexTable extends Component
         } elseif ($this->verifier_filter == 3 && $this->accepted_applications_conn) {
             // Tab 4: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
-            $conditions[] = "fm.july_payment = true";
+            if ($this->district_id != 315) {
+                $conditions[] = "fm.july_payment = true";
+            }
             // if ($this->enquiry_conn) {
             //     $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
             // }

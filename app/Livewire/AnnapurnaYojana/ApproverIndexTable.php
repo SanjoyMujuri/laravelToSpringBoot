@@ -219,6 +219,14 @@ class ApproverIndexTable extends Component
             }
         }
 
+        if ($this->district_id == 315) {
+            $this->enquiry_conn = true;
+            $this->verified_conn = true;
+            $this->july_lot_conn = true;
+            $this->paid_on_june_conn = true;
+            $this->jks_entry_conn = true;
+            $this->physical_application_conn = true;
+        }
 
         if ($this->approver_filter == 1 && $this->enquiry_conn) {
             $conditions[] = '(f.under_enquiry  = TRUE OR fm.under_enquiry  = TRUE)';
