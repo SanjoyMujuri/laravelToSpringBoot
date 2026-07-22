@@ -113,6 +113,7 @@
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Member Name</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Mobile No</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Aadhaar No</th>
+                        <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">EPIC No</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Date of Birth</th>
                         <th class="px-6 py-4 font-bold tracking-wider w-1/4 whitespace-nowrap">Address</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap text-right">Actions</th>
@@ -132,6 +133,9 @@
                         </td>
                         <td class="px-6 py-4 font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap">
                             {{ $res->masked_aadhaar }}
+                        </td>
+                        <td class="px-6 py-4 font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                            {{ $res->epic_no ?? '—' }}
                         </td>
                         <td class="px-6 py-4 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
                             {{ $res->date_of_birth ? \Carbon\Carbon::parse($res->date_of_birth)->format('d M Y') : '—' }}

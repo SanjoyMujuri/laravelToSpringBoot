@@ -369,7 +369,8 @@ class RecRejAppBeneficiary extends Component
                     'f.app_serial',
                     'f.created_by_dist_code',
                     'f.lgd_district_code',
-                    'f.address'
+                    'f.address',
+                    'fm.epic_no',
                 ])->orderBy('fm.member_name', 'asc')
                     ->paginate($this->perPage);
 

@@ -217,7 +217,8 @@ class RecomendRejectApprovedBeneficiary extends Component
                         'fm.applying_for_annapurna_bhandar',
                         'fm.next_level_role_id',
                         'f.lgd_block_mc_code',
-                        'f.lgd_gp_ward_code'
+                        'f.lgd_gp_ward_code',
+                        'fm.epic_no',
                     )
                     ->where('fm.next_level_role_id', 30)
                     ->where('f.is_deleted', false)
