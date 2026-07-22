@@ -145,8 +145,9 @@ class AuthenticationController extends Controller
             if ($updated) {
                 $user = User::where('id', $user_id)->where('is_active', 1)->first();
                 $request->session()->flush();
+                $request->session()->regenerate(); // ✅ Regenerate session ID & CSRF token before login
                 Auth::login($user);
-                $request->session()->regenerate(); // ✅ Regenerate session ID & CSRF token on login
+                SessionTracker::store($user->id, session()->getId());
 
                 return redirect('/dashboard');
             }
@@ -265,8 +266,9 @@ class AuthenticationController extends Controller
         User::where('id', $user->id)->update(['is_login' => 0, 'flag_sent_otp' => 0]);
 
         $request->session()->flush();
+        $request->session()->regenerate(); // ✅ Regenerate session ID & CSRF token before login
         Auth::login($user); // LogSuccessfulLogin listener: sets is_login=1 and tracks new session
-        $request->session()->regenerate(); // ✅ Regenerate session ID & CSRF token on login
+        SessionTracker::store($user->id, session()->getId());
 
         // Log the force-logout event
         activity('auth')

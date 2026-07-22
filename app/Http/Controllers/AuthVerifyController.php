@@ -18,7 +18,7 @@ class AuthVerifyController extends Controller
     {
 
 
-        if (auth()->check()) {
+        if (Auth::check()) {
             return redirect()->route('dashboard');
         }
 
