@@ -491,7 +491,7 @@ class TrackApplicantStatus1 extends Component
                         'aadhaar_seeding_status_text' => $seedingStatusText,
                         'aadhaar_seeding_remarks' => $details->aadhaar_seeding_remarks ?? 'N/A',
                     ];
-                    if ($seedStatus !== '00' && $seedStatus !== 'N/A') {
+                    if ($seedStatus !== '00' && $seedStatus !== 'N/A' && $seedStatus !== '') {
                         $this->showCorrectionBtn = true;
                     }
                 }
