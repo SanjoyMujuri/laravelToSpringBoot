@@ -184,7 +184,7 @@ class WorkFlowPermissionHelper
 
     public static function canAnyLbMenu($schemeId = null): bool
     {
-        return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId) || self::hasPermission('submitted-applications', $schemeId) || self::hasPermission('draft-applications', $schemeId) || self::hasPermission('enquiry-applications-list', $schemeId);
+        return self::hasPermission('lb-application-list', $schemeId) || self::hasPermission('submit-lb-form', $schemeId) || self::hasPermission('submitted-applications', $schemeId) || self::hasPermission('draft-applications', $schemeId) || self::hasPermission('enquiry-applications-list', $schemeId) || self::hasPermission('view-held-up-applications', $schemeId);
     }
 
     public static function canOfficeRoleLimitSet($schemeId = null): bool
