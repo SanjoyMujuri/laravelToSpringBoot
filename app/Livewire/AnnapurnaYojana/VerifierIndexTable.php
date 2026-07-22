@@ -289,13 +289,13 @@ class VerifierIndexTable extends Component
 
 
         if ($this->district_id == 315) {
-            $enquiry_conn = true;
-            $enquiry_processed_conn = true;
-            $accepted_applications_conn = true;
-            $july_lot_conn = true;
-            $paid_on_june_conn = true;
-            $jks_entry_conn = true;
-            $physical_application_conn = true;
+            $this->enquiry_conn = true;
+            $this->enquiry_processed_conn = true;
+            $this->accepted_applications_conn = true;
+            $this->july_lot_conn = true;
+            $this->paid_on_june_conn = true;
+            $this->jks_entry_conn = true;
+            $this->physical_application_conn = true;
         }
 
 
