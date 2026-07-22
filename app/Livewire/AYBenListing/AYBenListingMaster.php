@@ -211,12 +211,12 @@ class AYBenListingMaster extends Component
         ];
 
         $subtitles = [
-            'S' => 'Applications submitted and pending processing (next_level_role_id = 10).',
-            'E' => 'Applications with enquiry processed status (next_level_role_id = 13 or 15).',
-            'V' => 'Applications verified by the Verifier role (next_level_role_id = 20).',
-            'A' => 'Applications approved by the Approver role (next_level_role_id = 30).',
-            'RE' => 'Applications that have been reverted back for correction (next_level_role_id < 0).',
-            'RJ' => 'Applications that have been permanently rejected (next_level_role_id < 0).',
+            'S' => 'Applications submitted and pending processing.',
+            'E' => 'Applications with enquiry processed status.',
+            'V' => 'Applications verified by the Verifier role.',
+            'A' => 'Applications approved by the Approver role.',
+            'RE' => 'Applications that have been reverted back for correction.',
+            'RJ' => 'Applications that have been permanently rejected.',
         ];
 
         return [
@@ -236,6 +236,13 @@ class AYBenListingMaster extends Component
                 'beneficiaries' => $beneficiaries,
                 'reportDetails' => $this->getReportDetails(),
             ]);
+        }
+
+        // Re-evaluate connection based on effective district because boot() runs before filter updates
+        try {
+            $this->conn = ZoneDB::getReadConnection($effectiveDistrictId);
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
         }
 
         // Base Query Builder
