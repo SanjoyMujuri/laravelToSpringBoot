@@ -31,11 +31,11 @@
         fetch("{{ route('refresh-captcha') }}")
             .then(response => {
                 if (response.status === 429) {
-                    return response.text().then(html => {
-                        document.open();
-                        document.write(html);
-                        document.close();
-                    });
+                    if (container) {
+                        container.innerHTML = '<span class="text-xs text-red-600 font-semibold px-2 text-center">Too Many Requests.<br>Please wait 1 min.</span>';
+                    }
+                    stopSpinner();
+                    return null;
                 }
                 if (!response.ok) {
                     throw new Error("HTTP error " + response.status);
@@ -49,7 +49,11 @@
                     let img = container.querySelector('img');
                     if (img) {
                         let tempImg = new Image();
-                        tempImg.onload = tempImg.onerror = stopSpinner;
+                        tempImg.onload = stopSpinner;
+                        tempImg.onerror = function() {
+                            stopSpinner();
+                            container.innerHTML = '<span class="text-xs text-red-600 font-semibold px-2 text-center">Too Many Requests.<br>Please wait 1 min.</span>';
+                        };
                         tempImg.src = img.src;
                     } else {
                         stopSpinner();
@@ -58,6 +62,8 @@
                     stopSpinner();
                 }
             })
-            .catch(err => stopSpinner());
+            .catch(err => {
+                stopSpinner();
+            });
     }
 </script>
