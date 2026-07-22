@@ -303,6 +303,95 @@
                 padding: 1.5rem 1rem;
             }
         }
+
+        /* Countdown Styles */
+        .countdown-wrapper {
+            display: flex;
+            justify-content: center;
+            margin: 0.5rem 0 2.5rem 0;
+            position: relative;
+            z-index: 10;
+        }
+
+        .countdown-circle {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 50%;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 0 30px rgba(234, 179, 8, 0.15);
+            animation: pulse-ring 2s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 0 30px rgba(234, 179, 8, 0.15);
+            }
+
+            50% {
+                box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 0 45px rgba(250, 204, 21, 0.5);
+            }
+
+            100% {
+                box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 0 30px rgba(234, 179, 8, 0.15);
+            }
+        }
+
+        .countdown-circle svg {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            transform: rotate(-90deg);
+        }
+
+        .countdown-circle circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        .countdown-circle .bg {
+            stroke: rgba(255, 255, 255, 0.08);
+        }
+
+        .countdown-circle .progress {
+            stroke: url(#gradient);
+            stroke-dasharray: 389.5;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear;
+            filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.7));
+        }
+
+        .countdown-text {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        #countdown-number {
+            font-size: 3.2rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1;
+            text-shadow: 0 0 15px rgba(250, 204, 21, 0.8);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .countdown-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #fef08a;
+            margin-top: 4px;
+            font-weight: 800;
+        }
     </style>
 </head>
 
@@ -310,10 +399,40 @@
     <div class="ambient-glow"></div>
     <div id="particles"></div>
     <div class="container">
-        <div class="emoji-wrapper">🚦</div>
-        <h2>Slow Down</h2>
-        <p>{{ (isset($exception) && $exception->getMessage() && !in_array($exception->getMessage(), ['Too Many Attempts.', 'Too Many Requests.'])) ? $exception->getMessage() : "You're moving a bit too fast for us. We've placed a temporary 2-minute cooldown on your requests. Grab a glass of water and try again in a few minutes!" }}</p>
-        <a href="{{ url('/') }}" class="btn-home">
+        <?php
+        $retryAfter = 120;
+        if (isset($exception) && method_exists($exception, 'getHeaders')) {
+            $headers = $exception->getHeaders();
+            if (isset($headers['Retry-After'])) {
+                $retryAfter = (int) $headers['Retry-After'];
+            }
+        }
+        ?>
+        <div class="emoji-wrapper" style="font-size: 6rem; margin-bottom: 0.5rem;">⏳</div>
+        <h2>Hold On a Moment</h2>
+        <p style="margin-bottom: 1.5rem;">{{ (isset($exception) && $exception->getMessage() && !in_array($exception->getMessage(), ['Too Many Attempts.', 'Too Many Requests.'])) ? $exception->getMessage() : "You've hit the rate limit. Please wait for the cooldown before trying again." }}</p>
+
+        <div class="countdown-wrapper" id="countdown-wrapper" data-retry-after="{{ $retryAfter }}">
+            <div class="countdown-circle">
+                <svg>
+                    <defs>
+                        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fef08a" />
+                            <stop offset="50%" stop-color="#eab308" />
+                            <stop offset="100%" stop-color="#ea580c" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="bg" cx="70" cy="70" r="62"></circle>
+                    <circle class="progress" cx="70" cy="70" r="62" id="countdown-progress"></circle>
+                </svg>
+                <div class="countdown-text">
+                    <span id="countdown-number">{{ $retryAfter }}</span>
+                    <span class="countdown-label">Seconds</span>
+                </div>
+            </div>
+        </div>
+
+        <a href="{{ url('/') }}" class="btn-home" id="btn-home" style="opacity: 0.5; pointer-events: none;">
             <div class="btn-content">
                 <svg class="icon-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -339,6 +458,68 @@
             particle.style.animationDelay = `${delay}s`;
             particlesContainer.appendChild(particle);
         }
+
+        // Countdown Logic
+        const wrapperEl = document.getElementById('countdown-wrapper');
+        const retryAfterSeconds = parseInt(wrapperEl.getAttribute('data-retry-after'), 10) || 60;
+        
+        let storedExpireTime = localStorage.getItem('global429Cooldown');
+        let storedTotal = localStorage.getItem('global429Total');
+        let expireTime, totalSeconds;
+
+        if (storedExpireTime && Date.now() < parseInt(storedExpireTime)) {
+            expireTime = parseInt(storedExpireTime);
+            totalSeconds = parseInt(storedTotal) || retryAfterSeconds;
+        } else {
+            expireTime = Date.now() + (retryAfterSeconds * 1000);
+            totalSeconds = retryAfterSeconds;
+            localStorage.setItem('global429Cooldown', expireTime);
+            localStorage.setItem('global429Total', totalSeconds);
+        }
+
+        let secondsLeft = Math.ceil((expireTime - Date.now()) / 1000);
+        if (secondsLeft < 0) secondsLeft = 0;
+
+        const numberEl = document.getElementById('countdown-number');
+        const progressEl = document.getElementById('countdown-progress');
+        const btnHome = document.getElementById('btn-home');
+        const circumference = 389.5;
+
+        progressEl.style.strokeDasharray = circumference;
+
+        // Initial setup
+        const initialOffset = circumference - (secondsLeft / totalSeconds) * circumference;
+        progressEl.style.strokeDashoffset = initialOffset;
+        numberEl.innerText = secondsLeft;
+
+        const countdownInterval = setInterval(() => {
+            let currentRemainingMs = expireTime - Date.now();
+            secondsLeft = Math.ceil(currentRemainingMs / 1000);
+            if (secondsLeft < 0) secondsLeft = 0;
+
+            numberEl.innerText = secondsLeft;
+
+            const offset = circumference - (secondsLeft / totalSeconds) * circumference;
+            progressEl.style.strokeDashoffset = offset;
+
+            if (secondsLeft <= 0) {
+                clearInterval(countdownInterval);
+                localStorage.removeItem('global429Cooldown');
+                localStorage.removeItem('global429Total');
+                
+                numberEl.innerText = "0";
+                document.querySelector('.countdown-label').innerText = "Ready!";
+
+                // Enable button
+                btnHome.style.opacity = '1';
+                btnHome.style.pointerEvents = 'auto';
+
+                // Redirect to Home instead of reloading
+                setTimeout(() => {
+                    window.location.href = "{{ url('/') }}";
+                }, 2000);
+            }
+        }, 1000);
     </script>
 </body>
 
