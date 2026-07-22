@@ -63,7 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // ✅ RATE LIMITERS — Named, IP-based. Safe for 20,000+ users.
         // Each IP gets its own independent counter.
         RateLimiter::for('login', function (HttpRequest $request) {
-            return Limit::perMinute(5)->by($request->ip());
+            return Limit::perMinute(5, 2)->by($request->ip());
         });
 
         RateLimiter::for('captcha', function (HttpRequest $request) {
@@ -71,11 +71,11 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         RateLimiter::for('otp', function (HttpRequest $request) {
-            return Limit::perMinute(5)->by($request->ip());
+            return Limit::perMinute(5, 2)->by($request->ip());
         });
 
         RateLimiter::for('forgot', function (HttpRequest $request) {
-            return Limit::perMinute(5)->by($request->ip());
+            return Limit::perMinute(5, 2)->by($request->ip());
         });
     })
 
