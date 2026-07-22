@@ -29,8 +29,21 @@
         }
 
         fetch("{{ route('refresh-captcha') }}")
-            .then(response => response.text())
+            .then(response => {
+                if (response.status === 429) {
+                    return response.text().then(html => {
+                        document.open();
+                        document.write(html);
+                        document.close();
+                    });
+                }
+                if (!response.ok) {
+                    throw new Error("HTTP error " + response.status);
+                }
+                return response.text();
+            })
             .then(data => {
+                if (!data) return;
                 if (container) {
                     container.innerHTML = data;
                     let img = container.querySelector('img');
