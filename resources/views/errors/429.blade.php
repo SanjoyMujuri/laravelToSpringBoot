@@ -149,13 +149,13 @@
     <div class="container">
         <div class="emoji-wrapper">🚦</div>
         <h2>Slow Down</h2>
-        <p>You've made too many requests in a short period of time. Please wait a few moments and try again.</p>
+        <p>{{ $exception->getMessage() ?: "You're moving a bit too fast for us. We've placed a temporary 2-minute cooldown on your requests. Grab a glass of water and try again in a few minutes!" }}</p>
         <a href="{{ url('/') }}" class="btn-home">
             <div class="btn-content">
                 <svg class="icon-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M19 12H5M12 19l-7-7 7-7" />
                 </svg>
-                Return to Dashboard
+                Return to Home
             </div>
         </a>
     </div>
