@@ -23,7 +23,8 @@
         </div>
 
         {{-- Report Type Cards --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 {{ $gridCols }} gap-5">
 
             @if(\App\Helpers\WorkFlowPermissionHelper::canAyBenListingSubmitted())
             {{-- Type S: Submitted --}}

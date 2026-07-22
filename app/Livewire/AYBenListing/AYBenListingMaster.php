@@ -436,6 +436,25 @@ class AYBenListingMaster extends Component
         return $query;
     }
 
+    private function getGridCols()
+    {
+        $canS = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingSubmitted() ? 1 : 0;
+        $canE = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingEnquiry() ? 1 : 0;
+        $canV = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingVerified() ? 1 : 0;
+        $canA = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingApproved() ? 1 : 0;
+        $canRe = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingReverted() ? 1 : 0;
+        $canRj = \App\Helpers\WorkFlowPermissionHelper::canAyBenListingRejected() ? 1 : 0;
+        $totalCards = $canS + $canE + $canV + $canA + $canRe + $canRj;
+        
+        if ($totalCards == 2) {
+            return 'lg:grid-cols-2 lg:max-w-3xl lg:mx-auto';
+        } elseif ($totalCards == 1) {
+            return 'lg:grid-cols-1 lg:max-w-sm lg:mx-auto';
+        }
+        
+        return 'lg:grid-cols-3';
+    }
+
     public function render()
     {
         $effectiveDistrictId = $this->filterDistrict;
@@ -446,6 +465,7 @@ class AYBenListingMaster extends Component
             return view('livewire.a-y-ben-listing.a-y-ben-listing-master', [
                 'beneficiaries' => $beneficiaries,
                 'reportDetails' => $this->getReportDetails(),
+                'gridCols' => $this->getGridCols(),
             ]);
         }
 
@@ -456,6 +476,7 @@ class AYBenListingMaster extends Component
         return view('livewire.a-y-ben-listing.a-y-ben-listing-master', [
             'beneficiaries' => $paginated,
             'reportDetails' => $this->getReportDetails(),
+            'gridCols' => $this->getGridCols(),
         ]);
     }
 }
