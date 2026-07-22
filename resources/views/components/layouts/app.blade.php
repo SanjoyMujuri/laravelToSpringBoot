@@ -24,7 +24,6 @@
     {{-- assetBaseUrl removed — unused and exposes server path --}}
     <!-- PWA -->
     <meta name="theme-color" content="#e67e22"/>
-    <link rel="apple-touch-icon" href="{{ asset('images/default-icon-192x192.png') }}"> 
 </head>
 
 <body x-data="$store.app" class="bg-[#def0f4] dark:bg-gray-900 text-black dark:text-white">
