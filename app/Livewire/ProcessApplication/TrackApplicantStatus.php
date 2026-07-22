@@ -289,8 +289,8 @@ class TrackApplicantStatus extends Component
         $blockMcNo = $row['lgd_block_mc_code'];
         $gpWardNo = $row['lgd_gp_ward_code'];
         $areaType = $row['area_type'];
-        $blockMcName = 'N/A';
-        $gpWardName = 'N/A';
+        $blockMcName = '';
+        $gpWardName = '';
         if ($areaType == 'RURAL') {
             if (self::$blocksCache === null) {
                 self::$blocksCache = [];
