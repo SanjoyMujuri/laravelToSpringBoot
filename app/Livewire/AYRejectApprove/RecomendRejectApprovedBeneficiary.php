@@ -252,6 +252,8 @@ class RecomendRejectApprovedBeneficiary extends Component
                     } else {
                         $query->where('f.app_serial', $val);
                     }
+                } elseif ($this->searchType === 'epic_no') {
+                    $query->where('fm.epic_no', $val);
                 }
 
                 $rawResults = $query->orderBy('fm.member_name', 'asc')

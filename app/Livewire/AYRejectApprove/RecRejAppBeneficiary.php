@@ -355,6 +355,8 @@ class RecRejAppBeneficiary extends Component
                     } else {
                         $query->whereRaw('f.app_serial::text = ?', [$appSerial]);
                     }
+                } elseif ($type === 'epic_no') {
+                    $query->where('fm.epic_no', $value);
                 }
 
                 $rawResults = $query->select([

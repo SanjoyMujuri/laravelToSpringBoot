@@ -65,6 +65,7 @@
                         <option value="aadhaar_no">Aadhaar Number</option>
                         <option value="mobile_no">Mobile Number</option>
                         <option value="application_id">Application ID</option>
+                        <option value="epic_no">EPIC No</option>
                     </select>
                 </div>
                 <div class="w-full md:w-1/2">
