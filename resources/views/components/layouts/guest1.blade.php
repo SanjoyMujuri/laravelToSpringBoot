@@ -17,6 +17,7 @@
     <!-- Style Css -->
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.anti_inspect')
 </head>
 
 <body x-data="main" class="font-inter text-base antialiased font-medium relative vertical" :class="[ $store.app.sidebar ? 'toggle-sidebar' : '', $store.app.fullscreen ? 'full' : '',$store.app.mode]">
