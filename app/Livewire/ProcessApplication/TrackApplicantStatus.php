@@ -188,7 +188,6 @@ class TrackApplicantStatus extends Component
                     'fm.created_by_dist_code',
                     'fm.lgd_district_code',
                     'f.app_serial',
-                    'f.area_type',
                     'fm.detail_status',
                     'fm.next_level_role_id',
                     'fm.under_enquiry',
@@ -266,16 +265,14 @@ class TrackApplicantStatus extends Component
                         }
                     })
                     ->where('is_deleted', false)
-                    ->get(['id', 'app_serial', 'area_type'])
-                    ->keyBy('id')
-                    ->all();
+                    ->pluck('app_serial', 'id')
+                    ->toArray();
             }
 
             $formatted = [];
             foreach ($results as $row) {
                 $rowArray = (array) $row;
                 $rowArray['app_serial'] = $familiesMap[$rowArray['family_id'] ?? ''] ?? null;
-                $rowArray['area_type'] = $familiesMap[$rowArray['area_type'] ?? ''] ?? null;
                 $formatted[] = $this->formatResultRow($rowArray, true);
             }
             return $formatted;
@@ -288,10 +285,9 @@ class TrackApplicantStatus extends Component
         $distCode = $row['lgd_district_code'] ?? $row['created_by_dist_code'] ?? '';
         $blockMcNo = $row['lgd_block_mc_code'];
         $gpWardNo = $row['lgd_gp_ward_code'];
-        $areaType = $row['area_type'];
         $blockMcName = '';
         $gpWardName = '';
-        if ($areaType == 'RURAL') {
+        if (strlen((string)$blockMcNo) == 4) {
             if (self::$blocksCache === null) {
                 self::$blocksCache = [];
                 foreach ($this->getMasterDataArray('blocks.js', 'blocks') as $item) {
