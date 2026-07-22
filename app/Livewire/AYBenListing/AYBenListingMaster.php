@@ -2,6 +2,7 @@
 
 namespace App\Livewire\AYBenListing;
 
+use App\Exports\DynamicTableExport;
 use App\Facades\ZoneDB;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\On;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AYBenListingMaster extends Component
 {
@@ -92,12 +94,24 @@ class AYBenListingMaster extends Component
     {
         $newType = strtoupper($newType);
 
-        if ($newType === 'S' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingSubmitted()) { abort(403); }
-        if ($newType === 'E' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingEnquiry()) { abort(403); }
-        if ($newType === 'V' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingVerified()) { abort(403); }
-        if ($newType === 'A' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingApproved()) { abort(403); }
-        if ($newType === 'RE' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingReverted()) { abort(403); }
-        if ($newType === 'RJ' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingRejected()) { abort(403); }
+        if ($newType === 'S' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingSubmitted()) {
+            abort(403);
+        }
+        if ($newType === 'E' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingEnquiry()) {
+            abort(403);
+        }
+        if ($newType === 'V' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingVerified()) {
+            abort(403);
+        }
+        if ($newType === 'A' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingApproved()) {
+            abort(403);
+        }
+        if ($newType === 'RE' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingReverted()) {
+            abort(403);
+        }
+        if ($newType === 'RJ' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingRejected()) {
+            abort(403);
+        }
 
         $this->type = $newType;
         $this->selectedFamilyId = null; // Reset selection on tab change
@@ -125,6 +139,62 @@ class AYBenListingMaster extends Component
     public function updatingPerPage()
     {
         $this->resetPage();
+    }
+
+    public function exportExcel()
+    {
+        $effectiveDistrictId = $this->filterDistrict;
+
+        if (empty($effectiveDistrictId) || $this->type === 'SELECT') {
+            $this->dispatch('hideLoader');
+            $this->dispatch('alert', ['type' => 'error', 'message' => 'Please select valid filters before exporting.']);
+            return;
+        }
+
+        $query = $this->buildQuery($effectiveDistrictId);
+        $results = $query->orderBy('f.app_serial')->orderBy('fm.family_serial')->orderBy('f.lgd_district_code')->orderBy('f.lgd_block_mc_code')->orderBy('f.lgd_gp_ward_code')->orderBy('fm.member_name')->get();
+
+        $data = $results->map(function ($row) {
+            $appId = str_pad($row->lgd_district_code, 3, '0', STR_PAD_LEFT) . str_pad($row->app_serial, 7, '0', STR_PAD_LEFT);
+            $memberId = str_pad($row->lgd_district_code, 3, '0', STR_PAD_LEFT) . str_pad($row->family_serial, 7, '0', STR_PAD_LEFT);
+            $dob = $row->date_of_birth ? \Carbon\Carbon::parse($row->date_of_birth)->format('d-M-Y') : '—';
+
+            return [
+                $appId,
+                $memberId,
+                $row->member_name ?? '—',
+                $row->hof_name ?? '—',
+                $row->relation_with_head_of_family ?? '—',
+                $dob,
+                $row->aadhaar_no ? 'XXXX-XXXX-' . substr(trim($row->aadhaar_no), -4) : '—',
+                $row->epic_no ?? '—',
+                $row->mobile_no ?? '—',
+                $row->address ?? '—'
+            ];
+        });
+
+        $headings = [
+            'Application ID',
+            'Member ID',
+            'Member Name',
+            'HOF Name',
+            'Relation with HOF',
+            'Date of Birth',
+            'Aadhaar No',
+            'EPIC No',
+            'Mobile No',
+            'Address'
+        ];
+
+        $reportDetails = $this->getReportDetails();
+        $reportTitle = str_replace(' ', '_', $reportDetails['excelFileName']);
+
+        $this->dispatch('hideLoader');
+
+        return Excel::download(
+            new DynamicTableExport($data, $headings),
+            'AY_' . $reportTitle . '_' . date('Ymd_His') . '.xlsx'
+        );
     }
 
     #[On('filtersApplied')]
@@ -219,25 +289,24 @@ class AYBenListingMaster extends Component
             'RJ' => 'Applications that have been permanently rejected.',
         ];
 
+        $excelFileName = [
+            'S' => 'Submitted_Beneficiaries',
+            'E' => 'Enquiry_Processed_Beneficiaries',
+            'V' => 'Verified_Beneficiaries',
+            'A' => 'Approved_Beneficiaries',
+            'RE' => 'Reverted_Beneficiaries',
+            'RJ' => 'Rejected_Beneficiaries',
+        ];
+
         return [
             'title' => $titles[$this->type] ?? 'Beneficiary List Report',
             'subtitle' => $subtitles[$this->type] ?? 'Beneficiary listing applied in Annapurna Yojana.',
+            'excelFileName' => $excelFileName[$this->type] ?? 'Beneficiary_List_Report',
         ];
     }
 
-    public function render()
+    private function buildQuery($effectiveDistrictId)
     {
-        $effectiveDistrictId = $this->filterDistrict;
-
-        // If no district is specified or type is SELECT, return empty list
-        if (empty($effectiveDistrictId) || $this->type === 'SELECT') {
-            $beneficiaries = new LengthAwarePaginator([], 0, $this->perPage);
-            return view('livewire.a-y-ben-listing.a-y-ben-listing-master', [
-                'beneficiaries' => $beneficiaries,
-                'reportDetails' => $this->getReportDetails(),
-            ]);
-        }
-
         // Re-evaluate connection based on effective district because boot() runs before filter updates
         try {
             $this->conn = ZoneDB::getReadConnection($effectiveDistrictId);
@@ -246,14 +315,15 @@ class AYBenListingMaster extends Component
         }
 
         // Base Query Builder
-        $query = DB::connection($this->conn)
+        $query = \Illuminate\Support\Facades\DB::connection($this->conn)
             ->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', 'f.id', '=', 'fm.family_id')
             ->where('fm.applying_for_annapurna_bhandar', true)
             ->where('f.is_deleted', false)
             ->where('fm.is_deleted', false)
             ->where('f.lgd_district_code', (int) $effectiveDistrictId)
-            ->where('fm.lgd_district_code', (int) $effectiveDistrictId);
+            ->where('fm.lgd_district_code', (int) $effectiveDistrictId)
+            ->orderBy('f.app_serial')->orderBy('fm.family_serial')->orderBy('f.lgd_district_code')->orderBy('f.lgd_block_mc_code')->orderBy('f.lgd_gp_ward_code')->orderBy('fm.member_name');
 
         // Apply Report Type filters
         switch ($this->type) {
@@ -313,8 +383,7 @@ class AYBenListingMaster extends Component
                 }
             });
         }
-        // dd($query->toRawSql());
-        // Fetch subquery HOF name, address, codes and target columns
+
         $query->select([
             'f.id as family_id',
             'f.lgd_district_code',
@@ -331,8 +400,27 @@ class AYBenListingMaster extends Component
             'fm.aadhaar_no',
             'fm.mobile_no',
             'fm.create_mode',
+            'fm.epic_no',
             DB::raw("(SELECT hof.member_name FROM dbt_apy.family_members hof WHERE hof.family_id = f.id AND hof.is_hof = TRUE AND hof.is_deleted = FALSE LIMIT 1) as hof_name")
         ]);
+
+        return $query;
+    }
+
+    public function render()
+    {
+        $effectiveDistrictId = $this->filterDistrict;
+
+        // If no district is specified or type is SELECT, return empty list
+        if (empty($effectiveDistrictId) || $this->type === 'SELECT') {
+            $beneficiaries = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage);
+            return view('livewire.a-y-ben-listing.a-y-ben-listing-master', [
+                'beneficiaries' => $beneficiaries,
+                'reportDetails' => $this->getReportDetails(),
+            ]);
+        }
+
+        $query = $this->buildQuery($effectiveDistrictId);
 
         $paginated = $query->orderBy('f.id', 'desc')->paginate($this->perPage);
 

@@ -349,6 +349,26 @@
                                         placeholder="Search by ID, Name, Aadhaar or Mobile..." />
                                 </div>
 
+                                <!-- Export Excel / Message -->
+                                <div class="flex items-center gap-2">
+                                    @if(empty($filterGpWard))
+                                        <div class="text-[11px] text-amber-700 dark:text-amber-400 font-medium bg-amber-100/50 dark:bg-amber-900/30 px-3 py-1.5 rounded-lg border border-amber-200/50 dark:border-amber-800 flex items-center gap-1.5">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            Please select Ward / Panchayat to download Excel
+                                        </div>
+                                    @else
+                                        <button type="button" wire:click="exportExcel" x-data x-on:click="$dispatch('showloader')"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg transition duration-150 shadow-sm focus:ring-2 focus:ring-green-500 focus:outline-none">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            Export Excel
+                                        </button>
+                                    @endif
+                                </div>
+
                                 <!-- Rows Per Page & Showing Counts -->
                                 <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-300">
                                     <div class="flex items-center gap-2">
@@ -404,6 +424,9 @@
                                         <th scope="col"
                                             class="px-4 py-3 text-left text-white font-bold uppercase tracking-wider text-xs">
                                             Aadhaar No</th>
+                                        <th scope="col"
+                                            class="px-4 py-3 text-left text-white font-bold uppercase tracking-wider text-xs">
+                                            EPIC No</th>
                                         <th scope="col"
                                             class="px-4 py-3 text-left text-white font-bold uppercase tracking-wider text-xs">Mobile
                                             No</th>
@@ -484,6 +507,10 @@
                                                 @else
                                                     —
                                                 @endif
+                                            </td>
+                                            <!-- EPIC No -->
+                                            <td class="px-4 py-3 text-gray-750 dark:text-gray-300 font-mono text-xs">
+                                                {{ $ben->epic_no ?? '—' }}
                                             </td>
                                             <!-- Mobile -->
                                             <td class="px-4 py-3 text-gray-750 dark:text-gray-300 font-mono text-xs">
