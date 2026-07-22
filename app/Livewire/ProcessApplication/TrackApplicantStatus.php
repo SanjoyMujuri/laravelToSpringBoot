@@ -9,13 +9,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Facades\ZoneDB;
-use App\Models\Block;
-use App\Models\Municipality;
-use App\Models\Panchayat;
-use App\Models\Ward;
 
 class TrackApplicantStatus extends Component
 {
+    private static ?array $blocksCache = null;
+    private static ?array $gpsCache = null;
+    private static ?array $ulbsCache = null;
+    private static ?array $wardsCache = null;
+
     public string $search_type = 'aadhaar_no';
     public string $search_value = '';
     public $selected_district = '';
@@ -287,11 +288,47 @@ class TrackApplicantStatus extends Component
         $blockMcName = '';
         $gpWardName = '';
         if (strlen((string)$blockMcNo) == 4) {
-            $blockMcName = 'Block - ' . Block::where('lgd_code', $blockMcNo)->first()->name;
-            $gpWardName = 'Panchayat - ' . Panchayat::where('lgd_code', $gpWardNo)->first()->name;
+            if (self::$blocksCache === null) {
+                self::$blocksCache = [];
+                foreach ($this->getMasterDataArray('blocks.js', 'blocks') as $item) {
+                    if (isset($item['id'])) {
+                        self::$blocksCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$gpsCache === null) {
+                self::$gpsCache = [];
+                foreach ($this->getMasterDataArray('gps.js', 'gps') as $item) {
+                    if (isset($item['id'])) {
+                        self::$gpsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $blockName = self::$blocksCache[(int)$blockMcNo] ?? 'N/A';
+            $gpName = self::$gpsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Block - ' . $blockName;
+            $gpWardName = 'Panchayat - ' . $gpName;
         } else {
-            $blockMcName = 'Municipality - ' . Municipality::where('lgd_code', $blockMcNo)->first()->name;
-            $gpWardName = 'Ward - ' . Ward::where('lgd_code', $gpWardNo)->first()->name;
+            if (self::$ulbsCache === null) {
+                self::$ulbsCache = [];
+                foreach ($this->getMasterDataArray('ulbs.js', 'ulbs') as $item) {
+                    if (isset($item['id'])) {
+                        self::$ulbsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$wardsCache === null) {
+                self::$wardsCache = [];
+                foreach ($this->getMasterDataArray('ulb_wards.js', 'ulb_wards') as $item) {
+                    if (isset($item['id'])) {
+                        self::$wardsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $ulbName = self::$ulbsCache[(int)$blockMcNo] ?? 'N/A';
+            $wardName = self::$wardsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Municipality - ' . $ulbName;
+            $gpWardName = 'Ward - ' . $wardName;
         }
         $detailStatus = $row['detail_status'] ?? null;
         $isEligible = ($detailStatus !== null && (int)$detailStatus === -1) ? false : true;
