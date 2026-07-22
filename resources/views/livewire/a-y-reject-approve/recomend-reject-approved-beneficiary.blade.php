@@ -4,24 +4,24 @@
     <x-full-page-loader />
 
     @if ($viewingFamilyId)
-        {{-- ── View Details ─────────────────────────────────────────────────── --}}
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-amber-100 dark:border-gray-700 overflow-hidden">
-            <div class="px-5 py-3 border-b border-amber-100 dark:border-gray-700 bg-amber-50/40 dark:bg-gray-900/30 flex items-center gap-3">
-                <button wire:click="closeForm" wire:loading.attr="disabled"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800 transition-all shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
-                    <i class="fas fa-arrow-left text-amber-600"></i>
-                    Back to Search
-                </button>
-            </div>
-            <div class="p-4">
-                @livewire('a-y-application.application-details', [
-                    'familyId' => $viewingFamilyId,
-                    'distCode' => $district_id,
-                    'localBody' => $localBodyCode,
-                    'ApplicationModule' => 'Recomend For Rejection'
-                ], key('app-details-'.$viewingFamilyId))
-            </div>
+    {{-- ── View Details ─────────────────────────────────────────────────── --}}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-amber-100 dark:border-gray-700 overflow-hidden">
+        <div class="px-5 py-3 border-b border-amber-100 dark:border-gray-700 bg-amber-50/40 dark:bg-gray-900/30 flex items-center gap-3">
+            <button wire:click="closeForm" wire:loading.attr="disabled"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-amber-50 hover:border-amber-300 hover:text-amber-800 transition-all shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
+                <i class="fas fa-arrow-left text-amber-600"></i>
+                Back to Search
+            </button>
         </div>
+        <div class="p-4">
+            @livewire('a-y-application.application-details', [
+            'familyId' => $viewingFamilyId,
+            'distCode' => $district_id,
+            'localBody' => $localBodyCode,
+            'ApplicationModule' => 'Recomend For Rejection'
+            ], key('app-details-'.$viewingFamilyId))
+        </div>
+    </div>
     @endif
 
     {{-- ── Main Search Card ──────────────────────────────────────────────── --}}
@@ -65,6 +65,7 @@
                         <option value="aadhaar">Aadhaar Number</option>
                         <option value="mobile">Mobile Number</option>
                         <option value="app_id">Application ID</option>
+                        <option value="epic_no">EPIC No</option>
                         {{-- <option value="member_id">Member ID</option> --}}
                     </select>
                 </div>
@@ -73,7 +74,7 @@
                         Search Value <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" wire:model="searchValue"
-                        @if($searchType === 'aadhaar') maxlength="12" @elseif($searchType === 'mobile') maxlength="10" @endif
+                        @if($searchType==='aadhaar' ) maxlength="12" @elseif($searchType==='mobile' ) maxlength="10" @endif
                         class="w-full text-sm p-3 border border-amber-200 rounded-xl focus:ring-2 focus:ring-orange-400 focus:border-orange-400 bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                         placeholder="Enter {{ $searchType === 'aadhaar' ? '12-digit Aadhaar Number' : ($searchType === 'mobile' ? '10-digit Mobile Number' : ($searchType === 'app_id' ? 'Application ID' : 'Member ID')) }}">
                     @error('search_value') <span class="text-xs font-bold text-rose-500 mt-1 block">{{ $message }}</span> @enderror
@@ -112,6 +113,7 @@
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Member Name</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Mobile No</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Aadhaar No</th>
+                        <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">EPIC No</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Date of Birth</th>
                         <th class="px-6 py-4 font-bold tracking-wider w-1/4 whitespace-nowrap">Address</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap text-right">Actions</th>
@@ -119,53 +121,56 @@
                 </thead>
                 <tbody class="divide-y divide-amber-50 dark:divide-gray-700 bg-white dark:bg-gray-800">
                     @forelse ($members as $res)
-                        <tr wire:key="member-row-{{ $res->member_id }}" class="hover:bg-amber-50/40 dark:hover:bg-amber-950/10 transition-colors duration-150">
-                            <td class="px-6 py-4 font-mono font-bold text-orange-700 dark:text-orange-400 whitespace-nowrap">
-                                {{ $res->full_app_id }}
-                            </td>
-                            <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                                {{ $res->member_name }}
-                            </td>
-                            <td class="px-6 py-4 text-gray-600 dark:text-gray-300 whitespace-nowrap">
-                                {{ $res->mobile_no ?? '—' }}
-                            </td>
-                            <td class="px-6 py-4 font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap">
-                                {{ $res->masked_aadhaar }}
-                            </td>
-                            <td class="px-6 py-4 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                                {{ $res->date_of_birth ? \Carbon\Carbon::parse($res->date_of_birth)->format('d M Y') : '—' }}
-                            </td>
-                            <td class="px-6 py-4 text-xs text-gray-500 dark:text-gray-400">
-                                {{ $res->address ?? '—' }}
-                            </td>
-                            <td class="px-6 py-4 text-right whitespace-nowrap">
-                                <div x-data class="flex items-center justify-end gap-2">
-                                    <button wire:click="viewForm('{{ $res->family_id }}')" wire:loading.attr="disabled"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 hover:border-amber-300 transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
-                                        <i class="fas fa-eye"></i> View Form
-                                    </button>
+                    <tr wire:key="member-row-{{ $res->member_id }}" class="hover:bg-amber-50/40 dark:hover:bg-amber-950/10 transition-colors duration-150">
+                        <td class="px-6 py-4 font-mono font-bold text-orange-700 dark:text-orange-400 whitespace-nowrap">
+                            {{ $res->full_app_id }}
+                        </td>
+                        <td class="px-6 py-4 font-semibold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                            {{ $res->member_name }}
+                        </td>
+                        <td class="px-6 py-4 text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                            {{ $res->mobile_no ?? '—' }}
+                        </td>
+                        <td class="px-6 py-4 font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                            {{ $res->masked_aadhaar }}
+                        </td>
+                        <td class="px-6 py-4 font-mono text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                            {{ $res->epic_no ?? '—' }}
+                        </td>
+                        <td class="px-6 py-4 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                            {{ $res->date_of_birth ? \Carbon\Carbon::parse($res->date_of_birth)->format('d M Y') : '—' }}
+                        </td>
+                        <td class="px-6 py-4 text-xs text-gray-500 dark:text-gray-400">
+                            {{ $res->address ?? '—' }}
+                        </td>
+                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <div x-data class="flex items-center justify-end gap-2">
+                                <button wire:click="viewForm('{{ $res->family_id }}')" wire:loading.attr="disabled"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 hover:border-amber-300 transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
+                                    <i class="fas fa-eye"></i> View Form
+                                </button>
 
-                                    @if ($res->applying_for_annapurna_bhandar)
-                                        <button type="button"
-                                            @click="$dispatch('open-reject-modal', { memberId: '{{ $res->member_id }}', familyId: '{{ $res->family_id }}' })"
-                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-rose-500 border border-rose-600 rounded-lg hover:bg-rose-600 transition shadow-sm">
-                                            <i class="fas fa-times-circle"></i> Recomend For Rejection
-                                        </button>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
+                                @if ($res->applying_for_annapurna_bhandar)
+                                <button type="button"
+                                    @click="$dispatch('open-reject-modal', { memberId: '{{ $res->member_id }}', familyId: '{{ $res->family_id }}' })"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-rose-500 border border-rose-600 rounded-lg hover:bg-rose-600 transition shadow-sm">
+                                    <i class="fas fa-times-circle"></i> Recomend For Rejection
+                                </button>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="px-6 py-14 text-center">
-                                <div class="flex flex-col items-center justify-center space-y-3">
-                                    <div class="w-14 h-14 flex items-center justify-center rounded-full bg-amber-50 border border-amber-100">
-                                        <i class="fas fa-search text-amber-300 text-xl"></i>
-                                    </div>
-                                    <span class="font-medium text-sm text-gray-400">No approved members found matching the search criteria.</span>
+                    <tr>
+                        <td colspan="7" class="px-6 py-14 text-center">
+                            <div class="flex flex-col items-center justify-center space-y-3">
+                                <div class="w-14 h-14 flex items-center justify-center rounded-full bg-amber-50 border border-amber-100">
+                                    <i class="fas fa-search text-amber-300 text-xl"></i>
                                 </div>
-                            </td>
-                        </tr>
+                                <span class="font-medium text-sm text-gray-400">No approved members found matching the search criteria.</span>
+                            </div>
+                        </td>
+                    </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -183,9 +188,9 @@
 
     {{-- ── Recommend for Rejection Modal ───────────────────────────────────── --}}
     <div wire:ignore x-data="{ showRejectModal: false, memberIdToReject: null, familyIdToReject: null, isSubmitting: false, localRemarks: '' }"
-         x-show="showRejectModal" x-cloak
-         @open-reject-modal.window="showRejectModal = true; memberIdToReject = $event.detail.memberId; familyIdToReject = $event.detail.familyId; localRemarks = '';"
-         x-on:close-reject-modal.window="showRejectModal = false; isSubmitting = false"
+        x-show="showRejectModal" x-cloak
+        @open-reject-modal.window="showRejectModal = true; memberIdToReject = $event.detail.memberId; familyIdToReject = $event.detail.familyId; localRemarks = '';"
+        x-on:close-reject-modal.window="showRejectModal = false; isSubmitting = false"
         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
         <div class="relative w-full max-w-md mx-4" @click.away="if(!isSubmitting) showRejectModal = false">
             <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-rose-100">
