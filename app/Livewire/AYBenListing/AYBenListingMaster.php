@@ -65,27 +65,40 @@ class AYBenListingMaster extends Component
     public function mount($type = 'SELECT')
     {
         $this->type = strtoupper($type);
+        if ($this->type === 'SELECT' && session()->has('ay_ben_listing_report_type')) {
+            $this->type = session('ay_ben_listing_report_type');
+        }
+
         $this->loadLocationMaps();
 
-        $selectLgd = session('lgd_session');
-        if (!empty($selectLgd)) {
-            if (!empty($selectLgd['district_id'])) {
-                $this->filterDistrict = (int) Crypt::decryptString($selectLgd['district_id']);
-            }
-            if (!empty($selectLgd['block_id'])) {
-                $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['block_id']);
-            }
-            if (!empty($selectLgd['subdivision_id'])) {
-                $this->filterSubdivision = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-            }
-            if (!empty($selectLgd['municipalitiy_id'])) {
-                $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['municipalitiy_id']);
-            }
-            if (!empty($selectLgd['ward_id'])) {
-                $this->filterGpWard = (int) Crypt::decryptString($selectLgd['ward_id']);
-            }
-            if (!empty($selectLgd['panchayat_id'])) {
-                $this->filterGpWard = (int) Crypt::decryptString($selectLgd['panchayat_id']);
+        if (session()->has('ay_ben_listing_filters')) {
+            $selectLgd = session('ay_ben_listing_filters');
+            $this->filterDistrict = $selectLgd['district_id'] ?? null;
+            $this->filterRuralUrban = $selectLgd['rural_urban'] ?? null;
+            $this->filterSubdivision = $selectLgd['subdivision_id'] ?? null;
+            $this->filterBlockUrban = $selectLgd['blockurban'] ?? null;
+            $this->filterGpWard = $selectLgd['gp_ward'] ?? null;
+        } else {
+            $selectLgd = session('lgd_session');
+            if (!empty($selectLgd)) {
+                if (!empty($selectLgd['district_id'])) {
+                    $this->filterDistrict = (int) Crypt::decryptString($selectLgd['district_id']);
+                }
+                if (!empty($selectLgd['block_id'])) {
+                    $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['block_id']);
+                }
+                if (!empty($selectLgd['subdivision_id'])) {
+                    $this->filterSubdivision = (int) Crypt::decryptString($selectLgd['subdivision_id']);
+                }
+                if (!empty($selectLgd['municipalitiy_id'])) {
+                    $this->filterBlockUrban = (int) Crypt::decryptString($selectLgd['municipalitiy_id']);
+                }
+                if (!empty($selectLgd['ward_id'])) {
+                    $this->filterGpWard = (int) Crypt::decryptString($selectLgd['ward_id']);
+                }
+                if (!empty($selectLgd['panchayat_id'])) {
+                    $this->filterGpWard = (int) Crypt::decryptString($selectLgd['panchayat_id']);
+                }
             }
         }
     }
@@ -93,6 +106,12 @@ class AYBenListingMaster extends Component
     public function setReportType($newType)
     {
         $newType = strtoupper($newType);
+
+        if ($newType === 'SELECT') {
+            session()->forget('ay_ben_listing_report_type');
+        } else {
+            session()->put('ay_ben_listing_report_type', $newType);
+        }
 
         if ($newType === 'S' && !\App\Helpers\WorkFlowPermissionHelper::canAyBenListingSubmitted()) {
             abort(403);
@@ -200,6 +219,13 @@ class AYBenListingMaster extends Component
     #[On('filtersApplied')]
     public function handleFiltersApplied($filters)
     {
+        if (!empty($filters['is_reset'])) {
+            session()->forget('ay_ben_listing_filters');
+        } else {
+            session()->put('ay_ben_listing_filters', $filters);
+            session()->put('ay_ben_listing_report_type', $this->type);
+        }
+
         $this->filterDistrict = $filters['district_id'] ?? null;
         $this->filterRuralUrban = $filters['rural_urban'] ?? null;
         $this->filterSubdivision = $filters['subdivision_id'] ?? null;
@@ -315,14 +341,17 @@ class AYBenListingMaster extends Component
         }
 
         // Base Query Builder
-        $query = \Illuminate\Support\Facades\DB::connection($this->conn)
+        $query = DB::connection($this->conn)
             ->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', 'f.id', '=', 'fm.family_id')
+            ->join('dbt_apy.family_members as fm', function ($join) {
+                $join->on('f.id', '=', 'fm.family_id')
+                    ->on('f.lgd_district_code', '=', 'fm.lgd_district_code');
+            })
+            ->where('f.lgd_district_code', (int) $effectiveDistrictId)
+            ->where('fm.lgd_district_code', (int) $effectiveDistrictId)
             ->where('fm.applying_for_annapurna_bhandar', true)
             ->where('f.is_deleted', false)
             ->where('fm.is_deleted', false)
-            ->where('f.lgd_district_code', (int) $effectiveDistrictId)
-            ->where('fm.lgd_district_code', (int) $effectiveDistrictId)
             ->orderBy('f.app_serial')->orderBy('fm.family_serial')->orderBy('f.lgd_district_code')->orderBy('f.lgd_block_mc_code')->orderBy('f.lgd_gp_ward_code')->orderBy('fm.member_name');
 
         // Apply Report Type filters

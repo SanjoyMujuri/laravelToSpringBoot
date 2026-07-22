@@ -299,7 +299,7 @@
                 </div>
 
                 <div class="mb-4">
-                    <livewire:filter-lgd-master :button_show="1" />
+                    <livewire:filter-lgd-master :button_show="1" session_key="ay_ben_listing_filters" />
                 </div>
 
                 @if(empty($filterDistrict))
