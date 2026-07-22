@@ -289,7 +289,7 @@
 
             {{-- Modal Footer --}}
             <div class="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700">
-                @if($isPaymentFailedModal || $isNotAvailableInDbModal)
+                @if($isPaymentFailedModal || $isNotAvailableInDbModal || $showCorrectionBtn)
                 <button type="button" wire:click="handleInformationCorrected" wire:confirm="Are you sure you want to correct this information?"
                     class="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-all duration-200">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">

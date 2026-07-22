@@ -27,6 +27,7 @@ class TrackApplicantStatus1 extends Component
     public $selectedMemberId = null;
     public bool $isPaymentFailedModal = false;
     public bool $isNotAvailableInDbModal = false;
+    public bool $showCorrectionBtn = false;
 
     protected $validationAttributes = [
         'selected_district' => 'district',
@@ -390,11 +391,13 @@ class TrackApplicantStatus1 extends Component
                 $isPaymentFailed = true;
             }
 
-            if ($seedingStatusStr === '2' || $statusStr === '2') {
+            if ($seedingStatusStr !== null && $seedingStatusStr !== '00' && $seedingStatusStr !== 'N/A') {
                 $isNotAvailableInDb = true;
-                if ($statusStr === '2') {
-                    $isPaymentFailed = false; // ensure we don't mix them up
-                }
+            }
+
+            if ($statusStr === '2') {
+                $isNotAvailableInDb = true;
+                $isPaymentFailed = false; // ensure we don't mix them up
             }
         }
 
@@ -452,6 +455,7 @@ class TrackApplicantStatus1 extends Component
         $this->isPaymentFailedModal = (bool) $isPaymentFailed;
         $this->isNotAvailableInDbModal = (bool) $isNotAvailableInDb;
         $this->paymentDetails = null;
+        $this->showCorrectionBtn = false;
 
         try {
             $connection = ZoneDB::getReadConnection((int) $this->selected_district);
@@ -470,8 +474,12 @@ class TrackApplicantStatus1 extends Component
                     $payDesc = config("constants.payment_status_descriptions.{$payStatus}") ?? 'Unknown Status';
                     $this->paymentDetails = [
                         'has_payment_status' => true,
+                        'payment_status_code' => $payStatus,
                         'payment_status_text' => "{$payStatus} - {$payDesc}",
                     ];
+                    if ($payStatus !== '0' && $payStatus !== '00' && $payStatus !== 'N/A') {
+                        $this->showCorrectionBtn = true;
+                    }
                 } else {
                     $seedStatus = isset($details->aadhaar_seeding_status) ? trim($details->aadhaar_seeding_status) : '';
                     $seedDesc = config("constants.aadhaar_seeding_status_descriptions.{$seedStatus}") ?? null;
@@ -479,9 +487,13 @@ class TrackApplicantStatus1 extends Component
 
                     $this->paymentDetails = [
                         'has_payment_status' => false,
+                        'aadhaar_seeding_status_code' => $seedStatus,
                         'aadhaar_seeding_status_text' => $seedingStatusText,
                         'aadhaar_seeding_remarks' => $details->aadhaar_seeding_remarks ?? 'N/A',
                     ];
+                    if ($seedStatus !== '00' && $seedStatus !== 'N/A') {
+                        $this->showCorrectionBtn = true;
+                    }
                 }
             } else {
                 $this->paymentDetails = [
@@ -510,6 +522,7 @@ class TrackApplicantStatus1 extends Component
         $this->selectedMemberId = null;
         $this->isPaymentFailedModal = false;
         $this->isNotAvailableInDbModal = false;
+        $this->showCorrectionBtn = false;
     }
 
     public function handleInformationCorrected()
