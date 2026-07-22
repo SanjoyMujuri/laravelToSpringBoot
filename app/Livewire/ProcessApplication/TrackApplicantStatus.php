@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Facades\ZoneDB;
+use App\Models\Block;
+use App\Models\Municipality;
+use App\Models\Panchayat;
+use App\Models\Ward;
 
 class TrackApplicantStatus extends Component
 {
@@ -189,6 +193,8 @@ class TrackApplicantStatus extends Component
                     'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                     'fm.create_mode',
+                    'fm.lgd_block_mc_code',
+                    'fm.lgd_gp_ward_code',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false);
@@ -228,6 +234,8 @@ class TrackApplicantStatus extends Component
                     'fm.applying_for_annapurna_bhandar',
                     'fm.family_id',
                     'fm.create_mode',
+                    'fm.lgd_block_mc_code',
+                    'fm.lgd_gp_ward_code',
                 ])
                 ->where('fm.is_deleted', false);
 
@@ -274,6 +282,17 @@ class TrackApplicantStatus extends Component
     {
         $appSerial = $row['app_serial'] ?? $row['appaserial'] ?? 'N/A';
         $distCode = $row['lgd_district_code'] ?? $row['created_by_dist_code'] ?? '';
+        $blockMcNo = $row['lgd_block_mc_code'];
+        $gpWardNo = $row['lgd_gp_ward_code'];
+        $blockMcName = '';
+        $gpWardName = '';
+        if (strlen((string)$blockMcNo) == 4) {
+            $blockMcName = 'Block - ' . Block::where('lgd_code', $blockMcNo)->first()->name;
+            $gpWardName = 'Panchayat - ' . Panchayat::where('lgd_code', $gpWardNo)->first()->name;
+        } else {
+            $blockMcName = 'Municipality - ' . Municipality::where('lgd_code', $blockMcNo)->first()->name;
+            $gpWardName = 'Ward - ' . Ward::where('lgd_code', $gpWardNo)->first()->name;
+        }
         $detailStatus = $row['detail_status'] ?? null;
         $isEligible = ($detailStatus !== null && (int)$detailStatus === -1) ? false : true;
         $showPayDetails = 0;
@@ -363,6 +382,8 @@ class TrackApplicantStatus extends Component
             'ekyc_issue' => null,
             'raw_data' => $row,
             'show_pay_details' => $showPayDetails,
+            'blockMcName' => $blockMcName,
+            'gpWardName' => $gpWardName,
         ];
     }
 

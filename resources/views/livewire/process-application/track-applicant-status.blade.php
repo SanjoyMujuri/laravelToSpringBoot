@@ -75,15 +75,15 @@
                             @endif
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
-                            @if($search_type === 'aadhaar_no') 
-                                maxlength="12" 
-                                oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')" 
-                            @elseif($search_type === 'mobile_no') 
-                                maxlength="10" 
-                                oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')" 
-                            @elseif($search_type === 'application_id') 
-                                maxlength="12" 
-                                oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')" 
+                            @if($search_type==='aadhaar_no' )
+                            maxlength="12"
+                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
+                            @elseif($search_type==='mobile_no' )
+                            maxlength="10"
+                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
+                            @elseif($search_type==='application_id' )
+                            maxlength="12"
+                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
                             @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                             placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
@@ -150,6 +150,8 @@
                                     <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Mobile No</th>
                                     <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Aadhaar No</th>
                                     <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Entry Mode</th>
+                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Block/Municipality Name</th>
+                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Panchayat/Ward Name</th>
                                     <th scope="col" class="px-6 py-3.5 text-center whitespace-nowrap">Status</th>
                                 </tr>
                             </thead>
@@ -175,22 +177,28 @@
                                     </td>
                                     <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                         @if(($result['entry_mode'] ?? 'N/A') === 'Office')
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
-                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                                </svg>
-                                                Office
-                                            </span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                            </svg>
+                                            Office
+                                        </span>
                                         @elseif(($result['entry_mode'] ?? 'N/A') === 'Citizen')
-                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400">
-                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                                </svg>
-                                                Citizen
-                                            </span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                            </svg>
+                                            Citizen
+                                        </span>
                                         @else
-                                            <span class="text-gray-500">{{ $result['entry_mode'] ?? 'N/A' }}</span>
+                                        <span class="text-gray-500">{{ $result['entry_mode'] ?? 'N/A' }}</span>
                                         @endif
+                                    </td>
+                                    <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                        {{ $result['blockMcName'] }}
+                                    </td>
+                                    <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                        {{ $result['gpWardName'] }}
                                     </td>
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @php
@@ -334,44 +342,44 @@
     @endif
 
     <script>
-    function validateTrackForm(event) {
-        let dist = document.getElementById('selected_district').value;
-        let type = document.getElementById('search_type').value;
-        let val = document.getElementById('search_value').value.trim();
-        
-        let errorDistrict = document.getElementById('error-district');
-        let errorValue = document.getElementById('error-value');
-        
-        if (errorDistrict) errorDistrict.innerText = '';
-        if (errorValue) errorValue.innerText = '';
-        
-        let hasError = false;
-        if (!dist) {
-            if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
-            hasError = true;
-        }
-        if (!val) {
-            if (errorValue) errorValue.innerText = 'Please enter a search value.';
-            hasError = true;
-        } else {
-            if (type === 'aadhaar_no' && val.length !== 12) {
-                if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
-                hasError = true;
-            } else if (type === 'mobile_no' && val.length !== 10) {
-                if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
-                hasError = true;
-            } else if (type === 'application_id' && val.length !== 12) {
-                if (errorValue) errorValue.innerText = 'Application ID must be 12 digits.';
+        function validateTrackForm(event) {
+            let dist = document.getElementById('selected_district').value;
+            let type = document.getElementById('search_type').value;
+            let val = document.getElementById('search_value').value.trim();
+
+            let errorDistrict = document.getElementById('error-district');
+            let errorValue = document.getElementById('error-value');
+
+            if (errorDistrict) errorDistrict.innerText = '';
+            if (errorValue) errorValue.innerText = '';
+
+            let hasError = false;
+            if (!dist) {
+                if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
                 hasError = true;
             }
+            if (!val) {
+                if (errorValue) errorValue.innerText = 'Please enter a search value.';
+                hasError = true;
+            } else {
+                if (type === 'aadhaar_no' && val.length !== 12) {
+                    if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
+                    hasError = true;
+                } else if (type === 'mobile_no' && val.length !== 10) {
+                    if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
+                    hasError = true;
+                } else if (type === 'application_id' && val.length !== 12) {
+                    if (errorValue) errorValue.innerText = 'Application ID must be 12 digits.';
+                    hasError = true;
+                }
+            }
+
+            if (hasError) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return false;
+            }
+            return true;
         }
-        
-        if (hasError) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            return false;
-        }
-        return true;
-    }
     </script>
 </div>
