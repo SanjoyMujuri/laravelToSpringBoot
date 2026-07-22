@@ -2,7 +2,16 @@
     <x-errors class="mt-6" />
     <x-success class="mt-6" />
 
-    <form class="mt-4 space-y-4" action="{{ route('loginPost') }}" method="POST" x-data="{ loading: false }" x-on:submit="loading = true">
+    <form class="mt-4 space-y-4" action="{{ route('loginPost') }}" method="POST" x-data="{ loading: false }" x-on:submit="
+        loading = true;
+        let pwdInput = document.getElementById('password');
+        if (pwdInput && pwdInput.value) {
+            let key = CryptoJS.enc.Utf8.parse('{{ config('app.encryption_key') }}');
+            let iv = CryptoJS.enc.Utf8.parse('{{ config('app.encryption_iv') }}');
+            let encrypted = CryptoJS.AES.encrypt(pwdInput.value, key, { iv: iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }).toString();
+            pwdInput.value = encrypted;
+        }
+    ">
         @csrf
         <div>
             <x-publicForm.text-input id="mobile" name="mobile_no" placeholder="Mobile Number" maxlength="10" autofocus
