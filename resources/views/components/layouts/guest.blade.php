@@ -29,6 +29,7 @@
     {{-- assetBaseUrl removed — exposes server path (security) --}}
     <!-- PWA -->
     <meta name="theme-color" content="#e67e22"/>
+    @include('partials.anti_inspect')
 </head>
 
 <body class="min-h-screen bg-cover bg-center bg-no-repeat bg-white bg-login-cover">

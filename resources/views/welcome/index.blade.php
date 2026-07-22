@@ -1000,6 +1000,7 @@
             border-top: 1px solid var(--border);
         }
     </style>
+    @include('partials.anti_inspect')
 </head>
 
 <body>
