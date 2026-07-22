@@ -149,7 +149,7 @@
     <div class="container">
         <div class="emoji-wrapper">🚦</div>
         <h2>Slow Down</h2>
-        <p>{{ ($exception->getMessage() && !in_array($exception->getMessage(), ['Too Many Attempts.', 'Too Many Requests.', 'Too Many Requests'])) ? $exception->getMessage() : "🤖 ওয়াও, টার্বো স্পিড সনাক্ত হয়েছে! রিকোয়েস্টের গতি নেটওয়ার্কের সর্বোচ্চ ক্ষমতা অতিক্রম করেছে। সুরক্ষা প্রোটোকল সক্রিয়: ২ মিনিটের সিস্টেম কুলডাউন শুরু হয়েছে। এক কাপ চা/কফি খেয়ে নিন এবং কিছুক্ষণ পর আবার চেষ্টা করুন।" }}</p>
+        <p>{{ ($exception->getMessage() && !in_array($exception->getMessage(), ['Too Many Attempts.', 'Too Many Requests.'])) ? $exception->getMessage() : "You're moving a bit too fast for us. We've placed a temporary 2-minute cooldown on your requests. Grab a glass of water and try again in a few minutes!" }}</p>
         <a href="{{ url('/') }}" class="btn-home">
             <div class="btn-content">
                 <svg class="icon-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
