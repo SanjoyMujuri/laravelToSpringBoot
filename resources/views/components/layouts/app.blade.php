@@ -17,7 +17,31 @@
     <!-- CSRF Token — dynamically generated per session, used by Livewire & JS -->
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <!-- Styles -->
+    <!-- Styles & Scripts -->
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.store('app', {
+                sidebar: window.innerWidth >= 1024,
+                init() {
+                    window.addEventListener('resize', () => {
+                        if (window.innerWidth < 1024) {
+                            if (this.sidebar) this.sidebar = false;
+                        } else {
+                            if (!this.sidebar) this.sidebar = true;
+                        }
+                    });
+                },
+                toggleSidebar() {
+                    this.sidebar = !this.sidebar;
+                    this.activeMenu = null;
+                },
+                mode: 'light',
+                toggleMode(mode) {
+                    this.mode = mode;
+                }
+            });
+        });
+    </script>
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="{{ asset('js/chart.js') }}"></script>
@@ -57,30 +81,6 @@
             </div>
         </div>
     </div>
-    <script>
-        document.addEventListener('alpine:init', () => {
-            Alpine.store('app', {
-                sidebar: window.innerWidth >= 1024,
-                init() {
-                    window.addEventListener('resize', () => {
-                        if (window.innerWidth < 1024) {
-                            if (this.sidebar) this.sidebar = false;
-                        } else {
-                            if (!this.sidebar) this.sidebar = true;
-                        }
-                    });
-                },
-                toggleSidebar() {
-                    this.sidebar = !this.sidebar;
-                    this.activeMenu = null;
-                },
-                mode: 'light',
-                toggleMode(mode) {
-                    this.mode = mode;
-                }
-            });
-        });
-    </script>
     @livewireScripts
     @if (session()->has('toastr'))
         <script>
