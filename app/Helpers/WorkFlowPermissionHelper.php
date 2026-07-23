@@ -512,6 +512,14 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-consolidated-mis-july', $schemeId);
     }
+    public static function canConsolidationSumarizedStatusMisReport($schemeId = null): bool
+    {
+        return self::hasPermission('consolidation-summarized-status-mis-report', $schemeId);
+    }
+    public static function canAnyConsolidationSumarizedMISMenu($schemeId = null): bool
+    {
+        return self::hasPermission('view-consolidation-summarized-mis-menu', $schemeId);
+    }
 
 
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool

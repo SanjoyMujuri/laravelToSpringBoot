@@ -487,6 +487,23 @@ class MenuHelper
                     ],
                 ],
             ],
+            [
+                'label' => 'Consolidation Sumarized MIS',
+                'key' => 'ConsolidationSumarizedMIS',
+                'icon' => $icons['report_chart'],
+                'permission' => 'canAnyConsolidationSumarizedMISMenu',
+                'children' => [
+                    [
+                        'label' => 'Consolidation Sumarized Status MIS',
+                        'route' => 'ay-consolidated-status-report',
+                        'permission' => 'canConsolidationSumarizedStatusMisReport',
+                        'icon' => $icons['levelcode_icon'],
+                        'level_code' => 908,
+                    ],
+
+                ],
+            ],
+
         ];
     }
 }
