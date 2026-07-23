@@ -42,8 +42,8 @@ class VerifierIndexTable extends Component
     public $accepted_applications_conn = true;
     public $july_lot_conn = true;
     public $paid_on_june_conn = false;
-    public $jks_entry_conn = false;
-    public $physical_application_conn = false;
+    public $jks_entry_conn = true;
+    public $physical_application_conn = true;
 
     protected $queryString = [
         'search' => ['except' => ''],

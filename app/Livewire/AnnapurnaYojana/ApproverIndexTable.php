@@ -38,8 +38,8 @@ class ApproverIndexTable extends Component
     public $verified_conn = false;
     public $july_lot_conn = true;
     public $paid_on_june_conn = false;
-    public $jks_entry_conn = false;
-    public $physical_application_conn = false;
+    public $jks_entry_conn = true;
+    public $physical_application_conn = true;
     public int $approver_filter = 7; // 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
 
     protected $queryString = [
