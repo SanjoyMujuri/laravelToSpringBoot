@@ -29,10 +29,11 @@
                         class="inline-flex items-center px-3 py-1 text-xs font-bold text-teal-950 bg-teal-100 rounded-full shadow-sm">
                         {{ count($reportData) }} {{ $locationLabel }}{{ count($reportData) > 1 ? 's' : '' }}
                     </span>
-                    <button wire:click="exportExcel" class="inline-flex items-center gap-2 px-3 py-1.5
-                                    bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg
-                                    border border-emerald-500 shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                                    focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                    <button wire:click="exportExcel"
+                        class="inline-flex items-center gap-2 px-3 py-1.5
+                                                                bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg
+                                                                border border-emerald-500 shadow-sm transition-all duration-200 transform hover:scale-[1.02]
+                                                                focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
                             stroke="currentColor" class="w-4 h-4">
                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -69,6 +70,14 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
                                 <div class="flex flex-col items-center gap-1">
+                                    Total Reverted<br><span class="font-normal opacity-90 text-[11px]">(No.
+                                        Members)</span>
+                                </div>
+                            </th>
+
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
+                                <div class="flex flex-col items-center gap-1">
                                     Total Enquiry Pending<br><span class="font-normal opacity-90 text-[11px]">(No.
                                         Members)</span>
                                 </div>
@@ -93,16 +102,22 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
                                 <div class="flex flex-col items-center gap-1">
-                                    Total Approved<br><span
-                                        class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                    Total Further Verification Required<br><span
+                                        class="font-normal opacity-90 text-[11px]">(No.
+                                        Members)</span>
+                                </div>
+                            </th>
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
+                                <div class="flex flex-col items-center gap-1">
+                                    Total Approved<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                                 </div>
                             </th>
 
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
                                 <div class="flex flex-col items-center gap-1">
-                                    Total Rejected<br><span
-                                        class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                    Total Rejected<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                                 </div>
                             </th>
                         </tr>
@@ -127,6 +142,10 @@
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                    {{ number_format($row['total_reverted']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_enquiry_pending']) }}
                                 </td>
 
@@ -136,6 +155,10 @@
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_verification_done']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                    {{ number_format($row['total_verification_required']) }}
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
@@ -163,7 +186,9 @@
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_annapurna_applied']) }}
                                 </td>
-
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                    {{ number_format($totals['total_reverted']) }}
+                                </td>
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_enquiry_pending']) }}
                                 </td>
@@ -175,7 +200,9 @@
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_verification_done']) }}
                                 </td>
-
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                    {{ number_format($totals['total_verification_required']) }}
+                                </td>
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_approved']) }}
                                 </td>
