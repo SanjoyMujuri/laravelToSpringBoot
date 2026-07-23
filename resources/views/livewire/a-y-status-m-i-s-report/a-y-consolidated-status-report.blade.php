@@ -31,9 +31,9 @@
                     </span>
                     <button wire:click="exportExcel"
                         class="inline-flex items-center gap-2 px-3 py-1.5
-                                                                bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg
-                                                                border border-emerald-500 shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                                                                focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                                                                                bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg
+                                                                                border border-emerald-500 shadow-sm transition-all duration-200 transform hover:scale-[1.02]
+                                                                                focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
                             stroke="currentColor" class="w-4 h-4">
                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -79,6 +79,13 @@
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
                                 <div class="flex flex-col items-center gap-1">
                                     Total Enquiry Pending<br><span class="font-normal opacity-90 text-[11px]">(No.
+                                        Members)</span>
+                                </div>
+                            </th>
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
+                                <div class="flex flex-col items-center gap-1">
+                                    Total Enquiry Not Open<br><span class="font-normal opacity-90 text-[11px]">(No.
                                         Members)</span>
                                 </div>
                             </th>
@@ -150,6 +157,10 @@
                                 </td>
 
                                 <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
+                                    {{ number_format($row['total_enquiry_not_open']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_enquiry_done']) }}
                                 </td>
 
@@ -191,6 +202,9 @@
                                 </td>
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_enquiry_pending']) }}
+                                </td>
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
+                                    {{ number_format($totals['total_enquiry_not_open']) }}
                                 </td>
 
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
