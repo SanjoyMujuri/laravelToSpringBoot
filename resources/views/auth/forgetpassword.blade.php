@@ -46,45 +46,4 @@
             </button>
         </div> -->
     </form>
-
-    <script>
-        function refreshCaptcha(btn) {
-            let button = btn || (event && event.currentTarget);
-            let svg = button ? button.querySelector('svg') : null;
-            let container = document.getElementById('captcha-container');
-
-            if (button) button.disabled = true;
-            if (svg) svg.classList.add('animate-spin');
-
-            function stopSpinner() {
-                if (button) button.disabled = false;
-                if (svg) svg.classList.remove('animate-spin');
-            }
-
-            fetch("{{ route('refresh-captcha') }}")
-                .then(response => response.text())
-                .then(data => {
-                    if (container) {
-                        container.innerHTML = data;
-                        let img = container.querySelector('img');
-                        if (img) {
-                            let tempImg = new Image();
-                            tempImg.onload = tempImg.onerror = stopSpinner;
-                            tempImg.src = img.src;
-                        } else {
-                            stopSpinner();
-                        }
-                    } else {
-                        stopSpinner();
-                    }
-                })
-                .catch(err => stopSpinner());
-        }
-
-        function encryptPasswordsforLoginForm() {
-            encryptPasswords(
-                document.getElementById('password'),
-            );
-        }
-    </script>
 </x-layouts.guest>
