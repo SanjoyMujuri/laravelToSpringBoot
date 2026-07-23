@@ -52,6 +52,23 @@ $pageIcon = 'fas fa-file-alt';
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
 
+    <!-- Alpine Store -->
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.store('app', {
+                sidebar: true,
+                toggleSidebar() {
+                    this.sidebar = !this.sidebar;
+                    this.activeMenu = null;
+                },
+                mode: 'light',
+                toggleMode(mode) {
+                    this.mode = mode;
+                }
+            });
+        });
+    </script>
+
     <!-- Styles -->
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -484,21 +501,6 @@ $pageIcon = 'fas fa-file-alt';
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    <script>
-        document.addEventListener('alpine:init', () => {
-            Alpine.store('app', {
-                sidebar: true,
-                toggleSidebar() {
-                    this.sidebar = !this.sidebar;
-                    this.activeMenu = null;
-                },
-                mode: 'light',
-                toggleMode(mode) {
-                    this.mode = mode;
-                }
-            });
-        });
-    </script>
     @livewireScripts
     @if (session()->has('toastr'))
     <script>

@@ -11,6 +11,10 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        // Content Security Policy (CSP)
+        $csp = "default-src 'self'; font-src 'self' data:; img-src * data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline';";
+        $response->headers->set('Content-Security-Policy', $csp);
+
         // Prevent clickjacking
         $response->headers->set('X-Frame-Options', 'DENY');
 
