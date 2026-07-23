@@ -137,35 +137,35 @@
                                     {{ $row['location_name'] }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_annapurna_applied']) }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_reverted']) }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_enquiry_pending']) }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_enquiry_done']) }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_verification_done']) }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_verification_required']) }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_approved']) }}
                                 </td>
 
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-teal-800">
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_rejected']) }}
                                 </td>
 
@@ -183,31 +183,31 @@
                                     Grand Total:
                                 </td>
 
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_annapurna_applied']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_reverted']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_enquiry_pending']) }}
                                 </td>
 
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_enquiry_done']) }}
                                 </td>
 
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_verification_done']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_verification_required']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_approved']) }}
                                 </td>
 
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-teal-200 text-teal-900">
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_rejected']) }}
                                 </td>
 

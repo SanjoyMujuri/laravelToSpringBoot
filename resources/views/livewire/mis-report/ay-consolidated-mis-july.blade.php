@@ -61,7 +61,21 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
                                 <div class="flex flex-col items-center gap-1">
+                                    Total Annapurna Applications - July<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                </div>
+                            </th>
+
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
+                                <div class="flex flex-col items-center gap-1">
                                     Enquiry Pending<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                </div>
+                            </th>
+
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
+                                <div class="flex flex-col items-center gap-1">
+                                    Revert<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                                 </div>
                             </th>
 
@@ -71,6 +85,7 @@
                                     Verification Pending<br><span class="font-normal opacity-90 text-[11px]">(Enquiry Done)</span>
                                 </div>
                             </th>
+
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
                                 <div class="flex flex-col items-center gap-1">
@@ -89,13 +104,6 @@
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
                                 <div class="flex flex-col items-center gap-1">
                                     Approval Done<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
-                                </div>
-                            </th>
-
-                            <th
-                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
-                                <div class="flex flex-col items-center gap-1">
-                                    Revert<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                                 </div>
                             </th>
 
@@ -123,12 +131,21 @@
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
+                                    {{ number_format($row['total_annapurna_applied_july']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['enquiry_pending']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
+                                    {{ number_format($row['revert']) }}
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['verification_pending']) }}
                                 </td>
+
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['further_verification_req']) }}
                                 </td>
@@ -139,10 +156,6 @@
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['approval_done']) }}
-                                </td>
-
-                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
-                                    {{ number_format($row['revert']) }}
                                 </td>
 
                                 <td
@@ -165,12 +178,21 @@
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
+                                    {{ number_format($totals['total_annapurna_applied_july']) }}
+                                </td>
+
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
                                     {{ number_format($totals['enquiry_pending']) }}
+                                </td>
+
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
+                                    {{ number_format($totals['revert']) }}
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
                                     {{ number_format($totals['verification_pending']) }}
                                 </td>
+
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
                                     {{ number_format($totals['further_verification_req']) }}
                                 </td>
@@ -181,10 +203,6 @@
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
                                     {{ number_format($totals['approval_done']) }}
-                                </td>
-
-                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
-                                    {{ number_format($totals['revert']) }}
                                 </td>
 
                                 <td
