@@ -68,6 +68,13 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
                                 <div class="flex flex-col items-center gap-1">
+                                    Revert<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                </div>
+                            </th>
+
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
+                                <div class="flex flex-col items-center gap-1">
                                     Enquiry Pending<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                                 </div>
                             </th>
@@ -75,7 +82,7 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
                                 <div class="flex flex-col items-center gap-1">
-                                    Revert<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                    Enquiry Done<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
                                 </div>
                             </th>
 
@@ -96,7 +103,14 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
                                 <div class="flex flex-col items-center gap-1">
-                                    Verification Complete<br><span class="font-normal opacity-90 text-[11px]">(Approval Pending)</span>
+                                    Verification Done<br><span class="font-normal opacity-90 text-[11px]">(No. Members)</span>
+                                </div>
+                            </th>
+
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
+                                <div class="flex flex-col items-center gap-1">
+                                    Approval Pending<br><span class="font-normal opacity-90 text-[11px]">(Approval Pending)</span>
                                 </div>
                             </th>
 
@@ -135,11 +149,15 @@
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
+                                    {{ number_format($row['revert']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['enquiry_pending']) }}
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
-                                    {{ number_format($row['revert']) }}
+                                    {{ number_format($row['enquiry_done']) }}
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
@@ -152,6 +170,10 @@
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
                                     {{ number_format($row['verification_complete']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
+                                    {{ number_format($row['approval_pending']) }}
                                 </td>
 
                                 <td class="px-3 py-2 text-center text-sm font-semibold border border-gray-200 text-blue-800">
@@ -182,11 +204,15 @@
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
+                                    {{ number_format($totals['revert']) }}
+                                </td>
+
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
                                     {{ number_format($totals['enquiry_pending']) }}
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
-                                    {{ number_format($totals['revert']) }}
+                                    {{ number_format($totals['enquiry_done']) }}
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
@@ -199,6 +225,10 @@
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
                                     {{ number_format($totals['verification_complete']) }}
+                                </td>
+
+                                <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
+                                    {{ number_format($totals['approval_pending']) }}
                                 </td>
 
                                 <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">

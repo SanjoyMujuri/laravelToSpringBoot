@@ -12,11 +12,11 @@ class SecurityHeaders
         $response = $next($request);
 
         // Content Security Policy (CSP)
-        $csp = "default-src 'self'; font-src 'self' data:; img-src * data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline';";
+        $csp = "default-src 'self'; font-src 'self' data: https:; img-src * data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https:; frame-src 'self' blob: data:; object-src 'self' blob: data:; frame-ancestors 'self';";
         $response->headers->set('Content-Security-Policy', $csp);
 
         // Prevent clickjacking
-        $response->headers->set('X-Frame-Options', 'DENY');
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
 
         // Prevent MIME type sniffing
         $response->headers->set('X-Content-Type-Options', 'nosniff');

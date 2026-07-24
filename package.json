@@ -19,6 +19,7 @@
         "@tailwindcss/vite": "^4.1.11",
         "crypto-js": "^4.2.0",
         "highcharts": "^12.6.0",
+        "pdfjs-dist": "^6.1.200",
         "sortablejs": "^1.15.6",
         "toastr": "^2.1.4"
     }
