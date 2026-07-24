@@ -139,7 +139,10 @@ class GenerateConstituencyPdfReport extends Command
     {
         $query = DB::connection($this->dbConnection)
             ->table($this->tableName . ' as fm')
-            ->joinRaw('JOIN cross_check.mas_assemblies as ma ON fm.assembly_constituency_no = ma.id::text')
+            ->join('cross_check.mas_assemblies as ma', function ($join) {
+                // Use whereRaw() inside the join closure for PostgreSQL type-cast
+                $join->whereRaw('fm.assembly_constituency_no = ma.id::text');
+            })
             ->whereNotNull('fm.assembly_constituency_no')
             ->where('fm.assembly_constituency_no', '<>', '')
             ->selectRaw('DISTINCT fm.assembly_constituency_no, ma.text as assembly_text')
