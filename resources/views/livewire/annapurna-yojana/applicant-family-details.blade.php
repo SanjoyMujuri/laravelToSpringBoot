@@ -1,4 +1,11 @@
-<div class="w-full space-y-6 pb-12" x-data="{
+<div class="w-full space-y-6 pb-12" x-data="(function(){
+    // pdfDoc and pdfBuffer are kept OUTSIDE Alpine reactive state intentionally.
+    // PDF.js v6+ uses ES private class fields internally. Alpine wraps x-data in a
+    // JavaScript Proxy for reactivity, and private fields cannot be read through a
+    // Proxy — causing 'TypeError: Cannot read from private field'. Storing them in
+    // a plain closure object bypasses this issue entirely.
+    const _pdfState = { doc: null, buffer: null };
+    return {
     activeMemberTab: {},
     aadhaarVisible: {},
     showAcceptModal: false,
@@ -30,18 +37,16 @@
     docUrlToView: '',
     docTypeToView: '',
     isLoadingDoc: false,
-    pdfDoc: null,
     pdfCurrentPage: 1,
     pdfTotalPages: 0,
-    pdfBuffer: null,
     openDocViewer(url) {
         this.isLoadingDoc = true;
         this.viewDocModal = true;
         this.docTypeToView = '';
-        this.pdfDoc = null;
+        _pdfState.doc = null;
+        _pdfState.buffer = null;
         this.pdfCurrentPage = 1;
         this.pdfTotalPages = 0;
-        this.pdfBuffer = null;
         if (this.docUrlToView) {
             URL.revokeObjectURL(this.docUrlToView);
             this.docUrlToView = '';
@@ -56,7 +61,7 @@
             .then(buffer => {
                 if (this.docTypeToView.includes('pdf') || url.toLowerCase().includes('.pdf')) {
                     this.docTypeToView = 'application/pdf';
-                    this.pdfBuffer = buffer;
+                    _pdfState.buffer = buffer;
                     this.isLoadingDoc = false;
                     this.$nextTick(() => this.renderPdf(buffer));
                 } else {
@@ -77,9 +82,12 @@
             return;
         }
         // workerSrc is already set globally in resources/js/app.js via npm pdfjs-dist
+        // NOTE: pdf (PDFDocumentProxy) is stored in _pdfState.doc — NOT in Alpine reactive
+        // data — because PDF.js v6+ uses ES private class fields which cannot be accessed
+        // through an Alpine/JavaScript Proxy (causes 'Cannot read from private field').
         const self = this;
         pdfjsLib.getDocument({ data: buffer }).promise.then(function(pdf) {
-            self.pdfDoc = pdf;
+            _pdfState.doc = pdf;
             self.pdfTotalPages = pdf.numPages;
             self.renderPage(1);
         }).catch(function(err) {
@@ -89,10 +97,10 @@
         });
     },
     renderPage(pageNum) {
-        if (!this.pdfDoc) return;
+        if (!_pdfState.doc) return;
         if (pageNum < 1 || pageNum > this.pdfTotalPages) return;
         const self = this;
-        this.pdfDoc.getPage(pageNum).then(function(page) {
+        _pdfState.doc.getPage(pageNum).then(function(page) {
             const canvas = document.getElementById('pdfjs-canvas');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
@@ -106,8 +114,8 @@
     },
     closeDocViewer() {
         this.viewDocModal = false;
-        this.pdfDoc = null;
-        this.pdfBuffer = null;
+        _pdfState.doc = null;
+        _pdfState.buffer = null;
         this.pdfCurrentPage = 1;
         this.pdfTotalPages = 0;
         if (this.docUrlToView) {
@@ -216,7 +224,7 @@
             }
         }
     }
-}">
+}; })()">
     {{-- Toast messages --}}
     @if (session()->has('success'))
         <div
@@ -569,8 +577,8 @@
         $familyDemoBg = $isApprover
             ? 'linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f766e 100%)'
             : 'linear-gradient(135deg, #1e1b4b 0%, #2e1065 50%, #4c1d95 100%)';
+        $familyDemoBgStyle = 'background: ' . $familyDemoBg . '; border: 1px solid rgba(255,255,255,0.08);';
     @endphp
-    @php $familyDemoBgStyle = "background: {$familyDemoBg}; border: 1px solid rgba(255,255,255,0.08);"; @endphp
     <div class="rounded-xl py-2 px-3 text-white flex flex-row items-center justify-between gap-1 shadow-sm overflow-hidden whitespace-nowrap"
         style="{!! $familyDemoBgStyle !!}">
 
