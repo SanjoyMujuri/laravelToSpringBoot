@@ -21,6 +21,12 @@ class AssemblyWiseEnquiryReportController extends Controller
         $assemblyId = $request->query('assembly_id');
         $search = $request->query('search', '');
 
+        if (str_contains((string)$assemblyId, '|')) {
+            [$dId, $aNo] = explode('|', (string)$assemblyId);
+            $districtId = $districtId ?: $dId;
+            $assemblyId = $aNo;
+        }
+
         if (empty($assemblyId)) {
             abort(400, 'Please select an Assembly first.');
         }
@@ -142,6 +148,12 @@ class AssemblyWiseEnquiryReportController extends Controller
         $districtId = $request->query('district_id');
         $assemblyId = $request->query('assembly_id');
         $search = $request->query('search', '');
+
+        if (str_contains((string)$assemblyId, '|')) {
+            [$dId, $aNo] = explode('|', (string)$assemblyId);
+            $districtId = $districtId ?: $dId;
+            $assemblyId = $aNo;
+        }
 
         if (empty($assemblyId)) {
             abort(400, 'Please select an Assembly first.');

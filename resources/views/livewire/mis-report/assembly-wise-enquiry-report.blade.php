@@ -91,7 +91,7 @@
                     <span>Download PDF</span>
                 </button>
 
-                <a href="{{ route('assembly-wise-enquiry-report.print', ['district_id' => $district_id, 'assembly_id' => $selectedAssemblyId, 'search' => $search]) }}"
+                <a href="{{ route('assembly-wise-enquiry-report.print', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no, 'search' => $search]) }}"
                     target="_blank"
                     title="Print or Save all records as PDF instantly"
                     class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-xl shadow-md transition-all hover:scale-[1.01] focus:ring-2 focus:ring-red-500">
