@@ -41,7 +41,7 @@ class AssemblyWiseEnquiryReportController extends Controller
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                 ->where('assembly_constituency_no', (string) $assemblyId);
 
             if (!empty($search)) {
@@ -57,27 +57,29 @@ class AssemblyWiseEnquiryReportController extends Controller
             $exportData = [];
             $index = 0;
 
-            foreach ($query->select([
-                'member_name',
-                'mobile_no',
-                'lgd_district_code',
-                'lgd_block_mc_code',
-                'lgd_gp_ward_code',
-                'address',
-                'app_serial',
-                'assembly_constituency_no',
-                'july_payment',
-                'lb_data_paid_apy',
-                'under_enquiry',
-                'jks_id',
-                'detail_status',
-                'next_level_role_id',
-                'family_id',
-                'application_status'
-            ])->orderBy('lgd_district_code', 'asc')
-              ->orderBy('lgd_block_mc_code', 'asc')
-              ->orderBy('lgd_gp_ward_code', 'asc')
-              ->cursor() as $row) {
+            foreach (
+                $query->select([
+                    'member_name',
+                    'mobile_no',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'address',
+                    'app_serial',
+                    'assembly_constituency_no',
+                    'july_payment',
+                    'lb_data_paid_apy',
+                    'under_enquiry',
+                    'jks_id',
+                    'detail_status',
+                    'next_level_role_id',
+                    'family_id',
+                    'application_status'
+                ])->orderBy('lgd_district_code', 'asc')
+                    ->orderBy('lgd_block_mc_code', 'asc')
+                    ->orderBy('lgd_gp_ward_code', 'asc')
+                    ->cursor() as $row
+            ) {
                 $index++;
                 $asmNo = $row->assembly_constituency_no;
                 $assemblyName = $assembliesMap[$asmNo] ?? $assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
@@ -122,11 +124,11 @@ class AssemblyWiseEnquiryReportController extends Controller
                 'generatedAt' => date('d-M-Y h:i:s A'),
                 'totalRecords' => count($exportData),
             ])
-            ->setPaper('a4', 'landscape')
-            ->setOption('isHtml5ParserEnabled', true)
-            ->setOption('isRemoteEnabled', false)
-            ->setOption('enable_font_subsetting', false)
-            ->setOption('dpi', 72);
+                ->setPaper('a4', 'landscape')
+                ->setOption('isHtml5ParserEnabled', true)
+                ->setOption('isRemoteEnabled', false)
+                ->setOption('enable_font_subsetting', false)
+                ->setOption('dpi', 72);
 
             return $pdf->download($fileName);
         } catch (\Exception $e) {
@@ -161,7 +163,7 @@ class AssemblyWiseEnquiryReportController extends Controller
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                 ->where('assembly_constituency_no', (string) $assemblyId);
 
             if (!empty($search)) {
@@ -192,9 +194,9 @@ class AssemblyWiseEnquiryReportController extends Controller
                 'family_id',
                 'application_status'
             ])->orderBy('lgd_district_code', 'asc')
-              ->orderBy('lgd_block_mc_code', 'asc')
-              ->orderBy('lgd_gp_ward_code', 'asc')
-              ->get();
+                ->orderBy('lgd_block_mc_code', 'asc')
+                ->orderBy('lgd_gp_ward_code', 'asc')
+                ->get();
 
             $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int)$assemblyId] ?? $assemblyId;
 
