@@ -17,7 +17,7 @@ class GenerateConstituencyPdfReport extends Command
     protected $signature = 'report:generate-constituency-pdf
                             {--constituencies=* : Constituency numbers to process (e.g. --constituencies=1 --constituencies=2)}
                             {--output=         : Output directory path for PDF files}
-                            {--chunk=2000      : Number of rows per PDF part (default: 2000)}';
+                            {--chunk=300       : Number of rows per PDF part (default: 300)}';
 
     /**
      * The console command description.
@@ -63,7 +63,7 @@ class GenerateConstituencyPdfReport extends Command
     public function handle(): int
     {
         // Increase resource limits for large dataset processing
-        ini_set('memory_limit', '1024M');
+        ini_set('memory_limit', '2048M');
         set_time_limit(0);
 
         // Determine target constituencies
@@ -77,7 +77,7 @@ class GenerateConstituencyPdfReport extends Command
         $outputDirectory = !empty($customOutputDir)
             ? rtrim($customOutputDir, '/\\')
             : storage_path($this->defaultOutputDir);
-        $chunkSize = max(500, (int) ($this->option('chunk') ?? 2000));
+        $chunkSize = max(100, (int) ($this->option('chunk') ?? 300));
 
         if (!File::exists($outputDirectory)) {
             File::makeDirectory($outputDirectory, 0755, true, true);
