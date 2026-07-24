@@ -135,6 +135,56 @@
         </tr>
     </table>
 
+    @if(!empty($summaryData['rows']))
+    <!-- Summary Section -->
+    <div style="font-weight: bold; font-size: 10px; color: #3730a3; margin-top: 10px; margin-bottom: 4px; text-transform: uppercase;">
+        Block / MC & GP / Ward Wise Summary Report
+    </div>
+    <table class="data-table" style="margin-bottom: 15px;">
+        <thead>
+            <tr>
+                <th width="4%" style="text-align: center;">Sl</th>
+                <th width="10%">Block/MC Code</th>
+                <th width="16%">Block/MC Name</th>
+                <th width="10%">GP/Ward Code</th>
+                <th width="16%">GP/Ward Name</th>
+                <th width="10%" style="text-align: right;">Total Applicants</th>
+                <th width="11%" style="text-align: right;">July Pay Get</th>
+                <th width="11%" style="text-align: right;">LB Paid APY Get</th>
+                <th width="11%" style="text-align: right;">Under Enquiry</th>
+                <th width="11%" style="text-align: right;">PAE Marking</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($summaryData['rows'] as $sIndex => $sRow)
+            <tr>
+                <td style="text-align: center;">{{ $sIndex + 1 }}</td>
+                <td>{{ $sRow['block_code'] }}</td>
+                <td>{{ $sRow['block_name'] }}</td>
+                <td>{{ $sRow['gp_code'] }}</td>
+                <td>{{ $sRow['gp_name'] }}</td>
+                <td style="text-align: right;">{{ number_format($sRow['total_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($sRow['july_payment_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($sRow['lb_data_paid_apy_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($sRow['under_enquiry_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($sRow['pae_marking_count']) }}</td>
+            </tr>
+            @endforeach
+            <tr style="font-weight: bold; background-color: #e0e7ff;">
+                <td colspan="5" style="text-align: right;">GRAND TOTAL</td>
+                <td style="text-align: right;">{{ number_format($summaryData['totals']['total_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($summaryData['totals']['july_payment_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($summaryData['totals']['lb_data_paid_apy_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($summaryData['totals']['under_enquiry_count']) }}</td>
+                <td style="text-align: right;">{{ number_format($summaryData['totals']['pae_marking_count']) }}</td>
+            </tr>
+        </tbody>
+    </table>
+    @endif
+
+    <div style="font-weight: bold; font-size: 10px; color: #3730a3; margin-top: 10px; margin-bottom: 4px; text-transform: uppercase;">
+        Detailed Beneficiary Listing
+    </div>
     <!-- Data Table -->
     <table class="data-table">
         <thead>
