@@ -2,7 +2,6 @@
 
 namespace App\Livewire\MisReport;
 
-use App\Facades\ZoneDB;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\DB;
@@ -60,14 +59,22 @@ class AssemblyWiseEnquiryReport extends Component
             return;
         }
 
-        $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $val);
-        if (!$selectedAssembly) {
-            $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $val);
+        if (str_contains($val, '|')) {
+            [$distCode, $asmNo] = explode('|', $val);
+            $this->district_id = (int) $distCode;
+            $this->assembly_constituency_no = (string) $asmNo;
+        } else {
+            $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $val);
+            if (!$selectedAssembly) {
+                $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $val);
+            }
+            if ($selectedAssembly) {
+                $this->district_id = (int) $selectedAssembly['district_code'];
+                $this->assembly_constituency_no = (string) $selectedAssembly['id'];
+            }
         }
 
-        if ($selectedAssembly) {
-            $this->district_id = (int) $selectedAssembly['district_code'];
-            $this->assembly_constituency_no = (string) $selectedAssembly['id'];
+        if ($this->district_id && $this->assembly_constituency_no) {
             $this->fetchReportData();
         }
     }
@@ -84,26 +91,16 @@ class AssemblyWiseEnquiryReport extends Component
 
     public function fetchReportData(): void
     {
-        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+        if (empty($this->assembly_constituency_no)) {
             return;
         }
 
         try {
-            $connection = ZoneDB::getReadConnection($this->district_id);
+            $this->totalRecords = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no)
+                ->count();
 
-            $query = DB::connection($connection)
-                ->table('dbt_apy.family_members as a')
-                ->join('dbt_apy.families as b', function ($join) {
-                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
-                        ->on('a.family_id', '=', 'b.id');
-                })
-                ->where('a.lgd_district_code', $this->district_id)
-                ->where('b.lgd_district_code', $this->district_id)
-                ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
-                ->where('a.applying_for_annapurna_bhandar', true)
-                ->where('a.is_deleted', false);
-
-            $this->totalRecords = $query->count();
             $this->showReport = true;
             $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
         } catch (\Exception $e) {
@@ -177,7 +174,7 @@ class AssemblyWiseEnquiryReport extends Component
             return;
         }
 
-        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+        if (empty($this->assembly_constituency_no)) {
             $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
             if (!$selectedAssembly) {
                 $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
@@ -188,28 +185,13 @@ class AssemblyWiseEnquiryReport extends Component
             }
         }
 
-        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Unable to determine district or assembly code.']);
-            return;
-        }
-
         try {
             ini_set('memory_limit', '2048M');
             set_time_limit(600);
 
-            $connection = ZoneDB::getReadConnection($this->district_id);
-
-            $query = DB::connection($connection)
-                ->table('dbt_apy.family_members as a')
-                ->join('dbt_apy.families as b', function ($join) {
-                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
-                        ->on('a.family_id', '=', 'b.id');
-                })
-                ->where('a.lgd_district_code', $this->district_id)
-                ->where('b.lgd_district_code', $this->district_id)
-                ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
-                ->where('a.applying_for_annapurna_bhandar', true)
-                ->where('a.is_deleted', false);
+            $query = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
             if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
                 $query->limit((int) $this->exportLimit);
@@ -218,32 +200,33 @@ class AssemblyWiseEnquiryReport extends Component
             $exportData = collect();
             $index = 0;
 
-            foreach (
-                $query->select([
-                    'a.member_name',
-                    'a.mobile_no',
-                    'a.lgd_district_code',
-                    'a.lgd_block_mc_code',
-                    'a.lgd_gp_ward_code',
-                    'b.address',
-                    'b.app_serial',
-                    'a.assembly_constituency_no',
-                    'a.july_payment',
-                    'a.lb_data_paid_apy',
-                    'a.under_enquiry',
-                    'a.jks_id',
-                    'a.detail_status',
-                    'a.next_level_role_id',
-                    'a.family_id',
-                    'a.application_status'
-                ])->orderBy('a.member_name', 'asc')->cursor() as $row
-            ) {
+            foreach ($query->select([
+                'member_name',
+                'mobile_no',
+                'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
+                'address',
+                'app_serial',
+                'assembly_constituency_no',
+                'july_payment',
+                'lb_data_paid_apy',
+                'under_enquiry',
+                'jks_id',
+                'detail_status',
+                'next_level_role_id',
+                'family_id',
+                'application_status'
+            ])->orderBy('lgd_district_code', 'asc')
+              ->orderBy('lgd_block_mc_code', 'asc')
+              ->orderBy('lgd_gp_ward_code', 'asc')
+              ->cursor() as $row) {
                 $index++;
                 $asmNo = $row->assembly_constituency_no;
                 $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
                 $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (' ' . $row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
 
                 $exportData->push([
                     'sl_no'                    => (string) $index,
@@ -313,7 +296,7 @@ class AssemblyWiseEnquiryReport extends Component
             return;
         }
 
-        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+        if (empty($this->assembly_constituency_no)) {
             $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
             if (!$selectedAssembly) {
                 $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
@@ -328,19 +311,9 @@ class AssemblyWiseEnquiryReport extends Component
             ini_set('memory_limit', '512M');
             set_time_limit(300);
 
-            $connection = ZoneDB::getReadConnection($this->district_id);
-
-            $query = DB::connection($connection)
-                ->table('dbt_apy.family_members as a')
-                ->join('dbt_apy.families as b', function ($join) {
-                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
-                        ->on('a.family_id', '=', 'b.id');
-                })
-                ->where('a.lgd_district_code', $this->district_id)
-                ->where('b.lgd_district_code', $this->district_id)
-                ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
-                ->where('a.applying_for_annapurna_bhandar', true)
-                ->where('a.is_deleted', false);
+            $query = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
             if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
                 $query->limit((int) $this->exportLimit);
@@ -371,32 +344,33 @@ class AssemblyWiseEnquiryReport extends Component
                 ]);
 
                 $index = 0;
-                foreach (
-                    $query->select([
-                        'a.member_name',
-                        'a.mobile_no',
-                        'a.lgd_district_code',
-                        'a.lgd_block_mc_code',
-                        'a.lgd_gp_ward_code',
-                        'b.address',
-                        'b.app_serial',
-                        'a.assembly_constituency_no',
-                        'a.july_payment',
-                        'a.lb_data_paid_apy',
-                        'a.under_enquiry',
-                        'a.jks_id',
-                        'a.detail_status',
-                        'a.next_level_role_id',
-                        'a.family_id',
-                        'a.application_status'
-                    ])->orderBy('a.member_name', 'asc')->cursor() as $row
-                ) {
+                foreach ($query->select([
+                    'member_name',
+                    'mobile_no',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'address',
+                    'app_serial',
+                    'assembly_constituency_no',
+                    'july_payment',
+                    'lb_data_paid_apy',
+                    'under_enquiry',
+                    'jks_id',
+                    'detail_status',
+                    'next_level_role_id',
+                    'family_id',
+                    'application_status'
+                ])->orderBy('lgd_district_code', 'asc')
+                  ->orderBy('lgd_block_mc_code', 'asc')
+                  ->orderBy('lgd_gp_ward_code', 'asc')
+                  ->cursor() as $row) {
                     $index++;
                     $asmNo = $row->assembly_constituency_no;
                     $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
                     $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                     $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                    $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code  . $row->app_serial) : 'N/A';
+                    $appSerialDisplay = !empty($row->app_serial) ? (' ' . $row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
 
                     $rawJksId = trim((string) ($row->jks_id ?? ''));
                     if (empty($rawJksId) || strtolower($rawJksId) === 'null') {
@@ -443,7 +417,7 @@ class AssemblyWiseEnquiryReport extends Component
             return;
         }
 
-        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+        if (empty($this->assembly_constituency_no)) {
             $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
             if (!$selectedAssembly) {
                 $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
@@ -458,41 +432,34 @@ class AssemblyWiseEnquiryReport extends Component
             ini_set('memory_limit', '1024M');
             set_time_limit(300);
 
-            $connection = ZoneDB::getReadConnection($this->district_id);
+            $query = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
-            $query = DB::connection($connection)
-                ->table('dbt_apy.family_members as a')
-                ->join('dbt_apy.families as b', function ($join) {
-                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
-                        ->on('a.family_id', '=', 'b.id');
-                })
-                ->where('a.lgd_district_code', $this->district_id)
-                ->where('b.lgd_district_code', $this->district_id)
-                ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
-                ->where('a.applying_for_annapurna_bhandar', true)
-                ->where('a.is_deleted', false);
-
-            $pdfLimit = (!empty($this->exportLimit) && (int) $this->exportLimit > 0) ? min((int) $this->exportLimit, 3000) : 3000;
-            $query->limit($pdfLimit);
+            $pdfLimit = (!empty($this->exportLimit) && (int) $this->exportLimit > 0) ? min((int) $this->exportLimit, 500) : 500;
 
             $records = $query->select([
-                'a.member_name',
-                'a.mobile_no',
-                'a.lgd_district_code',
-                'a.lgd_block_mc_code',
-                'a.lgd_gp_ward_code',
-                'b.address',
-                'b.app_serial',
-                'a.assembly_constituency_no',
-                'a.july_payment',
-                'a.lb_data_paid_apy',
-                'a.under_enquiry',
-                'a.jks_id',
-                'a.detail_status',
-                'a.next_level_role_id',
-                'a.family_id',
-                'a.application_status'
-            ])->orderBy('a.member_name', 'asc')->limit(3000)->get();
+                'member_name',
+                'mobile_no',
+                'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
+                'address',
+                'app_serial',
+                'assembly_constituency_no',
+                'july_payment',
+                'lb_data_paid_apy',
+                'under_enquiry',
+                'jks_id',
+                'detail_status',
+                'next_level_role_id',
+                'family_id',
+                'application_status'
+            ])->orderBy('lgd_district_code', 'asc')
+              ->orderBy('lgd_block_mc_code', 'asc')
+              ->orderBy('lgd_gp_ward_code', 'asc')
+              ->limit($pdfLimit)
+              ->get();
 
             if ($records->isEmpty()) {
                 $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to download PDF.']);
@@ -532,50 +499,42 @@ class AssemblyWiseEnquiryReport extends Component
     {
         $records = collect();
 
-        if ($this->showReport && !empty($this->district_id) && !empty($this->assembly_constituency_no)) {
+        if ($this->showReport && !empty($this->assembly_constituency_no)) {
             try {
-                $connection = ZoneDB::getReadConnection($this->district_id);
-
-                $query = DB::connection($connection)
-                    ->table('dbt_apy.family_members as a')
-                    ->join('dbt_apy.families as b', function ($join) {
-                        $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
-                            ->on('a.family_id', '=', 'b.id');
-                    })
-                    ->where('a.lgd_district_code', $this->district_id)
-                    ->where('b.lgd_district_code', $this->district_id)
-                    ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
-                    ->where('a.applying_for_annapurna_bhandar', true)
-                    ->where('a.is_deleted', false);
+                $query = DB::connection('psql_conRead')
+                    ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                    ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
                 if (!empty($this->search)) {
                     $searchTerm = '%' . trim($this->search) . '%';
                     $query->where(function ($q) use ($searchTerm) {
-                        $q->where('a.member_name', 'ilike', $searchTerm)
-                            ->orWhere('a.mobile_no', 'ilike', $searchTerm)
-                            ->orWhere('a.family_id', 'ilike', $searchTerm)
-                            ->orWhere('a.jks_id', 'ilike', $searchTerm);
+                        $q->where('member_name', 'ilike', $searchTerm)
+                            ->orWhere('mobile_no', 'ilike', $searchTerm)
+                            ->orWhere('family_id', 'ilike', $searchTerm)
+                            ->orWhere('jks_id', 'ilike', $searchTerm);
                     });
                 }
 
                 $query->select([
-                    'a.member_name',
-                    'a.mobile_no',
-                    'a.lgd_district_code',
-                    'a.lgd_block_mc_code',
-                    'a.lgd_gp_ward_code',
-                    'b.address',
-                    'b.app_serial',
-                    'a.assembly_constituency_no',
-                    'a.july_payment',
-                    'a.lb_data_paid_apy',
-                    'a.under_enquiry',
-                    'a.jks_id',
-                    'a.detail_status',
-                    'a.next_level_role_id',
-                    'a.family_id',
-                    'a.application_status'
-                ])->orderBy('a.member_name', 'asc');
+                    'member_name',
+                    'mobile_no',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'address',
+                    'app_serial',
+                    'assembly_constituency_no',
+                    'july_payment',
+                    'lb_data_paid_apy',
+                    'under_enquiry',
+                    'jks_id',
+                    'detail_status',
+                    'next_level_role_id',
+                    'family_id',
+                    'application_status'
+                ])->orderBy('lgd_district_code', 'asc')
+                  ->orderBy('lgd_block_mc_code', 'asc')
+                  ->orderBy('lgd_gp_ward_code', 'asc');
 
                 $records = $query->paginate($this->perPage);
             } catch (\Exception $e) {

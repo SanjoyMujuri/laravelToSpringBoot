@@ -4,7 +4,6 @@ namespace App\Http\Controllers\MisReport;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Facades\ZoneDB;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -22,7 +21,7 @@ class AssemblyWiseEnquiryReportController extends Controller
         $assemblyId = $request->query('assembly_id');
         $search = $request->query('search', '');
 
-        if (empty($districtId) || empty($assemblyId)) {
+        if (empty($assemblyId)) {
             abort(400, 'Please select an Assembly first.');
         }
 
@@ -41,27 +40,17 @@ class AssemblyWiseEnquiryReportController extends Controller
             );
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
-            $connection = ZoneDB::getReadConnection($districtId);
-
-            $query = DB::connection($connection)
-                ->table('dbt_apy.family_members as a')
-                ->join('dbt_apy.families as b', function ($join) {
-                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
-                        ->on('a.family_id', '=', 'b.id');
-                })
-                ->where('a.lgd_district_code', (int) $districtId)
-                ->where('b.lgd_district_code', (int) $districtId)
-                ->where('a.assembly_constituency_no', (string) $assemblyId)
-                ->where('a.applying_for_annapurna_bhandar', true)
-                ->where('a.is_deleted', false);
+            $query = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->where('assembly_constituency_no', (string) $assemblyId);
 
             if (!empty($search)) {
                 $searchTerm = '%' . trim($search) . '%';
                 $query->where(function ($q) use ($searchTerm) {
-                    $q->where('a.member_name', 'ilike', $searchTerm)
-                        ->orWhere('a.mobile_no', 'ilike', $searchTerm)
-                        ->orWhere('a.family_id', 'ilike', $searchTerm)
-                        ->orWhere('a.jks_id', 'ilike', $searchTerm);
+                    $q->where('member_name', 'ilike', $searchTerm)
+                        ->orWhere('mobile_no', 'ilike', $searchTerm)
+                        ->orWhere('family_id', 'ilike', $searchTerm)
+                        ->orWhere('jks_id', 'ilike', $searchTerm);
                 });
             }
 
@@ -69,29 +58,32 @@ class AssemblyWiseEnquiryReportController extends Controller
             $index = 0;
 
             foreach ($query->select([
-                'a.member_name',
-                'a.mobile_no',
-                'a.lgd_district_code',
-                'a.lgd_block_mc_code',
-                'a.lgd_gp_ward_code',
-                'b.address',
-                'b.app_serial',
-                'a.assembly_constituency_no',
-                'a.july_payment',
-                'a.lb_data_paid_apy',
-                'a.under_enquiry',
-                'a.jks_id',
-                'a.detail_status',
-                'a.next_level_role_id',
-                'a.family_id',
-                'a.application_status'
-            ])->orderBy('a.member_name', 'asc')->cursor() as $row) {
+                'member_name',
+                'mobile_no',
+                'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
+                'address',
+                'app_serial',
+                'assembly_constituency_no',
+                'july_payment',
+                'lb_data_paid_apy',
+                'under_enquiry',
+                'jks_id',
+                'detail_status',
+                'next_level_role_id',
+                'family_id',
+                'application_status'
+            ])->orderBy('lgd_district_code', 'asc')
+              ->orderBy('lgd_block_mc_code', 'asc')
+              ->orderBy('lgd_gp_ward_code', 'asc')
+              ->cursor() as $row) {
                 $index++;
                 $asmNo = $row->assembly_constituency_no;
                 $assemblyName = $assembliesMap[$asmNo] ?? $assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
                 $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (' ' . $row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
 
                 $exportData[] = [
                     'sl_no'                    => (string) $index,
@@ -149,7 +141,7 @@ class AssemblyWiseEnquiryReportController extends Controller
         $assemblyId = $request->query('assembly_id');
         $search = $request->query('search', '');
 
-        if (empty($districtId) || empty($assemblyId)) {
+        if (empty($assemblyId)) {
             abort(400, 'Please select an Assembly first.');
         }
 
@@ -168,48 +160,41 @@ class AssemblyWiseEnquiryReportController extends Controller
             );
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
-            $connection = ZoneDB::getReadConnection($districtId);
-
-            $query = DB::connection($connection)
-                ->table('dbt_apy.family_members as a')
-                ->join('dbt_apy.families as b', function ($join) {
-                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
-                        ->on('a.family_id', '=', 'b.id');
-                })
-                ->where('a.lgd_district_code', (int) $districtId)
-                ->where('b.lgd_district_code', (int) $districtId)
-                ->where('a.assembly_constituency_no', (string) $assemblyId)
-                ->where('a.applying_for_annapurna_bhandar', true)
-                ->where('a.is_deleted', false);
+            $query = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->where('assembly_constituency_no', (string) $assemblyId);
 
             if (!empty($search)) {
                 $searchTerm = '%' . trim($search) . '%';
                 $query->where(function ($q) use ($searchTerm) {
-                    $q->where('a.member_name', 'ilike', $searchTerm)
-                        ->orWhere('a.mobile_no', 'ilike', $searchTerm)
-                        ->orWhere('a.family_id', 'ilike', $searchTerm)
-                        ->orWhere('a.jks_id', 'ilike', $searchTerm);
+                    $q->where('member_name', 'ilike', $searchTerm)
+                        ->orWhere('mobile_no', 'ilike', $searchTerm)
+                        ->orWhere('family_id', 'ilike', $searchTerm)
+                        ->orWhere('jks_id', 'ilike', $searchTerm);
                 });
             }
 
             $records = $query->select([
-                'a.member_name',
-                'a.mobile_no',
-                'a.lgd_district_code',
-                'a.lgd_block_mc_code',
-                'a.lgd_gp_ward_code',
-                'b.address',
-                'b.app_serial',
-                'a.assembly_constituency_no',
-                'a.july_payment',
-                'a.lb_data_paid_apy',
-                'a.under_enquiry',
-                'a.jks_id',
-                'a.detail_status',
-                'a.next_level_role_id',
-                'a.family_id',
-                'a.application_status'
-            ])->orderBy('a.member_name', 'asc')->get();
+                'member_name',
+                'mobile_no',
+                'lgd_district_code',
+                'lgd_block_mc_code',
+                'lgd_gp_ward_code',
+                'address',
+                'app_serial',
+                'assembly_constituency_no',
+                'july_payment',
+                'lb_data_paid_apy',
+                'under_enquiry',
+                'jks_id',
+                'detail_status',
+                'next_level_role_id',
+                'family_id',
+                'application_status'
+            ])->orderBy('lgd_district_code', 'asc')
+              ->orderBy('lgd_block_mc_code', 'asc')
+              ->orderBy('lgd_gp_ward_code', 'asc')
+              ->get();
 
             $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int)$assemblyId] ?? $assemblyId;
 
