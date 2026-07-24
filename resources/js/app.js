@@ -2,6 +2,12 @@ import "./bootstrap";
 import CryptoJS from "crypto-js";
 window.CryptoJS = CryptoJS;
 import "./validations";
+
+// PDF.js — loaded from node_modules, worker URL resolved by Vite
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+window.pdfjsLib = pdfjsLib;
 // import '../../vendor/masmerise/livewire-toaster/resources/js';
 import toastr from "toastr";
 import Sortable from 'sortablejs';
