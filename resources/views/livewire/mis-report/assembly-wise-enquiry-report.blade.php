@@ -20,8 +20,8 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-            <div class="md:col-span-1">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-end">
+            <div class="lg:col-span-1">
                 <label for="assembly_select" class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
                     Assembly Constituency <span class="text-red-500">*</span>
                 </label>
@@ -33,20 +33,6 @@
                             {{ $asm['text'] }} (District Code: {{ $asm['district_code'] }})
                         </option>
                     @endforeach
-                </select>
-            </div>
-
-            <div class="md:col-span-1">
-                <label for="export_limit" class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-                    Download Record Limit
-                </label>
-                <select id="export_limit" wire:model.live="exportLimit"
-                    class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 text-sm rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
-                    <option value="1000">1,000 Records</option>
-                    <option value="2500">2,500 Records</option>
-                    <option value="5000">5,000 Records (Recommended)</option>
-                    <option value="10000">10,000 Records</option>
-                    <option value="0">All Records (No Limit)</option>
                 </select>
             </div>
 
@@ -185,7 +171,7 @@
                         <th class="px-4 py-3 border-b">GP / Ward</th>
                         <th class="px-4 py-3 border-b">July Payment</th>
                         <th class="px-4 py-3 border-b">Under Enquiry</th>
-                        <th class="px-4 py-3 border-b">JKS ID</th>
+                        <th class="px-4 py-3 border-b">JKS Status</th>
                         <th class="px-4 py-3 border-b">App Status</th>
                     </tr>
                 </thead>
@@ -224,8 +210,17 @@
                             <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300">No</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 font-mono text-[11px]">
-                            {{ $row->jks_id ?? '—' }}
+                        <td class="px-4 py-3">
+                            @php
+                                $rawJksId = trim((string) ($row->jks_id ?? ''));
+                            @endphp
+                            @if(empty($rawJksId) || strtolower($rawJksId) === 'null')
+                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300">No</span>
+                            @elseif($rawJksId === '0000000000000')
+                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">PAE Marking</span>
+                            @else
+                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Yes</span>
+                            @endif
                         </td>
                         <td class="px-4 py-3">
                             <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/50">

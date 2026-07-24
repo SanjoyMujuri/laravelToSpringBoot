@@ -193,10 +193,6 @@ class AssemblyWiseEnquiryReport extends Component
                 ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
-            if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
-                $query->limit((int) $this->exportLimit);
-            }
-
             $exportData = collect();
             $index = 0;
 
@@ -315,10 +311,6 @@ class AssemblyWiseEnquiryReport extends Component
                 ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
-            if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
-                $query->limit((int) $this->exportLimit);
-            }
-
             $fileName = 'Assembly_' . $this->assembly_constituency_no . '_Annapurna_Members_' . date('Ymd_His') . '.csv';
 
             return response()->streamDownload(function () use ($query) {
@@ -436,8 +428,6 @@ class AssemblyWiseEnquiryReport extends Component
                 ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
-            $pdfLimit = (!empty($this->exportLimit) && (int) $this->exportLimit > 0) ? min((int) $this->exportLimit, 500) : 500;
-
             $records = $query->select([
                 'member_name',
                 'mobile_no',
@@ -458,7 +448,6 @@ class AssemblyWiseEnquiryReport extends Component
             ])->orderBy('lgd_district_code', 'asc')
               ->orderBy('lgd_block_mc_code', 'asc')
               ->orderBy('lgd_gp_ward_code', 'asc')
-              ->limit($pdfLimit)
               ->get();
 
             if ($records->isEmpty()) {

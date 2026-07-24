@@ -147,7 +147,7 @@
                 <th width="12%">GP / Ward</th>
                 <th width="7%" style="text-align: center;">July Pay</th>
                 <th width="7%" style="text-align: center;">Enquiry</th>
-                <th width="11%">JKS ID</th>
+                <th width="11%" style="text-align: center;">JKS Status</th>
                 <th width="10%">App Status</th>
             </tr>
         </thead>
@@ -170,7 +170,18 @@
                         {{ $row->under_enquiry ? 'Yes' : 'No' }}
                     </span>
                 </td>
-                <td>{{ $row->jks_id ?? '—' }}</td>
+                <td style="text-align: center;">
+                    @php
+                        $rawJksId = trim((string) ($row->jks_id ?? ''));
+                    @endphp
+                    @if(empty($rawJksId) || strtolower($rawJksId) === 'null')
+                        <span class="badge-gray">No</span>
+                    @elseif($rawJksId === '0000000000000')
+                        <span class="badge-amber">PAE Marking</span>
+                    @else
+                        <span class="badge-green">Yes</span>
+                    @endif
+                </td>
                 <td>{{ $row->application_status ?? 'Pending' }}</td>
             </tr>
             @empty

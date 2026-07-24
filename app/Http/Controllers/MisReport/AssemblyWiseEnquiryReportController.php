@@ -159,9 +159,9 @@ class AssemblyWiseEnquiryReportController extends Controller
             abort(400, 'Please select an Assembly first.');
         }
 
-        try {
-            ini_set('memory_limit', '1024M');
-            set_time_limit(300);
+        return response()->stream(function () use ($districtId, $assemblyId, $search) {
+            ini_set('memory_limit', '2048M');
+            set_time_limit(0);
 
             $districtsMap = $this->getLocationMap('districts.js');
             $blocksMap = array_merge(
@@ -173,6 +173,36 @@ class AssemblyWiseEnquiryReportController extends Controller
                 $this->getLocationMap('ulb_wards.js')
             );
             $assembliesMap = $this->getLocationMap('assemblies.js');
+
+            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int)$assemblyId] ?? $assemblyId;
+            $districtName = $districtsMap[$districtId] ?? $districtId;
+
+            echo '<!DOCTYPE html><html><head><meta charset="utf-8">';
+            echo '<title>Assembly Wise Enquiry Report - ' . htmlspecialchars($selectedAsmName) . '</title>';
+            echo '<style>
+                @page { size: A4 landscape; margin: 8mm; }
+                @media print { .no-print { display: none !important; } }
+                body { font-family: Arial, sans-serif; font-size: 9px; color: #000; margin: 0; padding: 10px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                th, td { border: 1px solid #999; padding: 3px 4px; text-align: left; font-size: 8.5px; }
+                th { background-color: #312e81; color: #fff; font-weight: bold; }
+                tr:nth-child(even) { background-color: #f9fafb; }
+                .btn { padding: 6px 14px; background: #312e81; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 11px; }
+            </style></head><body>';
+
+            echo '<div class="no-print" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; background:#e0e7ff; padding:10px 14px; border-radius:6px;">';
+            echo '<div><strong style="color:#312e81; font-size:13px;">ANNAPURNA BHANDAR — ASSEMBLY WISE REPORT</strong><br><span style="font-size:10px; color:#475569;">District: ' . htmlspecialchars($districtName) . ' | Assembly: ' . htmlspecialchars($selectedAsmName) . ' (' . htmlspecialchars($assemblyId) . ')</span></div>';
+            echo '<button onclick="window.print()" class="btn">Print / Save as PDF</button>';
+            echo '</div>';
+
+            echo '<table><thead><tr>';
+            echo '<th width="3%">#</th><th width="12%">App No</th><th width="16%">Member Name</th><th width="10%">Mobile</th>';
+            echo '<th width="12%">Block/MC</th><th width="12%">GP/Ward</th><th width="15%">Address</th>';
+            echo '<th width="6%">July Pay</th><th width="6%">Enquiry</th><th width="8%">JKS Status</th>';
+            echo '</tr></thead><tbody>';
+
+            if (ob_get_level() > 0) ob_flush();
+            flush();
 
             $query = DB::connection('psql_conRead')
                 ->table('cross_check.ac_wise_beneficiary_details_consolidate')
@@ -188,45 +218,70 @@ class AssemblyWiseEnquiryReportController extends Controller
                 });
             }
 
-            $records = $query->select([
-                'member_name',
-                'mobile_no',
-                'lgd_district_code',
-                'lgd_block_mc_code',
-                'lgd_gp_ward_code',
-                'address',
-                'app_serial',
-                'assembly_constituency_no',
-                'july_payment',
-                'lb_data_paid_apy',
-                'under_enquiry',
-                'jks_id',
-                'detail_status',
-                'next_level_role_id',
-                'family_id',
-                'application_status'
-            ])->orderBy('lgd_district_code', 'asc')
-                ->orderBy('lgd_block_mc_code', 'asc')
-                ->orderBy('lgd_gp_ward_code', 'asc')
-                ->get();
+            $index = 0;
+            foreach (
+                $query->select([
+                    'member_name',
+                    'mobile_no',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'address',
+                    'app_serial',
+                    'assembly_constituency_no',
+                    'july_payment',
+                    'lb_data_paid_apy',
+                    'under_enquiry',
+                    'jks_id',
+                    'detail_status',
+                    'next_level_role_id',
+                    'family_id',
+                    'application_status'
+                ])->orderBy('lgd_district_code', 'asc')
+                    ->orderBy('lgd_block_mc_code', 'asc')
+                    ->orderBy('lgd_gp_ward_code', 'asc')
+                    ->cursor() as $row
+            ) {
+                $index++;
+                $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
+                $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
 
-            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int)$assemblyId] ?? $assemblyId;
+                $rawJksId = trim((string) ($row->jks_id ?? ''));
+                if (empty($rawJksId) || strtolower($rawJksId) === 'null') {
+                    $jksStatus = 'No';
+                } elseif ($rawJksId === '0000000000000') {
+                    $jksStatus = 'PAE Marking';
+                } else {
+                    $jksStatus = 'Yes';
+                }
 
-            return view('pdf.assembly-wise-enquiry-report-print', [
-                'records'           => $records,
-                'blocksMap'         => $blocksMap,
-                'gpsMap'            => $gpsMap,
-                'districtName'      => $districtsMap[$districtId] ?? $districtId,
-                'districtId'        => $districtId,
-                'assemblyName'      => $selectedAsmName,
-                'assemblyNo'        => $assemblyId,
-                'reportGeneratedAt' => date('d-M-Y h:i:s A'),
-                'totalRecords'      => $records->count(),
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Assembly wise print error: ' . $e->getMessage());
-            abort(500, 'Failed to generate print report. ' . $e->getMessage());
-        }
+                echo '<tr>';
+                echo '<td>' . $index . '</td>';
+                echo '<td>' . htmlspecialchars($appSerialDisplay) . '</td>';
+                echo '<td>' . htmlspecialchars($row->member_name ?? 'N/A') . '</td>';
+                echo '<td>' . htmlspecialchars($row->mobile_no ?? '—') . '</td>';
+                echo '<td>' . htmlspecialchars($blockName) . '</td>';
+                echo '<td>' . htmlspecialchars($gpName) . '</td>';
+                echo '<td>' . htmlspecialchars($row->address ?? 'N/A') . '</td>';
+                echo '<td>' . ($row->july_payment ? 'Yes' : 'No') . '</td>';
+                echo '<td>' . ($row->under_enquiry ? 'Yes' : 'No') . '</td>';
+                echo '<td>' . htmlspecialchars($jksStatus) . '</td>';
+                echo '</tr>';
+
+                if ($index % 500 === 0) {
+                    if (ob_get_level() > 0) ob_flush();
+                    flush();
+                }
+            }
+
+            echo '</tbody></table></body></html>';
+            if (ob_get_level() > 0) ob_flush();
+            flush();
+        }, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
+        ]);
     }
 
     private function getLocationMap($filename)
