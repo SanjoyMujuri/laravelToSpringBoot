@@ -517,10 +517,13 @@
 
 
     {{-- Family demographics & Income details --}}
+    @php
+        $familyDemoBgStyle = 'background: ' . ($isApprover
+            ? 'linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f766e 100%)'
+            : 'linear-gradient(135deg, #1e1b4b 0%, #2e1065 50%, #4c1d95 100%)') . '; border: 1px solid rgba(255,255,255,0.08);';
+    @endphp
     <div class="rounded-xl py-2 px-3 text-white flex flex-row items-center justify-between gap-1 shadow-sm overflow-hidden whitespace-nowrap"
-        style="background: {{ $isApprover
-    ? 'linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f766e 100%)'
-    : 'linear-gradient(135deg, #1e1b4b 0%, #2e1065 50%, #4c1d95 100%)' }}; border: 1px solid rgba(255,255,255,0.08);">
+        style="{{ $familyDemoBgStyle }}">
 
         <div class="flex items-center gap-1">
             <span
