@@ -104,7 +104,7 @@ class GenerateConstituencyPdfReport extends Command
 
         $batchStart = microtime(true);
 
-        foreach ($allConstituencies as $idx => $info) {
+        foreach ($allConstituencies as $info) {
             $groupKey = (string) $info->assembly_constituency_no;
             $assemblyText = (string) $info->assembly_text;
 
@@ -139,11 +139,10 @@ class GenerateConstituencyPdfReport extends Command
     {
         $query = DB::connection($this->dbConnection)
             ->table($this->tableName . ' as fm')
-            ->join('cross_check.mas_assemblies as ma', 'fm.assembly_constituency_no', '=', DB::raw('ma.id::text'))
+            ->joinRaw('JOIN cross_check.mas_assemblies as ma ON fm.assembly_constituency_no = ma.id::text')
             ->whereNotNull('fm.assembly_constituency_no')
             ->where('fm.assembly_constituency_no', '<>', '')
-            ->selectRaw('fm.assembly_constituency_no, ma.text as assembly_text')
-            ->distinct()
+            ->selectRaw('DISTINCT fm.assembly_constituency_no, ma.text as assembly_text')
             ->orderBy('fm.assembly_constituency_no');
 
         if (!empty($targetConstituencies)) {
@@ -186,12 +185,6 @@ class GenerateConstituencyPdfReport extends Command
             File::makeDirectory($constituencyDir, 0755, true, true);
         }
 
-        // ── Cover page data ───────────────────────────────────────────────────
-        // We need metrics for the cover, but they're computed during streaming.
-        // Strategy: stream once, collect chunk buffers as files, then prepend a cover.
-        // We'll use temp files for parts, generate cover last, then rename.
-        $tempPartFiles = [];
-
         // ── Stream rows ───────────────────────────────────────────────────────
         $cursor = $this->buildCursor($groupKey);
 
@@ -219,14 +212,13 @@ class GenerateConstituencyPdfReport extends Command
 
             $chunkBuffer[] = $rowArr;
 
-            // Once the buffer is full, write a PDF part
+            // Once the buffer is full, flush to a PDF part file
             if (count($chunkBuffer) >= $chunkSize) {
-                $tempPartFiles[] = $this->generateDataPartPdf(
+                $this->generateDataPartPdf(
                     $groupKey,
                     $assemblyText,
                     $chunkBuffer,
                     $partNumber,
-                    $safeKey,
                     $constituencyDir
                 );
                 $partNumber++;
@@ -235,30 +227,21 @@ class GenerateConstituencyPdfReport extends Command
             }
         }
 
-        // Flush remaining rows
+        // Flush remaining rows in the last partial chunk
         if (!empty($chunkBuffer)) {
-            $tempPartFiles[] = $this->generateDataPartPdf(
+            $this->generateDataPartPdf(
                 $groupKey,
                 $assemblyText,
                 $chunkBuffer,
                 $partNumber,
-                $safeKey,
                 $constituencyDir
             );
             $chunkBuffer = [];
             gc_collect_cycles();
         }
 
-        // ── Generate cover page ───────────────────────────────────────────────
-        $coverFile = $this->generateCoverPdf($groupKey, $assemblyText, $metrics, $safeKey, $constituencyDir);
-
-        // Prepend cover to the list
-        array_unshift($tempPartFiles, $coverFile);
-
-        // The final files are already saved in outputDirectory with part numbers.
-        // If there is only 1 part (cover + 1 data), you could rename, but for
-        // large datasets multi-part is intentional — no merging needed.
-        unset($tempPartFiles);
+        // ── Generate cover page (written last so metrics are complete) ─────────
+        $this->generateCoverPdf($groupKey, $assemblyText, $metrics, $constituencyDir);
     }
 
     /**
@@ -277,6 +260,7 @@ class GenerateConstituencyPdfReport extends Command
                 fm.address,
                 ma.text AS assembly_text,
                 fm.lb_data_paid_apy as june_payment,
+                fm.july_payment,
                 fm.under_enquiry,
                 fm.next_level_role_id,
                 fm.jks_id,
@@ -323,21 +307,23 @@ class GenerateConstituencyPdfReport extends Command
         string $groupKey,
         string $assemblyText,
         array $metrics,
-        string $safeKey,
         string $outputDirectory
-    ): string {
+    ): void {
+        $safeKey = preg_replace('/[^a-zA-Z0-9]/', '_', $groupKey);
         $filename = "{$outputDirectory}/report_{$safeKey}_part_cover.pdf";
 
         $pdf = Pdf::loadView('pdf.constituency-report-cover', [
-            'groupKey' => $groupKey,
+            'groupKey'     => $groupKey,
             'assemblyText' => $assemblyText,
-            'metrics' => $metrics,
-        ])->setPaper('letter', 'landscape');
+            'metrics'      => $metrics,
+        ])
+        ->setPaper('letter', 'landscape')
+        ->setOption('isHtml5ParserEnabled', true)
+        ->setOption('isRemoteEnabled', false)
+        ->setOption('defaultFont', 'Helvetica');
 
         File::put($filename, $pdf->output());
         unset($pdf);
-
-        return $filename;
     }
 
     /**
@@ -350,27 +336,24 @@ class GenerateConstituencyPdfReport extends Command
         string $assemblyText,
         array $rows,
         int $partNumber,
-        string $safeKey,
         string $outputDirectory
-    ): string {
+    ): void {
+        $safeKey = preg_replace('/[^a-zA-Z0-9]/', '_', $groupKey);
         $filename = "{$outputDirectory}/report_{$safeKey}_part_{$partNumber}.pdf";
 
         $pdf = Pdf::loadView('pdf.constituency-report-data', [
-            'groupKey' => $groupKey,
+            'groupKey'     => $groupKey,
             'assemblyText' => $assemblyText,
-            'rows' => $rows,
-            'partNumber' => $partNumber,
-        ])->setPaper('letter', 'landscape');
-
-        // DomPDF tuning for large tables
-        $pdf->getDomPDF()->set_option('isHtml5ParserEnabled', true);
-        $pdf->getDomPDF()->set_option('isRemoteEnabled', false);
-        $pdf->getDomPDF()->set_option('defaultFont', 'Helvetica');
+            'rows'         => $rows,
+            'partNumber'   => $partNumber,
+        ])
+        ->setPaper('letter', 'landscape')
+        ->setOption('isHtml5ParserEnabled', true)
+        ->setOption('isRemoteEnabled', false)
+        ->setOption('defaultFont', 'Helvetica');
 
         File::put($filename, $pdf->output());
         unset($pdf, $rows);
-
-        return $filename;
     }
 
     /**
