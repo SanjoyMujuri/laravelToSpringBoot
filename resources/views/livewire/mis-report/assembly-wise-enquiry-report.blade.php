@@ -1,11 +1,10 @@
 <div class="w-full space-y-6" wire:loading.class="opacity-75">
 
     {{-- Top Loader Bar --}}
-    <<<<<<< Updated upstream
-        <div wire:loading.flex wire:target="exportExcel, exportCsv, exportPdf, updatedSelectedAssemblyId, search"=======<div wire:loading.flex wire:target="exportExcel, exportPdf, updatedSelectedAssemblyId, search">>>>>>> Stashed changes
+    <div wire:loading.flex wire:target="exportExcel, exportCsv, exportPdf, updatedSelectedAssemblyId, search"
         class="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500
         animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
-</div>
+    </div>
 
 {{-- Assembly Filter Selection Box --}}
 <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 p-6">

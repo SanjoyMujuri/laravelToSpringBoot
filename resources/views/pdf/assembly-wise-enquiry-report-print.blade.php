@@ -105,7 +105,7 @@
             <div class="subtitle">Government of West Bengal — Department of Food & Supplies</div>
         </div>
         <div style="text-align: right; font-size: 9.5px; color: #64748b;">
-            Generated on: {{ $generatedAt }}
+            Generated on: {{ $reportGeneratedAt }}
         </div>
     </div>
 
@@ -132,32 +132,32 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($records as $row)
+            @foreach($records as $i => $row)
                 <tr>
-                    <td style="text-align: center;">{{ $row['sl_no'] }}</td>
-                    <td><strong>{{ $row['app_serial'] }}</strong></td>
-                    <td>{{ $row['member_name'] }}</td>
-                    <td>{{ $row['mobile_no'] }}</td>
-                    <td>{{ $row['block_mc'] }}</td>
-                    <td>{{ $row['gp_ward'] }}</td>
-                    <td>{{ $row['address'] }}</td>
+                    <td style="text-align: center;">{{ $i + 1 }}</td>
+                    <td><strong>{{ !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A' }}</strong></td>
+                    <td>{{ $row->member_name ?? 'N/A' }}</td>
+                    <td>{{ $row->mobile_no ?? '—' }}</td>
+                    <td>{{ $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A' }}</td>
+                    <td>{{ $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A' }}</td>
+                    <td>{{ $row->address ?? '—' }}</td>
                     <td style="text-align: center;">
-                        @if(($row['july_payment'] ?? '') === 'Yes')
+                        @if($row->july_payment)
                             <span class="badge badge-green">Yes</span>
                         @else
                             <span class="badge badge-gray">No</span>
                         @endif
                     </td>
                     <td style="text-align: center;">
-                        @if(($row['under_enquiry'] ?? '') === 'Yes')
+                        @if($row->under_enquiry)
                             <span class="badge badge-amber">Yes</span>
                         @else
                             <span class="badge badge-gray">No</span>
                         @endif
                     </td>
-                    <td>{{ $row['jks_id'] }}</td>
+                    <td>{{ $row->jks_id ?? '—' }}</td>
                     <td>
-                        <span class="badge badge-indigo">{{ $row['application_status'] }}</span>
+                        <span class="badge badge-indigo">{{ $row->application_status ?? 'Pending' }}</span>
                     </td>
                 </tr>
             @endforeach

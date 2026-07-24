@@ -192,10 +192,7 @@ class AssemblyWiseEnquiryReportController extends Controller
                 });
             }
 
-            $exportData = [];
-            $index = 0;
-
-            foreach ($query->select([
+            $records = $query->select([
                 'a.member_name',
                 'a.mobile_no',
                 'a.lgd_district_code',
@@ -212,45 +209,20 @@ class AssemblyWiseEnquiryReportController extends Controller
                 'a.next_level_role_id',
                 'a.family_id',
                 'a.application_status'
-            ])->orderBy('a.member_name', 'asc')->cursor() as $row) {
-                $index++;
-                $asmNo = $row->assembly_constituency_no;
-                $assemblyName = $assembliesMap[$asmNo] ?? $assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
-                $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
-                $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+            ])->orderBy('a.member_name', 'asc')->get();
 
-                $exportData[] = [
-                    'sl_no'                    => (string) $index,
-                    'app_serial'               => (string) $appSerialDisplay,
-                    'member_name'              => (string) ($row->member_name ?? 'N/A'),
-                    'mobile_no'                => (string) ($row->mobile_no ?? 'N/A'),
-                    'district'                 => (string) ($districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code),
-                    'block_mc'                 => (string) $blockName,
-                    'gp_ward'                  => (string) $gpName,
-                    'address'                  => (string) ($row->address ?? 'N/A'),
-                    'assembly_constituency_no' => (string) $assemblyName,
-                    'july_payment'             => $row->july_payment ? 'Yes' : 'No',
-                    'lb_data_paid_apy'         => $row->lb_data_paid_apy ? 'Yes' : 'No',
-                    'under_enquiry'            => $row->under_enquiry ? 'Yes' : 'No',
-                    'jks_id'                   => (string) ($row->jks_id ?? 'N/A'),
-                    'detail_status'            => (string) ($row->detail_status ?? 'N/A'),
-                    'next_level_role_id'       => (string) ($row->next_level_role_id ?? 'N/A'),
-                    'family_id'                => (string) ($row->family_id ?? 'N/A'),
-                    'application_status'       => (string) ($row->application_status ?? 'N/A'),
-                ];
-            }
-
-            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assemblyId;
+            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int)$assemblyId] ?? $assemblyId;
 
             return view('pdf.assembly-wise-enquiry-report-print', [
-                'records' => $exportData,
-                'districtName' => $districtsMap[$districtId] ?? $districtId,
-                'districtId' => $districtId,
-                'assemblyName' => $selectedAsmName,
-                'assemblyNo' => $assemblyId,
-                'generatedAt' => date('d-M-Y h:i:s A'),
-                'totalRecords' => count($exportData),
+                'records'           => $records,
+                'blocksMap'         => $blocksMap,
+                'gpsMap'            => $gpsMap,
+                'districtName'      => $districtsMap[$districtId] ?? $districtId,
+                'districtId'        => $districtId,
+                'assemblyName'      => $selectedAsmName,
+                'assemblyNo'        => $assemblyId,
+                'reportGeneratedAt' => date('d-M-Y h:i:s A'),
+                'totalRecords'      => $records->count(),
             ]);
         } catch (\Exception $e) {
             Log::error('Assembly wise print error: ' . $e->getMessage());
