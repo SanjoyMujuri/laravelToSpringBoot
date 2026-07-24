@@ -67,7 +67,7 @@ class GenerateConstituencyPdfReport extends Command
         set_time_limit(0);
 
         // Determine target constituencies
-        $cliConstituencies   = array_filter($this->option('constituencies'));
+        $cliConstituencies = array_filter($this->option('constituencies'));
         $constituenciesToProcess = !empty($cliConstituencies)
             ? array_values($cliConstituencies)
             : $this->targetConstituencies;
@@ -77,7 +77,7 @@ class GenerateConstituencyPdfReport extends Command
         $outputDirectory = !empty($customOutputDir)
             ? rtrim($customOutputDir, '/\\')
             : storage_path($this->defaultOutputDir);
-        $chunkSize       = max(500, (int) ($this->option('chunk') ?? 2000));
+        $chunkSize = max(500, (int) ($this->option('chunk') ?? 2000));
 
         if (!File::exists($outputDirectory)) {
             File::makeDirectory($outputDirectory, 0755, true, true);
@@ -96,7 +96,7 @@ class GenerateConstituencyPdfReport extends Command
             return 0;
         }
 
-        $total    = count($allConstituencies);
+        $total = count($allConstituencies);
         $progress = $this->output->createProgressBar($total);
         $progress->setFormat(" %current%/%max% [%bar%] %percent:3s%%  %elapsed:6s%/%estimated:-6s%  %memory:6s%  %message%");
         $progress->setMessage('Starting...');
@@ -105,7 +105,7 @@ class GenerateConstituencyPdfReport extends Command
         $batchStart = microtime(true);
 
         foreach ($allConstituencies as $idx => $info) {
-            $groupKey    = (string) $info->assembly_constituency_no;
+            $groupKey = (string) $info->assembly_constituency_no;
             $assemblyText = (string) $info->assembly_text;
 
             $progress->setMessage("Constituency {$assemblyText} ({$groupKey})");
@@ -162,22 +162,22 @@ class GenerateConstituencyPdfReport extends Command
     protected function processConstituency(
         string $groupKey,
         string $assemblyText,
-        int    $chunkSize,
+        int $chunkSize,
         string $outputDirectory
     ): void {
         $metrics = [
-            'total_members'      => 0,
+            'total_members' => 0,
             'june_payment_count' => 0,
             'july_payment_count' => 0,
-            'under_enquiry_count'=> 0,
+            'under_enquiry_count' => 0,
             'jks_non_null_count' => 0,
-            'rejected_count'     => 0,
+            'rejected_count' => 0,
         ];
 
         // We'll collect rows into a chunk buffer, then flush to PDF
         $chunkBuffer = [];
-        $partNumber  = 1;
-        $safeKey     = preg_replace('/[^a-zA-Z0-9]/', '_', $groupKey);
+        $partNumber = 1;
+        $safeKey = preg_replace('/[^a-zA-Z0-9]/', '_', $groupKey);
 
         // ── Per-constituency subfolder ────────────────────────────────────────
         // Files are stored at: storage/app/constituency-pdf-reports/{safeKey}/
@@ -200,9 +200,12 @@ class GenerateConstituencyPdfReport extends Command
 
             // Update metrics in this pass (no double loop)
             $metrics['total_members']++;
-            if ($this->isTruthy($rowArr['june_payment'] ?? null)) $metrics['june_payment_count']++;
-            if ($this->isTruthy($rowArr['july_payment'] ?? null)) $metrics['july_payment_count']++;
-            if ($this->isTruthy($rowArr['under_enquiry'] ?? null)) $metrics['under_enquiry_count']++;
+            if ($this->isTruthy($rowArr['june_payment'] ?? null))
+                $metrics['june_payment_count']++;
+            if ($this->isTruthy($rowArr['july_payment'] ?? null))
+                $metrics['july_payment_count']++;
+            if ($this->isTruthy($rowArr['under_enquiry'] ?? null))
+                $metrics['under_enquiry_count']++;
 
             $jksId = isset($rowArr['jks_id']) ? trim((string) $rowArr['jks_id']) : '';
             if ($jksId !== '' && !in_array(strtolower($jksId), ['', 'none', 'null'])) {
@@ -219,7 +222,12 @@ class GenerateConstituencyPdfReport extends Command
             // Once the buffer is full, write a PDF part
             if (count($chunkBuffer) >= $chunkSize) {
                 $tempPartFiles[] = $this->generateDataPartPdf(
-                    $groupKey, $assemblyText, $chunkBuffer, $partNumber, $safeKey, $constituencyDir
+                    $groupKey,
+                    $assemblyText,
+                    $chunkBuffer,
+                    $partNumber,
+                    $safeKey,
+                    $constituencyDir
                 );
                 $partNumber++;
                 $chunkBuffer = [];
@@ -230,7 +238,12 @@ class GenerateConstituencyPdfReport extends Command
         // Flush remaining rows
         if (!empty($chunkBuffer)) {
             $tempPartFiles[] = $this->generateDataPartPdf(
-                $groupKey, $assemblyText, $chunkBuffer, $partNumber, $safeKey, $constituencyDir
+                $groupKey,
+                $assemblyText,
+                $chunkBuffer,
+                $partNumber,
+                $safeKey,
+                $constituencyDir
             );
             $chunkBuffer = [];
             gc_collect_cycles();
@@ -263,9 +276,7 @@ class GenerateConstituencyPdfReport extends Command
                 p.name  AS panchayat_name,
                 fm.address,
                 ma.text AS assembly_text,
-                fm.june_payment,
-                fm.july_payment,
-                fm.lb_data_paid_apy,
+                fm.lb_data_paid_apy as june_payment,
                 fm.under_enquiry,
                 fm.next_level_role_id,
                 fm.jks_id,
@@ -296,7 +307,7 @@ class GenerateConstituencyPdfReport extends Command
         ";
 
         // Use raw PDO cursor to avoid loading all rows into memory
-        $pdo  = DB::connection($this->dbConnection)->getPdo();
+        $pdo = DB::connection($this->dbConnection)->getPdo();
         $stmt = $pdo->prepare($sql);
         $stmt->execute([$groupKey]);
 
@@ -311,16 +322,16 @@ class GenerateConstituencyPdfReport extends Command
     protected function generateCoverPdf(
         string $groupKey,
         string $assemblyText,
-        array  $metrics,
+        array $metrics,
         string $safeKey,
         string $outputDirectory
     ): string {
         $filename = "{$outputDirectory}/report_{$safeKey}_part_cover.pdf";
 
         $pdf = Pdf::loadView('pdf.constituency-report-cover', [
-            'groupKey'    => $groupKey,
-            'assemblyText'=> $assemblyText,
-            'metrics'     => $metrics,
+            'groupKey' => $groupKey,
+            'assemblyText' => $assemblyText,
+            'metrics' => $metrics,
         ])->setPaper('letter', 'landscape');
 
         File::put($filename, $pdf->output());
@@ -337,18 +348,18 @@ class GenerateConstituencyPdfReport extends Command
     protected function generateDataPartPdf(
         string $groupKey,
         string $assemblyText,
-        array  $rows,
-        int    $partNumber,
+        array $rows,
+        int $partNumber,
         string $safeKey,
         string $outputDirectory
     ): string {
         $filename = "{$outputDirectory}/report_{$safeKey}_part_{$partNumber}.pdf";
 
         $pdf = Pdf::loadView('pdf.constituency-report-data', [
-            'groupKey'    => $groupKey,
-            'assemblyText'=> $assemblyText,
-            'rows'        => $rows,
-            'partNumber'  => $partNumber,
+            'groupKey' => $groupKey,
+            'assemblyText' => $assemblyText,
+            'rows' => $rows,
+            'partNumber' => $partNumber,
         ])->setPaper('letter', 'landscape');
 
         // DomPDF tuning for large tables
