@@ -77,7 +77,16 @@
                     <span>Download PDF</span>
                 </button>
 
-                <a href="{{ route('assembly-wise-enquiry-report.print', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no, 'search' => $search]) }}"
+                <a href="{{ route('assembly-wise-enquiry-report.html', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no]) }}"
+                    title="Download complete formatted HTML report file directly"
+                    class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-purple-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Download Full Report (.html)</span>
+                </a>
+
+                <a href="{{ route('assembly-wise-enquiry-report.print', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no]) }}"
                     target="_blank"
                     title="Print or Save all records as PDF instantly"
                     class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-xl shadow-md transition-all hover:scale-[1.01] focus:ring-2 focus:ring-red-500">
@@ -141,12 +150,7 @@
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 overflow-hidden">
 
         {{-- Table Controls --}}
-        <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div class="w-full md:w-72">
-                <input type="text" wire:model.live.debounce.300ms="search"
-                    placeholder="Search Member, Mobile, Family ID..."
-                    class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 text-sm rounded-xl px-4 py-2 focus:ring-2 focus:ring-indigo-500">
-            </div>
+        <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-end items-center gap-4">
             <div class="flex items-center gap-2">
                 <label class="text-xs text-gray-500">Show per page:</label>
                 <select wire:model.live="perPage" class="bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-xs rounded-lg p-1.5">

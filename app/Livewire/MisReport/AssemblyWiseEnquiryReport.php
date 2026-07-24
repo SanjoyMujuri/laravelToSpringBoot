@@ -494,16 +494,6 @@ class AssemblyWiseEnquiryReport extends Component
                     ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                     ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
-                if (!empty($this->search)) {
-                    $searchTerm = '%' . trim($this->search) . '%';
-                    $query->where(function ($q) use ($searchTerm) {
-                        $q->where('member_name', 'ilike', $searchTerm)
-                            ->orWhere('mobile_no', 'ilike', $searchTerm)
-                            ->orWhere('family_id', 'ilike', $searchTerm)
-                            ->orWhere('jks_id', 'ilike', $searchTerm);
-                    });
-                }
-
                 $query->select([
                     'member_name',
                     'mobile_no',
