@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title>Assembly Wise Annapurna Bhandar Report</title>
     <style>
         @page {
             margin: 15px;
             size: A4 landscape;
         }
+
         body {
             font-family: 'DejaVu Sans', sans-serif, helvetica;
             font-size: 10px;
@@ -15,11 +17,13 @@
             margin: 0;
             padding: 0;
         }
+
         .header-table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 12px;
         }
+
         .header-title {
             font-size: 16px;
             font-weight: bold;
@@ -28,12 +32,14 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
+
         .header-subtitle {
             font-size: 10px;
             color: #4b5563;
             text-align: center;
             margin-top: 3px;
         }
+
         .meta-table {
             width: 100%;
             border-collapse: collapse;
@@ -42,23 +48,28 @@
             border: 1px solid #e5e7eb;
             border-radius: 4px;
         }
+
         .meta-table td {
             padding: 6px 10px;
             font-size: 10px;
         }
+
         .meta-label {
             font-weight: bold;
             color: #4b5563;
         }
+
         .meta-value {
             color: #111827;
             font-weight: bold;
         }
+
         .data-table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 5px;
         }
+
         .data-table th {
             background-color: #3730a3;
             color: #ffffff;
@@ -69,25 +80,31 @@
             border: 1px solid #312e81;
             text-align: left;
         }
+
         .data-table td {
             padding: 5px 4px;
             border: 1px solid #d1d5db;
             font-size: 9px;
         }
+
         .data-table tr:nth-child(even) {
             background-color: #f9fafb;
         }
+
         .badge-green {
             color: #065f46;
             font-weight: bold;
         }
+
         .badge-gray {
             color: #4b5563;
         }
+
         .badge-amber {
             color: #92400e;
             font-weight: bold;
         }
+
         .footer {
             margin-top: 15px;
             text-align: right;
@@ -96,6 +113,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <!-- Header Section -->
@@ -135,32 +153,32 @@
         </thead>
         <tbody>
             @forelse($records as $index => $row)
-                <tr>
-                    <td style="text-align: center;">{{ $index + 1 }}</td>
-                    <td><strong>{{ !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A' }}</strong></td>
-                    <td>{{ $row->member_name }}</td>
-                    <td>{{ $row->mobile_no ?? '—' }}</td>
-                    <td>{{ $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code }}</td>
-                    <td>{{ $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code }}</td>
-                    <td style="text-align: center;">
-                        <span class="{{ $row->july_payment ? 'badge-green' : 'badge-gray' }}">
-                            {{ $row->july_payment ? 'Yes' : 'No' }}
-                        </span>
-                    </td>
-                    <td style="text-align: center;">
-                        <span class="{{ $row->under_enquiry ? 'badge-amber' : 'badge-gray' }}">
-                            {{ $row->under_enquiry ? 'Yes' : 'No' }}
-                        </span>
-                    </td>
-                    <td>{{ $row->jks_id ?? '—' }}</td>
-                    <td>{{ $row->application_status ?? 'Pending' }}</td>
-                </tr>
+            <tr>
+                <td style="text-align: center;">{{ $index + 1 }}</td>
+                <td><strong>{{ !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A' }}</strong></td>
+                <td>{{ $row->member_name }}</td>
+                <td>{{ $row->mobile_no ?? '—' }}</td>
+                <td>{{ $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code }}</td>
+                <td>{{ $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code }}</td>
+                <td style="text-align: center;">
+                    <span class="{{ $row->july_payment ? 'badge-green' : 'badge-gray' }}">
+                        {{ $row->july_payment ? 'Yes' : 'No' }}
+                    </span>
+                </td>
+                <td style="text-align: center;">
+                    <span class="{{ $row->under_enquiry ? 'badge-amber' : 'badge-gray' }}">
+                        {{ $row->under_enquiry ? 'Yes' : 'No' }}
+                    </span>
+                </td>
+                <td>{{ $row->jks_id ?? '—' }}</td>
+                <td>{{ $row->application_status ?? 'Pending' }}</td>
+            </tr>
             @empty
-                <tr>
-                    <td colspan="10" style="text-align: center; padding: 15px; color: #6b7280;">
-                        No family records found for the selected Assembly.
-                    </td>
-                </tr>
+            <tr>
+                <td colspan="10" style="text-align: center; padding: 15px; color: #6b7280;">
+                    No family records found for the selected Assembly.
+                </td>
+            </tr>
             @endforelse
         </tbody>
     </table>
@@ -170,4 +188,5 @@
     </div>
 
 </body>
+
 </html>

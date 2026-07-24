@@ -324,6 +324,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('gp-ward-wise-enquiry-queue-report', [GpWardWiseEnquiryQueueReportController::class, 'index'])->middleware('permission.redirect:canGpWardWiseEnquiryQueueReport')->name('gp-ward-wise-enquiry-queue-report');
     Route::get('assembly-wise-enquiry-report', [AssemblyWiseEnquiryReportController::class, 'index'])->name('assembly-wise-enquiry-report');
+    Route::get('assembly-wise-enquiry-report-pdf', [AssemblyWiseEnquiryReportController::class, 'exportPdf'])->name('assembly-wise-enquiry-report.pdf');
+    Route::get('assembly-wise-enquiry-report-print', [AssemblyWiseEnquiryReportController::class, 'printReport'])->name('assembly-wise-enquiry-report.print');
 
     Route::get('/office-role-limits-set', OfficeRoleLimits::class)->middleware('permission.redirect:canOfficeRoleLimitSet')->name('office-role-limits-set');
     Route::get('/sql-runner', SqlRunner::class)->middleware('permission.redirect:canSqlRunner')->name('sql-runner');

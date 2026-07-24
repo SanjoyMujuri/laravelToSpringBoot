@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\DynamicTableExport;
+use Barryvdh\DomPDF\Facade\Pdf;
+use App\Helpers\PdfReceiptHelper;
 
 class AssemblyWiseEnquiryReport extends Component
 {
