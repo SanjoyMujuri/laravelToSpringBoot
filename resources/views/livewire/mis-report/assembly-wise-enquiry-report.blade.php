@@ -1,7 +1,7 @@
 <div class="w-full space-y-6" wire:loading.class="opacity-75">
 
     {{-- Top Loader Bar --}}
-    <div wire:loading.flex wire:target="exportExcel, updatedSelectedAssemblyId, search"
+    <div wire:loading.flex wire:target="exportExcel, exportCsv, exportPdf, updatedSelectedAssemblyId, search"
         class="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
@@ -20,8 +20,8 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <div class="md:col-span-1">
                 <label for="assembly_select" class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
                     Assembly Constituency <span class="text-red-500">*</span>
                 </label>
@@ -36,18 +36,59 @@
                 </select>
             </div>
 
+            <div class="md:col-span-1">
+                <label for="export_limit" class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+                    Download Record Limit
+                </label>
+                <select id="export_limit" wire:model.live="exportLimit"
+                    class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 text-sm rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                    <option value="1000">1,000 Records</option>
+                    <option value="2500">2,500 Records</option>
+                    <option value="5000">5,000 Records (Recommended)</option>
+                    <option value="10000">10,000 Records</option>
+                    <option value="0">All Records (No Limit)</option>
+                </select>
+            </div>
+
             @if($showReport)
-                <div class="flex items-end">
+                <div class="lg:col-span-2 flex flex-wrap items-center gap-3">
+                    {{-- Download Excel --}}
                     <button wire:click="exportExcel" wire:loading.attr="disabled"
-                        class="w-full inline-flex justify-center items-center gap-2 px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-md transition-all hover:scale-[1.01] focus:ring-2 focus:ring-indigo-500">
-                        <svg wire:loading.remove wire:target="exportExcel" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-emerald-500">
+                        <svg wire:loading.remove wire:target="exportExcel" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
-                        <svg wire:loading wire:target="exportExcel" class="animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <svg wire:loading wire:target="exportExcel" class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <span>Download Excel Report</span>
+                        <span>Download Excel</span>
+                    </button>
+
+                    {{-- Download Fast CSV --}}
+                    <button wire:click="exportCsv" wire:loading.attr="disabled"
+                        class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-indigo-500">
+                        <svg wire:loading.remove wire:target="exportCsv" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <svg wire:loading wire:target="exportCsv" class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Download Fast CSV</span>
+                    </button>
+
+                    {{-- Download PDF --}}
+                    <button wire:click="exportPdf" wire:loading.attr="disabled"
+                        class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-rose-500">
+                        <svg wire:loading.remove wire:target="exportPdf" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        <svg wire:loading wire:target="exportPdf" class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Download PDF</span>
                     </button>
                 </div>
             @endif
@@ -102,7 +143,7 @@
 
         {{-- Table Container --}}
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 overflow-hidden">
-            
+
             {{-- Table Controls --}}
             <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex flex-col md:flex-row justify-between items-center gap-4">
                 <div class="w-full md:w-72">
@@ -132,7 +173,6 @@
                             <th class="px-4 py-3 border-b">Mobile No</th>
                             <th class="px-4 py-3 border-b">Block / MC</th>
                             <th class="px-4 py-3 border-b">GP / Ward</th>
-                            <th class="px-4 py-3 border-b">Address</th>
                             <th class="px-4 py-3 border-b">July Payment</th>
                             <th class="px-4 py-3 border-b">Under Enquiry</th>
                             <th class="px-4 py-3 border-b">JKS ID</th>
@@ -146,7 +186,7 @@
                                     {{ $records->firstItem() + $index }}
                                 </td>
                                 <td class="px-4 py-3 font-semibold text-gray-800 dark:text-gray-200">
-                                    {{ $row->lgd_district_code }}.{{ $row->app_serial }}
+                                    {{ !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A' }}
                                 </td>
                                 <td class="px-4 py-3 font-semibold text-gray-800 dark:text-gray-200">
                                     {{ $row->member_name }}
@@ -159,9 +199,6 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     {{ $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code }}
-                                </td>
-                                <td class="px-4 py-3 max-w-xs truncate" title="{{ $row->address }}">
-                                    {{ $row->address ?? '—' }}
                                 </td>
                                 <td class="px-4 py-3">
                                     @if($row->july_payment)
@@ -188,7 +225,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="text-center py-8 text-gray-500 dark:text-gray-400">
+                                <td colspan="10" class="text-center py-8 text-gray-500 dark:text-gray-400">
                                     No family records found for the selected Assembly.
                                 </td>
                             </tr>

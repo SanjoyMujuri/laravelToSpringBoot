@@ -28,12 +28,11 @@ class AssemblyWiseEnquiryReport extends Component
     public $reportGeneratedAt = null;
     public $totalRecords = 0;
     public $perPage = 10;
+    public $exportLimit = 5000;
     public $search = '';
 
     public function mount()
     {
-        ini_set('max_execution_time', 1800);
-        ini_set('memory_limit', '1024M');
         $this->loadLocationMaps();
         $this->loadAssembliesList();
     }
@@ -97,6 +96,7 @@ class AssemblyWiseEnquiryReport extends Component
                         ->on('a.family_id', '=', 'b.id');
                 })
                 ->where('a.lgd_district_code', $this->district_id)
+                ->where('b.lgd_district_code', $this->district_id)
                 ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
                 ->where('a.applying_for_annapurna_bhandar', true)
                 ->where('a.is_deleted', false);
@@ -170,16 +170,30 @@ class AssemblyWiseEnquiryReport extends Component
 
     public function exportExcel()
     {
-        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+        if (empty($this->selectedAssemblyId)) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select an Assembly first.']);
             return;
         }
 
-        try {
-            $connection = ZoneDB::getReadConnection($this->district_id);
+        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+            $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
+            if (!$selectedAssembly) {
+                $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
+            }
+            if ($selectedAssembly) {
+                $this->district_id = (int) $selectedAssembly['district_code'];
+                $this->assembly_constituency_no = (string) $selectedAssembly['id'];
+            }
+        }
 
-            ini_set('memory_limit', '512M');
-            set_time_limit(300);
+        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Unable to determine district or assembly code.']);
+            return;
+        }
+
+        try {
+            ini_set('memory_limit', '2048M');
+            set_time_limit(600);
 
             $connection = ZoneDB::getReadConnection($this->district_id);
 
@@ -194,6 +208,10 @@ class AssemblyWiseEnquiryReport extends Component
                 ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
                 ->where('a.applying_for_annapurna_bhandar', true)
                 ->where('a.is_deleted', false);
+
+            if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
+                $query->limit((int) $this->exportLimit);
+            }
 
             $exportData = collect();
             $index = 0;
@@ -249,7 +267,8 @@ class AssemblyWiseEnquiryReport extends Component
                 return;
             }
 
-            $selectedAsmName = $this->assembliesMap[$this->assembly_constituency_no] ?? $this->assembly_constituency_no;
+            $asmId = $this->assembly_constituency_no;
+            $selectedAsmName = $this->assembliesMap[$asmId] ?? $this->assembliesMap[(int)$asmId] ?? $asmId;
             $headings = [
                 ['Assembly Wise Annapurna Bhandar Report'],
                 ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id) . ' | Assembly: ' . $selectedAsmName],
@@ -278,8 +297,223 @@ class AssemblyWiseEnquiryReport extends Component
             $fileName = 'Assembly_' . $this->assembly_constituency_no . '_Annapurna_Members_' . date('Ymd_His') . '.xlsx';
             return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
         } catch (\Exception $e) {
-            Log::error('Assembly wise export error: ' . $e->getMessage());
+            Log::error('Assembly wise export error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
+        }
+    }
+
+    public function exportCsv()
+    {
+        if (empty($this->selectedAssemblyId)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select an Assembly first.']);
+            return;
+        }
+
+        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+            $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
+            if (!$selectedAssembly) {
+                $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
+            }
+            if ($selectedAssembly) {
+                $this->district_id = (int) $selectedAssembly['district_code'];
+                $this->assembly_constituency_no = (string) $selectedAssembly['id'];
+            }
+        }
+
+        try {
+            ini_set('memory_limit', '512M');
+            set_time_limit(300);
+
+            $connection = ZoneDB::getReadConnection($this->district_id);
+
+            $query = DB::connection($connection)
+                ->table('dbt_apy.family_members as a')
+                ->join('dbt_apy.families as b', function ($join) {
+                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
+                        ->on('a.family_id', '=', 'b.id');
+                })
+                ->where('a.lgd_district_code', $this->district_id)
+                ->where('b.lgd_district_code', $this->district_id)
+                ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
+                ->where('a.applying_for_annapurna_bhandar', true)
+                ->where('a.is_deleted', false);
+
+            if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
+                $query->limit((int) $this->exportLimit);
+            }
+
+            $fileName = 'Assembly_' . $this->assembly_constituency_no . '_Annapurna_Members_' . date('Ymd_His') . '.csv';
+
+            return response()->streamDownload(function () use ($query) {
+                $file = fopen('php://output', 'w');
+                fputs($file, "\xEF\xBB\xBF");
+
+                fputcsv($file, [
+                    'Sl. No.',
+                    'Application No',
+                    'Member Name',
+                    'Mobile No',
+                    'District',
+                    'Block/MC',
+                    'GP/Ward',
+                    'Address',
+                    'Assembly Constituency',
+                    'July Payment',
+                    'LB Data Paid APY',
+                    'Under Enquiry',
+                    'JKS ID',
+                    'Detail Status',
+                    'Next Level Role ID',
+                    'Family ID',
+                    'Application Status'
+                ]);
+
+                $index = 0;
+                foreach ($query->select([
+                    'a.member_name',
+                    'a.mobile_no',
+                    'a.lgd_district_code',
+                    'a.lgd_block_mc_code',
+                    'a.lgd_gp_ward_code',
+                    'b.address',
+                    'b.app_serial',
+                    'a.assembly_constituency_no',
+                    'a.july_payment',
+                    'a.lb_data_paid_apy',
+                    'a.under_enquiry',
+                    'a.jks_id',
+                    'a.detail_status',
+                    'a.next_level_role_id',
+                    'a.family_id',
+                    'a.application_status'
+                ])->orderBy('a.member_name', 'asc')->cursor() as $row) {
+                    $index++;
+                    $asmNo = $row->assembly_constituency_no;
+                    $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
+                    $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
+                    $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
+                    $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+
+                    fputcsv($file, [
+                        $index,
+                        $appSerialDisplay,
+                        $row->member_name ?? 'N/A',
+                        $row->mobile_no ?? 'N/A',
+                        $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
+                        $blockName,
+                        $gpName,
+                        $row->address ?? 'N/A',
+                        $assemblyName,
+                        $row->july_payment ? 'Yes' : 'No',
+                        $row->lb_data_paid_apy ? 'Yes' : 'No',
+                        $row->under_enquiry ? 'Yes' : 'No',
+                        $row->jks_id ?? 'N/A',
+                        $row->detail_status ?? 'N/A',
+                        $row->next_level_role_id ?? 'N/A',
+                        $row->family_id ?? 'N/A',
+                        $row->application_status ?? 'N/A',
+                    ]);
+                }
+                fclose($file);
+            }, $fileName, [
+                'Content-Type' => 'text/csv',
+                'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('CSV export error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export CSV. ' . $e->getMessage()]);
+        }
+    }
+
+    public function exportPdf()
+    {
+        if (empty($this->selectedAssemblyId)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select an Assembly first.']);
+            return;
+        }
+
+        if (empty($this->district_id) || empty($this->assembly_constituency_no)) {
+            $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
+            if (!$selectedAssembly) {
+                $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
+            }
+            if ($selectedAssembly) {
+                $this->district_id = (int) $selectedAssembly['district_code'];
+                $this->assembly_constituency_no = (string) $selectedAssembly['id'];
+            }
+        }
+
+        try {
+            ini_set('memory_limit', '1024M');
+            set_time_limit(300);
+
+            $connection = ZoneDB::getReadConnection($this->district_id);
+
+            $query = DB::connection($connection)
+                ->table('dbt_apy.family_members as a')
+                ->join('dbt_apy.families as b', function ($join) {
+                    $join->on('a.lgd_district_code', '=', 'b.lgd_district_code')
+                        ->on('a.family_id', '=', 'b.id');
+                })
+                ->where('a.lgd_district_code', $this->district_id)
+                ->where('b.lgd_district_code', $this->district_id)
+                ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
+                ->where('a.applying_for_annapurna_bhandar', true)
+                ->where('a.is_deleted', false);
+
+            $pdfLimit = (!empty($this->exportLimit) && (int) $this->exportLimit > 0) ? min((int) $this->exportLimit, 3000) : 3000;
+            $query->limit($pdfLimit);
+
+            $records = $query->select([
+                'a.member_name',
+                'a.mobile_no',
+                'a.lgd_district_code',
+                'a.lgd_block_mc_code',
+                'a.lgd_gp_ward_code',
+                'b.address',
+                'b.app_serial',
+                'a.assembly_constituency_no',
+                'a.july_payment',
+                'a.lb_data_paid_apy',
+                'a.under_enquiry',
+                'a.jks_id',
+                'a.detail_status',
+                'a.next_level_role_id',
+                'a.family_id',
+                'a.application_status'
+            ])->orderBy('a.member_name', 'asc')->limit(3000)->get();
+
+            if ($records->isEmpty()) {
+                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to download PDF.']);
+                return;
+            }
+
+            $asmId = $this->assembly_constituency_no;
+            $selectedAsmName = $this->assembliesMap[$asmId] ?? $this->assembliesMap[(int)$asmId] ?? $asmId;
+            $districtName = $this->districtsMap[$this->district_id] ?? $this->district_id;
+
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.assembly-wise-enquiry-report-pdf', [
+                'records'           => $records,
+                'blocksMap'         => $this->blocksMap,
+                'gpsMap'            => $this->gpsMap,
+                'assemblyName'      => $selectedAsmName,
+                'districtName'      => $districtName,
+                'districtId'        => $this->district_id,
+                'assemblyNo'        => $this->assembly_constituency_no,
+                'reportGeneratedAt' => $this->reportGeneratedAt ?: now()->format('d-m-Y h:i A'),
+                'totalRecords'      => $records->count()
+            ])->setPaper('a4', 'landscape');
+
+            $fileName = 'Assembly_' . $this->assembly_constituency_no . '_Report_' . date('Ymd_His') . '.pdf';
+
+            return response()->streamDownload(function () use ($pdf) {
+                echo $pdf->output();
+            }, $fileName, [
+                'Content-Type' => 'application/pdf',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('PDF export error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download PDF: ' . $e->getMessage()]);
         }
     }
 
@@ -340,7 +574,7 @@ class AssemblyWiseEnquiryReport extends Component
 
         return view('livewire.mis-report.assembly-wise-enquiry-report', [
             'records' => $records,
-            'selectedAssemblyName' => $this->assembliesMap[$this->assembly_constituency_no] ?? $this->assembly_constituency_no
+            'selectedAssemblyName' => $this->assembliesMap[$this->assembly_constituency_no] ?? $this->assembliesMap[(int)$this->assembly_constituency_no] ?? $this->assembly_constituency_no
         ]);
     }
 }
