@@ -287,6 +287,7 @@ class AssemblyWiseEnquiryReport extends Component
                             ->on('a.family_id', '=', 'b.id');
                     })
                     ->where('a.lgd_district_code', $this->district_id)
+                    ->where('b.lgd_district_code', $this->district_id)
                     ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
                     ->where('a.applying_for_annapurna_bhandar', true)
                     ->where('a.is_deleted', false);
