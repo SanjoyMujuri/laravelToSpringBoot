@@ -41,7 +41,7 @@ class AssemblyWiseEnquiryReportController extends Controller
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
                 ->where('assembly_constituency_no', (string) $assemblyId);
 
             if (!empty($search)) {
@@ -161,7 +161,7 @@ class AssemblyWiseEnquiryReportController extends Controller
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
                 ->where('assembly_constituency_no', (string) $assemblyId);
 
             if (!empty($search)) {

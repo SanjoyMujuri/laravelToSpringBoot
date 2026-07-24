@@ -97,7 +97,7 @@ class AssemblyWiseEnquiryReport extends Component
 
         try {
             $this->totalRecords = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no)
                 ->count();
 
@@ -190,7 +190,7 @@ class AssemblyWiseEnquiryReport extends Component
             set_time_limit(600);
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
             if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
@@ -312,7 +312,7 @@ class AssemblyWiseEnquiryReport extends Component
             set_time_limit(300);
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
             if (!empty($this->exportLimit) && (int) $this->exportLimit > 0) {
@@ -433,7 +433,7 @@ class AssemblyWiseEnquiryReport extends Component
             set_time_limit(300);
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidated')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
             $pdfLimit = (!empty($this->exportLimit) && (int) $this->exportLimit > 0) ? min((int) $this->exportLimit, 500) : 500;
@@ -502,7 +502,7 @@ class AssemblyWiseEnquiryReport extends Component
         if ($this->showReport && !empty($this->assembly_constituency_no)) {
             try {
                 $query = DB::connection('psql_conRead')
-                    ->table('cross_check.ac_wise_beneficiary_details_consolated')
+                    ->table('cross_check.ac_wise_beneficiary_details_consolidated')
                     ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
                 if (!empty($this->search)) {
