@@ -177,16 +177,18 @@ class AyConsolidatedMisJuly extends Component
         return "
             SELECT
                 fm.{$groupCol} AS group_code,
-                COUNT(1) FILTER (WHERE fm.july_payment = true) AS total_annapurna_applied_july,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 AND fm.july_payment = true) AS enquiry_pending,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id BETWEEN 4 AND 9 AND fm.july_payment = true) AS revert,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 AND fm.july_payment = true) AS verification_pending,
-                COUNT(1) FILTER (WHERE (fm.next_level_role_id = 17 OR fm.next_level_role_id = 26) AND fm.july_payment = true) AS further_verification_req,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 20 AND fm.july_payment = true) AS verification_complete,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.july_payment = true) AS approval_done,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id < 0 AND fm.july_payment = true) AS reject
+                COUNT(1) AS total_annapurna_applied_july,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id BETWEEN 4 AND 9 ) AS revert,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 ) AS enquiry_pending,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 ) AS enquiry_done,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.next_level_role_id < 20 ) AS verification_pending,
+                COUNT(1) FILTER (WHERE (fm.next_level_role_id = 17 OR fm.next_level_role_id = 26) ) AS further_verification_req,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id >= 20 ) AS verification_complete,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 20 ) AS approval_pending,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 ) AS approval_done,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id < 0 ) AS reject
             FROM dbt_apy.family_members fm
-            WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where}
+            WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true AND fm.july_payment = true {$where}
             GROUP BY fm.{$groupCol}
         ";
     }
@@ -239,11 +241,13 @@ class AyConsolidatedMisJuly extends Component
                 $stats[$code] = $this->emptyStats();
             }
             $stats[$code]['total_annapurna_applied_july'] += (int) ($row->total_annapurna_applied_july ?? 0);
-            $stats[$code]['enquiry_pending'] += (int) ($row->enquiry_pending ?? 0);
             $stats[$code]['revert'] += (int) ($row->revert ?? 0);
+            $stats[$code]['enquiry_pending'] += (int) ($row->enquiry_pending ?? 0);
+            $stats[$code]['enquiry_done'] += (int) ($row->enquiry_done ?? 0);
             $stats[$code]['verification_pending'] += (int) ($row->verification_pending ?? 0);
             $stats[$code]['further_verification_req'] += (int) ($row->further_verification_req ?? 0);
             $stats[$code]['verification_complete'] += (int) ($row->verification_complete ?? 0);
+            $stats[$code]['approval_pending'] += (int) ($row->approval_pending ?? 0);
             $stats[$code]['approval_done'] += (int) ($row->approval_done ?? 0);
             $stats[$code]['reject'] += (int) ($row->reject ?? 0);
         }
@@ -255,11 +259,13 @@ class AyConsolidatedMisJuly extends Component
     {
         return [
             'total_annapurna_applied_july' => 0,
-            'enquiry_pending' => 0,
             'revert' => 0,
+            'enquiry_pending' => 0,
+            'enquiry_done' => 0,
             'verification_pending' => 0,
             'further_verification_req' => 0,
             'verification_complete' => 0,
+            'approval_pending' => 0,
             'approval_done' => 0,
             'reject' => 0,
         ];
@@ -442,7 +448,18 @@ class AyConsolidatedMisJuly extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['total_annapurna_applied_july','enquiry_pending', 'revert', 'verification_pending', 'further_verification_req', 'verification_complete', 'approval_done', 'reject'];
+        $keys = [
+            'total_annapurna_applied_july',
+            'revert',
+            'enquiry_pending',
+            'enquiry_done',
+            'verification_pending',
+            'further_verification_req',
+            'verification_complete',
+            'approval_pending',
+            'approval_done',
+            'reject',
+        ];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -484,11 +501,13 @@ class AyConsolidatedMisJuly extends Component
                 'Sl. No.',
                 $loc,
                 'Total Annapurna Applications - July',
-                'Enquiry Pending',
                 'Revert',
+                'Enquiry Pending',
+                'Enquiry Done',
                 'Verification Pending (Enquiry Done)',
                 'Further Verification Required',
-                'Verification Complete (Approval Pending)',
+                'Verification Done',
+                'Approval Pending (Approval Pending)',
                 'Approval Done',
                 'Reject',
             ]
@@ -499,11 +518,13 @@ class AyConsolidatedMisJuly extends Component
                 'Sl. No.' => $i + 1,
                 $loc => $row['location_name'],
                 'Total Annapurna Applications - July' => (int) $row['total_annapurna_applied_july'],
-                'Enquiry Pending' => (int) $row['enquiry_pending'],
                 'Revert' => (int) $row['revert'],
+                'Enquiry Pending' => (int) $row['enquiry_pending'],
+                'Enquiry Done' => (int) $row['enquiry_done'],
                 'Verification Pending (Enquiry Done)' => (int) $row['verification_pending'],
-                'Further Verification Required'=> (int) $row['further_verification_req'],
-                'Verification Complete (Approval Pending)' => (int) $row['verification_complete'],
+                'Further Verification Required' => (int) $row['further_verification_req'],
+                'Verification Done' => (int) $row['verification_complete'],
+                'Approval Pending (Approval Pending)' => (int) $row['approval_pending'],
                 'Approval Done' => (int) $row['approval_done'],
                 'Reject' => (int) $row['reject'],
             ];
@@ -515,11 +536,13 @@ class AyConsolidatedMisJuly extends Component
                 'Sl. No.' => '',
                 $loc => 'Grand Total',
                 'Total Annapurna Applications - July' => (int) $t['total_annapurna_applied_july'],
-                'Enquiry Pending' => (int) $t['enquiry_pending'],
                 'Revert' => (int) $t['revert'],
+                'Enquiry Pending' => (int) $t['enquiry_pending'],
+                'Enquiry Done' => (int) $t['enquiry_done'],
                 'Verification Pending (Enquiry Done)' => (int) $t['verification_pending'],
-                'Further Verification Required'=> (int) $t['further_verification_req'],
-                'Verification Complete (Approval Pending)' => (int) $t['verification_complete'],
+                'Further Verification Required' => (int) $t['further_verification_req'],
+                'Verification Done' => (int) $t['verification_complete'],
+                'Approval Pending (Approval Pending)' => (int) $t['approval_pending'],
                 'Approval Done' => (int) $t['approval_done'],
                 'Reject' => (int) $t['reject'],
             ]);
