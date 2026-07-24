@@ -73,6 +73,7 @@ class AssemblyWiseEnquiryReportController extends Controller
                 ])->orderBy('lgd_district_code', 'asc')
                     ->orderBy('lgd_block_mc_code', 'asc')
                     ->orderBy('lgd_gp_ward_code', 'asc')
+                    ->limit(3000)
                     ->cursor() as $row
             ) {
                 $index++;
