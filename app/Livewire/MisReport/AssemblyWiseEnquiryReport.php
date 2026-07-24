@@ -216,24 +216,26 @@ class AssemblyWiseEnquiryReport extends Component
             $exportData = collect();
             $index = 0;
 
-            foreach ($query->select([
-                'a.member_name',
-                'a.mobile_no',
-                'a.lgd_district_code',
-                'a.lgd_block_mc_code',
-                'a.lgd_gp_ward_code',
-                'b.address',
-                'b.app_serial',
-                'a.assembly_constituency_no',
-                'a.july_payment',
-                'a.lb_data_paid_apy',
-                'a.under_enquiry',
-                'a.jks_id',
-                'a.detail_status',
-                'a.next_level_role_id',
-                'a.family_id',
-                'a.application_status'
-            ])->orderBy('a.member_name', 'asc')->cursor() as $row) {
+            foreach (
+                $query->select([
+                    'a.member_name',
+                    'a.mobile_no',
+                    'a.lgd_district_code',
+                    'a.lgd_block_mc_code',
+                    'a.lgd_gp_ward_code',
+                    'b.address',
+                    'b.app_serial',
+                    'a.assembly_constituency_no',
+                    'a.july_payment',
+                    'a.lb_data_paid_apy',
+                    'a.under_enquiry',
+                    'a.jks_id',
+                    'a.detail_status',
+                    'a.next_level_role_id',
+                    'a.family_id',
+                    'a.application_status'
+                ])->orderBy('a.member_name', 'asc')->cursor() as $row
+            ) {
                 $index++;
                 $asmNo = $row->assembly_constituency_no;
                 $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
@@ -361,38 +363,47 @@ class AssemblyWiseEnquiryReport extends Component
                     'July Payment',
                     'LB Data Paid APY',
                     'Under Enquiry',
-                    'JKS ID',
-                    'Detail Status',
+                    'JKS Status',
                     'Next Level Role ID',
-                    'Family ID',
                     'Application Status'
                 ]);
 
                 $index = 0;
-                foreach ($query->select([
-                    'a.member_name',
-                    'a.mobile_no',
-                    'a.lgd_district_code',
-                    'a.lgd_block_mc_code',
-                    'a.lgd_gp_ward_code',
-                    'b.address',
-                    'b.app_serial',
-                    'a.assembly_constituency_no',
-                    'a.july_payment',
-                    'a.lb_data_paid_apy',
-                    'a.under_enquiry',
-                    'a.jks_id',
-                    'a.detail_status',
-                    'a.next_level_role_id',
-                    'a.family_id',
-                    'a.application_status'
-                ])->orderBy('a.member_name', 'asc')->cursor() as $row) {
+                foreach (
+                    $query->select([
+                        'a.member_name',
+                        'a.mobile_no',
+                        'a.lgd_district_code',
+                        'a.lgd_block_mc_code',
+                        'a.lgd_gp_ward_code',
+                        'b.address',
+                        'b.app_serial',
+                        'a.assembly_constituency_no',
+                        'a.july_payment',
+                        'a.lb_data_paid_apy',
+                        'a.under_enquiry',
+                        'a.jks_id',
+                        'a.detail_status',
+                        'a.next_level_role_id',
+                        'a.family_id',
+                        'a.application_status'
+                    ])->orderBy('a.member_name', 'asc')->cursor() as $row
+                ) {
                     $index++;
                     $asmNo = $row->assembly_constituency_no;
                     $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
                     $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                     $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                    $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+                    $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code  . $row->app_serial) : 'N/A';
+
+                    $rawJksId = trim((string) ($row->jks_id ?? ''));
+                    if (empty($rawJksId) || strtolower($rawJksId) === 'null') {
+                        $jksStatus = 'No';
+                    } elseif ($rawJksId === '0000000000000') {
+                        $jksStatus = 'PAE Marking';
+                    } else {
+                        $jksStatus = 'Yes';
+                    }
 
                     fputcsv($file, [
                         $index,
@@ -407,10 +418,8 @@ class AssemblyWiseEnquiryReport extends Component
                         $row->july_payment ? 'Yes' : 'No',
                         $row->lb_data_paid_apy ? 'Yes' : 'No',
                         $row->under_enquiry ? 'Yes' : 'No',
-                        $row->jks_id ?? 'N/A',
-                        $row->detail_status ?? 'N/A',
+                        $jksStatus,
                         $row->next_level_role_id ?? 'N/A',
-                        $row->family_id ?? 'N/A',
                         $row->application_status ?? 'N/A',
                     ]);
                 }
