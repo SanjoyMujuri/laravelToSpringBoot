@@ -32,6 +32,8 @@ class AssemblyWiseEnquiryReport extends Component
 
     public function mount()
     {
+        ini_set('max_execution_time', 1800);
+        ini_set('memory_limit', '1024M');
         $this->loadLocationMaps();
         $this->loadAssembliesList();
     }
@@ -176,6 +178,11 @@ class AssemblyWiseEnquiryReport extends Component
         try {
             $connection = ZoneDB::getReadConnection($this->district_id);
 
+            ini_set('memory_limit', '512M');
+            set_time_limit(300);
+
+            $connection = ZoneDB::getReadConnection($this->district_id);
+
             $query = DB::connection($connection)
                 ->table('dbt_apy.family_members as a')
                 ->join('dbt_apy.families as b', function ($join) {
@@ -183,11 +190,15 @@ class AssemblyWiseEnquiryReport extends Component
                         ->on('a.family_id', '=', 'b.id');
                 })
                 ->where('a.lgd_district_code', $this->district_id)
+                ->where('b.lgd_district_code', $this->district_id)
                 ->where('a.assembly_constituency_no', (string) $this->assembly_constituency_no)
                 ->where('a.applying_for_annapurna_bhandar', true)
                 ->where('a.is_deleted', false);
 
-            $results = $query->select([
+            $exportData = collect();
+            $index = 0;
+
+            foreach ($query->select([
                 'a.member_name',
                 'a.mobile_no',
                 'a.lgd_district_code',
@@ -204,38 +215,38 @@ class AssemblyWiseEnquiryReport extends Component
                 'a.next_level_role_id',
                 'a.family_id',
                 'a.application_status'
-            ])->orderBy('a.member_name', 'asc')->get();
-
-            if ($results->isEmpty()) {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to download.']);
-                return;
-            }
-
-            $exportData = collect();
-            foreach ($results as $index => $row) {
-                $assemblyName = $this->assembliesMap[$row->assembly_constituency_no] ?? $row->assembly_constituency_no ?? 'N/A';
+            ])->orderBy('a.member_name', 'asc')->cursor() as $row) {
+                $index++;
+                $asmNo = $row->assembly_constituency_no;
+                $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
                 $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
 
                 $exportData->push([
-                    'sl_no'                    => $index + 1,
-                    'app_serial'               => $row->lgd_district_code . '.' . $row->app_serial ?? 'N/A',
-                    'member_name'              => $row->member_name,
-                    'mobile_no'                => $row->mobile_no ?? 'N/A',
-                    'district'                 => $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
-                    'block_mc'                 => $blockName,
-                    'gp_ward'                  => $gpName,
-                    'address'                  => $row->address ?? 'N/A',
-                    'assembly_constituency_no' => $assemblyName,
+                    'sl_no'                    => (string) $index,
+                    'app_serial'               => (string) $appSerialDisplay,
+                    'member_name'              => (string) ($row->member_name ?? 'N/A'),
+                    'mobile_no'                => (string) ($row->mobile_no ?? 'N/A'),
+                    'district'                 => (string) ($this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code),
+                    'block_mc'                 => (string) $blockName,
+                    'gp_ward'                  => (string) $gpName,
+                    'address'                  => (string) ($row->address ?? 'N/A'),
+                    'assembly_constituency_no' => (string) $assemblyName,
                     'july_payment'             => $row->july_payment ? 'Yes' : 'No',
                     'lb_data_paid_apy'         => $row->lb_data_paid_apy ? 'Yes' : 'No',
                     'under_enquiry'            => $row->under_enquiry ? 'Yes' : 'No',
-                    'jks_id'                   => $row->jks_id ?? 'N/A',
-                    'detail_status'            => $row->detail_status ?? 'N/A',
-                    'next_level_role_id'       => $row->next_level_role_id,
-                    'family_id'                => $row->family_id,
-                    'application_status'       => $row->application_status ?? 'N/A',
+                    'jks_id'                   => (string) ($row->jks_id ?? 'N/A'),
+                    'detail_status'            => (string) ($row->detail_status ?? 'N/A'),
+                    'next_level_role_id'       => (string) ($row->next_level_role_id ?? 'N/A'),
+                    'family_id'                => (string) ($row->family_id ?? 'N/A'),
+                    'application_status'       => (string) ($row->application_status ?? 'N/A'),
                 ]);
+            }
+
+            if ($exportData->isEmpty()) {
+                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to download.']);
+                return;
             }
 
             $selectedAsmName = $this->assembliesMap[$this->assembly_constituency_no] ?? $this->assembly_constituency_no;
