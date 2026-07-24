@@ -31,7 +31,7 @@ class AssemblyWiseEnquiryReportController extends Controller
         }
 
         try {
-            ini_set('memory_limit', '2048M');
+            ini_set('memory_limit', '4096M');
             set_time_limit(0);
 
             $districtsMap = $this->getLocationMap('districts.js');
