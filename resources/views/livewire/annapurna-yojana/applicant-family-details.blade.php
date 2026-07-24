@@ -30,16 +30,14 @@
     docUrlToView: '',
     docTypeToView: '',
     isLoadingDoc: false,
-    pdfPages: [],
-    pdfCurrentPage: 1,
-    pdfTotalPages: 0,
     openDocViewer(url) {
         this.isLoadingDoc = true;
         this.viewDocModal = true;
         this.docTypeToView = '';
-        this.pdfPages = [];
-        this.pdfCurrentPage = 1;
-        this.pdfTotalPages = 0;
+        if (this.docUrlToView) {
+            URL.revokeObjectURL(this.docUrlToView);
+            this.docUrlToView = '';
+        }
 
         fetch(url)
             .then(res => {
@@ -48,11 +46,13 @@
                 return res.blob();
             })
             .then(blob => {
-                this.docUrlToView = URL.createObjectURL(blob);
-                this.isLoadingDoc = false;
-                if (this.docTypeToView.includes('pdf')) {
-                    this.$nextTick(() => this.renderPdf(this.docUrlToView));
+                let finalBlob = blob;
+                if (this.docTypeToView.includes('pdf') || url.toLowerCase().includes('.pdf')) {
+                    this.docTypeToView = 'application/pdf';
+                    finalBlob = new Blob([blob], { type: 'application/pdf' });
                 }
+                this.docUrlToView = URL.createObjectURL(finalBlob);
+                this.isLoadingDoc = false;
             })
             .catch(err => {
                 console.error('Error fetching document:', err);
@@ -60,36 +60,8 @@
                 this.closeDocViewer();
             });
     },
-    async renderPdf(blobUrl) {
-        if (!window.pdfjsLib) return;
-        const loadingTask = pdfjsLib.getDocument(blobUrl);
-        const pdf = await loadingTask.promise;
-        this.pdfTotalPages = pdf.numPages;
-        this.pdfPages = [];
-        for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const viewport = page.getViewport({ scale: 1.6 });
-            const canvas = document.createElement('canvas');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            canvas.className = 'w-full shadow-md rounded mb-4 bg-white';
-            const ctx = canvas.getContext('2d');
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            this.pdfPages.push(canvas);
-        }
-        this.$nextTick(() => {
-            const container = document.getElementById('pdf-canvas-container');
-            if (container) {
-                container.innerHTML = '';
-                this.pdfPages.forEach(c => container.appendChild(c));
-            }
-        });
-    },
     closeDocViewer() {
         this.viewDocModal = false;
-        this.pdfPages = [];
-        this.pdfTotalPages = 0;
-        this.pdfCurrentPage = 1;
         if (this.docUrlToView) {
             URL.revokeObjectURL(this.docUrlToView);
             this.docUrlToView = '';
@@ -2705,29 +2677,20 @@
                     </div>
 
                     <template x-if="docUrlToView">
-                        <div class="w-full h-full p-4">
+                        <div class="w-full h-full flex items-center justify-center p-2">
                             <template x-if="docTypeToView.includes('image')">
-                                <img :src="docUrlToView" class="w-full h-auto object-contain shadow-md rounded mx-auto">
+                                <img :src="docUrlToView" class="max-w-full max-h-full object-contain rounded-xl shadow-sm" alt="Document">
                             </template>
                             <template x-if="docTypeToView.includes('pdf')">
-                                <div class="w-full h-full flex flex-col">
-                                    {{-- PDF.js canvas container --}}
-                                    <div id="pdf-canvas-container"
-                                        class="flex-1 overflow-y-auto px-2 py-2 flex flex-col items-center bg-gray-200 dark:bg-gray-900">
-                                        <div class="flex flex-col items-center justify-center py-12 text-gray-400">
-                                            <i class="fas fa-circle-notch fa-spin text-3xl mb-2"></i>
-                                            <span class="text-sm">Rendering PDF...</span>
-                                        </div>
-                                    </div>
-                                </div>
+                                <iframe :src="docUrlToView"
+                                    class="w-full h-full rounded-xl shadow-sm border border-gray-200 dark:border-gray-700"></iframe>
                             </template>
                             <template x-if="!docTypeToView.includes('image') && !docTypeToView.includes('pdf')">
-                                <div class="text-center flex flex-col items-center justify-center h-full">
+                                <div class="text-center bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
                                     <i class="fas fa-file-download text-6xl text-gray-400 mb-4"></i>
-                                    <p class="text-gray-600 dark:text-gray-400">Preview not available for this file
-                                        type.</p>
+                                    <p class="text-gray-600 dark:text-gray-400 font-medium">Preview not available for this file type.</p>
                                     <a :href="docUrlToView" download
-                                        class="mt-4 inline-block px-4 py-2 bg-blue-600 text-white rounded shadow hover:bg-blue-700">
+                                        class="mt-4 inline-block px-6 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition shadow">
                                         Download File
                                     </a>
                                 </div>
