@@ -246,6 +246,20 @@ class AYBenListingMaster extends Component
     #[On('filtersApplied')]
     public function handleFiltersApplied($filters)
     {
+        // If district_id is missing (e.g. block-level users whose district is
+        // fixed in the session and not shown in the filter UI), fall back to
+        // the value already stored in lgd_session so we never lose the district.
+        if (empty($filters['district_id'])) {
+            $selectLgd = session('lgd_session');
+            if (!empty($selectLgd['district_id'])) {
+                try {
+                    $filters['district_id'] = (int) \Illuminate\Support\Facades\Crypt::decryptString($selectLgd['district_id']);
+                } catch (\Exception $e) {
+                    // keep null
+                }
+            }
+        }
+
         if (!empty($filters['is_reset'])) {
             session()->forget('ay_ben_listing_filters');
         } else {
