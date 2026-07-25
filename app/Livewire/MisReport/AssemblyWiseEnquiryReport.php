@@ -185,104 +185,19 @@ class AssemblyWiseEnquiryReport extends Component
             }
         }
 
-        try {
-            ini_set('memory_limit', '2048M');
-            set_time_limit(600);
-
-            $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate')
-                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
-
-            $exportData = collect();
-            $index = 0;
-
-            foreach ($query->select([
-                'member_name',
-                'mobile_no',
-                'lgd_district_code',
-                'lgd_block_mc_code',
-                'lgd_gp_ward_code',
-                'address',
-                'app_serial',
-                'assembly_constituency_no',
-                'july_payment',
-                'lb_data_paid_apy',
-                'under_enquiry',
-                'jks_id',
-                'detail_status',
-                'next_level_role_id',
-                'family_id',
-                'application_status'
-            ])->orderBy('lgd_district_code', 'asc')
-              ->orderBy('lgd_block_mc_code', 'asc')
-              ->orderBy('lgd_gp_ward_code', 'asc')
-              ->cursor() as $row) {
-                $index++;
-                $asmNo = $row->assembly_constituency_no;
-                $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
-                $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
-                $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? (' ' . $row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
-
-                $exportData->push([
-                    'sl_no'                    => (string) $index,
-                    'app_serial'               => (string) $appSerialDisplay,
-                    'member_name'              => (string) ($row->member_name ?? 'N/A'),
-                    'mobile_no'                => (string) ($row->mobile_no ?? 'N/A'),
-                    'district'                 => (string) ($this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code),
-                    'block_mc'                 => (string) $blockName,
-                    'gp_ward'                  => (string) $gpName,
-                    'address'                  => (string) ($row->address ?? 'N/A'),
-                    'assembly_constituency_no' => (string) $assemblyName,
-                    'july_payment'             => $row->july_payment ? 'Yes' : 'No',
-                    'lb_data_paid_apy'         => $row->lb_data_paid_apy ? 'Yes' : 'No',
-                    'under_enquiry'            => $row->under_enquiry ? 'Yes' : 'No',
-                    'jks_id'                   => (string) ($row->jks_id ?? 'N/A'),
-                    'detail_status'            => (string) ($row->detail_status ?? 'N/A'),
-                    'next_level_role_id'       => (string) ($row->next_level_role_id ?? 'N/A'),
-                    'family_id'                => (string) ($row->family_id ?? 'N/A'),
-                    'application_status'       => (string) ($row->application_status ?? 'N/A'),
-                ]);
-            }
-
-            if ($exportData->isEmpty()) {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to download.']);
-                return;
-            }
-
-            $asmId = $this->assembly_constituency_no;
-            $selectedAsmName = $this->assembliesMap[$asmId] ?? $this->assembliesMap[(int)$asmId] ?? $asmId;
-            $headings = [
-                ['Assembly Wise Annapurna Bhandar Report'],
-                ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id) . ' | Assembly: ' . $selectedAsmName],
-                [],
-                [
-                    'Sl. No.',
-                    'Application No',
-                    'Member Name',
-                    'Mobile No',
-                    'District',
-                    'Block/MC',
-                    'GP/Ward',
-                    'Address',
-                    'Assembly Constituency',
-                    'July Payment',
-                    'LB Data Paid APY',
-                    'Under Enquiry',
-                    'JKS ID',
-                    'Detail Status',
-                    'Next Level Role ID',
-                    'Family ID',
-                    'Application Status'
-                ]
-            ];
-
-            $fileName = 'Assembly_' . $this->assembly_constituency_no . '_Annapurna_Members_' . date('Ymd_His') . '.xlsx';
-            return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
-        } catch (\Exception $e) {
-            Log::error('Assembly wise export error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
+        if (empty($this->assembly_constituency_no)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Could not resolve assembly. Please re-select.']);
+            return;
         }
+
+        // Redirect to controller route: handles the 2-sheet Excel with JOIN query
+        // outside Livewire to avoid timeout/memory constraints.
+        return redirect()->to(
+            route('assembly-wise-enquiry-report.excel', [
+                'district_id' => $this->district_id,
+                'assembly_id' => $this->assembly_constituency_no,
+            ])
+        );
     }
 
     public function exportCsv()

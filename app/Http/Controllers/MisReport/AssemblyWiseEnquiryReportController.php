@@ -3,16 +3,132 @@
 namespace App\Http\Controllers\MisReport;
 
 use App\Http\Controllers\Controller;
+use App\Exports\AssemblyWiseEnquiryExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AssemblyWiseEnquiryReportController extends Controller
 {
     public function index(Request $request)
     {
         return view('mis-report.assembly-wise-enquiry-report');
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // EXCEL EXPORT  (2-sheet: Summary + Data)
+    // Uses the JOIN-based query with computed beneficiary_status
+    // and applicatation_status columns as specified.
+    // ─────────────────────────────────────────────────────────────
+    public function exportExcel(Request $request)
+    {
+        $districtId = $request->query('district_id');
+        $assemblyId = $request->query('assembly_id');
+
+        if (str_contains((string) $assemblyId, '|')) {
+            [$dId, $aNo]  = explode('|', (string) $assemblyId);
+            $districtId   = $districtId ?: $dId;
+            $assemblyId   = $aNo;
+        }
+
+        if (empty($assemblyId)) {
+            abort(400, 'Please select an Assembly first.');
+        }
+
+        try {
+            ini_set('memory_limit', '4096M');
+            set_time_limit(0);
+
+            $assembliesMap = $this->getLocationMap('assemblies.js');
+            $districtsMap  = $this->getLocationMap('districts.js');
+
+            $selectedAsmName = $assembliesMap[$assemblyId]
+                ?? $assembliesMap[(int) $assemblyId]
+                ?? $assemblyId;
+
+            $districtName = $districtsMap[$districtId] ?? (string) $districtId;
+
+            // ── Summary totals for Sheet 1 ──
+            $summaryTotals = $this->getSummaryTotals($assemblyId);
+
+            // ── Full data with JOIN query for Sheet 2 ──
+            $sql = <<<SQL
+SELECT
+    (fm.lgd_district_code::text || fm.app_serial::text)    AS app_serial,
+    fm.member_name,
+    fm.mobile_no,
+    d.name                                                  AS district_name,
+    b.name                                                  AS block_name,
+    p.name                                                  AS panchayat_name,
+    fm.address,
+    ma.text                                                 AS assembly_text,
+    fm.july_payment,
+    fm.lb_data_paid_apy,
+    fm.assembly_constituency_no,
+    CASE
+        WHEN fm.next_level_role_id < 0                                   THEN 'District Rejected'
+        WHEN fm.jks_id IS NOT NULL AND fm.jks_id = '0000000000000'       THEN 'Offline Now Digitized'
+        WHEN fm.jks_id IS NOT NULL AND fm.jks_id <> '0000000000000'      THEN 'JKS'
+        WHEN fm.under_enquiry = TRUE                                     THEN 'Under Enquiry'
+    END AS beneficiary_status,
+    CASE
+        WHEN fm.next_level_role_id < 0                                                THEN 'District Rejected'
+        WHEN fm.next_level_role_id > 0  AND fm.next_level_role_id < 10               THEN 'Reverted for Correction'
+        WHEN fm.next_level_role_id = 10                                               THEN 'Submitted'
+        WHEN fm.next_level_role_id > 10 AND fm.next_level_role_id < 20               THEN 'Verification Pending'
+        WHEN fm.next_level_role_id >= 20 AND fm.next_level_role_id < 30              THEN 'Verified - Approval Pending'
+        WHEN fm.next_level_role_id = 30                                               THEN 'Approved'
+    END AS applicatation_status
+FROM cross_check.ac_wise_beneficiary_details_consolidate fm
+JOIN public.districts d
+    ON fm.lgd_district_code = d.lgd_code::numeric
+JOIN (
+    SELECT lgd_code::int, name FROM public.blocks
+    UNION ALL
+    SELECT lgd_code::int, name FROM public.municipalities
+) AS b
+    ON fm.lgd_block_mc_code = b.lgd_code::int
+JOIN (
+    SELECT lgd_code::int, name FROM public.panchayats
+    UNION ALL
+    SELECT lgd_code::int, name FROM public.wards
+) p
+    ON fm.lgd_gp_ward_code = p.lgd_code::int
+JOIN cross_check.mas_assemblies ma
+    ON fm.assembly_constituency_no = ma.id::text
+WHERE fm.assembly_constituency_no <> ''
+  AND fm.assembly_constituency_no IS NOT NULL
+  AND fm.assembly_constituency_no = ?
+ORDER BY d.name, b.name, p.name
+SQL;
+
+            $records = collect(
+                DB::connection('psql_conRead')->select($sql, [$assemblyId])
+            );
+
+            if ($records->isEmpty()) {
+                abort(404, 'No records found for the selected assembly.');
+            }
+
+            $fileName = 'Assembly_' . $assemblyId . '_Enquiry_Report_' . date('Ymd_His') . '.xlsx';
+
+            return Excel::download(
+                new AssemblyWiseEnquiryExport(
+                    $summaryTotals,
+                    $records,
+                    $selectedAsmName,
+                    $districtName,
+                    (string) $assemblyId,
+                    date('d-M-Y h:i:s A')
+                ),
+                $fileName
+            );
+        } catch (\Exception $e) {
+            Log::error('Assembly wise Excel export error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            abort(500, 'Failed to export Excel. ' . $e->getMessage());
+        }
     }
 
     public function exportPdf(Request $request)
@@ -181,7 +297,6 @@ class AssemblyWiseEnquiryReportController extends Controller
             echo '<button onclick="window.print()" class="btn">Print / Save as PDF</button>';
             echo '</div>';
 
-            // --- Render Top Summary Stat Cards ---
             echo '<div class="card-grid">';
             echo '<div class="card-cell"><div class="card-box" style="background:#e0e7ff; border-color:#818cf8;"><div class="card-title" style="color:#312e81;">TOTAL RECORDS</div><div class="card-val">' . number_format($totals->total_records) . '</div></div></div>';
             echo '<div class="card-cell"><div class="card-box" style="background:#d1fae5; border-color:#34d399;"><div class="card-title" style="color:#065f46;">JULY PAY GET</div><div class="card-val">' . number_format($totals->total_july_payment) . '</div></div></div>';
@@ -190,7 +305,6 @@ class AssemblyWiseEnquiryReportController extends Controller
             echo '<div class="card-cell"><div class="card-box" style="background:#f3e8ff; border-color:#c084fc;"><div class="card-title" style="color:#6b21a8;">PAE MARKING</div><div class="card-val">' . number_format($totals->total_pae_marking) . '</div></div></div>';
             echo '</div>';
 
-            // --- Render Detailed Applicants Table ---
             echo '<table><thead><tr>';
             echo '<th width="3%">#</th><th width="12%">App No</th><th width="16%">Member Name</th><th width="10%">Mobile</th>';
             echo '<th width="12%">Block/MC</th><th width="12%">GP/Ward</th><th width="15%">Address</th>';
@@ -326,7 +440,6 @@ class AssemblyWiseEnquiryReportController extends Controller
             echo '<div>District: ' . htmlspecialchars($districtName) . ' | Assembly: ' . htmlspecialchars($selectedAsmName) . ' (' . htmlspecialchars($assemblyId) . ') | Generated On: ' . date('d-M-Y h:i A') . '</div>';
             echo '</div>';
 
-            // --- Render Top Summary Stat Cards ---
             echo '<div class="cards-row">';
             echo '<div class="card" style="background:#4338ca;"><div class="card-lbl">TOTAL RECORDS</div><div class="card-val">' . number_format($totals->total_records) . '</div></div>';
             echo '<div class="card" style="background:#059669;"><div class="card-lbl">JULY PAY GET</div><div class="card-val">' . number_format($totals->total_july_payment) . '</div></div>';
@@ -335,7 +448,6 @@ class AssemblyWiseEnquiryReportController extends Controller
             echo '<div class="card" style="background:#7c3aed;"><div class="card-lbl">PAE MARKING</div><div class="card-val">' . number_format($totals->total_pae_marking) . '</div></div>';
             echo '</div>';
 
-            // --- Render Detailed Table ---
             echo '<table><thead><tr>';
             echo '<th width="4%">Sl No</th><th width="14%">App No</th><th width="18%">Member Name</th><th width="10%">Mobile No</th>';
             echo '<th width="12%">Block/MC</th><th width="12%">GP/Ward</th><th width="14%">Address</th>';
@@ -402,6 +514,12 @@ class AssemblyWiseEnquiryReportController extends Controller
         ]);
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // Summary totals for Sheet 1 (cover page)
+    // Includes: total, june paid (lb_data_paid_apy), july paid,
+    //           jks count (jks_id not null and != '0000000000000'),
+    //           under enquiry, rejected (next_level_role_id < 0)
+    // ─────────────────────────────────────────────────────────────
     private function getSummaryTotals($assemblyId)
     {
         return DB::connection('psql_conRead')
@@ -411,7 +529,9 @@ class AssemblyWiseEnquiryReportController extends Controller
                 DB::raw("COUNT(CASE WHEN july_payment = true OR july_payment::text = '1' OR july_payment::text = 'true' THEN 1 END) as total_july_payment"),
                 DB::raw("COUNT(CASE WHEN lb_data_paid_apy = true OR lb_data_paid_apy::text = '1' OR lb_data_paid_apy::text = 'true' THEN 1 END) as total_lb_paid_apy"),
                 DB::raw("COUNT(CASE WHEN under_enquiry = true OR under_enquiry::text = '1' OR under_enquiry::text = 'true' THEN 1 END) as total_under_enquiry"),
-                DB::raw("COUNT(CASE WHEN trim(coalesce(jks_id, '')) = '0000000000000' THEN 1 END) as total_pae_marking")
+                DB::raw("COUNT(CASE WHEN trim(coalesce(jks_id, '')) = '0000000000000' THEN 1 END) as total_pae_marking"),
+                DB::raw("COUNT(CASE WHEN jks_id IS NOT NULL AND trim(jks_id) <> '' AND trim(jks_id) <> '0000000000000' THEN 1 END) as total_jks"),
+                DB::raw("COUNT(CASE WHEN next_level_role_id < 0 THEN 1 END) as total_rejected"),
             ])
             ->where('assembly_constituency_no', (string) $assemblyId)
             ->first();
