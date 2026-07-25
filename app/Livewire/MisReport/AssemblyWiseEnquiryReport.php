@@ -19,11 +19,17 @@ class AssemblyWiseEnquiryReport extends Component
     public $district_id = null;
     public $assembly_constituency_no = null;
 
+    // ── Only small, serialisable data as public properties ──
     public $assembliesList = [];
-    public $districtsMap = [];
-    public $blocksMap = [];
-    public $gpsMap = [];
-    public $assembliesMap = [];
+
+    // ── Large maps as PROTECTED so Livewire never serialises them ──
+    // gps.js = 477 KB, ulb_wards.js = 336 KB — storing these as public
+    // properties caused the 500 error because Livewire tried to JSON-encode
+    // hundreds of thousands of entries on every request.
+    protected $districtsMap  = [];
+    protected $blocksMap     = [];
+    protected $gpsMap        = [];
+    protected $assembliesMap = [];
 
     public $showReport = false;
     public $reportGeneratedAt = null;
@@ -34,7 +40,7 @@ class AssemblyWiseEnquiryReport extends Component
 
     public function mount()
     {
-        $this->loadLocationMaps();
+        // Only load the small assemblies list on mount — maps are loaded on demand.
         $this->loadAssembliesList();
     }
 
@@ -45,6 +51,46 @@ class AssemblyWiseEnquiryReport extends Component
             return strcmp($a['text'] ?? '', $b['text'] ?? '');
         });
         $this->assembliesList = $rawAssemblies;
+    }
+
+    /**
+     * Lazy-load location maps only when actually needed (render, export, etc.).
+     * These are NOT stored between requests since they are protected.
+     */
+    protected function ensureMapsLoaded(): void
+    {
+        if (!empty($this->districtsMap)) {
+            return; // Already loaded in this request lifecycle
+        }
+
+        try {
+            $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
+            foreach ($rawDistricts as $d) {
+                $this->districtsMap[$d['id']] = strtoupper($d['text']);
+            }
+            $rawBlocks = $this->getMasterDataArray('blocks.js', 'blocks');
+            foreach ($rawBlocks as $b) {
+                $this->blocksMap[$b['id']] = strtoupper($b['text']);
+            }
+            $rawUlbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
+            foreach ($rawUlbs as $u) {
+                $this->blocksMap[$u['id']] = strtoupper($u['text']);
+            }
+            $rawGps = $this->getMasterDataArray('gps.js', 'gps');
+            foreach ($rawGps as $g) {
+                $this->gpsMap[$g['id']] = strtoupper($g['text']);
+            }
+            $rawWards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
+            foreach ($rawWards as $w) {
+                $this->gpsMap[$w['id']] = strtoupper($w['text']);
+            }
+            $rawAssemblies = $this->getMasterDataArray('assemblies.js', 'assemblies');
+            foreach ($rawAssemblies as $a) {
+                $this->assembliesMap[$a['id']] = strtoupper($a['text']);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error loading locations map: ' . $e->getMessage());
+        }
     }
 
     public function updatedSelectedAssemblyId($val): void
@@ -135,38 +181,6 @@ class AssemblyWiseEnquiryReport extends Component
         return is_array($decoded) ? $decoded : [];
     }
 
-    protected function loadLocationMaps()
-    {
-        try {
-            $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
-            foreach ($rawDistricts as $d) {
-                $this->districtsMap[$d['id']] = strtoupper($d['text']);
-            }
-            $rawBlocks = $this->getMasterDataArray('blocks.js', 'blocks');
-            foreach ($rawBlocks as $b) {
-                $this->blocksMap[$b['id']] = strtoupper($b['text']);
-            }
-            $rawUlbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
-            foreach ($rawUlbs as $u) {
-                $this->blocksMap[$u['id']] = strtoupper($u['text']);
-            }
-            $rawGps = $this->getMasterDataArray('gps.js', 'gps');
-            foreach ($rawGps as $g) {
-                $this->gpsMap[$g['id']] = strtoupper($g['text']);
-            }
-            $rawWards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
-            foreach ($rawWards as $w) {
-                $this->gpsMap[$w['id']] = strtoupper($w['text']);
-            }
-            $rawAssemblies = $this->getMasterDataArray('assemblies.js', 'assemblies');
-            foreach ($rawAssemblies as $a) {
-                $this->assembliesMap[$a['id']] = strtoupper($a['text']);
-            }
-        } catch (\Exception $e) {
-            Log::error('Error loading locations map: ' . $e->getMessage());
-        }
-    }
-
     public function exportExcel()
     {
         if (empty($this->selectedAssemblyId)) {
@@ -221,6 +235,8 @@ class AssemblyWiseEnquiryReport extends Component
         try {
             ini_set('memory_limit', '512M');
             set_time_limit(300);
+
+            $this->ensureMapsLoaded();
 
             $query = DB::connection('psql_conRead')
                 ->table('cross_check.ac_wise_beneficiary_details_consolidate')
@@ -339,6 +355,8 @@ class AssemblyWiseEnquiryReport extends Component
             ini_set('memory_limit', '1024M');
             set_time_limit(300);
 
+            $this->ensureMapsLoaded();
+
             $query = DB::connection('psql_conRead')
                 ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
@@ -402,8 +420,15 @@ class AssemblyWiseEnquiryReport extends Component
     public function render()
     {
         $records = collect();
+        $selectedAssemblyName = $this->assembly_constituency_no;
 
         if ($this->showReport && !empty($this->assembly_constituency_no)) {
+            // Load maps only when rendering the data table (not on initial page load)
+            $this->ensureMapsLoaded();
+            $selectedAssemblyName = $this->assembliesMap[$this->assembly_constituency_no]
+                ?? $this->assembliesMap[(int) $this->assembly_constituency_no]
+                ?? $this->assembly_constituency_no;
+
             try {
                 $query = DB::connection('psql_conRead')
                     ->table('cross_check.ac_wise_beneficiary_details_consolidate')
@@ -437,8 +462,11 @@ class AssemblyWiseEnquiryReport extends Component
         }
 
         return view('livewire.mis-report.assembly-wise-enquiry-report', [
-            'records' => $records,
-            'selectedAssemblyName' => $this->assembliesMap[$this->assembly_constituency_no] ?? $this->assembliesMap[(int)$this->assembly_constituency_no] ?? $this->assembly_constituency_no
+            'records'              => $records,
+            'blocksMap'            => $this->blocksMap,
+            'gpsMap'               => $this->gpsMap,
+            'districtsMap'         => $this->districtsMap,
+            'selectedAssemblyName' => $selectedAssemblyName,
         ]);
     }
 }
