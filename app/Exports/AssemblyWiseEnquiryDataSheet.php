@@ -23,10 +23,12 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
 
     const HEADER_BG    = '8B1A1A';  // dark red matching PDF
     const HEADER_FONT  = 'FFFFFF';
-    const ALT_ROW_BG   = 'FDF5F5';  // very light pink alternate row
     const BORDER_COLOR = 'CCCCCC';
 
-    public function __construct(Collection $records, string $assemblyName)
+    /**
+     * @param iterable $records  Accepts Collection or LazyCollection (DB::cursor)
+     */
+    public function __construct(iterable $records, string $assemblyName)
     {
         $this->records      = $records;
         $this->assemblyName = $assemblyName;
@@ -60,37 +62,39 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
         ];
     }
 
+    /**
+     * Transform each DB row to a flat array.
+     * Uses LazyCollection::map() so rows are transformed one at a time,
+     * then collect() materialises into a Collection for Maatwebsite.
+     * This avoids holding both the raw DB rows AND the mapped rows in memory
+     * simultaneously — only one copy at a time.
+     */
     public function collection(): Collection
     {
         $index = 0;
-        return $this->records->map(function ($row) use (&$index) {
-            $index++;
 
-            // Derived: beneficiary_status
-            $beneficiaryStatus = $row->beneficiary_status ?? '';
-
-            // Derived: application_status (applicatation_status in query)
-            $applicationStatus = $row->applicatation_status ?? '';
-
-            // June Paid = lb_data_paid_apy
-            $junePaid = $row->lb_data_paid_apy ? 'Yes' : 'No';
-            $julyPaid = $row->july_payment      ? 'Yes' : 'No';
-
-            return [
-                $index,
-                (string) ($row->app_serial     ?? 'N/A'),
-                (string) ($row->member_name     ?? 'N/A'),
-                (string) ($row->mobile_no       ?? 'N/A'),
-                (string) ($row->district_name   ?? 'N/A'),
-                (string) ($row->block_name      ?? 'N/A'),
-                (string) ($row->panchayat_name  ?? 'N/A'),
-                $junePaid,
-                $julyPaid,
-                (string) $beneficiaryStatus,
-                (string) $applicationStatus,
-                (string) ($row->address         ?? 'N/A'),
-            ];
-        });
+        // Works for both Collection and LazyCollection (returned by DB::cursor)
+        return collect(
+            (function ($records) use (&$index) {
+                foreach ($records as $row) {
+                    $index++;
+                    yield [
+                        $index,
+                        (string) ($row->app_serial    ?? 'N/A'),
+                        (string) ($row->member_name    ?? 'N/A'),
+                        (string) ($row->mobile_no      ?? 'N/A'),
+                        (string) ($row->district_name  ?? 'N/A'),
+                        (string) ($row->block_name     ?? 'N/A'),
+                        (string) ($row->panchayat_name ?? 'N/A'),
+                        $row->lb_data_paid_apy ? 'Yes' : 'No',   // June Paid
+                        $row->july_payment      ? 'Yes' : 'No',   // July Paid
+                        (string) ($row->beneficiary_status  ?? ''),
+                        (string) ($row->applicatation_status ?? ''),
+                        (string) ($row->address        ?? 'N/A'),
+                    ];
+                }
+            })($this->records)
+        );
     }
 
     public function columnWidths(): array
@@ -120,9 +124,9 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet      = $event->sheet->getDelegate();
-                $lastCol    = 'L';
-                $totalCols  = 12;
+                $sheet     = $event->sheet->getDelegate();
+                $lastCol   = 'L';
+                $highestRow = $sheet->getHighestRow();
 
                 // ── Row 1: merged heading ──
                 $sheet->mergeCells("A1:{$lastCol}1");
@@ -164,42 +168,36 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                 ]);
                 $sheet->getRowDimension(2)->setRowHeight(30);
 
-                // ── Data rows: alternate row shading + borders ──
-                $highestRow = $sheet->getHighestRow();
-
-                for ($r = 3; $r <= $highestRow; $r++) {
-                    $bgColor = ($r % 2 === 0) ? self::ALT_ROW_BG : 'FFFFFF';
-                    $sheet->getStyle("A{$r}:{$lastCol}{$r}")->applyFromArray([
-                        'fill' => [
-                            'fillType'   => Fill::FILL_SOLID,
-                            'startColor' => ['argb' => 'FF' . $bgColor],
-                        ],
-                        'font' => ['size' => 9],
-                        'borders' => [
-                            'bottom' => [
+                // ── Data rows: ONE range-level style call instead of a per-row loop ──
+                // Applying styles row-by-row (for $r = 3; ...) on 1-1.5 lakh rows
+                // makes ~150,000 separate applyFromArray() calls — the primary cause
+                // of slow generation. A single range call replaces all of them.
+                if ($highestRow >= 3) {
+                    $sheet->getStyle("A3:{$lastCol}{$highestRow}")->applyFromArray([
+                        'font'      => ['size' => 9],
+                        'borders'   => [
+                            'horizontal' => [
                                 'borderStyle' => Border::BORDER_HAIR,
                                 'color'       => ['argb' => 'FF' . self::BORDER_COLOR],
                             ],
                         ],
-                        'alignment' => [
-                            'vertical' => Alignment::VERTICAL_TOP,
-                        ],
+                        'alignment' => ['vertical' => Alignment::VERTICAL_TOP],
                     ]);
-                }
 
-                // ── Address column (L): wrap text ──
-                if ($highestRow >= 3) {
-                    $sheet->getStyle("L3:L{$highestRow}")->getAlignment()->setWrapText(true);
-                }
+                    // ── Sl No (A): center ──
+                    $sheet->getStyle("A3:A{$highestRow}")
+                          ->getAlignment()
+                          ->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-                // ── Sl No column (A): center aligned ──
-                if ($highestRow >= 3) {
-                    $sheet->getStyle("A3:A{$highestRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-                }
+                    // ── June/July Paid (H, I): center ──
+                    $sheet->getStyle("H3:I{$highestRow}")
+                          ->getAlignment()
+                          ->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-                // ── June/July Paid columns (H, I): center aligned ──
-                if ($highestRow >= 3) {
-                    $sheet->getStyle("H3:I{$highestRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                    // ── Address (L): wrap text ──
+                    $sheet->getStyle("L3:L{$highestRow}")
+                          ->getAlignment()
+                          ->setWrapText(true);
                 }
 
                 // ── Freeze panes: keep header rows fixed while scrolling ──

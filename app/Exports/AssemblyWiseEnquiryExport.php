@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class AssemblyWiseEnquiryExport implements WithMultipleSheets
@@ -16,7 +16,7 @@ class AssemblyWiseEnquiryExport implements WithMultipleSheets
 
     public function __construct(
         object $summaryData,
-        Collection $records,
+        iterable $records,  // Accepts Collection or LazyCollection (DB::cursor)
         string $assemblyName,
         string $districtName,
         string $assemblyNo,

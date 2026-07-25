@@ -7,6 +7,7 @@ use App\Exports\AssemblyWiseEnquiryExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\LazyCollection;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -104,13 +105,14 @@ WHERE fm.assembly_constituency_no <> ''
 ORDER BY d.name, b.name, p.name
 SQL;
 
-            $records = collect(
-                DB::connection('psql_conRead')->select($sql, [$assemblyId])
-            );
-
-            if ($records->isEmpty()) {
+            // Use cursor: streams rows from PostgreSQL one at a time instead of
+            // loading all 1-1.5 lakh records into a PHP array at once.
+            // Empty check reuses the already-fetched summary count (no extra query).
+            if (!$summaryTotals || $summaryTotals->total_records == 0) {
                 abort(404, 'No records found for the selected assembly.');
             }
+
+            $records = DB::connection('psql_conRead')->cursor($sql, [$assemblyId]);
 
             $fileName = 'Assembly_' . $assemblyId . '_Enquiry_Report_' . date('Ymd_His') . '.xlsx';
 
