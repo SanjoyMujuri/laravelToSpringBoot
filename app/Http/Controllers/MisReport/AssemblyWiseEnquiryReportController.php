@@ -114,7 +114,7 @@ SQL;
 
             $records = DB::connection('psql_conRead')->cursor($sql, [$assemblyId]);
 
-            $fileName = 'Assembly_' . $assemblyId . '_Enquiry_Report_' . date('Ymd_His') . '.xlsx';
+            $fileName = 'AC_Report_' . $assemblyId . '.xlsx';
 
             return Excel::download(
                 new AssemblyWiseEnquiryExport(
@@ -222,7 +222,7 @@ SQL;
             }
 
             $selectedAsmName = $assembliesMap[$assemblyId] ?? $assemblyId;
-            $fileName = 'Assembly_' . $assemblyId . '_Enquiry_Report_' . date('Ymd_His') . '.pdf';
+            $fileName = 'AC_Report_' . $assemblyId . '.pdf';
 
             $pdf = Pdf::loadView('pdf.assembly-wise-enquiry-report-pdf', [
                 'records' => collect($exportData),

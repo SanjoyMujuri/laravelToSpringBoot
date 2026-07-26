@@ -242,7 +242,7 @@ class AssemblyWiseEnquiryReport extends Component
                 ->table('cross_check.ac_wise_beneficiary_details_consolidate')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
-            $fileName = 'Assembly_' . $this->assembly_constituency_no . '_Annapurna_Members_' . date('Ymd_His') . '.csv';
+            $fileName = 'AC_Report_' . $this->assembly_constituency_no . '.csv';
 
             return response()->streamDownload(function () use ($query) {
                 $file = fopen('php://output', 'w');
