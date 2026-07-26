@@ -250,20 +250,17 @@ class AssemblyWiseEnquiryReport extends Component
 
                 fputcsv($file, [
                     'Sl. No.',
-                    'Application No',
-                    'Member Name',
-                    'Mobile No',
+                    'ApplicationNo.',
+                    'Applicant Name',
+                    'Mobile',
                     'District',
-                    'Block/MC',
+                    'Block/Mun.',
                     'GP/Ward',
+                    'June Paid',
+                    'July Paid',
+                    'Beneficiary Status',
+                    'Applicatation Status',
                     'Address',
-                    'Assembly Constituency',
-                    'July Payment',
-                    'LB Data Paid APY',
-                    'Under Enquiry',
-                    'JKS Status',
-                    'Next Level Role ID',
-                    'Application Status'
                 ]);
 
                 $index = 0;
@@ -280,29 +277,59 @@ class AssemblyWiseEnquiryReport extends Component
                     'lb_data_paid_apy',
                     'under_enquiry',
                     'jks_id',
-                    'detail_status',
                     'next_level_role_id',
-                    'family_id',
-                    'application_status'
                 ])->orderBy('lgd_district_code', 'asc')
                   ->orderBy('lgd_block_mc_code', 'asc')
                   ->orderBy('lgd_gp_ward_code', 'asc')
                   ->cursor() as $row) {
                     $index++;
-                    $asmNo = $row->assembly_constituency_no;
-                    $assemblyName = $this->assembliesMap[$asmNo] ?? $this->assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
                     $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                     $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                    $appSerialDisplay = !empty($row->app_serial) ? (' ' . $row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
 
-                    $rawJksId = trim((string) ($row->jks_id ?? ''));
-                    if (empty($rawJksId) || strtolower($rawJksId) === 'null') {
-                        $jksStatus = 'No';
-                    } elseif ($rawJksId === '0000000000000') {
-                        $jksStatus = 'PAE Marking';
+                    if (!empty($row->app_serial)) {
+                        $appSerialStr = (string) $row->app_serial;
+                        $distStr = (string) $row->lgd_district_code;
+                        $appSerialDisplay = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
                     } else {
-                        $jksStatus = 'Yes';
+                        $appSerialDisplay = 'N/A';
                     }
+
+                    $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' && $row->next_level_role_id !== null ? (int)$row->next_level_role_id : null;
+                    $jksId = isset($row->jks_id) ? trim((string)$row->jks_id) : null;
+                    $underEnquiry = !empty($row->under_enquiry) && in_array($row->under_enquiry, [true, 't', 'true', 1, '1'], true);
+
+                    // Beneficiary Status
+                    $beneficiaryStatus = '';
+                    if ($nextRole !== null && $nextRole < 0) {
+                        $beneficiaryStatus = 'District Rejected';
+                    } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId === '0000000000000') {
+                        $beneficiaryStatus = 'Offline Now Digitized';
+                    } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId !== '0000000000000') {
+                        $beneficiaryStatus = 'JKS';
+                    } elseif ($underEnquiry) {
+                        $beneficiaryStatus = 'Under Enquiry';
+                    }
+
+                    // Application Status
+                    $applicationStatus = '';
+                    if ($nextRole !== null) {
+                        if ($nextRole < 0) {
+                            $applicationStatus = 'District Rejected';
+                        } elseif ($nextRole > 0 && $nextRole < 10) {
+                            $applicationStatus = 'Reverted for Correction';
+                        } elseif ($nextRole == 10) {
+                            $applicationStatus = 'Submitted';
+                        } elseif ($nextRole > 10 && $nextRole < 20) {
+                            $applicationStatus = 'Verification Pending';
+                        } elseif ($nextRole >= 20 && $nextRole < 30) {
+                            $applicationStatus = 'Verified - Approval Pending';
+                        } elseif ($nextRole == 30) {
+                            $applicationStatus = 'Approved';
+                        }
+                    }
+
+                    $junePaid = (!empty($row->lb_data_paid_apy) && in_array($row->lb_data_paid_apy, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
+                    $julyPaid = (!empty($row->july_payment) && in_array($row->july_payment, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
 
                     fputcsv($file, [
                         $index,
@@ -312,14 +339,11 @@ class AssemblyWiseEnquiryReport extends Component
                         $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
                         $blockName,
                         $gpName,
+                        $junePaid,
+                        $julyPaid,
+                        $beneficiaryStatus,
+                        $applicationStatus,
                         $row->address ?? 'N/A',
-                        $assemblyName,
-                        $row->july_payment ? 'Yes' : 'No',
-                        $row->lb_data_paid_apy ? 'Yes' : 'No',
-                        $row->under_enquiry ? 'Yes' : 'No',
-                        $jksStatus,
-                        $row->next_level_role_id ?? 'N/A',
-                        $row->application_status ?? 'N/A',
                     ]);
                 }
                 fclose($file);

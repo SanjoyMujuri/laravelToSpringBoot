@@ -194,7 +194,7 @@ SQL;
                 $assemblyName = $assembliesMap[$asmNo] ?? $assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
                 $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? (' ' . $row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial)) : 'N/A';
 
                 $exportData[] = [
                     'sl_no'                    => (string) $index,
@@ -347,7 +347,7 @@ SQL;
                 $index++;
                 $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial)) : 'N/A';
 
                 $rawJksId = trim((string) ($row->jks_id ?? ''));
                 if (empty($rawJksId) || strtolower($rawJksId) === 'null') {
@@ -477,7 +477,7 @@ SQL;
                 $index++;
                 $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial)) : 'N/A';
 
                 $rawJksId = trim((string) ($row->jks_id ?? ''));
                 if (empty($rawJksId) || strtolower($rawJksId) === 'null') {

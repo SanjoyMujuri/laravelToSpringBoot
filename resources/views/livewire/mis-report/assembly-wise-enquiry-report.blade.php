@@ -181,7 +181,7 @@
                             {{ $records->firstItem() + $index }}
                         </td>
                         <td class="px-4 py-3 font-semibold text-gray-800 dark:text-gray-200">
-                            {{ !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A' }}
+                            {{ !empty($row->app_serial) ? (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial)) : 'N/A' }}
                         </td>
                         <td class="px-4 py-3 font-semibold text-gray-800 dark:text-gray-200">
                             {{ $row->member_name }}

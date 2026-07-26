@@ -183,7 +183,7 @@
             @forelse($records as $index => $row)
             <tr>
                 <td style="text-align: center;">{{ $index + 1 }}</td>
-                <td><strong>{{ !empty($row->app_serial) ? ($row->lgd_district_code . '.' . $row->app_serial) : 'N/A' }}</strong></td>
+                <td><strong>{{ !empty($row->app_serial) ? (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial)) : 'N/A' }}</strong></td>
                 <td>{{ $row->member_name }}</td>
                 <td>{{ $row->mobile_no ?? '—' }}</td>
                 <td>{{ $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code }}</td>
