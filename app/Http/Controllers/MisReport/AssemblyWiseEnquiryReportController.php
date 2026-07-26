@@ -102,7 +102,7 @@ JOIN cross_check.mas_assemblies ma
 WHERE fm.assembly_constituency_no <> ''
   AND fm.assembly_constituency_no IS NOT NULL
   AND fm.assembly_constituency_no = ?
-ORDER BY d.name, b.name, p.name
+ORDER BY d.name, b.name, p.name, fm.app_serial
 SQL;
 
             // Use cursor: streams rows from PostgreSQL one at a time instead of
@@ -342,6 +342,7 @@ SQL;
                 ])->orderBy('lgd_district_code', 'asc')
                     ->orderBy('lgd_block_mc_code', 'asc')
                     ->orderBy('lgd_gp_ward_code', 'asc')
+                    ->orderBy('app_serial', 'asc')
                     ->cursor() as $row
             ) {
                 $index++;
@@ -473,6 +474,7 @@ SQL;
                 ])->orderBy('lgd_district_code', 'asc')
                     ->orderBy('lgd_block_mc_code', 'asc')
                     ->orderBy('lgd_gp_ward_code', 'asc')
+                    ->orderBy('app_serial', 'asc')
                     ->cursor() as $row
             ) {
                 $index++;

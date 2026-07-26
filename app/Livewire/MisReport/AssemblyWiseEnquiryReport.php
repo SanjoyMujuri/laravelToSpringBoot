@@ -281,6 +281,7 @@ class AssemblyWiseEnquiryReport extends Component
                 ])->orderBy('lgd_district_code', 'asc')
                   ->orderBy('lgd_block_mc_code', 'asc')
                   ->orderBy('lgd_gp_ward_code', 'asc')
+                  ->orderBy('app_serial', 'asc')
                   ->cursor() as $row) {
                     $index++;
                     $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
@@ -417,6 +418,7 @@ class AssemblyWiseEnquiryReport extends Component
             ])->orderBy('lgd_district_code', 'asc')
               ->orderBy('lgd_block_mc_code', 'asc')
               ->orderBy('lgd_gp_ward_code', 'asc')
+              ->orderBy('app_serial', 'asc')
               ->get();
 
             if ($records->isEmpty()) {
@@ -489,7 +491,8 @@ class AssemblyWiseEnquiryReport extends Component
                     'application_status'
                 ])->orderBy('lgd_district_code', 'asc')
                   ->orderBy('lgd_block_mc_code', 'asc')
-                  ->orderBy('lgd_gp_ward_code', 'asc');
+                  ->orderBy('lgd_gp_ward_code', 'asc')
+                  ->orderBy('app_serial', 'asc');
 
                 $records = $query->paginate($this->perPage);
             } catch (\Exception $e) {
