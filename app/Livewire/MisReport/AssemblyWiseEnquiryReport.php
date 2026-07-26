@@ -289,7 +289,8 @@ class AssemblyWiseEnquiryReport extends Component
                     if (!empty($row->app_serial)) {
                         $appSerialStr = (string) $row->app_serial;
                         $distStr = (string) $row->lgd_district_code;
-                        $appSerialDisplay = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
+                        $fullSerial = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
+                        $appSerialDisplay = ' ' . $fullSerial;
                     } else {
                         $appSerialDisplay = 'N/A';
                     }
