@@ -204,7 +204,7 @@ SQL;
                     'district'                 => (string) ($districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code),
                     'block_mc'                 => (string) $blockName,
                     'gp_ward'                  => (string) $gpName,
-                    'address'                  => (string) ($row->address ?? 'N/A'),
+                    'address'                  => !empty($row->address) ? trim(preg_replace('/\s*,\s*/', ', ', preg_replace('/\s+/', ' ', str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address))), " \t\n\r\0\x0B,") : 'N/A',
                     'assembly_constituency_no' => (string) $assemblyName,
                     'july_payment'             => $row->july_payment ? 'Yes' : 'No',
                     'lb_data_paid_apy'         => $row->lb_data_paid_apy ? 'Yes' : 'No',
@@ -365,7 +365,8 @@ SQL;
                 echo '<td>' . htmlspecialchars($row->mobile_no ?? '—') . '</td>';
                 echo '<td>' . htmlspecialchars($blockName) . '</td>';
                 echo '<td>' . htmlspecialchars($gpName) . '</td>';
-                echo '<td>' . htmlspecialchars($row->address ?? 'N/A') . '</td>';
+                $cleanAddress = !empty($row->address) ? trim(preg_replace('/\s*,\s*/', ', ', preg_replace('/\s+/', ' ', str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address))), " \t\n\r\0\x0B,") : 'N/A';
+                echo '<td>' . htmlspecialchars($cleanAddress) . '</td>';
                 echo '<td>' . ($row->july_payment ? 'Yes' : 'No') . '</td>';
                 echo '<td>' . ($row->under_enquiry ? 'Yes' : 'No') . '</td>';
                 echo '<td>' . htmlspecialchars($jksStatus) . '</td>';
@@ -495,7 +496,8 @@ SQL;
                 echo '<td>' . htmlspecialchars($row->mobile_no ?? '—') . '</td>';
                 echo '<td>' . htmlspecialchars($blockName) . '</td>';
                 echo '<td>' . htmlspecialchars($gpName) . '</td>';
-                echo '<td>' . htmlspecialchars($row->address ?? 'N/A') . '</td>';
+                $cleanAddress = !empty($row->address) ? trim(preg_replace('/\s*,\s*/', ', ', preg_replace('/\s+/', ' ', str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address))), " \t\n\r\0\x0B,") : 'N/A';
+                echo '<td>' . htmlspecialchars($cleanAddress) . '</td>';
                 echo '<td>' . ($row->july_payment ? '<span class="badge badge-yes">Yes</span>' : '<span class="badge badge-no">No</span>') . '</td>';
                 echo '<td>' . ($row->under_enquiry ? '<span class="badge badge-pae">Yes</span>' : '<span class="badge badge-no">No</span>') . '</td>';
                 echo '<td>' . $jksBadge . '</td>';

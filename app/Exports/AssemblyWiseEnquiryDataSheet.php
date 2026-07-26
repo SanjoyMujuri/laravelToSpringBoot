@@ -78,6 +78,17 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
             (function ($records) use (&$index) {
                 foreach ($records as $row) {
                     $index++;
+                    $cleanAddress = 'N/A';
+                    if (!empty($row->address)) {
+                        $cleanAddress = str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address);
+                        $cleanAddress = preg_replace('/\s+/', ' ', $cleanAddress);
+                        $cleanAddress = preg_replace('/\s*,\s*/', ', ', $cleanAddress);
+                        $cleanAddress = trim($cleanAddress, " \t\n\r\0\x0B,");
+                        if (empty($cleanAddress)) {
+                            $cleanAddress = 'N/A';
+                        }
+                    }
+
                     yield [
                         $index,
                         (string) ($row->app_serial    ?? 'N/A'),
@@ -90,7 +101,7 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                         $row->july_payment      ? 'Yes' : 'No',   // July Paid
                         (string) ($row->beneficiary_status  ?? ''),
                         (string) ($row->applicatation_status ?? ''),
-                        (string) ($row->address        ?? 'N/A'),
+                        $cleanAddress,
                     ];
                 }
             })($this->records)

@@ -331,6 +331,17 @@ class AssemblyWiseEnquiryReport extends Component
                     $junePaid = (!empty($row->lb_data_paid_apy) && in_array($row->lb_data_paid_apy, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
                     $julyPaid = (!empty($row->july_payment) && in_array($row->july_payment, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
 
+                    $cleanAddress = 'N/A';
+                    if (!empty($row->address)) {
+                        $cleanAddress = str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address);
+                        $cleanAddress = preg_replace('/\s+/', ' ', $cleanAddress);
+                        $cleanAddress = preg_replace('/\s*,\s*/', ', ', $cleanAddress);
+                        $cleanAddress = trim($cleanAddress, " \t\n\r\0\x0B,");
+                        if (empty($cleanAddress)) {
+                            $cleanAddress = 'N/A';
+                        }
+                    }
+
                     fputcsv($file, [
                         $index,
                         $appSerialDisplay,
@@ -343,7 +354,7 @@ class AssemblyWiseEnquiryReport extends Component
                         $julyPaid,
                         $beneficiaryStatus,
                         $applicationStatus,
-                        $row->address ?? 'N/A',
+                        $cleanAddress,
                     ]);
                 }
                 fclose($file);
