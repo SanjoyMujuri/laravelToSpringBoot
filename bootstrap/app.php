@@ -14,6 +14,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\RateLimiter;
 
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__ . '/../routes/web.php',
@@ -28,17 +30,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(
             at: '*',
             headers: Request::HEADER_X_FORWARDED_FOR |
-                Request::HEADER_X_FORWARDED_HOST |
-                Request::HEADER_X_FORWARDED_PORT |
-                Request::HEADER_X_FORWARDED_PROTO |
-                Request::HEADER_X_FORWARDED_PREFIX
+            Request::HEADER_X_FORWARDED_HOST |
+            Request::HEADER_X_FORWARDED_PORT |
+            Request::HEADER_X_FORWARDED_PROTO |
+            Request::HEADER_X_FORWARDED_PREFIX
         );
 
         // ✅ CSRF: Only exclude the Livewire upload endpoint (signed URL protects it)
         // $middleware->validateCsrfTokens(except: [
         //     'livewire/upload-file',
         // ]);
-
+    
 
         // ✅ ALIASES
         $middleware->alias([
@@ -81,7 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
     ->withExceptions(function (Exceptions $exceptions) {
         // $exceptions->render(function (\Throwable $e, $request) {
-
+    
         //     dd([
         //         'message' => $e->getMessage(),
         //         'code' => $e->getCode(),
@@ -92,5 +94,10 @@ return Application::configure(basePath: dirname(__DIR__))
         //         'full' => $e,   // entire exception object
         //     ]);
         // });
+        $exceptions->render(function (MethodNotAllowedHttpException $e, HttpRequest $request) {
+            if ($request->isMethod('GET')) {
+                return response()->view('errors.404', [], 404);
+            }
+        });
     })
     ->create();
