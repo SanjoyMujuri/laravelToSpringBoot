@@ -123,8 +123,6 @@ class AssemblyWiseEnquiryReport extends Component
         if ($this->district_id && $this->assembly_constituency_no) {
             $this->fetchReportData();
         }
-
-        $this->dispatch('hide-assembly-loader');
     }
 
     public function updatingSearch(): void
