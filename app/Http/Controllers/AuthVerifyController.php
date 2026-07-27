@@ -16,13 +16,19 @@ class AuthVerifyController extends Controller
 
     public function index()
     {
-        // Always show the form — even for logged-in users,
-        // so they can switch to another account via @forus.
+
+
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
         return view('auth.process-auth');
     }
 
     public function store(AuthVerifyRequest $request): RedirectResponse
     {
+
+
         $validated = $request->validated();
         $userObj = $this->userService->findbyMobile($validated['mobile_no']);
 
@@ -33,18 +39,8 @@ class AuthVerifyController extends Controller
         if (is_null($userObj)) {
             return back()->withErrors(['mobile_no' => [__('messages.mobilenonotregister')]])->withInput();
         }
-        $prevUserId    = Auth::check() ? Auth::id() : null;
-        $prevSessionId = session()->getId();
-        $request->session()->flush();
-        $request->session()->regenerate(true);
-        if ($prevUserId !== null) {
-            session([
-                '_forus_prev_user_id'    => $prevUserId,
-                '_forus_prev_session_id' => $prevSessionId,
-            ]);
-        }
-        Auth::loginUsingId($userObj->id, false);
-        \App\Services\SessionTracker::store($userObj->id, session()->getId());
+
+        Auth::login($userObj);
 
         return redirect()->route('dashboard');
     }
