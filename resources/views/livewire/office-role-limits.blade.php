@@ -58,7 +58,9 @@
                     <div class="flex items-center">
                         <span class="text-slate-500 mr-2 text-sm font-semibold">District:</span>
                         <select class="border border-orange-200 text-slate-700 bg-white rounded-md py-1.5 pl-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent shadow-sm" wire:model.live="selectedDistrict">
+                            @if(count($districts) > 1)
                             <option value="">All Districts</option>
+                            @endif
                             @foreach($districts as $district)
                             <option value="{{ $district->id }}">{{ $district->name }}</option>
                             @endforeach
