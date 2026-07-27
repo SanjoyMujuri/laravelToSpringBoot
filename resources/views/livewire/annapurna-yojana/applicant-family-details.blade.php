@@ -22,6 +22,15 @@
     revertFamilyCause: '',
     rejectFamilyCause: '',
     memberDecisions: {},
+    acceptFamilyMaster: {{ json_encode($acceptFamily ?? true) }},
+    revertFamilyMaster: {{ json_encode($revertFamily ?? true) }},
+    rejectFamilyMaster: {{ json_encode($rejectFamily ?? true) }},
+    heldupFamilyMaster: {{ json_encode($heldupFamily ?? true) }},
+    verifyMemberMaster: {{ json_encode($verifyMember ?? true) }},
+    rejectMemberMaster: {{ json_encode($rejectMember ?? true) }},
+    revertMemberMaster: {{ json_encode($revertMember ?? true) }},
+    approveMemberMaster: {{ json_encode($ApproveMember ?? true) }},
+    actionMemberEligibleForVerify: false,
     eligibleMembers: {{ json_encode($eligibleMembersMap) }},
     eligibleMemberIds: {{ json_encode(array_keys($eligibleMembersMap)) }},
     showConfirmVerificationModal: false,
@@ -68,12 +77,15 @@
         }
     },
 
-    openMemberActionModal(id, name, serial, distCode, role) {
+    openMemberActionModal(id, name, serial, distCode, role, isEligibleForVerify) {
         this.actionMemberId = id;
         this.actionMemberName = name;
         this.actionMemberSerial = serial;
         this.actionLgdDistrictCode = distCode;
         this.actionRole = role;
+        this.actionMemberEligibleForVerify = isEligibleForVerify !== undefined
+            ? Boolean(isEligibleForVerify)
+            : (this.eligibleMembers[id]?.is_eligible_for_verify ?? false);
 
         if (role === 'verifier') {
             if (this.memberDecisions[id]) {
@@ -717,7 +729,7 @@
                                     x-text="memberDecisions['{{ $m->id }}'] ? 'Remarks: ' + (memberDecisions['{{ $m->id }}'].remarks || 'None') : 'This eligible member is pending verification.'"></span>
                             </div>
                             <button type="button"
-                                @click="openMemberActionModal('{{ $m->id }}', '{{ addslashes($m->member_name) }}', '{{ $m->family_serial }}', '{{ $m->lgd_district_code ?? $family->lgd_district_code }}', 'verifier')"
+                                @click="openMemberActionModal('{{ $m->id }}', '{{ addslashes($m->member_name) }}', '{{ $m->family_serial }}', '{{ $m->lgd_district_code ?? $family->lgd_district_code }}', 'verifier', {{ $m->is_eligible_for_verify ? 'true' : 'false' }})"
                                 class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-violet-500 to-indigo-600 rounded-xl hover:from-violet-600 hover:to-indigo-700 shadow-md shadow-violet-500/10 transition">
                                 <i class="fas fa-cog"></i>
                                 <span x-text="memberDecisions['{{ $m->id }}'] ? 'Edit Action' : 'Process Action'"></span>
@@ -736,7 +748,7 @@
                                 This verified member is pending approval.
                             </div>
                             <button type="button"
-                                @click="openMemberActionModal('{{ $m->id }}', '{{ addslashes($m->member_name) }}', '{{ $m->family_serial }}', '{{ $m->lgd_district_code ?? $family->lgd_district_code }}', 'approver')"
+                                @click="openMemberActionModal('{{ $m->id }}', '{{ addslashes($m->member_name) }}', '{{ $m->family_serial }}', '{{ $m->lgd_district_code ?? $family->lgd_district_code }}', 'approver', {{ $m->is_eligible_for_verify ? 'true' : 'false' }})"
                                 class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl hover:from-emerald-600 hover:to-teal-700 shadow-md shadow-emerald-500/10 transition">
                                 <i class="fas fa-cog"></i> Process Action
                             </button>
@@ -1942,34 +1954,29 @@
 
                     <div class="flex flex-wrap items-center gap-3">
                         @if ($canAcceptRejectFamily)
-                            {{-- Held-Up Family --}}
-                            <button @click="showHeldUpFamilyModal = true"
-                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                       bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
-                                                                                       hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
-                                <i class="fas fa-pause-circle text-base"></i>
-                                Further verification required
-                            </button>
+                            @if ($heldupFamily ?? true)
+                                {{-- Held-Up Family --}}
+                                <button @click="showHeldUpFamilyModal = true"
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                                                           bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
+                                                                                           hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
+                                    <i class="fas fa-pause-circle text-base"></i>
+                                    Further verification required
+                                </button>
+                            @endif
 
-                            {{-- Accept --}}
-                            <button @click="showAcceptModal = true"
-                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                       bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
-                                                                                       hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
-                                <i class="fas fa-check-circle text-base"></i>
-                                Accept the Application
-                            </button>
+                            @if ($acceptFamily ?? true)
+                                {{-- Accept --}}
+                                <button @click="showAcceptModal = true"
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                                                           bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
+                                                                                           hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
+                                    <i class="fas fa-check-circle text-base"></i>
+                                    Accept the Application
+                                </button>
+                            @endif
 
-                            <!-- {{-- Recommend for Enquiry --}}
-                                                                            <button @click="showRecommendEnquiryModal = true"
-                                                                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                       bg-gradient-to-r from-violet-500 to-purple-600 rounded-xl
-                                                                                       hover:from-violet-600 hover:to-purple-700 shadow-lg shadow-violet-500/20 transition">
-                                                                                <i class="fas fa-search-plus text-base"></i>
-                                                                                Recommend for Enquiry
-                                                                            </button> -->
-
-                            @if ($canRevertFamily)
+                            @if (($revertFamily ?? true) && $canRevertFamily)
                                 {{-- Revert (only for Office create_mode O/o) --}}
                                 <button @click="showRevertFamilyModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
@@ -1980,14 +1987,16 @@
                                 </button>
                             @endif
 
-                            {{-- Reject --}}
-                            <button @click="showRejectFamilyModal = true"
-                                class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                       bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
-                                                                                       hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
-                                <i class="fas fa-times-circle text-base"></i>
-                                Reject the Application
-                            </button>
+                            @if ($rejectFamily ?? true)
+                                {{-- Reject --}}
+                                <button @click="showRejectFamilyModal = true"
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
+                                                                                           bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
+                                                                                           hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
+                                    <i class="fas fa-times-circle text-base"></i>
+                                    Reject the Application
+                                </button>
+                            @endif
                         @elseif($familyAccepted)
                             @if (!$isApprover)
                                 @if ($familyRoleId === 18)
@@ -2397,9 +2406,15 @@
                                 @change="onActionChanged(actionOpType)" :required="actionRole === 'verifier'"
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                 <option value="">-- Select Process Action --</option>
-                                <option value="Verify">Verify Member</option>
-                                <option value="Revert">Revert Member</option>
-                                <option value="Reject">Reject Member</option>
+                                @if ($verifyMember ?? true)
+                                    <option value="Verify" x-show="actionMemberEligibleForVerify && verifyMemberMaster">Verify Member</option>
+                                @endif
+                                @if ($rejectMember ?? true)
+                                    <option value="Reject" x-show="rejectMemberMaster">Reject Member</option>
+                                @endif
+                                @if ($revertMember ?? true)
+                                    <option value="Revert" x-show="revertMemberMaster">Revert Member</option>
+                                @endif
                             </select>
                         </div>
 
@@ -2412,10 +2427,16 @@
                                 @change="onActionChanged(actionOpType)" :required="actionRole === 'approver'"
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                 <option value="">-- Select Process Action --</option>
-                                <option value="Approve">Approve Member</option>
+                                @if ($ApproveMember ?? true)
+                                    <option value="Approve" x-show="approveMemberMaster">Approve Member</option>
+                                @endif
                                 <option value="HeldUp">Further verification required</option>
-                                <option value="Revert">Revert Member</option>
-                                <option value="Reject">Reject Member</option>
+                                @if ($revertMember ?? true)
+                                    <option value="Revert" x-show="revertMemberMaster">Revert Member</option>
+                                @endif
+                                @if ($rejectMember ?? true)
+                                    <option value="Reject" x-show="rejectMemberMaster">Reject Member</option>
+                                @endif
                             </select>
                         </div>
 
