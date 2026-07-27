@@ -204,6 +204,7 @@ class NonAppliedFamiliesReport extends Component
             $data = \App\Helpers\PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
             if (! $data) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->dispatch('hideLoader');
                 return;
             }
             $this->previewFormData = $data['formData'];
@@ -236,8 +237,10 @@ class NonAppliedFamiliesReport extends Component
             }
 
             $this->previewModalOpen = true;
+            $this->dispatch('hideLoader');
         } catch (\Exception $e) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data: ' . $e->getMessage()]);
+            $this->dispatch('hideLoader');
         }
     }
 
