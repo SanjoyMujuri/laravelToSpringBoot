@@ -70,4 +70,9 @@ class AYMisDistrictController extends Controller
     {
         return view('mis-report.digitalization-status-mis');
     }
+
+    public function nonAppliedFamiliesIndex()
+    {
+        return view('mis-report.non-applied-families');
+    }
 }
