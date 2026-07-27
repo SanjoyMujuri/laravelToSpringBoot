@@ -2,31 +2,28 @@
 
     {{-- Custom Screen Loader for Assembly Selection --}}
     <div wire:loading.flex wire:target="selectedAssemblyId"
-         class="fixed inset-0 z-[9999] bg-gray-900/60 dark:bg-gray-900/80 backdrop-blur-md items-center justify-center transition-all duration-300">
-         
-         <div class="bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-10 py-8 rounded-2xl shadow-2xl flex flex-col items-center gap-5 border border-amber-200/40 dark:border-gray-700/60 transform transition-all duration-300 scale-100 select-none">
-             <div class="relative flex items-center justify-center w-16 h-16">
-                 <!-- Outer glowing ring -->
-                 <div class="absolute inset-0 rounded-full border-4 border-amber-500/10 animate-ping"></div>
-                 <!-- Outer spinning ring -->
-                 <svg class="animate-spin h-14 w-14 text-amber-500/30" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                 </svg>
-                 <!-- Inner spinning ring -->
-                 <svg class="animate-spin h-14 w-14 text-amber-600 absolute top-1 left-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                 </svg>
-             </div>
-             
-             <div class="flex flex-col items-center gap-1 text-center">
-                 <span class="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-widest animate-pulse">
-                     Please Wait
-                 </span>
-                 <span class="text-sm font-bold text-gray-700 dark:text-gray-200 tracking-wide">
-                     {{ auth()->check() ? auth()->user()->name : 'User' }}...
-                 </span>
-             </div>
-         </div>
+        class="fixed inset-0 z-[9999] bg-gray-900/60 dark:bg-gray-900/80 backdrop-blur-md items-center justify-center transition-all duration-300">
+
+        <div class="bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-10 py-8 rounded-2xl shadow-2xl flex flex-col items-center gap-5 border border-amber-200/40 dark:border-gray-700/60 transform transition-all duration-300 scale-100 select-none">
+            <div class="relative flex items-center justify-center w-16 h-16">
+                <!-- Outer glowing ring -->
+                <div class="absolute inset-0 rounded-full border-4 border-amber-500/10 animate-ping"></div>
+                <!-- Outer spinning ring -->
+                <svg class="animate-spin h-14 w-14 text-amber-500/30" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                </svg>
+                <!-- Inner spinning ring -->
+                <svg class="animate-spin h-14 w-14 text-amber-600 absolute top-1 left-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </div>
+
+            <div class="flex flex-col items-center gap-1 text-center">
+                <span class="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-widest animate-pulse">
+                    Please Wait
+                </span>
+            </div>
+        </div>
     </div>
 
     {{-- Top Loader Bar --}}
