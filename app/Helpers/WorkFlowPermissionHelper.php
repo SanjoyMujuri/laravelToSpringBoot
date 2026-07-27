@@ -520,8 +520,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('view-consolidation-summarized-mis-menu', $schemeId);
     }
-
-
+    public static function canAssemblyWiseEnquiryReport($schemeId = null): bool
+    {
+        return self::hasPermission('assembly-wise-enquiry-report', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
