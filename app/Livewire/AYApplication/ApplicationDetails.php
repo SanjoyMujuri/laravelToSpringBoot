@@ -179,23 +179,42 @@ class ApplicationDetails extends Component
         $canProcessMembersVerifier = !$this->isApprover && $familyAccepted;
         $canProcessMembersApprover = $this->isApprover;
 
+        // Master Global Variables
+        // Process Application - Verifier
+        $acceptFamily = true;
+        $revertFamily = true;
+        $rejectFamily = true;
+        $heldupFamily = true;
+
+        // Process Member - Verifier
+        $verifyMember = true;
+        $rejectMember = true;
+        $revertMember = true;
+
+        // Process Member - Approver
+        $ApproveMember = true;
+
         $eligibleMembersMap = collect($members)
-            ->filter(function ($m) use ($calcAge) {
+            ->filter(function ($m) {
                 if (!($m->applying_for_annapurna_bhandar ?? false))
                     return false;
-                if (($m->gender ?? '') !== 'F')
-                    return false;
+                $mRoleId = isset($m->next_level_role_id) ? (int) $m->next_level_role_id : 10;
+                return $mRoleId === 18;
+            })
+            ->mapWithKeys(function ($m) use ($calcAge, $family) {
                 $age = $calcAge($m->date_of_birth);
                 $ageVal = is_numeric($age) ? (int) $age : 0;
-                return $ageVal >= 25 && $ageVal <= 60;
+                return [
+                    $m->id => [
+                        'name' => $m->member_name,
+                        'serial' => $m->family_serial,
+                        'district_code' => $m->lgd_district_code ?? $family->lgd_district_code,
+                        'is_eligible_for_verify' => ($m->applying_for_annapurna_bhandar ?? false)
+                            && ($m->gender ?? '') === 'F'
+                            && ($ageVal >= 25 && $ageVal <= 60),
+                    ],
+                ];
             })
-            ->mapWithKeys(fn($m) => [
-                $m->id => [
-                    'name' => $m->member_name,
-                    'serial' => $m->family_serial,
-                    'district_code' => $m->lgd_district_code ?? $family->lgd_district_code,
-                ],
-            ])
             ->toArray();
 
         $getAssemblyName = function ($id) {
@@ -316,7 +335,8 @@ class ApplicationDetails extends Component
 
             $m->age = $calcAge($m->date_of_birth);
             $ageVal = is_numeric($m->age) ? (int) $m->age : 0;
-            $m->canVerifierProcessMember = $canProcessMembersVerifier && $m->mEligible && $m->mRoleId === 18 && $m->mReverted === 0 && $m->gender === 'F' && $ageVal >= 25 && $ageVal <= 60;
+            $m->is_eligible_for_verify = $m->mEligible && $m->gender === 'F' && $ageVal >= 25 && $ageVal <= 60;
+            $m->canVerifierProcessMember = $canProcessMembersVerifier && $m->mEligible && $m->mRoleId === 18 && $m->mReverted === 0;
             $m->canApproverProcessMember = $canProcessMembersApprover && $m->mEligible && $m->mRoleId === 20 && $m->mReverted === 0;
 
             $m->masked_aadhaar = $m->aadhaar_no ? str_repeat('×', max(0, strlen(trim($m->aadhaar_no)) - 4)) . substr(trim($m->aadhaar_no), -4) : '—';
@@ -420,6 +440,14 @@ class ApplicationDetails extends Component
             'enquiry_offier_name' => $enquiry_offier_name,
             'enquiry_offier_designation' => $enquiry_offier_designation,
             'enquiryAttachmentUrl' => $enquiryAttachmentUrl,
+            'acceptFamily' => $acceptFamily,
+            'revertFamily' => $revertFamily,
+            'rejectFamily' => $rejectFamily,
+            'heldupFamily' => $heldupFamily,
+            'verifyMember' => $verifyMember,
+            'rejectMember' => $rejectMember,
+            'revertMember' => $revertMember,
+            'ApproveMember' => $ApproveMember,
         ]);
     }
 }

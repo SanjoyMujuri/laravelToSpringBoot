@@ -250,40 +250,44 @@ class AnnapurnaYojanaVerificationController extends Controller
         $canProcessMembersVerifier = !$isApprover && $familyAccepted;
         $canProcessMembersApprover = $isApprover;
 
+        // Master Global Variables
+        // Process Application - Verifier
+        $acceptFamily = true;
+        $revertFamily = true;
+        $rejectFamily = true;
+        $heldupFamily = true;
+
+        // Process Member - Verifier
+        $verifyMember = true;
+        $rejectMember = true;
+        $revertMember = true;
+
+        // Process Member - Approver
+        $ApproveMember = true;
+
         $eligibleMembersMap = collect($members)
-            ->filter(function ($m) use ($calcAge) {
+            ->filter(function ($m) {
                 if (!($m->applying_for_annapurna_bhandar ?? false)) {
                     return false;
                 }
-                if (($m->gender ?? '') !== 'F') {
-                    return false;
-                }
-                $age = $calcAge($m->date_of_birth);
-                $ageVal = is_numeric($age) ? (int) $age : 0;
-                if ($ageVal < 25 || $ageVal > 60) {
-                    return false;
-                }
-
-                // Only include members the verifier still needs to act on.
-                // Members already verified (role 20), rejected (role < 0),
-                // or reverted (role 7/8/9) are excluded so that
-                // eligibleMemberIds.length always equals the number of
-                // members for which an action button is rendered —
-                // preventing the "Confirm Verification" button from being
-                // permanently locked when a family has been partially
-                // processed across multiple verifier sessions.
+                // Include all members with next_level_role_id = 18 and applying_for_annapurna_bhandar = true
                 $mRoleId = isset($m->next_level_role_id) ? (int) $m->next_level_role_id : 10;
                 return $mRoleId === 18;
             })
-            ->mapWithKeys(
-                fn($m) => [
+            ->mapWithKeys(function ($m) use ($calcAge, $family) {
+                $age = $calcAge($m->date_of_birth);
+                $ageVal = is_numeric($age) ? (int) $age : 0;
+                return [
                     $m->id => [
                         'name' => $m->member_name,
                         'serial' => $m->family_serial,
                         'district_code' => $m->lgd_district_code ?? $family->lgd_district_code,
+                        'is_eligible_for_verify' => ($m->applying_for_annapurna_bhandar ?? false)
+                            && ($m->gender ?? '') === 'F'
+                            && ($ageVal >= 25 && $ageVal <= 60),
                     ],
-                ],
-            )
+                ];
+            })
             ->toArray();
 
         $areaTypeUpper = strtoupper($family->area_type ?? '');
@@ -441,13 +445,15 @@ class AnnapurnaYojanaVerificationController extends Controller
 
             // Can verifier process this member?
             $ageVal = is_numeric($m->age) ? (int) $m->age : 0;
-            $m->canVerifierProcessMember = $canProcessMembersVerifier &&
-                $m->mEligible &&
-                $m->mRoleId === 18 &&
-                $m->mReverted === 0 &&
+            $m->is_eligible_for_verify = $m->mEligible &&
                 $m->gender === 'F' &&
                 $ageVal >= 25 &&
                 $ageVal <= 60;
+
+            $m->canVerifierProcessMember = $canProcessMembersVerifier &&
+                $m->mEligible &&
+                $m->mRoleId === 18 &&
+                $m->mReverted === 0;
             // Can approver process this member?
             $m->canApproverProcessMember = $canProcessMembersApprover && $m->mEligible && $m->mRoleId === 20 && $m->mReverted === 0;
 
@@ -623,6 +629,14 @@ class AnnapurnaYojanaVerificationController extends Controller
             'enquiry_offier_name' => $enquiry_offier_name,
             'enquiry_offier_designation' => $enquiry_offier_designation,
             'enquiryAttachmentUrl' => $enquiryAttachmentUrl,
+            'acceptFamily' => $acceptFamily,
+            'revertFamily' => $revertFamily,
+            'rejectFamily' => $rejectFamily,
+            'heldupFamily' => $heldupFamily,
+            'verifyMember' => $verifyMember,
+            'rejectMember' => $rejectMember,
+            'revertMember' => $revertMember,
+            'ApproveMember' => $ApproveMember,
             'draftComparison' => $draftComparison,
         ]);
     }
