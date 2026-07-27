@@ -52,7 +52,9 @@ class OfficeRoleLimits extends Component
     public function resetFilters()
     {
         $this->search = '';
-        $this->selectedDistrict = '';
+        if (count($this->districts) > 1) {
+            $this->selectedDistrict = '';
+        }
         $this->selectedOfficeType = '';
         $this->perPage = 10;
         $this->resetPage();
