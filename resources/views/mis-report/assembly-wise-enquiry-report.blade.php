@@ -8,9 +8,6 @@
                 <h1 class="text-lg font-bold text-white tracking-wide">
                     {{ config('jblbConf.headLine') }} — Assembly Wise Annapurna Bhandar Report
                 </h1>
-                <p class="text-indigo-100 text-xs mt-0.5">
-                    Select assembly from master data to connect with the corresponding Zone DB and retrieve family records
-                </p>
             </div>
             <x-icon.mis-report />
         </div>

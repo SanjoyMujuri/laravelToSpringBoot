@@ -1,5 +1,38 @@
 <div class="w-full space-y-6" wire:loading.class="opacity-75">
 
+    {{-- New Custom Screen Loader for Assembly Selection --}}
+    <div x-data="{ show: false }"
+         @show-assembly-loader.window="show = true"
+         @hide-assembly-loader.window="show = false"
+         x-show="show"
+         class="fixed inset-0 z-[9999] bg-gray-900/60 dark:bg-gray-900/80 backdrop-blur-md flex items-center justify-center transition-all duration-300"
+         style="display: none;">
+         
+         <div class="bg-white/95 dark:bg-gray-800/95 backdrop-blur-md px-10 py-8 rounded-2xl shadow-2xl flex flex-col items-center gap-5 border border-amber-200/40 dark:border-gray-700/60 transform transition-all duration-300 scale-100 select-none">
+             <div class="relative flex items-center justify-center w-16 h-16">
+                 <!-- Outer glowing ring -->
+                 <div class="absolute inset-0 rounded-full border-4 border-amber-500/10 animate-ping"></div>
+                 <!-- Outer spinning ring -->
+                 <svg class="animate-spin h-14 w-14 text-amber-500/30" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                 </svg>
+                 <!-- Inner spinning ring -->
+                 <svg class="animate-spin h-14 w-14 text-amber-600 absolute top-1 left-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                 </svg>
+             </div>
+             
+             <div class="flex flex-col items-center gap-1 text-center">
+                 <span class="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-widest animate-pulse">
+                     Please Wait
+                 </span>
+                 <span class="text-sm font-bold text-gray-700 dark:text-gray-200 tracking-wide">
+                     {{ auth()->check() ? auth()->user()->name : 'User' }}...
+                 </span>
+             </div>
+         </div>
+    </div>
+
     {{-- Top Loader Bar --}}
     <div wire:loading.flex wire:target="exportExcel, exportCsv, exportPdf, updatedSelectedAssemblyId, search"
         class="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500
@@ -16,7 +49,6 @@
             </div>
             <div>
                 <h3 class="text-base font-bold text-gray-800 dark:text-gray-200">Select Assembly</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Choose an Assembly to dynamically query the corresponding District Zone DB</p>
             </div>
         </div>
 
@@ -25,7 +57,8 @@
                 <label for="assembly_select" class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
                     Assembly Constituency <span class="text-red-500">*</span>
                 </label>
-                <select id="assembly_select" wire:model.live="selectedAssemblyId"
+                <select id="assembly_select" x-data wire:model.live="selectedAssemblyId"
+                    x-on:change="if($el.value) { $dispatch('show-assembly-loader'); }"
                     class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 text-sm rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
                     <option value="">-- Choose Assembly --</option>
                     @foreach($assembliesList as $asm)
