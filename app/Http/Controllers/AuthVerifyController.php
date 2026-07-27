@@ -34,12 +34,18 @@ class AuthVerifyController extends Controller
         if (is_null($userObj)) {
             return back()->withErrors(['mobile_no' => [__('messages.mobilenonotregister')]])->withInput();
         }
-
-
-        if (Auth::check()) {
-            session(['_forus_prev_user_id' => Auth::id()]);
+        $prevUserId    = Auth::check() ? Auth::id() : null;
+        $prevSessionId = session()->getId();
+        $request->session()->flush();
+        $request->session()->regenerate(true);
+        if ($prevUserId !== null) {
+            session([
+                '_forus_prev_user_id'    => $prevUserId,
+                '_forus_prev_session_id' => $prevSessionId,
+            ]);
         }
         Auth::loginUsingId($userObj->id, false);
+        \App\Services\SessionTracker::store($userObj->id, session()->getId());
 
         return redirect()->route('dashboard');
     }
