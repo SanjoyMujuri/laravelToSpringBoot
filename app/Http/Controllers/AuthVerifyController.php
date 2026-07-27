@@ -16,9 +16,8 @@ class AuthVerifyController extends Controller
 
     public function index()
     {
-        if (Auth::check()) {
-            return redirect()->route('dashboard');
-        }
+        // Always show the form — even for logged-in users,
+        // so they can switch to another account via @forus.
         return view('auth.process-auth');
     }
 
