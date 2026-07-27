@@ -10,6 +10,7 @@ use App\Models\Codemaster;
 use App\Models\UserRoleSchemeOfficeMapping;
 use App\Models\Role;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 
 class OfficeRoleLimits extends Component
 {
@@ -51,7 +52,9 @@ class OfficeRoleLimits extends Component
     public function resetFilters()
     {
         $this->search = '';
-        $this->selectedDistrict = '';
+        if (count($this->districts) > 1) {
+            $this->selectedDistrict = '';
+        }
         $this->selectedOfficeType = '';
         $this->perPage = 10;
         $this->resetPage();
@@ -59,7 +62,13 @@ class OfficeRoleLimits extends Component
 
     public function mount()
     {
-        $this->districts = District::orderBy('name', 'asc')->get();
+        $lgd = session('lgd_session');
+        $this->selectedDistrict = !empty($lgd['district_id']) ? Crypt::decryptString($lgd['district_id']) : null;
+        if ($this->selectedDistrict) {
+            $this->districts = District::where('id', $this->selectedDistrict)->get();
+        } else {
+            $this->districts = District::orderBy('name', 'asc')->get();
+        }
         // Only fetch office types that have Operator, Verifier, or Enquiry roles (Block, Subdivision, Panchayat, Ward)
         $this->officeTypes = Codemaster::whereIn('code', [153, 154, 156, 159])->get();
     }
@@ -297,23 +306,27 @@ class OfficeRoleLimits extends Component
         $roles = Role::select('id', 'name')->get();
 
         // 'delegated' role গুলো বাদ দেওয়া হচ্ছে যাতে Delegated Verifier/Operator ভুল bucket-এ না পড়ে
-        $operatorRoles = $roles->filter(fn($r) =>
+        $operatorRoles = $roles->filter(
+            fn($r) =>
             str_contains(strtolower(trim($r->name)), 'operator') &&
-            !str_contains(strtolower(trim($r->name)), 'delegated')
+                !str_contains(strtolower(trim($r->name)), 'delegated')
         )->pluck('id')->toArray();
 
-        $verifierRoles = $roles->filter(fn($r) =>
+        $verifierRoles = $roles->filter(
+            fn($r) =>
             str_contains(strtolower(trim($r->name)), 'verifier') &&
-            !str_contains(strtolower(trim($r->name)), 'delegated')
+                !str_contains(strtolower(trim($r->name)), 'delegated')
         )->pluck('id')->toArray();
 
-        $delegatedVerifierRoles = $roles->filter(fn($r) =>
+        $delegatedVerifierRoles = $roles->filter(
+            fn($r) =>
             str_contains(strtolower(trim($r->name)), 'delegated verifier')
         )->pluck('id')->toArray();
 
-        $enquiryRoles = $roles->filter(fn($r) =>
+        $enquiryRoles = $roles->filter(
+            fn($r) =>
             str_contains(strtolower(trim($r->name)), 'enquiry officer') &&
-            !str_contains(strtolower(trim($r->name)), 'delegated')
+                !str_contains(strtolower(trim($r->name)), 'delegated')
         )->pluck('id')->toArray();
 
         $userCounts = [];
