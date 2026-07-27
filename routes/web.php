@@ -76,6 +76,7 @@ use App\Livewire\MisReport\LotMisReport;
 use App\Livewire\MisReport\LotWiseApproveTrack;
 use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
 use App\Livewire\MisReport\GpWardWiseRejectReport;
+use App\Livewire\MisReport\NonAppliedFamiliesReport;
 use App\Livewire\MisReport\GpWardWiseEnquiryQueueReport;
 use App\Livewire\MisReport\LotWiseApproveTrackPayment;
 use App\Http\Controllers\AYRejAppBenController;
@@ -339,6 +340,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
     Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport')->name('gp-ward-wise-beneficiary-report');
     Route::get('gp-ward-wise-reject-report', GpWardWiseRejectReport::class)->middleware('permission.redirect:canViewGpWardWiseRejectReport')->name('gp-ward-wise-reject-report');
+    Route::get('non-applied-families-report', NonAppliedFamiliesReport::class)->name('non-applied-families-report');
 
 
     Route::get('lot-track-admin-payment-02072026', LotWiseApproveTrack::class)->middleware('permission.redirect:canLotTrack')->name('lot-track-admin-payment-02072026');
@@ -398,6 +400,3 @@ Route::controller(AuthenticationTestController::class)->group(function () {
     Route::get('/reset-password-test', 'resetPasswordTest')->middleware('2fa')->name('reset-password-test');
     Route::post('/resetPasswordPost-test', 'resetPasswordPostTest')->middleware('2fa')->name('resetPasswordPost-test');
 });
-
-
-
