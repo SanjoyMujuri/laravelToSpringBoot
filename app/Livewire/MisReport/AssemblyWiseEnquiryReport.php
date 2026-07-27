@@ -253,6 +253,7 @@ class AssemblyWiseEnquiryReport extends Component
                     'ApplicationNo.',
                     'Applicant Name',
                     'Mobile',
+                    'EPIC No.',
                     'District',
                     'Block/Mun.',
                     'GP/Ward',
@@ -263,7 +264,138 @@ class AssemblyWiseEnquiryReport extends Component
                     'Address',
                 ]);
 
+                // Map district ID to zone connection
+                $districtConnectionMap = [];
+                foreach (config('zone_database.zones', []) as $zoneName => $zoneConfig) {
+                    $districts = $zoneConfig['districts'] ?? [];
+                    $conn = $zoneConfig['zone_read'] ?? 'pgsql';
+                    foreach ($districts as $dId) {
+                        $districtConnectionMap[(int) $dId] = $conn;
+                    }
+                }
+
                 $index = 0;
+                $buffer = [];
+                $batchSize = 2000;
+
+                $processBuffer = function ($rows) use ($file, &$index, $districtConnectionMap) {
+                    $zoneFamilies = [];
+                    foreach ($rows as $row) {
+                        $dId = (int) $row->lgd_district_code;
+                        $conn = $districtConnectionMap[$dId] ?? 'zone1_read';
+                        $zoneFamilies[$conn][] = $row->family_id;
+                    }
+
+                    $epicMap = [];
+                    foreach ($zoneFamilies as $conn => $familyIds) {
+                        $familyIds = array_unique(array_filter($familyIds));
+                        if (empty($familyIds)) {
+                            continue;
+                        }
+
+                        try {
+                            $memberRows = DB::connection($conn)
+                                ->table('dbt_apy.family_members')
+                                ->whereIn('family_id', $familyIds)
+                                ->where('is_deleted', false)
+                                ->select('family_id', 'member_name', 'epic_no')
+                                ->get();
+
+                            foreach ($memberRows as $mr) {
+                                $cleanName = strtolower(trim($mr->member_name));
+                                $epicMap[$mr->family_id . '_' . $cleanName] = $mr->epic_no;
+                                if (!isset($epicMap[$mr->family_id])) {
+                                    $epicMap[$mr->family_id] = $mr->epic_no;
+                                }
+                            }
+                        } catch (\Exception $e) {
+                            Log::error("CSV export: error fetching epic_no from connection {$conn}: " . $e->getMessage());
+                        }
+                    }
+
+                    foreach ($rows as $row) {
+                        $index++;
+                        $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
+                        $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
+
+                        if (!empty($row->app_serial)) {
+                            $appSerialStr = (string) $row->app_serial;
+                            $distStr = (string) $row->lgd_district_code;
+                            $fullSerial = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
+                            $appSerialDisplay = ' ' . $fullSerial;
+                        } else {
+                            $appSerialDisplay = 'N/A';
+                        }
+
+                        $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' && $row->next_level_role_id !== null ? (int)$row->next_level_role_id : null;
+                        $jksId = isset($row->jks_id) ? trim((string)$row->jks_id) : null;
+                        $underEnquiry = !empty($row->under_enquiry) && in_array($row->under_enquiry, [true, 't', 'true', 1, '1'], true);
+
+                        // Beneficiary Status
+                        $beneficiaryStatus = '';
+                        if ($nextRole !== null && $nextRole < 0) {
+                            $beneficiaryStatus = 'District Rejected';
+                        } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId === '0000000000000') {
+                            $beneficiaryStatus = 'Offline Now Digitized';
+                        } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId !== '0000000000000') {
+                            $beneficiaryStatus = 'JKS';
+                        } elseif ($underEnquiry) {
+                            $beneficiaryStatus = 'Under Enquiry';
+                        }
+
+                        // Application Status
+                        $applicationStatus = '';
+                        if ($nextRole !== null) {
+                            if ($nextRole < 0) {
+                                $applicationStatus = 'District Rejected';
+                            } elseif ($nextRole > 0 && $nextRole < 10) {
+                                $applicationStatus = 'Reverted for Correction';
+                            } elseif ($nextRole == 10) {
+                                $applicationStatus = 'Submitted';
+                            } elseif ($nextRole > 10 && $nextRole < 20) {
+                                $applicationStatus = 'Verification Pending';
+                            } elseif ($nextRole >= 20 && $nextRole < 30) {
+                                $applicationStatus = 'Verified - Approval Pending';
+                            } elseif ($nextRole == 30) {
+                                $applicationStatus = 'Approved';
+                            }
+                        }
+
+                        $junePaid = (!empty($row->lb_data_paid_apy) && in_array($row->lb_data_paid_apy, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
+                        $julyPaid = (!empty($row->july_payment) && in_array($row->july_payment, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
+
+                        $cleanAddress = 'N/A';
+                        if (!empty($row->address)) {
+                            $cleanAddress = str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address);
+                            $cleanAddress = preg_replace('/\s+/', ' ', $cleanAddress);
+                            $cleanAddress = preg_replace('/\s*,\s*/', ', ', $cleanAddress);
+                            $cleanAddress = trim($cleanAddress, " \t\n\r\0\x0B,");
+                            if (empty($cleanAddress)) {
+                                $cleanAddress = 'N/A';
+                            }
+                        }
+
+                        $cleanRowName = strtolower(trim($row->member_name ?? ''));
+                        $epicNo = $epicMap[$row->family_id . '_' . $cleanRowName] ?? $epicMap[$row->family_id] ?? 'N/A';
+
+                        fputcsv($file, [
+                            $index,
+                            $appSerialDisplay,
+                            $row->member_name ?? 'N/A',
+                            $row->mobile_no ?? 'N/A',
+                            $epicNo,
+                            $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
+                            $blockName,
+                            $gpName,
+                            $junePaid,
+                            $julyPaid,
+                            $beneficiaryStatus,
+                            $applicationStatus,
+                            $cleanAddress,
+                        ]);
+                    }
+                };
+
                 foreach ($query->select([
                     'member_name',
                     'mobile_no',
@@ -278,87 +410,23 @@ class AssemblyWiseEnquiryReport extends Component
                     'under_enquiry',
                     'jks_id',
                     'next_level_role_id',
+                    'family_id',
                 ])->orderBy('lgd_district_code', 'asc')
                   ->orderBy('lgd_block_mc_code', 'asc')
                   ->orderBy('lgd_gp_ward_code', 'asc')
                   ->orderBy('app_serial', 'asc')
                   ->cursor() as $row) {
-                    $index++;
-                    $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
-                    $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-
-                    if (!empty($row->app_serial)) {
-                        $appSerialStr = (string) $row->app_serial;
-                        $distStr = (string) $row->lgd_district_code;
-                        $fullSerial = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
-                        $appSerialDisplay = ' ' . $fullSerial;
-                    } else {
-                        $appSerialDisplay = 'N/A';
+                    $buffer[] = $row;
+                    if (count($buffer) >= $batchSize) {
+                        $processBuffer($buffer);
+                        $buffer = [];
                     }
-
-                    $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' && $row->next_level_role_id !== null ? (int)$row->next_level_role_id : null;
-                    $jksId = isset($row->jks_id) ? trim((string)$row->jks_id) : null;
-                    $underEnquiry = !empty($row->under_enquiry) && in_array($row->under_enquiry, [true, 't', 'true', 1, '1'], true);
-
-                    // Beneficiary Status
-                    $beneficiaryStatus = '';
-                    if ($nextRole !== null && $nextRole < 0) {
-                        $beneficiaryStatus = 'District Rejected';
-                    } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId === '0000000000000') {
-                        $beneficiaryStatus = 'Offline Now Digitized';
-                    } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId !== '0000000000000') {
-                        $beneficiaryStatus = 'JKS';
-                    } elseif ($underEnquiry) {
-                        $beneficiaryStatus = 'Under Enquiry';
-                    }
-
-                    // Application Status
-                    $applicationStatus = '';
-                    if ($nextRole !== null) {
-                        if ($nextRole < 0) {
-                            $applicationStatus = 'District Rejected';
-                        } elseif ($nextRole > 0 && $nextRole < 10) {
-                            $applicationStatus = 'Reverted for Correction';
-                        } elseif ($nextRole == 10) {
-                            $applicationStatus = 'Submitted';
-                        } elseif ($nextRole > 10 && $nextRole < 20) {
-                            $applicationStatus = 'Verification Pending';
-                        } elseif ($nextRole >= 20 && $nextRole < 30) {
-                            $applicationStatus = 'Verified - Approval Pending';
-                        } elseif ($nextRole == 30) {
-                            $applicationStatus = 'Approved';
-                        }
-                    }
-
-                    $junePaid = (!empty($row->lb_data_paid_apy) && in_array($row->lb_data_paid_apy, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
-                    $julyPaid = (!empty($row->july_payment) && in_array($row->july_payment, [true, 't', 'true', 1, '1'], true)) ? 'Yes' : 'No';
-
-                    $cleanAddress = 'N/A';
-                    if (!empty($row->address)) {
-                        $cleanAddress = str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address);
-                        $cleanAddress = preg_replace('/\s+/', ' ', $cleanAddress);
-                        $cleanAddress = preg_replace('/\s*,\s*/', ', ', $cleanAddress);
-                        $cleanAddress = trim($cleanAddress, " \t\n\r\0\x0B,");
-                        if (empty($cleanAddress)) {
-                            $cleanAddress = 'N/A';
-                        }
-                    }
-
-                    fputcsv($file, [
-                        $index,
-                        $appSerialDisplay,
-                        $row->member_name ?? 'N/A',
-                        $row->mobile_no ?? 'N/A',
-                        $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
-                        $blockName,
-                        $gpName,
-                        $junePaid,
-                        $julyPaid,
-                        $beneficiaryStatus,
-                        $applicationStatus,
-                        $cleanAddress,
-                    ]);
                 }
+
+                if (!empty($buffer)) {
+                    $processBuffer($buffer);
+                }
+
                 fclose($file);
             }, $fileName, [
                 'Content-Type' => 'text/csv',
