@@ -47,7 +47,7 @@ class VerifierIndexTable extends Component
 
     protected $queryString = [
         'search' => ['except' => ''],
-        'verifier_filter' => ['except' => 7],
+        //  'verifier_filter' => ['except' => 7],
         'create_mode_filter' => ['except' => ''],
     ];
 

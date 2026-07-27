@@ -44,7 +44,7 @@ class ApproverIndexTable extends Component
 
     protected $queryString = [
         'search' => ['except' => ''],
-        'approver_filter' => ['except' => 7],
+        // 'approver_filter' => ['except' => 7],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
