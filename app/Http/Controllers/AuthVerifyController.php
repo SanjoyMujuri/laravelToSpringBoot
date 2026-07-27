@@ -16,6 +16,9 @@ class AuthVerifyController extends Controller
 
     public function index()
     {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
         return view('auth.process-auth');
     }
 
@@ -31,6 +34,8 @@ class AuthVerifyController extends Controller
         if (is_null($userObj)) {
             return back()->withErrors(['mobile_no' => [__('messages.mobilenonotregister')]])->withInput();
         }
+
+
         if (Auth::check()) {
             session(['_forus_prev_user_id' => Auth::id()]);
         }
