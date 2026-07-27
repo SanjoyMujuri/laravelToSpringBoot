@@ -29,9 +29,9 @@
                     class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 text-sm rounded-xl p-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
                     <option value="">-- Choose Assembly --</option>
                     @foreach($assembliesList as $asm)
-                        <option value="{{ $asm['district_code'] }}|{{ $asm['id'] }}">
-                            {{ $asm['text'] }} (District Code: {{ $asm['district_code'] }})
-                        </option>
+                    <option value="{{ $asm['district_code'] }}|{{ $asm['id'] }}">
+                        {{ $asm['text'] }} (District Code: {{ $asm['district_code'] }})
+                    </option>
                     @endforeach
                 </select>
             </div>
@@ -166,6 +166,7 @@
                         <th class="px-4 py-3 border-b">Application No</th>
                         <th class="px-4 py-3 border-b">Member Name</th>
                         <th class="px-4 py-3 border-b">Mobile No</th>
+                        <th class="px-4 py-3 border-b">EPIC No.</th>
                         <th class="px-4 py-3 border-b">Block / MC</th>
                         <th class="px-4 py-3 border-b">GP / Ward</th>
                         <th class="px-4 py-3 border-b">July Payment</th>
@@ -189,6 +190,9 @@
                         <td class="px-4 py-3 whitespace-nowrap">
                             {{ $row->mobile_no ?? '—' }}
                         </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            {{ $row->epic_no ?? '—' }}
+                        </td>
                         <td class="px-4 py-3">
                             {{ $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code }}
                         </td>
@@ -211,14 +215,14 @@
                         </td>
                         <td class="px-4 py-3">
                             @php
-                                $rawJksId = trim((string) ($row->jks_id ?? ''));
+                            $rawJksId = trim((string) ($row->jks_id ?? ''));
                             @endphp
                             @if(empty($rawJksId) || strtolower($rawJksId) === 'null')
-                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300">No</span>
+                            <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300">No</span>
                             @elseif($rawJksId === '0000000000000')
-                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">PAE Marking</span>
+                            <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">PAE Marking</span>
                             @else
-                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Yes</span>
+                            <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Yes</span>
                             @endif
                         </td>
                         <td class="px-4 py-3">

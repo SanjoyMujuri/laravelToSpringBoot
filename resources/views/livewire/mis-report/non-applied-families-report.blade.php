@@ -5,36 +5,7 @@
                 animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
-    @if($selectedFamilyId)
-        <div class="space-y-6 pb-12 w-full">
-            {{-- Detail View Header with Back button --}}
-            <div class="shadow-md rounded-2xl px-6 py-5 flex items-center justify-between border border-white/5"
-                 style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);">
-                <div>
-                    <h1 class="text-xl font-black text-white tracking-wide uppercase">
-                        Beneficiary Details
-                    </h1>
-                    <p class="text-slate-300 text-xs mt-1">
-                        Reviewing details for selected beneficiary.
-                    </p>
-                </div>
-                <div class="flex items-center gap-3">
-                    <button type="button" wire:click="closeDetails" x-data x-on:click="$dispatch('showloader')"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg transition duration-150">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        Back to List
-                    </button>
-                </div>
-            </div>
-
-            <livewire:a-y-application.application-details wire:key="app-details-{{ $selectedFamilyId }}"
-                                                          :familyId="$selectedFamilyId" :distCode="$selectedDistCode" :isApprover="false" />
-        </div>
-    @else
-        <div class="space-y-6 pb-12 w-full">
+    <div class="space-y-6 pb-12 w-full">
             {{-- Page Header --}}
             <div class="shadow-md rounded-2xl px-6 py-5 flex items-center justify-between border border-white/5"
                  style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
@@ -292,5 +263,5 @@
                 </div>
             @endif
         </div>
-    @endif
+    @include('livewire.process-application.partials.application-preview-modal')
 </div>
