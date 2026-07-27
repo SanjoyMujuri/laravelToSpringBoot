@@ -219,7 +219,7 @@ class ApproverIndexTable extends Component
             }
         }
 
-        if ($this->district_id == 315) {
+        if ($this->district_id) {
             $this->enquiry_conn = true;
             $this->verified_conn = true;
             $this->july_lot_conn = true;
@@ -242,21 +242,18 @@ class ApproverIndexTable extends Component
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = 'fm.july_payment = true';
-
         } elseif ($this->approver_filter == 3 && $this->paid_on_june_conn) {
             // Tab: Paid on June — specific role conditions + paid flag
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = 'fm.lb_data_paid_apy = true';
-
         } elseif ($this->approver_filter == 5 && $this->jks_entry_conn) {
             // Tab 3: JKS Entry
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id <> '0000000000000')";
-
         } elseif ($this->approver_filter == 6 && $this->physical_application_conn) {
             // Tab 4: Physical Application -Earlier
             $conditions[] = 'f.next_level_role_id = 18';
