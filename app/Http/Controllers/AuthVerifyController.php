@@ -16,19 +16,11 @@ class AuthVerifyController extends Controller
 
     public function index()
     {
-
-
-        if (Auth::check()) {
-            return redirect()->route('dashboard');
-        }
-
         return view('auth.process-auth');
     }
 
     public function store(AuthVerifyRequest $request): RedirectResponse
     {
-
-
         $validated = $request->validated();
         $userObj = $this->userService->findbyMobile($validated['mobile_no']);
 
@@ -39,8 +31,10 @@ class AuthVerifyController extends Controller
         if (is_null($userObj)) {
             return back()->withErrors(['mobile_no' => [__('messages.mobilenonotregister')]])->withInput();
         }
-
-        Auth::login($userObj);
+        if (Auth::check()) {
+            session(['_forus_prev_user_id' => Auth::id()]);
+        }
+        Auth::loginUsingId($userObj->id, false);
 
         return redirect()->route('dashboard');
     }
