@@ -21,6 +21,7 @@ class AYBenListingMaster extends Component
 
     public string $type = 'SELECT'; // 'SELECT', 'S', 'E', 'V', 'A', 'RE', 'RJ'
     public $selectedFamilyId = null;
+    public $selectedDistCode = null;
     public $search = '';
     public $perPage = 10;
 
@@ -140,15 +141,17 @@ class AYBenListingMaster extends Component
         $this->dispatch('hideLoader');
     }
 
-    public function viewDetails($familyId)
+    public function viewDetails($familyId, $distCode = null)
     {
         $this->selectedFamilyId = $familyId;
+        $this->selectedDistCode = $distCode ?? $this->filterDistrict;
         $this->dispatch('hideLoader');
     }
 
     public function closeDetails()
     {
         $this->selectedFamilyId = null;
+        $this->selectedDistCode = null;
         $this->dispatch('hideLoader');
     }
 
@@ -405,8 +408,8 @@ class AYBenListingMaster extends Component
                 // Enquiry Processed: next_level_role_id IN (13, 14, 15)
                 $query->where(function ($q) {
                     $q->where('fm.next_level_role_id', 13)
-                      ->orWhere('fm.next_level_role_id', 14)
-                      ->orWhere('fm.next_level_role_id', 15);
+                        ->orWhere('fm.next_level_role_id', 14)
+                        ->orWhere('fm.next_level_role_id', 15);
                 });
                 break;
             case 'V':
