@@ -256,7 +256,7 @@
                     $isApprover = \App\Helpers\WorkFlowPermissionHelper::canProcessApproveApplication();
                 @endphp
                 <livewire:a-y-application.application-details wire:key="app-details-{{ $selectedFamilyId }}"
-                    :familyId="$selectedFamilyId" :distCode="$filterDistrict" :isApprover="false" />
+                    :familyId="$selectedFamilyId" :distCode="$selectedDistCode" :isApprover="false" />
             </div>
         @else
             <div class="space-y-6 pb-12 w-full">
@@ -559,7 +559,7 @@
                                             </td>
                                             <!-- Action -->
                                             <td class="px-4 py-3 text-center">
-                                                <button type="button" wire:click="viewDetails('{{ $ben->family_id }}')" x-data
+                                                <button type="button" wire:click="viewDetails('{{ $ben->family_id }}', '{{ $ben->lgd_district_code }}')" x-data
                                                     x-on:click="$dispatch('showloader')"
                                                     class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none">
                                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
