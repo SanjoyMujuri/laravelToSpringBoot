@@ -177,7 +177,7 @@ class AYConsolidatedStatusReport extends Component
         return "
             SELECT
                 fm.{$groupCol} AS group_code,
-                COUNT(1) AS total_annapurna_applied,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id != 0) AS total_annapurna_applied,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id between 4 and 9) AS total_reverted,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10) AS total_enquiry_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id > 10) AS total_enquiry_done,
