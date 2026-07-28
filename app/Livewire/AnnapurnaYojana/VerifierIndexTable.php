@@ -32,11 +32,10 @@ class VerifierIndexTable extends Component
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search = '';
     public int $perPage = 15;
-    public int $verifier_filter = 7; // 1=>Under Enquiry · 2=>After Enquiry · 3=>After Accepting · 7=>Paid on July
+    public int $verifier_filter = 0; // 0=>ALL · 1=>Under Enquiry · 2=>After Enquiry · 3=>After Accepting · 7=>Paid on July
     public string $create_mode_filter = ''; // '' => All, 'online' => C, 'office' => O/o
 
-    public $conn = null;
-
+    public $all = true;
     public $enquiry_conn = false;
     public $enquiry_processed_conn = false;
     public $accepted_applications_conn = true;
@@ -123,7 +122,7 @@ class VerifierIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search = '';
-        $this->verifier_filter = 7;
+        $this->verifier_filter = 0;
         $this->create_mode_filter = '';
 
         // ── Clear persisted LGD filter and restore login defaults ─────────────
@@ -289,6 +288,7 @@ class VerifierIndexTable extends Component
 
 
         if ($this->district_id) {
+            $this->all = true;
             $this->enquiry_conn = true;
             $this->enquiry_processed_conn = true;
             $this->accepted_applications_conn = true;
@@ -300,7 +300,10 @@ class VerifierIndexTable extends Component
 
 
         // Verifier tab filter:
-        if ($this->verifier_filter == 7 && $this->july_lot_conn) {
+        if ($this->verifier_filter == 0 && $this->all) {
+            // Tab: ALL
+            $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
+        } elseif ($this->verifier_filter == 7 && $this->july_lot_conn) {
             // Tab (Paid on July): members paid in APY with applied for annapurna bhandar
             $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
             $conditions[] = "fm.july_payment = true";

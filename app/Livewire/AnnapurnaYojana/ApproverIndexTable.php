@@ -34,13 +34,14 @@ class ApproverIndexTable extends Component
     public int $perPage = 10;
     public $conn = null;
     public bool $canBulkApprove = false;
+    public $all = true;
     public $enquiry_conn = false;
     public $verified_conn = false;
     public $july_lot_conn = true;
     public $paid_on_june_conn = false;
     public $jks_entry_conn = true;
     public $physical_application_conn = true;
-    public int $approver_filter = 7; // 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
+    public int $approver_filter = 0; // 0 => ALL, 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -127,7 +128,7 @@ class ApproverIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search = '';
-        $this->approver_filter = 7;
+        $this->approver_filter = 0;
 
         // ── Clear persisted LGD filter and restore login defaults ─────────────
         session()->forget('apy_approver_lgd_filter');
@@ -220,6 +221,7 @@ class ApproverIndexTable extends Component
         }
 
         if ($this->district_id) {
+            $this->all = true;
             $this->enquiry_conn = true;
             $this->verified_conn = true;
             $this->july_lot_conn = true;
@@ -236,7 +238,12 @@ class ApproverIndexTable extends Component
             }
         }
 
-        if ($this->approver_filter == 7 && $this->july_lot_conn) {
+        if ($this->approver_filter == 0 && $this->all) {
+            // Tab: ALL — base query
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+        } elseif ($this->approver_filter == 7 && $this->july_lot_conn) {
             // Tab: Paid on July — specific role conditions + paid flag
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
