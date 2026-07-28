@@ -143,7 +143,7 @@ class AssemblyWiseEnquiryReport extends Component
 
         try {
             $this->totalRecords = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no)
                 ->count();
 
@@ -239,7 +239,7 @@ class AssemblyWiseEnquiryReport extends Component
             $this->ensureMapsLoaded();
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
             $fileName = 'AC_Report_' . $this->assembly_constituency_no . '.csv';
@@ -253,6 +253,7 @@ class AssemblyWiseEnquiryReport extends Component
                     'ApplicationNo.',
                     'Applicant Name',
                     'Mobile',
+                    'EPIC No.',
                     'District',
                     'Block/Mun.',
                     'GP/Ward',
@@ -264,25 +265,28 @@ class AssemblyWiseEnquiryReport extends Component
                 ]);
 
                 $index = 0;
-                foreach ($query->select([
-                    'member_name',
-                    'mobile_no',
-                    'lgd_district_code',
-                    'lgd_block_mc_code',
-                    'lgd_gp_ward_code',
-                    'address',
-                    'app_serial',
-                    'assembly_constituency_no',
-                    'july_payment',
-                    'lb_data_paid_apy',
-                    'under_enquiry',
-                    'jks_id',
-                    'next_level_role_id',
-                ])->orderBy('lgd_district_code', 'asc')
-                  ->orderBy('lgd_block_mc_code', 'asc')
-                  ->orderBy('lgd_gp_ward_code', 'asc')
-                  ->orderBy('app_serial', 'asc')
-                  ->cursor() as $row) {
+                foreach (
+                    $query->select([
+                        'member_name',
+                        'mobile_no',
+                        'epic_no',
+                        'lgd_district_code',
+                        'lgd_block_mc_code',
+                        'lgd_gp_ward_code',
+                        'address',
+                        'app_serial',
+                        'assembly_constituency_no',
+                        'july_payment',
+                        'lb_data_paid_apy',
+                        'under_enquiry',
+                        'jks_id',
+                        'next_level_role_id',
+                    ])->orderBy('lgd_district_code', 'asc')
+                        ->orderBy('lgd_block_mc_code', 'asc')
+                        ->orderBy('lgd_gp_ward_code', 'asc')
+                        ->orderBy('app_serial', 'asc')
+                        ->cursor() as $row
+                ) {
                     $index++;
                     $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                     $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
@@ -291,7 +295,7 @@ class AssemblyWiseEnquiryReport extends Component
                         $appSerialStr = (string) $row->app_serial;
                         $distStr = (string) $row->lgd_district_code;
                         $fullSerial = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
-                        $appSerialDisplay = ' ' . $fullSerial;
+                        $appSerialDisplay = '="' . $fullSerial . '"';
                     } else {
                         $appSerialDisplay = 'N/A';
                     }
@@ -349,6 +353,7 @@ class AssemblyWiseEnquiryReport extends Component
                         $appSerialDisplay,
                         $row->member_name ?? 'N/A',
                         $row->mobile_no ?? 'N/A',
+                        $row->epic_no ?? 'N/A',
                         $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
                         $blockName,
                         $gpName,
@@ -395,7 +400,7 @@ class AssemblyWiseEnquiryReport extends Component
             $this->ensureMapsLoaded();
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
                 ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
             $records = $query->select([
@@ -416,10 +421,10 @@ class AssemblyWiseEnquiryReport extends Component
                 'family_id',
                 'application_status'
             ])->orderBy('lgd_district_code', 'asc')
-              ->orderBy('lgd_block_mc_code', 'asc')
-              ->orderBy('lgd_gp_ward_code', 'asc')
-              ->orderBy('app_serial', 'asc')
-              ->get();
+                ->orderBy('lgd_block_mc_code', 'asc')
+                ->orderBy('lgd_gp_ward_code', 'asc')
+                ->orderBy('app_serial', 'asc')
+                ->get();
 
             if ($records->isEmpty()) {
                 $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to download PDF.']);
@@ -469,12 +474,13 @@ class AssemblyWiseEnquiryReport extends Component
 
             try {
                 $query = DB::connection('psql_conRead')
-                    ->table('cross_check.ac_wise_beneficiary_details_consolidate')
+                    ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
                     ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
                 $query->select([
                     'member_name',
                     'mobile_no',
+                    'epic_no',
                     'lgd_district_code',
                     'lgd_block_mc_code',
                     'lgd_gp_ward_code',
@@ -490,9 +496,9 @@ class AssemblyWiseEnquiryReport extends Component
                     'family_id',
                     'application_status'
                 ])->orderBy('lgd_district_code', 'asc')
-                  ->orderBy('lgd_block_mc_code', 'asc')
-                  ->orderBy('lgd_gp_ward_code', 'asc')
-                  ->orderBy('app_serial', 'asc');
+                    ->orderBy('lgd_block_mc_code', 'asc')
+                    ->orderBy('lgd_gp_ward_code', 'asc')
+                    ->orderBy('app_serial', 'asc');
 
                 $records = $query->paginate($this->perPage);
             } catch (\Exception $e) {

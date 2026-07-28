@@ -400,6 +400,12 @@ class MenuHelper
                 'permission' => 'canSqlRunner',
             ],
             [
+                'label' => 'Assembly Wise Enquiry Report',
+                'icon' => $icons['location_pin'],
+                'route' => 'assembly-wise-enquiry-report',
+                'permission' => 'canAssemblyWiseEnquiryReport',
+            ],
+            [
                 'label' => 'Paid On 3rd June Status MIS',
                 'icon' => $icons['report_chart'],
                 'route' => 'paid-on-3june-status-mis',

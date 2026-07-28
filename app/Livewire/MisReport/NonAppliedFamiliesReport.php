@@ -3,6 +3,7 @@
 namespace App\Livewire\MisReport;
 
 use App\Exports\DynamicTableExport;
+use App\Facades\ZoneDB;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +26,15 @@ class NonAppliedFamiliesReport extends Component
     public $perPage = 10;
     public $search  = '';
 
-    // Selected family for detailed preview
-    public $selectedFamilyId = null;
-    public $selectedDistCode = null;
+    // Preview modal properties
+    public $previewModalOpen = false;
+    public $previewFamilyId;
+    public $previewFormData = [];
+    public $previewMembers = [];
+    public $previewAppSerialDisplay;
+    public $previewHofName;
+    public $previewDate;
+    public $uploadedDocuments = [];
 
     // Session-based LGD filters
     public $district_id;
@@ -62,6 +69,12 @@ class NonAppliedFamiliesReport extends Component
     {
         $this->loadLocationMaps();
         $this->applySessionLgd();
+        $this->resolveConnection();
+    }
+
+    public function boot(): void
+    {
+        $this->resolveConnection();
     }
 
     // ── Session LGD resolver ──────────────────────────────────────────────────
@@ -76,6 +89,22 @@ class NonAppliedFamiliesReport extends Component
             $this->block_mc_code = (int) Crypt::decryptString($lgd['block_id']);
         } elseif (!empty($lgd['subdivision_id'])) {
             $this->block_mc_code = (int) Crypt::decryptString($lgd['subdivision_id']);
+        }
+    }
+
+    /**
+     * Resolves the zone database connection name depending on the selected district_id.
+     */
+    private function resolveConnection(): void
+    {
+        try {
+            if ($this->district_id) {
+                $this->conn = ZoneDB::getReadConnection((int) $this->district_id);
+            } else {
+                $this->conn = ZoneDB::getReadConnection();
+            }
+        } catch (\Exception $e) {
+            $this->conn = config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql');
         }
     }
 
@@ -95,8 +124,10 @@ class NonAppliedFamiliesReport extends Component
             $this->showReport   = false;
             $this->filterGpWard = null;
             $this->search       = '';
-            $this->selectedFamilyId = null;
+            $this->previewModalOpen = false;
+            $this->previewFamilyId = null;
             $this->resetPage();
+            $this->resolveConnection();
             $this->dispatch('hideLoader');
             return;
         }
@@ -117,7 +148,9 @@ class NonAppliedFamiliesReport extends Component
         $this->block_mc_code     = (int) $blockMcCode;
         $this->showReport        = true;
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
-        $this->selectedFamilyId  = null;
+        $this->previewModalOpen = false;
+        $this->previewFamilyId  = null;
+        $this->resolveConnection();
         $this->resetPage();
         $this->dispatch('hideLoader');
     }
@@ -161,58 +194,126 @@ class NonAppliedFamiliesReport extends Component
 
     public function viewDetails($familyId, $distCode = null)
     {
-        $this->selectedFamilyId = $familyId;
-        $this->selectedDistCode = $distCode ?? $this->district_id;
-        $this->dispatch('hideLoader');
+        $this->openPreviewModal($familyId, $distCode);
     }
 
-    public function closeDetails()
+    public function openPreviewModal($familyId, $districtCode = null)
     {
-        $this->selectedFamilyId = null;
-        $this->selectedDistCode = null;
-        $this->dispatch('hideLoader');
+        try {
+            $districtCode = $districtCode ?: $this->district_id;
+            $data = \App\Helpers\PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
+            if (! $data) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                $this->dispatch('hideLoader');
+                return;
+            }
+            $this->previewFormData = $data['formData'];
+            $this->previewMembers = $data['mappedMembers'];
+            $this->previewFamilyId = $familyId;
+            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
+            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
+            $this->previewDate = \Carbon\Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+
+            $this->uploadedDocuments = [];
+            if (!empty($data['formData']['aadhaar_doc'])) {
+                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
+            }
+            if (!empty($data['formData']['epic_doc'])) {
+                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
+            }
+            if (!empty($data['formData']['disability_doc'])) {
+                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
+            }
+            foreach ($data['mappedMembers'] as $idx => $member) {
+                if (!empty($member['aadhaar_doc'])) {
+                    $this->uploadedDocuments['1050_member_' . $idx] = $member['aadhaar_doc'];
+                }
+                if (!empty($member['epic_doc'])) {
+                    $this->uploadedDocuments['102_member_' . $idx] = $member['epic_doc'];
+                }
+                if (!empty($member['disability_doc'])) {
+                    $this->uploadedDocuments['123_member_' . $idx] = $member['disability_doc'];
+                }
+            }
+
+            $this->previewModalOpen = true;
+            $this->dispatch('hideLoader');
+        } catch (\Exception $e) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data: ' . $e->getMessage()]);
+            $this->dispatch('hideLoader');
+        }
+    }
+
+    public function downloadApplication($familyId, $districtCode = null)
+    {
+        try {
+            $districtCode = $districtCode ?: $this->district_id;
+            return \App\Helpers\PdfReceiptHelper::downloadApplicationPdf(
+                $familyId,
+                $districtCode,
+                $this->previewFamilyId == $familyId ? $this->previewFormData : null,
+                $this->previewFamilyId == $familyId ? $this->previewMembers : null,
+                $this->previewFamilyId == $familyId ? $this->previewAppSerialDisplay : null,
+                $this->previewFamilyId == $familyId ? $this->previewHofName : null,
+                $this->previewFamilyId == $familyId ? $this->previewDate : null
+            );
+        } catch (\Exception $e) {
+            Log::error('Download error: ' . $e->getMessage(), ['exception' => $e]);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application: ' . $e->getMessage()]);
+        }
+    }
+
+    public function getSecureDocumentUrl($docId)
+    {
+        $actualDocId = $this->uploadedDocuments[$docId] ?? $docId;
+        if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
+            return ['success' => false, 'message' => 'Document is not available.'];
+        }
+        try {
+            $documentService = app(\App\Services\DocumentService::class);
+            $response = $documentService->downloadDocument($actualDocId);
+            if ($response->successful()) {
+                $fileData = $response->body();
+                $contentType = $response->header('Content-Type');
+                $base64 = base64_encode($fileData);
+                $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
+                return [
+                    'success' => true,
+                    'data' => "data:{$typeString};base64,{$base64}",
+                    'type' => $typeString,
+                ];
+            }
+            return ['success' => false, 'message' => 'Failed to retrieve document from storage server.'];
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => 'Failed to generate document link.'];
+        }
     }
 
     // ── Core query ────────────────────────────────────────────────────────────
 
     /**
-     * Lists members (family_members) whose families have no members with
+     * Lists members (family_members) directly whose families have no members with
      * applying_for_annapurna_bhandar = true.
+     * Evaluates strictly on partition key parameters.
      */
     private function getBaseQuery()
     {
         $query = DB::connection($this->conn)
             ->table('dbt_apy.family_members as m')
-            ->join('dbt_apy.families as f', function ($join) {
-                $join->on('f.id', '=', 'm.family_id')
-                     ->whereColumn('f.lgd_district_code', 'm.lgd_district_code')
-                     ->whereColumn('f.created_by_dist_code', 'm.created_by_dist_code');
-            })
-            // HOF lookup to display in HOF DETAILS column
-            ->leftJoin('dbt_apy.family_members as hof', function ($join) {
-                $join->on('hof.family_id', '=', 'f.id')
-                     ->whereColumn('hof.lgd_district_code', 'f.lgd_district_code')
-                     ->whereColumn('hof.created_by_dist_code', 'f.created_by_dist_code')
-                     ->where('hof.is_hof', true)
-                     ->where('hof.is_deleted', false);
-            })
             // condition: NO MEMBER in the family has applied (applying_for_annapurna_bhandar = true)
             ->whereNotExists(function ($sub) {
                 $sub->select(DB::raw('1'))
                     ->from('dbt_apy.family_members as fm')
-                    ->whereColumn('fm.family_id', 'f.id')
-                    ->whereColumn('fm.lgd_district_code', 'f.lgd_district_code')
-                    ->whereColumn('fm.created_by_dist_code', 'f.created_by_dist_code')
+                    ->whereColumn('fm.family_id', 'm.family_id')
+                    ->whereColumn('fm.lgd_district_code', 'm.lgd_district_code')
+                    ->whereColumn('fm.created_by_dist_code', 'm.created_by_dist_code')
                     ->where('fm.applying_for_annapurna_bhandar', true)
                     ->where('fm.is_deleted', false);
             })
             ->where('m.is_deleted', false)
-            ->where('f.is_deleted', false)
             ->where('m.lgd_district_code', (int) $this->district_id)
-            ->where('f.lgd_district_code', (int) $this->district_id)
             ->where('m.created_by_dist_code', (int) $this->district_id)
-            ->where('f.created_by_dist_code', (int) $this->district_id)
-            ->where('f.lgd_block_mc_code', (int) $this->block_mc_code);
+            ->where('m.lgd_block_mc_code', (int) $this->block_mc_code);
 
         if (!empty($this->filterGpWard)) {
             $query->where('m.lgd_gp_ward_code', (int) $this->filterGpWard);
@@ -224,8 +325,7 @@ class NonAppliedFamiliesReport extends Component
                 $q->where('m.member_name', 'ilike', $s)
                     ->orWhere('m.mobile_no', 'ilike', $s)
                     ->orWhere('m.aadhaar_no', 'ilike', $s)
-                    ->orWhere('f.ration_card_household_id', 'ilike', $s)
-                    ->orWhere('f.app_serial', 'ilike', $s);
+                    ->orWhere('m.family_serial', 'ilike', $s);
             });
         }
 
@@ -244,22 +344,18 @@ class NonAppliedFamiliesReport extends Component
         try {
             $results = $this->getBaseQuery()
                 ->select([
-                    'f.id as family_id',
-                    DB::raw("LPAD(f.created_by_dist_code::text, 3, '0') || f.app_serial as app_id"),
-                    DB::raw("LPAD(f.created_by_dist_code::text, 3, '0') || m.family_serial as member_id"),
+                    'm.family_id',
+                    'm.family_serial',
                     'm.member_name',
-                    'hof.member_name as hof_name',
                     'm.relation_with_head_of_family as relation',
                     'm.date_of_birth',
                     'm.aadhaar_no',
                     'm.epic_no',
                     'm.mobile_no',
-                    'f.create_mode',
-                    'f.address',
-                    'f.lgd_gp_ward_code',
-                    'f.lgd_block_mc_code',
-                    'f.lgd_district_code',
-                    'f.created_by_dist_code',
+                    'm.lgd_gp_ward_code',
+                    'm.lgd_block_mc_code',
+                    'm.lgd_district_code',
+                    'm.created_by_dist_code',
                 ])
                 ->orderBy('m.member_name', 'asc')
                 ->get();
@@ -269,28 +365,64 @@ class NonAppliedFamiliesReport extends Component
                 return;
             }
 
+            // Fetch families and HOF maps to map details without DB joins
+            $familyIds = $results->pluck('family_id')->filter()->unique()->toArray();
+            $familiesMap = [];
+            $hofMap = [];
+
+            if (!empty($familyIds)) {
+                $familiesMap = DB::connection($this->conn)
+                    ->table('dbt_apy.families')
+                    ->where('lgd_district_code', (int) $this->district_id)
+                    ->whereIn('id', $familyIds)
+                    ->where('is_deleted', false)
+                    ->get(['id', 'app_serial', 'address', 'create_mode', 'created_by_dist_code'])
+                    ->keyBy('id')
+                    ->all();
+
+                $hofMap = DB::connection($this->conn)
+                    ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', (int) $this->district_id)
+                    ->whereIn('family_id', $familyIds)
+                    ->where('is_hof', true)
+                    ->where('is_deleted', false)
+                    ->get(['family_id', 'member_name'])
+                    ->keyBy('family_id')
+                    ->all();
+            }
+
             $gpWardName = $this->filterGpWard
                 ? ($this->gpsMap[$this->filterGpWard] ?? $this->filterGpWard)
                 : 'All GP/Ward';
 
             $exportData = collect();
             foreach ($results as $i => $row) {
+                $family = $familiesMap[$row->family_id] ?? null;
+                $hof = $hofMap[$row->family_id] ?? null;
+
+                $createdDist = $family ? $family->created_by_dist_code : $row->created_by_dist_code;
+                $appSerial = $family ? $family->app_serial : '';
+
+                $appId = $appSerial ? (str_pad($createdDist, 3, '0', STR_PAD_LEFT) . $appSerial) : '—';
+                $memberId = str_pad($createdDist, 3, '0', STR_PAD_LEFT) . $row->family_serial;
+
                 $distName   = $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code;
                 $blockName  = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code;
                 $gpName     = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code;
-                $fullAddress = implode(', ', array_filter([$distName, $blockName, $gpName, $row->address]));
+                $addressVal = $family ? $family->address : '';
+                $fullAddress = implode(', ', array_filter([$distName, $blockName, $gpName, $addressVal]));
 
-                $mode = strtolower($row->create_mode ?? '');
+                $mode = strtolower($family->create_mode ?? '');
                 $entryMode = ($mode === 'o') ? 'Office' : (($mode === 'c') ? 'Citizen' : 'N/A');
 
                 $maskedAadhaar = !empty($row->aadhaar_no) ? 'XXXX-XXXX-' . substr(trim($row->aadhaar_no), -4) : '—';
 
                 $exportData->push([
                     'sl_no'      => $i + 1,
-                    'app_id'     => $row->app_id ?? '—',
-                    'member_id'  => $row->member_id ?? '—',
+                    'app_id'     => $appId,
+                    'member_id'  => $memberId,
                     'member_name' => $row->member_name ?? '—',
-                    'hof_details' => ($row->hof_name ?? '—') . ' (Relation: ' . ($row->relation ?? '—') . ')',
+                    'hof_details' => ($hof->member_name ?? '—') . ' (Relation: ' . ($row->relation ?? '—') . ')',
                     'dob'        => $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : '—',
                     'aadhaar_no' => $maskedAadhaar,
                     'epic_no'    => $row->epic_no ?? '—',
@@ -337,27 +469,66 @@ class NonAppliedFamiliesReport extends Component
                 $offset = ($page - 1) * $this->perPage;
 
                 $items = $query->select([
-                    'f.id as family_id',
-                    DB::raw("LPAD(f.created_by_dist_code::text, 3, '0') || f.app_serial as app_id"),
-                    DB::raw("LPAD(f.created_by_dist_code::text, 3, '0') || m.family_serial as member_id"),
+                    'm.family_id',
+                    'm.family_serial',
                     'm.member_name',
-                    'hof.member_name as hof_name',
                     'm.relation_with_head_of_family as relation_with_head_of_family',
                     'm.date_of_birth',
                     'm.aadhaar_no',
                     'm.epic_no',
                     'm.mobile_no',
-                    'f.create_mode',
-                    'f.address',
-                    'f.lgd_gp_ward_code',
-                    'f.lgd_block_mc_code',
-                    'f.lgd_district_code',
-                    'f.created_by_dist_code',
+                    'm.lgd_gp_ward_code',
+                    'm.lgd_block_mc_code',
+                    'm.lgd_district_code',
+                    'm.created_by_dist_code',
                 ])
                     ->orderBy('m.member_name', 'asc')
                     ->offset($offset)
                     ->limit($this->perPage)
                     ->get();
+
+                // Fetch families and HOF maps for these items
+                $familyIds = $items->pluck('family_id')->filter()->unique()->toArray();
+                $familiesMap = [];
+                $hofMap = [];
+
+                if (!empty($familyIds)) {
+                    $familiesMap = DB::connection($this->conn)
+                        ->table('dbt_apy.families')
+                        ->where('lgd_district_code', (int) $this->district_id)
+                        ->whereIn('id', $familyIds)
+                        ->where('is_deleted', false)
+                        ->get(['id', 'app_serial', 'address', 'create_mode', 'created_by_dist_code'])
+                        ->keyBy('id')
+                        ->all();
+
+                    $hofMap = DB::connection($this->conn)
+                        ->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', (int) $this->district_id)
+                        ->whereIn('family_id', $familyIds)
+                        ->where('is_hof', true)
+                        ->where('is_deleted', false)
+                        ->get(['family_id', 'member_name'])
+                        ->keyBy('family_id')
+                        ->all();
+                }
+
+                // Map extra details onto items
+                foreach ($items as $item) {
+                    $family = $familiesMap[$item->family_id] ?? null;
+                    $hof = $hofMap[$item->family_id] ?? null;
+
+                    $createdDist = $family ? $family->created_by_dist_code : $item->created_by_dist_code;
+                    $appSerial = $family ? $family->app_serial : '';
+
+                    $item->app_id = $appSerial ? (str_pad($createdDist, 3, '0', STR_PAD_LEFT) . $appSerial) : '—';
+                    $item->member_id = str_pad($createdDist, 3, '0', STR_PAD_LEFT) . $item->family_serial;
+
+                    $item->hof_name = $hof ? $hof->member_name : '—';
+                    $item->create_mode = $family ? $family->create_mode : '';
+                    $item->address = $family ? $family->address : '';
+                    $item->created_by_dist_code = $createdDist;
+                }
 
                 $families = new LengthAwarePaginator(
                     $items,
@@ -367,7 +538,6 @@ class NonAppliedFamiliesReport extends Component
                     ['path' => request()->url(), 'query' => request()->query()]
                 );
             } catch (\Exception $e) {
-                dd($e);
                 Log::error('NonAppliedFamiliesReport render: ' . $e->getMessage());
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load data.']);
             }

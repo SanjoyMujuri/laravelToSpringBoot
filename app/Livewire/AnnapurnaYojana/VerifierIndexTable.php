@@ -32,11 +32,11 @@ class VerifierIndexTable extends Component
     // ── Other filters ───────────────────────────────────────────────────────
     public string $search = '';
     public int $perPage = 15;
-    public int $verifier_filter = 7; // 1=>Under Enquiry · 2=>After Enquiry · 3=>After Accepting · 7=>Paid on July
+    public int $verifier_filter = 0; // 0=>ALL · 1=>Under Enquiry · 2=>After Enquiry · 3=>After Accepting · 7=>Paid on July
     public string $create_mode_filter = ''; // '' => All, 'online' => C, 'office' => O/o
 
+    public $all = true;
     public $conn = null;
-
     public $enquiry_conn = false;
     public $enquiry_processed_conn = false;
     public $accepted_applications_conn = true;
@@ -86,6 +86,12 @@ class VerifierIndexTable extends Component
     {
         $this->resetPage();
     }
+    public function boot(): void
+    {
+        if (empty($this->conn)) {
+            $this->conn = ZoneDB::getWriteConnection();
+        }
+    }
 
     public function mount()
     {
@@ -123,7 +129,7 @@ class VerifierIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search = '';
-        $this->verifier_filter = 7;
+        $this->verifier_filter = 0;
         $this->create_mode_filter = '';
 
         // ── Clear persisted LGD filter and restore login defaults ─────────────
@@ -187,7 +193,7 @@ class VerifierIndexTable extends Component
             LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where} 
               AND fm.is_deleted = false 
-              AND (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+              AND (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
         ";
 
         $rows = DB::connection($this->conn)->select($sql, $bindings);
@@ -289,6 +295,7 @@ class VerifierIndexTable extends Component
 
 
         if ($this->district_id) {
+            $this->all = true;
             $this->enquiry_conn = true;
             $this->enquiry_processed_conn = true;
             $this->accepted_applications_conn = true;
@@ -300,7 +307,10 @@ class VerifierIndexTable extends Component
 
 
         // Verifier tab filter:
-        if ($this->verifier_filter == 7 && $this->july_lot_conn) {
+        if ($this->verifier_filter == 0 && $this->all) {
+            // Tab: ALL
+            $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
+        } elseif ($this->verifier_filter == 7 && $this->july_lot_conn) {
             // Tab (Paid on July): members paid in APY with applied for annapurna bhandar
             $conditions[] = "((f.next_level_role_id = 15 AND fm.next_level_role_id = 15) OR (f.next_level_role_id = 13 AND fm.next_level_role_id = 13))";
             $conditions[] = "fm.july_payment = true";
@@ -329,9 +339,9 @@ class VerifierIndexTable extends Component
         } elseif ($this->verifier_filter == 3 && $this->accepted_applications_conn) {
             // Tab 4: After Accepting the Application (role=18)
             $conditions[] = "f.next_level_role_id = 18 AND fm.next_level_role_id = 18";
-            if ($this->district_id != 315) {
-                $conditions[] = "fm.july_payment = true";
-            }
+            // if ($this->district_id != 315) {
+            //     $conditions[] = "fm.july_payment = true";
+            // }
             // if ($this->enquiry_conn) {
             //     $conditions[] = "(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)";
             // }
@@ -397,10 +407,13 @@ class VerifierIndexTable extends Component
                        AND hof.lgd_district_code = f.lgd_district_code 
                        AND COALESCE(hof.is_hof, false) = true";
         }
+
         if ($this->verifier_filter == 4) {
             $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND fm.lb_data_paid_apy = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15)";
         } elseif ($this->verifier_filter == 7) {
             $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND fm.july_payment = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15)";
+        } elseif ($this->verifier_filter == 0) {
+            $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15)";
         } else {
             $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18)";
         }

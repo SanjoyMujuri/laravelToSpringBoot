@@ -122,6 +122,16 @@
         class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mt-4">
         <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
             <div class="flex">
+                {{-- Tab 0: ALL --}}
+                @if($all)
+                <button wire:click="$set('verifier_filter', 0)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                    {{ $verifier_filter == 0
+    ? 'border-purple-600 text-purple-700 bg-purple-50/60 dark:text-purple-400 dark:bg-purple-950/20'
+    : 'border-transparent text-gray-500 hover:text-purple-600 hover:bg-purple-50/30 dark:hover:bg-gray-700' }}">
+                    <i class="fas fa-list mr-1.5 text-[10px]"></i>
+                    ALL
+                </button>
+                @endif
                 {{-- Tab 7: Paid on July --}}
                 @if($july_lot_conn)
                 <button wire:click="$set('verifier_filter', 7)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
