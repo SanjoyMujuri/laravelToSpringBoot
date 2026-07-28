@@ -193,7 +193,7 @@ class VerifierIndexTable extends Component
             LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND COALESCE(hof.is_hof, false) = true
             WHERE  {$where} 
               AND fm.is_deleted = false 
-              AND (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
+              AND (fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18))
         ";
 
         $rows = DB::connection($this->conn)->select($sql, $bindings);
@@ -407,10 +407,13 @@ class VerifierIndexTable extends Component
                        AND hof.lgd_district_code = f.lgd_district_code 
                        AND COALESCE(hof.is_hof, false) = true";
         }
+
         if ($this->verifier_filter == 4) {
             $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND fm.lb_data_paid_apy = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15)";
         } elseif ($this->verifier_filter == 7) {
             $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND fm.july_payment = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15)";
+        } elseif ($this->verifier_filter == 0) {
+            $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15)";
         } else {
             $memberFilter = "fm.gender='F' AND fm.applying_for_annapurna_bhandar = true AND (fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 OR fm.next_level_role_id = 18)";
         }
