@@ -85,14 +85,6 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
                                 <div class="flex flex-col items-center gap-1">
-                                    Total Enquiry Not Open<br><span class="font-normal opacity-90 text-[11px]">(No.
-                                        Members)</span>
-                                </div>
-                            </th>
-
-                            <th
-                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
-                                <div class="flex flex-col items-center gap-1">
                                     Total Enquiry Done<br><span class="font-normal opacity-90 text-[11px]">(No.
                                         Members)</span>
                                 </div>
@@ -157,10 +149,6 @@
                                 </td>
 
                                 <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
-                                    {{ number_format($row['total_enquiry_not_open']) }}
-                                </td>
-
-                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_enquiry_done']) }}
                                 </td>
 
@@ -203,10 +191,6 @@
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_enquiry_pending']) }}
                                 </td>
-                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
-                                    {{ number_format($totals['total_enquiry_not_open']) }}
-                                </td>
-
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_enquiry_done']) }}
                                 </td>

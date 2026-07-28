@@ -180,7 +180,6 @@ class AYConsolidatedStatusReport extends Component
                 COUNT(1) AS total_annapurna_applied,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id between 4 and 9) AS total_reverted,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10) AS total_enquiry_pending,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 10 and fm.july_payment = false and fm.jks_id is null ) AS total_enquiry_not_open,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id > 10) AS total_enquiry_done,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id >= 20) AS total_verification_done,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id =  17 or fm.next_level_role_id = 26 ) AS total_verification_required,
@@ -242,7 +241,6 @@ class AYConsolidatedStatusReport extends Component
             $stats[$code]['total_annapurna_applied'] += (int) ($row->total_annapurna_applied ?? 0);
             $stats[$code]['total_reverted'] += (int) ($row->total_reverted ?? 0);
             $stats[$code]['total_enquiry_pending'] += (int) ($row->total_enquiry_pending ?? 0);
-            $stats[$code]['total_enquiry_not_open'] += (int) ($row->total_enquiry_not_open ?? 0);
             $stats[$code]['total_enquiry_done'] += (int) ($row->total_enquiry_done ?? 0);
             $stats[$code]['total_verification_done'] += (int) ($row->total_verification_done ?? 0);
             $stats[$code]['total_verification_required'] += (int) ($row->total_verification_required ?? 0);
@@ -259,7 +257,6 @@ class AYConsolidatedStatusReport extends Component
             'total_annapurna_applied' => 0,
             'total_reverted' => 0,
             'total_enquiry_pending' => 0,
-            'total_enquiry_not_open' => 0,
             'total_enquiry_done' => 0,
             'total_verification_done' => 0,
             'total_verification_required' => 0,
@@ -445,7 +442,7 @@ class AYConsolidatedStatusReport extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['total_annapurna_applied', 'total_reverted', 'total_enquiry_pending', 'total_enquiry_not_open', 'total_enquiry_done', 'total_verification_done', 'total_verification_required', 'total_approved', 'total_rejected'];
+        $keys = ['total_annapurna_applied', 'total_reverted', 'total_enquiry_pending', 'total_enquiry_done', 'total_verification_done', 'total_verification_required', 'total_approved', 'total_rejected'];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -489,7 +486,6 @@ class AYConsolidatedStatusReport extends Component
                 'Total Annapurna Applied',
                 'Total Reverted',
                 'Total Enquiry Pending',
-                'Total Enquiry Not Open',
                 'Total Enquiry Done',
                 'Total Verification Done',
                 'Total Verification Required',
@@ -505,7 +501,6 @@ class AYConsolidatedStatusReport extends Component
                 'Total Annapurna Applied' => (int) $row['total_annapurna_applied'],
                 'Total Reverted' => (int) $row['total_reverted'],
                 'Total Enquiry Pending' => (int) $row['total_enquiry_pending'],
-                'Total Enquiry Not Open' => (int) $row['total_enquiry_not_open'],
                 'Total Enquiry Done' => (int) $row['total_enquiry_done'],
                 'Total Verification Done' => (int) $row['total_verification_done'],
                 'Total Verification Required' => (int) $row['total_verification_required'],
@@ -522,7 +517,6 @@ class AYConsolidatedStatusReport extends Component
                 'Total Annapurna Applied' => (int) $t['total_annapurna_applied'],
                 'Total Reverted' => (int) $t['total_reverted'],
                 'Total Enquiry Pending' => (int) $t['total_enquiry_pending'],
-                'Total Enquiry Not Open' => (int) $t['total_enquiry_not_open'],
                 'Total Enquiry Done' => (int) $t['total_enquiry_done'],
                 'Total Verification Done' => (int) $t['total_verification_done'],
                 'Total Verification Required' => (int) $t['total_verification_required'],
