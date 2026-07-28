@@ -92,7 +92,6 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ->where('lgd_gp_ward_code', $this->filterGpWard)
                 ->where('enquiry_done', 'N')
                 ->where('next_level_role_id', 10)
-                ->where('july_payment', true)
                 ->count();
 
             $this->showReport = true;
@@ -201,7 +200,6 @@ class GpWardWiseEnquiryQueueReport extends Component
                 ->where('lgd_gp_ward_code', $this->filterGpWard)
                 ->where('enquiry_done', 'N')
                 ->where('next_level_role_id', 10)
-                ->where('july_payment', true)
                 ->orderBy('hof_name', 'asc')
                 ->get();
 
