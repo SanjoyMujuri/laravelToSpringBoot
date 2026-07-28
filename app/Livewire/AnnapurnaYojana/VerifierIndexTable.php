@@ -36,6 +36,7 @@ class VerifierIndexTable extends Component
     public string $create_mode_filter = ''; // '' => All, 'online' => C, 'office' => O/o
 
     public $all = true;
+    public $conn = null;
     public $enquiry_conn = false;
     public $enquiry_processed_conn = false;
     public $accepted_applications_conn = true;
@@ -84,6 +85,12 @@ class VerifierIndexTable extends Component
     public function updatingSearch(): void
     {
         $this->resetPage();
+    }
+    public function boot(): void
+    {
+        if (empty($this->conn)) {
+            $this->conn = ZoneDB::getWriteConnection();
+        }
     }
 
     public function mount()

@@ -89,6 +89,13 @@ class ApproverIndexTable extends Component
         $this->resetPage();
     }
 
+    public function boot(): void
+    {
+        if (empty($this->conn)) {
+            $this->conn = ZoneDB::getWriteConnection();
+        }
+    }
+
     public function mount()
     {
         $this->canBulkApprove = WorkFlowPermissionHelper::canAYBulkApprove();
