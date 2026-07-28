@@ -7,6 +7,7 @@ use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\AuthenticationTestController;
+use App\Http\Controllers\AYApplicationSearchController;
 use App\Http\Controllers\AYBenListingReportController;
 use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -379,6 +380,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::controller(AYBenListingReportController::class)->group(function () {
         Route::get('ay-ben-listing-report', 'index')->middleware('permission.redirect:canAyBenListingReport')->name('ay-ben-listing-report');
     });
+
+    // AY Application Search Module
+    Route::get('/ay-application-search', [AYApplicationSearchController::class, 'index'])->name('ay-application-search');
 });
 
 

@@ -315,8 +315,14 @@
                                                     Recommended for Rejection
                                                 </span>
                                             @endif
+                                        @endif
 
-
+                                        @if($m->canEditMember ?? false)
+                                            <button type="button"
+                                                wire:click="$dispatch('openMemberEditModal', { memberId: '{{ $m->id }}', familyId: '{{ $family->id }}', lgdDistrictCode: {{ $m->lgd_district_code ?? $family->lgd_district_code }} })"
+                                                class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg shadow-sm transition cursor-pointer">
+                                                <i class="fas fa-edit text-[9px]"></i> Edit
+                                            </button>
                                         @endif
                                     </div>
                                     <div class="flex flex-wrap items-center gap-3 text-xs text-gray-400 mt-1 font-mono">

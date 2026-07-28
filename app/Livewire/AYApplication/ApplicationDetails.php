@@ -26,16 +26,18 @@ class ApplicationDetails extends Component
     public $blockUlbCode;
     public $gpWardCode;
     public $isApprover = false;
+    public $isSearchEditFlow = false;
 
     public $isEnquiryDetails = false;
 
     public $ApplicationModule;
 
-    public function mount($familyId = null, $appSerial = null, $distCode = null, $isApprover = false, $localBody = null, $blockUlbCode = null, $gpWardCode = null)
+    public function mount($familyId = null, $appSerial = null, $distCode = null, $isApprover = false, $localBody = null, $blockUlbCode = null, $gpWardCode = null, $isSearchEditFlow = false)
     {
         $this->familyId = $familyId;
         $this->appSerial = $appSerial;
         $this->isApprover = $isApprover;
+        $this->isSearchEditFlow = $isSearchEditFlow;
         $this->localBody = $localBody;
         $this->blockUlbCode = $blockUlbCode;
         $this->gpWardCode = $gpWardCode;
@@ -141,7 +143,7 @@ class ApplicationDetails extends Component
         };
 
         // Fetch members
-        $membersQuery = "SELECT is_child, id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code, digital_ration_card_no as ration_card_no, digital_ration_card_type as ration_card_type, has_digital_ration_card, lifting_monthly_ration, insurance_no as swasthya_sathi_urn, highest_educational_qualifications as highest_qualification, caa_application_status as caa_status, sir2026tribunal_status as sir_status, school_name, school_grade, school_type, school_type_other, vaccination_card_id, vaccination_status, vaccination_skip_reason_or_date, religion, is_disabled, disability_percentage, disability_cert_no, caa_application_no, caa_certificate_no, sir2026case_details, name_as_per_aadhaar, gender_as_per_aadhaar, date_of_birth_as_per_aadhaar FROM dbt_apy.family_members WHERE lgd_district_code = ? AND family_id = ?::uuid AND is_deleted = false ORDER BY is_hof DESC, id ASC";
+        $membersQuery = "SELECT detail_status, is_child, id, family_id, member_name, is_hof, applying_for_annapurna_bhandar, next_level_role_id, application_status, relation_with_head_of_family, aadhaar_no, mobile_no, gender, date_of_birth, social_category, epic_no, assembly_constituency_no, part_no, pan_no, pan_name, bank_name, bank_account_no, ifsc_code, pays_income_or_professional_tax, professional_tax_profession, is_registered_gst, gstin, has_three_pucca_rooms, owns_land, landholding_size_decimals, has_four_wheeler, vehicle_count, vehicle_model, vehicle_registration_no, holds_constitutional_post, constitutional_post_member_no, is_govt_pensioner, govt_pensioner_member_no, has_health_insurance, health_insurance_type, health_insurance_sum_assured, health_insurance_annual_premium, family_serial, lgd_district_code, digital_ration_card_no as ration_card_no, digital_ration_card_type as ration_card_type, has_digital_ration_card, lifting_monthly_ration, insurance_no as swasthya_sathi_urn, highest_educational_qualifications as highest_qualification, caa_application_status as caa_status, sir2026tribunal_status as sir_status, school_name, school_grade, school_type, school_type_other, vaccination_card_id, vaccination_status, vaccination_skip_reason_or_date, religion, is_disabled, disability_percentage, disability_cert_no, caa_application_no, caa_certificate_no, sir2026case_details, name_as_per_aadhaar, gender_as_per_aadhaar, date_of_birth_as_per_aadhaar FROM dbt_apy.family_members WHERE lgd_district_code = ? AND family_id = ?::uuid AND is_deleted = false ORDER BY is_hof DESC, id ASC";
 
         $members = collect(DB::connection($connRead)->select($membersQuery, [$lgd_district_code, $this->familyId]))
             ->each(fn($m) => $m->is_hof = $m->is_hof ?? false);
@@ -294,9 +296,20 @@ class ApplicationDetails extends Component
             }
         }
 
-        $members->each(function ($m) use ($canProcessMembersVerifier, $canProcessMembersApprover, $calcAge, $getAssemblyName, $documentMaster, $memberDocuments, $memberEmploymentNatures, $memberGovtSchemes, $memberOtherIds, $lgd_district_code) {
+        $isSearchEditFlow = (bool) $this->isSearchEditFlow;
+        $fRoleId = isset($family->next_level_role_id) ? (int) $family->next_level_role_id : 10;
+
+        $members->each(function ($m) use ($canProcessMembersVerifier, $canProcessMembersApprover, $calcAge, $getAssemblyName, $documentMaster, $memberDocuments, $memberEmploymentNatures, $memberGovtSchemes, $memberOtherIds, $lgd_district_code, $isSearchEditFlow, $fRoleId) {
             $m->memberIdKey = 'm_' . $m->id;
             $m->mRoleId = isset($m->next_level_role_id) ? (int) $m->next_level_role_id : 10;
+            $mDetailStatus = isset($m->detail_status) ? (int) $m->detail_status : (isset($m->details_status) ? (int) $m->details_status : null);
+
+            $m->canEditMember = $isSearchEditFlow
+                && $m->mRoleId > 0
+                && $m->mRoleId < 30
+                && !in_array($m->mRoleId, [17, 26, 27])
+                && !in_array($fRoleId, [17, 26, 27])
+                && $mDetailStatus !== -1;
             $m->mReverted = $m->mRoleId === 7 ? 1 : 0;
             $m->mStatus = $m->application_status ?? null;
             $m->mEligible = (bool) ($m->applying_for_annapurna_bhandar ?? false);
@@ -448,6 +461,7 @@ class ApplicationDetails extends Component
             'rejectMember' => $rejectMember,
             'revertMember' => $revertMember,
             'ApproveMember' => $ApproveMember,
+            'isSearchEditFlow' => $this->isSearchEditFlow,
         ]);
     }
 }

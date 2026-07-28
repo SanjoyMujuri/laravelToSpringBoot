@@ -136,7 +136,8 @@ class AnnapurnaYojanaForm extends Component
 
     public function mount($schemeId = 21, $schemeName = 'Annapurna Yojana', $grievanceId = null)
     {
-        $this->conn = ZoneDB::getWriteConnection();
+        $distParam = request('dist_code') ?? request('district_code') ?? request('distCode');
+        $this->conn = ZoneDB::getWriteConnection((int) $distParam);
         $this->schemeId = $schemeId;
         $this->schemeName = $schemeName;
         $this->grievanceId = $grievanceId;
@@ -2515,7 +2516,6 @@ class AnnapurnaYojanaForm extends Component
             $this->submittedHofName = $savedHofName;
             $this->submittedDate    = $savedDate;
             $this->showSuccessModal = true;
-
         } catch (\Exception $e) {
             DB::connection($this->conn)->rollBack();
             $this->familyId = $originalFamilyId;
@@ -2689,7 +2689,7 @@ class AnnapurnaYojanaForm extends Component
                 $familyData['application_status'] = 'DRAFT';
                 $familyData['created_at'] = now();
                 $familyData['created_by'] = Auth::id();
-                
+
                 if ($this->familyId) {
                     $familyData['id'] = $this->familyId;
                     DB::connection($this->conn)->table('dbt_apy.families')->insert($familyData);
