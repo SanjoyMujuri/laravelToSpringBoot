@@ -367,7 +367,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-status-consolidated-mis-verifier', 'verifierIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisVerifier')->name('ay-status-consolidated-mis-verifier');
         Route::get('/ay-status-consolidated-mis-approver', 'approverIndex')->middleware('permission.redirect:canAyStatusConsolidatedMisApprover')->name('ay-status-consolidated-mis-approver');
         Route::get('/ay-jks-pfe-consolidated-mis', 'JksPfeConsolidatedMisIndex')->middleware('permission.redirect:canAyJksPfeConsolidatedMis')->name('ay-jks-pfe-consolidated-mis');
-        Route::get('/ay-consolidated-status-report', 'consolidatedStatusIndex')->name('ay-consolidated-status-report');
+        Route::get('/ay-consolidated-status-report', 'consolidatedStatusIndex')->middleware('permission.redirect:canConsolidationSumarizedStatusMisReport')->name('ay-consolidated-status-report');
         Route::get('/ay-consolidated-mis-july', 'consolidatedMisJulyIndex')->middleware('permission.redirect:canAyConsolidatedMisJuly')->name('ay-consolidated-mis-july');
         Route::get('/ay-detailed-status-mis-report', 'detailedStatusIndex')->name('ay-detailed-status-mis-report');
     });
