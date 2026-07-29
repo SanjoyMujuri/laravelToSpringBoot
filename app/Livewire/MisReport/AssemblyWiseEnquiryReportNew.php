@@ -387,11 +387,25 @@ class AssemblyWiseEnquiryReportNew extends Component
                 $query->where('lgd_district_code', (int) $this->district_id);
             }
 
+            $districtName = $this->districtsMap[$this->district_id] ?? $this->district_id ?? 'All';
+            $blockNameFilter = $this->blocksMap[$this->blockurban] ?? $this->blockurban ?? 'All';
+            $gpNameFilter = $this->gpsMap[$this->gp_ward] ?? $this->gp_ward ?? 'All';
+            $assemblyName = $this->assembliesMap[$this->assembly_constituency_no] ?? $this->assembly_constituency_no ?? 'All';
+
             $fileName = 'AC_Report_' . ($this->assembly_constituency_no ?? $this->district_id ?? 'LGD') . '.csv';
 
-            return response()->streamDownload(function () use ($query) {
+            return response()->streamDownload(function () use ($query, $districtName, $blockNameFilter, $gpNameFilter, $assemblyName) {
                 $file = fopen('php://output', 'w');
                 fputs($file, "\xEF\xBB\xBF");
+
+                // Write all metadata headers in a single row at the top of the CSV
+                fputcsv($file, [
+                    "District: {$districtName}",
+                    "Block/Municipality: {$blockNameFilter}",
+                    "GP/Ward: {$gpNameFilter}",
+                    "Assembly: {$assemblyName}"
+                ]);
+                fputcsv($file, []); // Empty spacer line
 
                 fputcsv($file, [
                     'Sl. No.',
@@ -400,8 +414,6 @@ class AssemblyWiseEnquiryReportNew extends Component
                     'Mobile',
                     'EPIC No.',
                     'District',
-                    'Block/Mun.',
-                    'GP/Ward',
                     'June Paid',
                     'July Paid',
                     'Beneficiary Status',
@@ -433,8 +445,6 @@ class AssemblyWiseEnquiryReportNew extends Component
                         ->cursor() as $row
                 ) {
                     $index++;
-                    $blockName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
-                    $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
 
                     if (!empty($row->app_serial)) {
                         $appSerialStr = (string) $row->app_serial;
@@ -500,8 +510,6 @@ class AssemblyWiseEnquiryReportNew extends Component
                         $row->mobile_no ?? 'N/A',
                         $row->epic_no ?? 'N/A',
                         $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
-                        $blockName,
-                        $gpName,
                         $junePaid,
                         $julyPaid,
                         $beneficiaryStatus,

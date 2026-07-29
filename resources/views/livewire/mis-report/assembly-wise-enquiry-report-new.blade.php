@@ -75,11 +75,23 @@
         <div class="mt-2.5 space-y-1">
             <div class="flex items-center gap-1.5 text-slate-700 dark:text-gray-200 text-sm font-bold">
                 <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                District: {{ $districtsMap[$district_id] ?? $district_id }} (Code: {{ $district_id }})
+                District: {{ $districtsMap[$district_id] ?? $district_id }}
             </div>
-            <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
-                Assembly: {{ $selectedAssemblyName }} (No: {{ $assembly_constituency_no }})
-            </div>
+            @if(!empty($blockurban))
+                <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
+                    Block / Municipality: {{ $blocksMap[$blockurban] ?? $blockurban }}
+                </div>
+            @endif
+            @if(!empty($gp_ward))
+                <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
+                    GP / Ward: {{ $gpsMap[$gp_ward] ?? $gp_ward }}
+                </div>
+            @endif
+            @if(!empty($assembly_constituency_no))
+                <div class="text-xs text-slate-500 dark:text-gray-400 pl-3">
+                    Assembly: {{ $selectedAssemblyName }} (No: {{ $assembly_constituency_no }})
+                </div>
+            @endif
         </div>
     </div>
 
