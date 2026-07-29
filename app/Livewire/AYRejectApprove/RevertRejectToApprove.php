@@ -25,6 +25,7 @@ class RevertRejectToApprove extends Component
     public $hasSearched = false;
     public $familyMembers = [];
     public $applicantData = null;
+    public $isWholeFamilyRejected = false;
 
     public string $connRead = '';
     public string $connWrite = '';
@@ -187,8 +188,21 @@ class RevertRejectToApprove extends Component
             ->where('family_id', $familyId)
             ->where('lgd_district_code', $this->district_id)
             ->where('is_deleted', false)
-            ->select(['id', 'member_name', 'mobile_no', 'aadhaar_no', 'application_status', 'next_level_role_id'])
+            ->select(['id', 'member_name', 'mobile_no', 'aadhaar_no', 'application_status', 'next_level_role_id', 'applying_for_annapurna_bhandar'])
             ->get();
+
+        $this->isWholeFamilyRejected = false;
+        if (!empty($this->familyMembers) && count($this->familyMembers) > 0) {
+            $isWholeRejected = true;
+            foreach ($this->familyMembers as $m) {
+                $roleId = is_array($m) ? ($m['next_level_role_id'] ?? null) : ($m->next_level_role_id ?? null);
+                if (!in_array($roleId, [-100, -101, -102, -103])) {
+                    $isWholeRejected = false;
+                    break;
+                }
+            }
+            $this->isWholeFamilyRejected = $isWholeRejected;
+        }
     }
 
     public function openModal($memberId)
@@ -241,7 +255,8 @@ class RevertRejectToApprove extends Component
             $member = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
                 ->where('id', $memberId)
-                ->select(['id', 'family_id', 'is_hof', 'relation_with_head_of_family', 'family_serial'])
+                ->where('lgd_district_code', $this->district_id)
+                ->select(['id', 'family_id', 'is_hof', 'relation_with_head_of_family', 'family_serial', 'applying_for_annapurna_bhandar'])
                 ->first();
 
             if (!$member) {
@@ -252,27 +267,61 @@ class RevertRejectToApprove extends Component
 
             $isHof = $member->is_hof || strcasecmp(trim($member->relation_with_head_of_family ?? ''), 'self') === 0;
 
-            // Update family member(s)
-            $memberQuery = DB::connection($this->connWrite)
-                ->table('dbt_apy.family_members');
+            // Check if all non-deleted members of the family are currently rejected
+            $allMembers = DB::connection($this->connRead)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $this->district_id)
+                ->where('is_deleted', false)
+                ->select(['id', 'next_level_role_id', 'family_serial', 'applying_for_annapurna_bhandar'])
+                ->get();
 
-            if ($isHof) {
-                $memberQuery->where('family_id', $familyId)->where('is_deleted', false);
-            } else {
-                $memberQuery->where('id', $memberId);
+            $isWholeFamilyRejected = true;
+            foreach ($allMembers as $m) {
+                if (!in_array($m->next_level_role_id, [-100, -101, -102, -103])) {
+                    $isWholeFamilyRejected = false;
+                    break;
+                }
             }
 
-            $memberQuery->update([
-                'next_level_role_id' => 30,
-                'application_status' => 'APPROVE',
-                'updated_at' => now(),
-            ]);
+            // Update entire family if HOF is selected OR if the entire family is currently rejected
+            $updateEntireFamily = $isHof || $isWholeFamilyRejected;
 
-            // Update family only if HOF
-            if ($isHof) {
+            // Filter members to only approve those with applying_for_annapurna_bhandar = true
+            if ($updateEntireFamily) {
+                $membersToApprove = $allMembers->filter(function($m) {
+                    return (bool)($m->applying_for_annapurna_bhandar ?? false);
+                });
+            } else {
+                $membersToApprove = collect();
+                if ((bool)($member->applying_for_annapurna_bhandar ?? false)) {
+                    $membersToApprove->push($member);
+                }
+            }
+
+            if ($membersToApprove->isEmpty()) {
+                throw new \Exception('No members found with Annapurna Bhandar application status to approve.');
+            }
+
+            $memberIdsToApprove = $membersToApprove->pluck('id')->toArray();
+
+            // Update family member(s)
+            DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members')
+                ->whereIn('id', $memberIdsToApprove)
+                ->where('lgd_district_code', $this->district_id)
+                ->update([
+                    'next_level_role_id' => 30,
+                    'application_status' => 'APPROVE',
+                    'updated_at' => now(),
+                ]);
+
+            // Update family only if we are updating the entire family
+            if ($updateEntireFamily) {
                 DB::connection($this->connWrite)
                     ->table('dbt_apy.families')
                     ->where('id', $familyId)
+                    ->where('lgd_district_code', $this->district_id)
                     ->update([
                         'next_level_role_id' => 18,
                         'application_status' => 'ACCEPTED',
@@ -280,34 +329,54 @@ class RevertRejectToApprove extends Component
                     ]);
             }
 
+            // Get family metadata for log table
+            $family = DB::connection($this->connRead)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->where('lgd_district_code', $this->district_id)
+                ->select(['app_serial', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id'])
+                ->first();
+
             // Fetch previous IP
             $previousLog = DB::connection($this->connRead)
                 ->table('dbt_apy.accept_reject_info')
                 ->where('member_id', $memberId)
+                ->where('lgd_district_code', $this->district_id)
                 ->orderBy('id', 'desc')
+                ->select(['ip_address'])
                 ->first();
 
             $ipAddress = $previousLog ? $previousLog->ip_address : request()->ip();
 
-            // Insert new log
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.accept_reject_info')
-                ->insert([
+            // Insert new log(s)
+            $logRows = [];
+            $now = now();
+            $userId = Auth::id();
+
+            foreach ($membersToApprove as $m) {
+                $logRows[] = [
                     'family_id' => $familyId,
-                    'member_id' => $memberId,
+                    'member_id' => $m->id,
                     'op_type' => 'APPROVE_FROM_REJECT',
-                    'user_id' => Auth::id(),
-                    'app_serial' => $this->applicantData->app_serial ?? null,
-                    'family_serial' => $member->family_serial ?? null,
+                    'user_id' => $userId,
+                    'app_serial' => $family->app_serial ?? null,
+                    'family_serial' => $m->family_serial ?? null,
                     'lgd_district_code' => $this->district_id,
-                    'created_by_dist_code' => $this->applicantData->created_by_dist_code ?? null,
-                    'created_by_local_body_code' => $this->applicantData->created_by_local_body_code ?? null,
-                    'tmp_application_id' => $this->applicantData->tmp_application_id ?? null,
+                    'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
                     'remarks' => $this->remarks,
                     'ip_address' => $ipAddress,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            if (!empty($logRows)) {
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.accept_reject_info')
+                    ->insert($logRows);
+            }
 
             DB::connection($this->connWrite)->commit();
             $this->dispatch('toastr', [
@@ -340,6 +409,7 @@ class RevertRejectToApprove extends Component
             $member = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
                 ->where('id', $memberId)
+                ->where('lgd_district_code', $this->district_id)
                 ->select(['id', 'family_id', 'is_hof', 'relation_with_head_of_family', 'family_serial'])
                 ->first();
 
@@ -349,64 +419,86 @@ class RevertRejectToApprove extends Component
 
             $familyId = $member->family_id;
 
-            $isHof = $member->is_hof || strcasecmp(trim($member->relation_with_head_of_family ?? ''), 'self') === 0;
+            // Update family member(s) - for Enquiry, ALWAYS update all non-deleted family members
+            DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $this->district_id)
+                ->where('is_deleted', false)
+                ->update([
+                    'next_level_role_id' => 10,
+                    'application_status' => 'REJECT TO ENQUIRY',
+                    'updated_at' => now(),
+                ]);
 
-            // Update family member(s)
-            $memberQuery = DB::connection($this->connWrite)
-                ->table('dbt_apy.family_members');
+            // Update family - always update the family record as well
+            DB::connection($this->connWrite)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->where('lgd_district_code', $this->district_id)
+                ->update([
+                    'next_level_role_id' => 10,
+                    'application_status' => 'REJECT TO ENQUIRY',
+                    'updated_at' => now(),
+                ]);
 
-            if ($isHof) {
-                $memberQuery->where('family_id', $familyId)->where('is_deleted', false);
-            } else {
-                $memberQuery->where('id', $memberId);
-            }
+            // Fetch all non-deleted family members to insert log rows for each of them
+            $allMembers = DB::connection($this->connRead)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $this->district_id)
+                ->where('is_deleted', false)
+                ->select(['id', 'family_serial'])
+                ->get();
 
-            $memberQuery->update([
-                'next_level_role_id' => 10,
-                'application_status' => 'REJECT TO ENQUIRY',
-                'updated_at' => now(),
-            ]);
-
-            // Update family only if HOF
-            if ($isHof) {
-                DB::connection($this->connWrite)
-                    ->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->update([
-                        'next_level_role_id' => 10,
-                        'application_status' => 'REJECT TO ENQUIRY',
-                        'updated_at' => now(),
-                    ]);
-            }
+            // Get family metadata for log table
+            $family = DB::connection($this->connRead)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->where('lgd_district_code', $this->district_id)
+                ->select(['app_serial', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id'])
+                ->first();
 
             // Fetch previous IP
             $previousLog = DB::connection($this->connRead)
                 ->table('dbt_apy.accept_reject_info')
                 ->where('member_id', $memberId)
+                ->where('lgd_district_code', $this->district_id)
                 ->orderBy('id', 'desc')
+                ->select(['ip_address'])
                 ->first();
 
             $ipAddress = $previousLog ? $previousLog->ip_address : request()->ip();
 
-            // Insert new log
-            DB::connection($this->connWrite)
-                ->table('dbt_apy.accept_reject_info')
-                ->insert([
+            // Insert new log(s)
+            $logRows = [];
+            $now = now();
+            $userId = Auth::id();
+
+            foreach ($allMembers as $m) {
+                $logRows[] = [
                     'family_id' => $familyId,
-                    'member_id' => $memberId,
+                    'member_id' => $m->id,
                     'op_type' => 'REJECT_TO_ENQUIRY',
-                    'user_id' => Auth::id(),
-                    'app_serial' => $this->applicantData->app_serial ?? null,
-                    'family_serial' => $member->family_serial ?? null,
+                    'user_id' => $userId,
+                    'app_serial' => $family->app_serial ?? null,
+                    'family_serial' => $m->family_serial ?? null,
                     'lgd_district_code' => $this->district_id,
-                    'created_by_dist_code' => $this->applicantData->created_by_dist_code ?? null,
-                    'created_by_local_body_code' => $this->applicantData->created_by_local_body_code ?? null,
-                    'tmp_application_id' => $this->applicantData->tmp_application_id ?? null,
+                    'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'tmp_application_id' => $family->tmp_application_id ?? null,
                     'remarks' => $this->remarks,
                     'ip_address' => $ipAddress,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            if (!empty($logRows)) {
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.accept_reject_info')
+                    ->insert($logRows);
+            }
 
             DB::connection($this->connWrite)->commit();
             $this->dispatch('toastr', [
@@ -425,7 +517,7 @@ class RevertRejectToApprove extends Component
 
     public function render()
     {
-        $districts = District::orderBy('name')->get();
+        $districts = District::select(['lgd_code', 'name'])->orderBy('name')->get();
 
         return view('livewire.a-y-reject-approve.revert-reject-to-approve', [
             'districts' => $districts,

@@ -100,11 +100,21 @@
                 <h3 class="font-bold text-orange-800 dark:text-orange-400">
                     <i class="fas fa-users mr-2"></i> Family Members
                 </h3>
-                @if($applicantData)
-                <span class="text-sm font-semibold text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm border border-gray-200">
-                    App ID: {{ str_pad($applicantData->created_by_dist_code, 3, '0', STR_PAD_LEFT) }}{{ $applicantData->app_serial }}
-                </span>
-                @endif
+                <div class="flex items-center gap-3">
+                    @if($isWholeFamilyRejected && App\Helpers\WorkFlowPermissionHelper::canAyModifyStatus())
+                    <button type="button"
+                        wire:click="openModal('{{ is_array($familyMembers) ? ($familyMembers[0]->id ?? '') : ($familyMembers->first()->id ?? '') }}')"
+                        wire:loading.attr="disabled"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-orange-600 border border-orange-700 rounded-lg hover:bg-orange-700 transition shadow-sm">
+                        <i class="fas fa-users-cog"></i> Modify Family Status
+                    </button>
+                    @endif
+                    @if($applicantData)
+                    <span class="text-sm font-semibold text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm border border-gray-200">
+                        App ID: {{ str_pad($applicantData->created_by_dist_code, 3, '0', STR_PAD_LEFT) }}{{ $applicantData->app_serial }}
+                    </span>
+                    @endif
+                </div>
             </div>
 
             <div class="overflow-x-auto w-full">
