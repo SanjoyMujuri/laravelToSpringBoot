@@ -88,13 +88,14 @@ class AssemblyWiseEnquiryReportNew extends Component
         if (!empty($select_lgd['office_type_id'])) {
             try {
                 $login_type = Crypt::decryptString($select_lgd['office_type_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         $visibleDistrict = ($login_type === '151' || !in_array($login_type, ['152', '153', '154']));
         $visibleRuralUrban = ($login_type === '151' || $login_type === '152' || !in_array($login_type, ['152', '153', '154']));
         $visibleBlock = ($login_type === '151' || $login_type === '152' || $login_type === '154' || !in_array($login_type, ['152', '153', '154']));
-        
+
         $ruralUrbanVal = !empty($filters['rural_urban']) ? (int)$filters['rural_urban'] : null;
         $visibleSubdivision = ($ruralUrbanVal == 1 && $visibleRuralUrban);
 
@@ -105,14 +106,17 @@ class AssemblyWiseEnquiryReportNew extends Component
         if ($visibleDistrict) {
             $rules['district_id'] = 'required';
             $messages['district_id.required'] = 'The District field is required.';
+            return;
         }
         if ($visibleRuralUrban) {
             $rules['rural_urban'] = 'required';
             $messages['rural_urban.required'] = 'The Rural / Urban field is required.';
+            return;
         }
         if ($visibleSubdivision) {
             $rules['subdivision_id'] = 'required';
             $messages['subdivision_id.required'] = 'The Subdivision field is required.';
+            return;
         }
         if ($visibleBlock) {
             $rules['blockurban'] = 'required';
@@ -123,6 +127,7 @@ class AssemblyWiseEnquiryReportNew extends Component
             } else {
                 $messages['blockurban.required'] = 'The Block / Municipality field is required.';
             }
+            return;
         }
 
         if (!empty($rules)) {
