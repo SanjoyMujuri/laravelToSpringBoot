@@ -406,7 +406,7 @@ class MenuHelper
                 'permission' => 'canAssemblyWiseEnquiryReport',
             ],
             [
-                'label' => 'Assembly Wise Enquiry Report (LGD Filter)',
+                'label' => 'Applicant List For Annapurna Yojona',
                 'icon' => $icons['location_pin'],
                 'route' => 'assembly-wise-enquiry-report-new',
                 'permission' => 'canAssemblyWiseEnquiryReportNew',
