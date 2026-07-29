@@ -53,8 +53,8 @@ class ApplicationStatusSearch extends Component
         return [
             'searchValue' => $this->searchType === 'aadhaar' 
                 ? 'required|digits:12' 
-                : 'required|digits:10',
-            'searchType' => 'required|in:aadhaar,phone',
+                : ($this->searchType === 'phone' ? 'required|digits:10' : 'required|numeric'),
+            'searchType' => 'required|in:aadhaar,phone,app_id',
             'selectedDistrict' => 'required|integer|in:' . implode(',', array_column($this->districts, 'id')),
         ];
     }
@@ -95,18 +95,41 @@ class ApplicationStatusSearch extends Component
             if (!$connName) continue;
             
             try {
-                $searchField = $this->searchType === 'aadhaar' ? 'aadhaar_no' : 'mobile_no';
-                
-                // Step 1: Find matching family IDs and district codes based ONLY on indexed search field
-                $matches = DB::connection($connName)->table('dbt_apy.family_members')
-                    ->select(['family_id', 'lgd_district_code', 'created_by_dist_code'])
-                    ->where($searchField, $this->searchValue)
-                    ->where('lgd_district_code', (int) $this->selectedDistrict)
-                    ->where(function($q) {
-                        $q->where('is_deleted', false)
-                          ->orWhereNull('is_deleted');
-                    })
-                    ->get();
+                if ($this->searchType === 'app_id') {
+                    $searchSerial = $this->searchValue;
+                    if (strlen($searchSerial) > 3) {
+                        $searchSerial = substr($searchSerial, 3);
+                    }
+                    
+                    $matches = DB::connection($connName)->table('dbt_apy.families')
+                        ->select(['id as family_id', 'lgd_district_code', 'created_by_dist_code'])
+                        ->where(function($q) use ($searchSerial) {
+                            if (is_numeric($searchSerial)) {
+                                $q->where('app_serial', (int)$searchSerial);
+                            } else {
+                                $q->whereRaw('app_serial::text = ?', [(string)$searchSerial]);
+                            }
+                        })
+                        ->where('lgd_district_code', (int) $this->selectedDistrict)
+                        ->where(function($q) {
+                            $q->where('is_deleted', false)
+                              ->orWhereNull('is_deleted');
+                        })
+                        ->get();
+                } else {
+                    $searchField = $this->searchType === 'aadhaar' ? 'aadhaar_no' : 'mobile_no';
+                    
+                    // Step 1: Find matching family IDs and district codes based ONLY on indexed search field
+                    $matches = DB::connection($connName)->table('dbt_apy.family_members')
+                        ->select(['family_id', 'lgd_district_code', 'created_by_dist_code'])
+                        ->where($searchField, $this->searchValue)
+                        ->where('lgd_district_code', (int) $this->selectedDistrict)
+                        ->where(function($q) {
+                            $q->where('is_deleted', false)
+                              ->orWhereNull('is_deleted');
+                        })
+                        ->get();
+                }
 
                 if ($matches->isEmpty()) {
                     continue;
@@ -132,7 +155,8 @@ class ApplicationStatusSearch extends Component
                             'approval_remarks',
                             'updated_by',
                             'lgd_district_code',
-                            'created_by_dist_code'
+                            'created_by_dist_code',
+                            'app_serial'
                         ])
                         ->where('id', $fid);
                     if ($districtCode) {
@@ -202,7 +226,8 @@ class ApplicationStatusSearch extends Component
                             'approval_remarks',
                             'updated_by',
                             'lgd_district_code',
-                            'created_by_dist_code'
+                            'created_by_dist_code',
+                            'app_serial'
                         ]);
                     $familiesQuery = $applyOrConditions($familiesQuery, 'id', $matchingFamilyIds);
                     $familiesQuery = $applyOrConditions($familiesQuery, 'lgd_district_code', $matchingDistrictCodes);
@@ -290,6 +315,7 @@ class ApplicationStatusSearch extends Component
                     $member->fm_updated_at = $member->updated_at ?? null;
                     $member->f_lgd_district_code = $family->lgd_district_code ?? null;
                     $member->f_created_by_dist_code = $family->created_by_dist_code ?? null;
+                    $member->f_app_serial = $family->app_serial ?? null;
 
                     // Filter logs for this specific member (where family_id matches, and member_id matches member->id)
                     $member->logs = $logs->filter(function($log) use ($member) {
@@ -411,7 +437,7 @@ class ApplicationStatusSearch extends Component
         }
 
         $mapped = [];
-        foreach($results as $res) {
+        foreach($results as $index => $res) {
             $districtName = !empty($res->lgd_district_code) ? ($districtMap[$res->lgd_district_code] ?? 'Unknown') : 'Unknown';
             $blockName = !empty($res->lgd_block_mc_code) ? ($blockMap[$res->lgd_block_mc_code] ?? 'Unknown') : 'Unknown';
 
@@ -675,7 +701,15 @@ class ApplicationStatusSearch extends Component
                 }
             }
 
+            $appSerialVal = $res->f_app_serial ?? null;
+            $fullAppId = 'N/A';
+            if ($appSerialVal) {
+                $paddedDist = str_pad($createdByDistCode ?? $res->lgd_district_code ?? '', 3, '0', STR_PAD_LEFT);
+                $fullAppId = $paddedDist . $appSerialVal;
+            }
+
             $mapped[] = [
+                'index' => $index,
                 'name' => $res->member_name ?? 'Unknown',
                 'aadhaar' => $res->aadhaar_no,
                 'mobile' => $res->mobile_no,
@@ -698,7 +732,9 @@ class ApplicationStatusSearch extends Component
                 'applying_for_annapurna' => $res->applying_for_annapurna_bhandar,
                 'bank_name' => $res->bank_name ?? 'N/A',
                 'bank_account_no' => $res->bank_account_no ?? 'N/A',
-                'timeline' => $timeline
+                'timeline' => $timeline,
+                'app_serial' => $appSerialVal,
+                'app_id_display' => $fullAppId,
             ];
         }
         $this->results = $mapped;

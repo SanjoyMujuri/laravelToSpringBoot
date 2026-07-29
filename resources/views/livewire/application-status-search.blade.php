@@ -56,19 +56,20 @@
                         <select id="searchType" wire:model="searchType" x-model="$wire.searchType" class="block w-full pl-10 pr-8 py-3.5 text-base text-gray-900 border-2 border-gray-200 focus:outline-none focus:ring-0 focus:border-[#e06b00] rounded-2xl transition duration-200 bg-gray-50 shadow-inner hover:border-[#e06b00]/50 font-semibold cursor-pointer">
                             <option value="aadhaar">Aadhaar</option>
                             <option value="phone">Phone</option>
+                            <option value="app_id">Application ID</option>
                         </select>
                     </div>
                     @error('searchType') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
                 </div>
 
-                <!-- Aadhaar/Phone Input -->
+                <!-- Aadhaar/Phone/App ID Input -->
                 <div class="w-full flex-1">
-                    <label for="searchValue" x-text="$wire.searchType === 'aadhaar' ? 'Aadhaar Number' : 'Phone Number'" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Aadhaar Number</label>
+                    <label for="searchValue" x-text="$wire.searchType === 'aadhaar' ? 'Aadhaar Number' : ($wire.searchType === 'phone' ? 'Phone Number' : 'Application ID')" class="block text-sm font-bold text-gray-700 mb-2 ml-1">Aadhaar Number</label>
                     <div class="relative group">
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                             <svg class="h-5 w-5 text-[#e06b00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
                         </div>
-                        <input type="text" id="searchValue" wire:model="searchValue" :maxlength="$wire.searchType === 'aadhaar' ? 12 : 10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" :placeholder="$wire.searchType === 'aadhaar' ? 'Enter Aadhaar' : 'Enter Phone'" class="block w-full pl-10 pr-3 py-3.5 text-base text-gray-900 font-bold tracking-wider border-2 border-gray-200 rounded-2xl bg-gray-50 shadow-inner placeholder-gray-400 focus:outline-none focus:ring-0 focus:border-[#e06b00] transition duration-200 hover:border-[#e06b00]/50">
+                        <input type="text" id="searchValue" wire:model="searchValue" :maxlength="$wire.searchType === 'aadhaar' ? 12 : ($wire.searchType === 'phone' ? 10 : 20)" oninput="this.value = this.value.replace(/[^0-9]/g, '')" :placeholder="$wire.searchType === 'aadhaar' ? 'Enter Aadhaar' : ($wire.searchType === 'phone' ? 'Enter Phone' : 'Enter Application ID')" class="block w-full pl-10 pr-3 py-3.5 text-base text-gray-900 font-bold tracking-wider border-2 border-gray-200 rounded-2xl bg-gray-50 shadow-inner placeholder-gray-400 focus:outline-none focus:ring-0 focus:border-[#e06b00] transition duration-200 hover:border-[#e06b00]/50">
                     </div>
                     @error('searchValue') <span class="text-red-500 text-sm mt-1.5 ml-1 block font-bold">{{ $message }}</span> @enderror
                 </div>
@@ -113,22 +114,33 @@
                                 <svg class="w-5 h-5 text-[#e06b00] mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                                 Family Members
                             </h3>
-                            <div class="space-y-3">
-                                @foreach($results as $index => $sidebarRes)
-                                    <div @click="activeTab = {{ $index }}" 
-                                         :class="activeTab === {{ $index }} ? 'border-orange-500 bg-orange-50 shadow-md ring-1 ring-orange-500 scale-[1.02]' : 'border-gray-100 bg-white hover:border-orange-200 hover:shadow-sm opacity-80 hover:opacity-100'"
-                                         class="cursor-pointer p-4 rounded-2xl border-2 transition-all duration-300 ease-out">
-                                        <div class="flex items-center space-x-4">
-                                            <div :class="activeTab === {{ $index }} ? 'bg-orange-500 text-white shadow-lg' : 'bg-orange-100 text-orange-600'"
-                                                 class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-300">
-                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                                            </div>
-                                            <div class="overflow-hidden w-full">
-                                                <h4 :class="activeTab === {{ $index }} ? 'text-gray-900 font-black' : 'text-gray-700 font-bold'" class="truncate text-base transition-colors duration-300" title="{{ $sidebarRes['name'] }}">{{ $sidebarRes['name'] }}</h4>
-                                                <div class="flex flex-col text-xs mt-1">
-                                                    <span class="font-bold {{ strtolower($sidebarRes['status']) == 'approved' ? 'text-green-600' : 'text-orange-500' }}">{{ $sidebarRes['status'] }}</span>
+                            <div class="space-y-4">
+                                @foreach(collect($results)->groupBy('app_id_display') as $appId => $familyMembers)
+                                    <div class="bg-gray-50/70 p-3 rounded-2xl border border-gray-100/80 shadow-sm">
+                                        <div class="mb-2 px-1 flex flex-col">
+                                            <span class="text-[10px] font-black text-gray-400 tracking-wider uppercase">Family / Application ID</span>
+                                            <span class="text-sm font-extrabold text-[#e06b00]">{{ $appId }}</span>
+                                        </div>
+                                        <div class="space-y-2">
+                                            @foreach($familyMembers as $sidebarRes)
+                                                <div @click="activeTab = {{ $sidebarRes['index'] }}" 
+                                                     :class="activeTab === {{ $sidebarRes['index'] }} ? 'border-orange-500 bg-orange-50 shadow-md ring-1 ring-orange-500 scale-[1.02]' : 'border-gray-100 bg-white hover:border-orange-200 hover:shadow-sm opacity-80 hover:opacity-100'"
+                                                     class="cursor-pointer p-3 rounded-xl border-2 transition-all duration-300 ease-out">
+                                                    <div class="flex items-center space-x-3">
+                                                        <div :class="activeTab === {{ $sidebarRes['index'] }} ? 'bg-orange-500 text-white shadow-lg' : 'bg-orange-100 text-orange-600'"
+                                                             class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-300">
+                                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                                        </div>
+                                                        <div class="overflow-hidden w-full">
+                                                            <h4 :class="activeTab === {{ $sidebarRes['index'] }} ? 'text-gray-900 font-black' : 'text-gray-700 font-bold'" class="truncate text-sm transition-colors duration-300" title="{{ $sidebarRes['name'] }}">{{ $sidebarRes['name'] }}</h4>
+                                                            <div class="flex items-center justify-between text-[10px] mt-0.5">
+                                                                <span class="font-bold {{ strtolower($sidebarRes['status']) == 'approved' ? 'text-green-600' : 'text-orange-500' }}">{{ $sidebarRes['status'] }}</span>
+                                                                <span class="text-gray-400 font-bold">{{ $sidebarRes['relation'] }}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            @endforeach
                                         </div>
                                     </div>
                                 @endforeach
@@ -156,6 +168,9 @@
                                             <div>
                                                 <h3 class="text-3xl font-black tracking-tight drop-shadow-md">{{ $res['name'] }}</h3>
                                                 <div class="mt-2 flex flex-col sm:flex-row sm:items-center space-y-1 sm:space-y-0 sm:space-x-4 text-white/90 text-sm font-medium">
+                                                    @if($res['app_id_display'] !== 'N/A')
+                                                    <span class="flex items-center bg-black/10 px-3 py-1 rounded-full"><svg class="w-4 h-4 mr-1.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6M9 16h6M7 7h10a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2z"></path></svg> App ID: {{ $res['app_id_display'] }}</span>
+                                                    @endif
                                                     <span class="flex items-center bg-black/10 px-3 py-1 rounded-full"><svg class="w-4 h-4 mr-1.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path></svg> {{ $res['aadhaar'] ?: 'N/A' }}</span>
                                                     <span class="flex items-center bg-black/10 px-3 py-1 rounded-full"><svg class="w-4 h-4 mr-1.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg> {{ $res['mobile'] ?: 'N/A' }}</span>
                                                 </div>
@@ -208,6 +223,14 @@
                                     
                                     <div class="bg-gradient-to-r from-gray-50 to-white rounded-2xl p-6 border border-gray-100 shadow-sm relative z-10">
                                         <div class="grid grid-cols-2 md:grid-cols-5 gap-y-6 gap-x-4">
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Application ID</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['app_id_display'] }}</p>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Application Serial</p>
+                                                <p class="text-sm font-bold text-gray-800">{{ $res['app_serial'] ?: 'N/A' }}</p>
+                                            </div>
                                             <div>
                                                 <p class="text-xs text-gray-400 font-semibold uppercase mb-0.5">Date of Birth</p>
                                                 <p class="text-sm font-bold text-gray-800">{{ $res['dob'] }}</p>
