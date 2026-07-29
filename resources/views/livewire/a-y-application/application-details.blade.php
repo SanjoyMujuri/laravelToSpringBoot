@@ -283,7 +283,7 @@
 
                         {{-- Profile Summary Header --}}
                         <div
-                            class="p-5 flex flex-wrap items-center justify-start gap-8 bg-gray-50/50 dark:bg-gray-900/10 border-b border-gray-50 dark:border-gray-700/50">
+                            class="p-5 flex flex-wrap items-center justify-between gap-6 bg-gray-50/50 dark:bg-gray-900/10 border-b border-gray-50 dark:border-gray-700/50">
                             <div class="flex items-center gap-3">
                                 <div
                                     class="w-10 h-10 rounded-full {{ $isApprover ? 'bg-emerald-600' : 'bg-violet-600' }} text-white flex items-center justify-center font-bold text-sm shadow-sm">
@@ -316,14 +316,6 @@
                                                 </span>
                                             @endif
                                         @endif
-
-                                        @if($m->canEditMember ?? false)
-                                            <button type="button"
-                                                wire:click="$dispatch('openMemberEditModal', { memberId: '{{ $m->id }}', familyId: '{{ $family->id }}', lgdDistrictCode: {{ $m->lgd_district_code ?? $family->lgd_district_code }} })"
-                                                class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg shadow-sm transition cursor-pointer">
-                                                <i class="fas fa-edit text-[9px]"></i> Edit
-                                            </button>
-                                        @endif
                                     </div>
                                     <div class="flex flex-wrap items-center gap-3 text-xs text-gray-400 mt-1 font-mono">
                                         <span>Relation: <strong
@@ -351,7 +343,7 @@
                                 </div>
                             </div>
 
-                            <div class="flex items-center gap-4 text-xs font-semibold">
+                            <div class="flex items-center gap-4 text-xs font-semibold flex-wrap">
                                 <div class="text-left">
                                     <span class="text-gray-400 block text-[9px] uppercase font-medium">DOB</span>
                                     <span
@@ -373,6 +365,14 @@
                                     <span
                                         class="text-gray-800 dark:text-gray-200 font-bold px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-700">{{ $m->social_category ?? 'General' }}</span>
                                 </div>
+
+                                @if($m->canEditMember ?? false)
+                                    <button type="button"
+                                        wire:click="$dispatch('openMemberEditModal', { memberId: '{{ $m->id }}', familyId: '{{ $family->id }}', lgdDistrictCode: {{ $m->lgd_district_code ?? $family->lgd_district_code }} })"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer ml-2">
+                                        <i class="fas fa-edit text-xs"></i> Edit
+                                    </button>
+                                @endif
                             </div>
 
                             {{-- Verifier: Process Member Action (only if family accepted & member eligible & pending) --}}

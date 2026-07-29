@@ -6,10 +6,10 @@
             style="background: linear-gradient(135deg, #4c1d95 0%, #5b21b6 50%, #7c3aed 100%);">
             <div>
                 <h1 class="text-lg font-bold text-white tracking-wide">
-                    {{ config('jblbConf.headLine') }} — Application Search
+                    {{ config('jblbConf.headLine') }} — Edit Non Applied Annapurna Application
                 </h1>
                 <p class="text-violet-200 text-xs mt-0.5">
-                    Search applications by Application ID, Mobile Number, or Aadhaar Number
+                    Search and edit non-applied Annapurna applications by Application ID, Mobile Number, or Aadhaar Number
                 </p>
             </div>
             <x-icon.mis-report />

@@ -3,6 +3,7 @@
 namespace App\Livewire\ProcessApplication;
 
 use App\Facades\ZoneDB;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\On;
@@ -11,18 +12,51 @@ use Livewire\Component;
 class AYMemberEditModal extends Component
 {
     public bool $isOpen = false;
+    public bool $showConfirmationModal = false;
 
     public ?string $memberId = null;
     public ?string $familyId = null;
     public ?int $lgdDistrictCode = null;
     public ?string $memberName = null;
+    public ?string $memberAadhaar = null;
 
     // 3 Editable Fields
     public string $gender = 'F';
     public string $date_of_birth = '';
     public string $applying_for_annapurna_bhandar = '0';
 
+    // eKYC Data
+    public ?string $ekycName = null;
+    public ?string $ekycGender = null;
+    public ?string $ekycDob = null;
+    public bool $ekycFound = false;
+
+    // Mismatch tracking
+    public array $mismatches = [];
+    public bool $hasConfirmedMismatch = false;
+
     public ?string $errorMsg = null;
+
+    public function getIsAnnapurnaEligibleProperty(): bool
+    {
+        $g = strtoupper(trim($this->gender));
+        if ($g === 'M' || $g === 'MALE') {
+            return false;
+        }
+
+        if (empty($this->date_of_birth)) {
+            return false;
+        }
+
+        try {
+            $dob = Carbon::parse($this->date_of_birth);
+            $age = $dob->age;
+
+            return ($age >= 25 && $age <= 60);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
 
     #[On('openMemberEditModal')]
     public function openModal($memberId = null, $familyId = null, $lgdDistrictCode = null): void
@@ -40,6 +74,10 @@ class AYMemberEditModal extends Component
 
         $this->resetValidation();
         $this->errorMsg = null;
+        $this->showConfirmationModal = false;
+        $this->hasConfirmedMismatch = false;
+        $this->mismatches = [];
+
         $this->memberId = (string) $memberId;
         $this->familyId = (string) $familyId;
         $this->lgdDistrictCode = (int) ($lgdDistrictCode ?: 303);
@@ -61,6 +99,48 @@ class AYMemberEditModal extends Component
             $this->gender = $member->gender ?? 'F';
             $this->date_of_birth = ! empty($member->date_of_birth) ? date('Y-m-d', strtotime($member->date_of_birth)) : '';
             $this->applying_for_annapurna_bhandar = ! empty($member->applying_for_annapurna_bhandar) ? '1' : '0';
+            $this->memberAadhaar = $member->aadhaar_no ?? null;
+
+            // Load fallback eKYC values from member
+            $this->ekycName = $member->name_as_per_aadhaar ?? null;
+            $this->ekycGender = $member->gender_as_per_aadhaar ?? null;
+            $this->ekycDob = ! empty($member->date_of_birth_as_per_aadhaar) ? date('Y-m-d', strtotime($member->date_of_birth_as_per_aadhaar)) : null;
+            $this->ekycFound = false;
+
+            // Fetch from cross_check.rc_ekyc_data_for_apy
+            if ($this->memberAadhaar) {
+                try {
+                    $ekycRow = DB::connection($connRead)
+                        ->table('cross_check.rc_ekyc_data_for_apy')
+                        ->where('aadhaar_no', $this->memberAadhaar)
+                        ->first();
+
+                    if (! $ekycRow) {
+                        // Fallback query to default connection
+                        $ekycRow = DB::table('cross_check.rc_ekyc_data_for_apy')
+                            ->where('aadhaar_no', $this->memberAadhaar)
+                            ->first();
+                    }
+
+                    if ($ekycRow) {
+                        $this->ekycFound = true;
+                        $this->ekycName = $ekycRow->name_as_per_aadhaar ?? $this->ekycName;
+                        $this->ekycGender = $ekycRow->gender_as_per_aadhaar ?? $this->ekycGender;
+
+                        $rawDob = $ekycRow->date_of_birth_as_per_aadhaar ?? $ekycRow->dob_as_per_aadhaar ?? $ekycRow->dob ?? null;
+                        if ($rawDob) {
+                            $this->ekycDob = date('Y-m-d', strtotime($rawDob));
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('AYMemberEditModal::eKYC fetch note – ' . $e->getMessage());
+                }
+            }
+
+            // Apply eligibility rules on open
+            if (! $this->isAnnapurnaEligible) {
+                $this->applying_for_annapurna_bhandar = '0';
+            }
 
             $this->isOpen = true;
         } catch (\Throwable $e) {
@@ -72,14 +152,88 @@ class AYMemberEditModal extends Component
     public function closeModal(): void
     {
         $this->isOpen = false;
+        $this->showConfirmationModal = false;
+        $this->hasConfirmedMismatch = false;
+        $this->mismatches = [];
         $this->memberId = null;
         $this->familyId = null;
         $this->lgdDistrictCode = null;
         $this->memberName = null;
+        $this->memberAadhaar = null;
         $this->gender = 'F';
         $this->date_of_birth = '';
         $this->applying_for_annapurna_bhandar = '0';
         $this->errorMsg = null;
+    }
+
+    public function checkEkycMismatch(): bool
+    {
+        $this->mismatches = [];
+
+        if (! $this->ekycName && ! $this->ekycGender && ! $this->ekycDob) {
+            return false;
+        }
+
+        // 1. Compare Name
+        if ($this->ekycName) {
+            $enteredName = strtolower(trim(preg_replace('/\s+/', ' ', $this->memberName ?? '')));
+            $aadhaarName = strtolower(trim(preg_replace('/\s+/', ' ', $this->ekycName)));
+            if ($enteredName !== $aadhaarName) {
+                $this->mismatches['name'] = [
+                    'label' => 'Name',
+                    'entered' => $this->memberName,
+                    'aadhaar' => $this->ekycName,
+                ];
+            }
+        }
+
+        // 2. Compare Gender
+        if ($this->ekycGender) {
+            $normEnteredGender = match (strtoupper(trim($this->gender))) {
+                'F', 'FEMALE' => 'Female',
+                'M', 'MALE' => 'Male',
+                default => 'Others'
+            };
+            $normAadhaarGender = match (strtoupper(trim($this->ekycGender))) {
+                'F', 'FEMALE' => 'Female',
+                'M', 'MALE' => 'Male',
+                default => 'Others'
+            };
+            if ($normEnteredGender !== $normAadhaarGender) {
+                $this->mismatches['gender'] = [
+                    'label' => 'Gender',
+                    'entered' => $normEnteredGender,
+                    'aadhaar' => $normAadhaarGender,
+                ];
+            }
+        }
+
+        // 3. Compare DOB
+        if ($this->ekycDob && ! empty($this->date_of_birth)) {
+            $enteredDob = date('Y-m-d', strtotime($this->date_of_birth));
+            $aadhaarDob = date('Y-m-d', strtotime($this->ekycDob));
+            if ($enteredDob !== $aadhaarDob) {
+                $this->mismatches['dob'] = [
+                    'label' => 'Date of Birth',
+                    'entered' => date('d M Y', strtotime($enteredDob)),
+                    'aadhaar' => date('d M Y', strtotime($aadhaarDob)),
+                ];
+            }
+        }
+
+        return count($this->mismatches) > 0;
+    }
+
+    public function cancelConfirmation(): void
+    {
+        $this->showConfirmationModal = false;
+    }
+
+    public function confirmAndProceed(): void
+    {
+        $this->hasConfirmedMismatch = true;
+        $this->showConfirmationModal = false;
+        $this->stageEdit();
     }
 
     public function stageEdit(): void
@@ -98,60 +252,29 @@ class AYMemberEditModal extends Component
             return;
         }
 
-        // Dispatch staged edit payload back to parent component
-        $this->dispatch('memberEditStaged', [
-            'id' => $this->memberId,
-            'family_id' => $this->familyId,
-            'lgd_district_code' => $this->lgdDistrictCode,
-            'member_name' => $this->memberName,
-            'gender' => $this->gender,
-            'date_of_birth' => $this->date_of_birth,
-            'applying_for_annapurna_bhandar' => ($this->applying_for_annapurna_bhandar === '1'),
-        ]);
+        // Enforce eligibility rule on save
+        if (! $this->isAnnapurnaEligible) {
+            $this->applying_for_annapurna_bhandar = '0';
+        }
 
-        $this->closeModal();
-    }
-
-    public function updateNow(): void
-    {
-        $this->validate([
-            'gender' => 'required|in:M,F,Others',
-            'date_of_birth' => 'required|date',
-            'applying_for_annapurna_bhandar' => 'required|in:0,1',
-        ], [
-            'gender.required' => 'Please select gender.',
-            'date_of_birth.required' => 'Please select date of birth.',
-            'applying_for_annapurna_bhandar.required' => 'Please select Annapurna status.',
-        ]);
-
-        if (! $this->memberId || ! $this->lgdDistrictCode) {
+        // eKYC mismatch check
+        if (! $this->hasConfirmedMismatch && $this->checkEkycMismatch()) {
+            $this->showConfirmationModal = true;
             return;
         }
 
-        try {
-            $connWrite = ZoneDB::getWriteConnection($this->lgdDistrictCode);
-            DB::connection($connWrite)
-                ->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->lgdDistrictCode)
-                ->whereRaw('id = ?::uuid', [$this->memberId])
-                ->update([
-                    'gender' => $this->gender,
-                    'date_of_birth' => $this->date_of_birth,
-                    'applying_for_annapurna_bhandar' => ($this->applying_for_annapurna_bhandar === '1'),
-                    'updated_at' => now(),
-                ]);
+        // Dispatch staged edit payload directly to AYApplicationSearch
+        $this->dispatch('memberEditStaged',
+            id: $this->memberId,
+            family_id: $this->familyId,
+            lgd_district_code: $this->lgdDistrictCode,
+            member_name: $this->memberName,
+            gender: $this->gender,
+            date_of_birth: $this->date_of_birth,
+            applying_for_annapurna_bhandar: ($this->applying_for_annapurna_bhandar === '1'),
+        )->to('process-application.a-y-application-search');
 
-            $memberName = $this->memberName;
-            $this->dispatch('memberUpdatedDirectly', [
-                'member_name' => $memberName,
-                'member_id' => $this->memberId,
-            ]);
-
-            $this->closeModal();
-        } catch (\Throwable $e) {
-            Log::error('AYMemberEditModal::updateNow error – ' . $e->getMessage());
-            $this->errorMsg = 'Failed to update member: ' . $e->getMessage();
-        }
+        $this->closeModal();
     }
 
     public function render()

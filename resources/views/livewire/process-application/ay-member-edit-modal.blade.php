@@ -1,7 +1,7 @@
-<div x-data="{ modalOpen: @entangle('isOpen') }">
+<div x-data="{ modalOpen: @entangle('isOpen'), confirmOpen: @entangle('showConfirmationModal') }">
     @if($isOpen)
         <template x-teleport="body">
-            <div x-show="modalOpen"
+            <div x-show="modalOpen && !confirmOpen"
                 class="fixed inset-0 z-[999999] overflow-y-auto bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 scale-95"
@@ -30,15 +30,38 @@
                     @endif
 
                     {{-- Modal Form Body --}}
-                    <form wire:submit.prevent="stageEdit" class="p-5 space-y-4">
+                    <form wire:submit.prevent="stageEdit"
+                        x-data="{
+                            gender: @entangle('gender'),
+                            dob: @entangle('date_of_birth'),
+                            applying: @entangle('applying_for_annapurna_bhandar'),
+                            get isEligible() {
+                                if (this.gender === 'M') return false;
+                                if (!this.dob) return false;
+                                let birth = new Date(this.dob);
+                                if (isNaN(birth.getTime())) return false;
+                                let today = new Date();
+                                let age = today.getFullYear() - birth.getFullYear();
+                                let m = today.getMonth() - birth.getMonth();
+                                if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+                                    age--;
+                                }
+                                return (age >= 25 && age <= 60);
+                            },
+                            init() {
+                                this.$watch('gender', val => { if (!this.isEligible) this.applying = '0'; });
+                                this.$watch('dob', val => { if (!this.isEligible) this.applying = '0'; });
+                            }
+                        }"
+                        class="p-5 space-y-4">
                         
                         {{-- 1. Gender Field --}}
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
                                 1. Gender <span class="text-red-500">*</span>
                             </label>
-                            <select wire:model="gender"
-                                class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2">
+                            <select x-model="gender" wire:model="gender"
+                                class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2 cursor-pointer">
                                 <option value="F">Female</option>
                                 <option value="M">Male</option>
                                 <option value="Others">Others</option>
@@ -51,7 +74,7 @@
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
                                 2. Date of Birth (DOB) <span class="text-red-500">*</span>
                             </label>
-                            <input type="date" wire:model="date_of_birth"
+                            <input type="date" x-model="dob" wire:model="date_of_birth"
                                 class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2">
                             @error('date_of_birth') <span class="text-[11px] text-red-500 font-semibold mt-0.5 block">{{ $message }}</span> @enderror
                         </div>
@@ -61,42 +84,123 @@
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
                                 3. Applying for Annapurna Bhandar <span class="text-red-500">*</span>
                             </label>
-                            <select wire:model="applying_for_annapurna_bhandar"
-                                class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2">
+                            <select x-model="applying" wire:model="applying_for_annapurna_bhandar"
+                                :disabled="!isEligible"
+                                class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2 disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer">
                                 <option value="1">Yes (Applying)</option>
                                 <option value="0">No (Not Applying)</option>
                             </select>
+                            <template x-if="!isEligible">
+                                <p class="text-[11px] text-amber-700 dark:text-amber-400 font-medium mt-1 flex items-start gap-1.5 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200/60 dark:border-amber-800">
+                                    <svg class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span x-text="gender === 'M' ? 'Male applicants cannot apply for Annapurna Bhandar. Status is locked to No.' : 'Only females aged between 25 and 60 years are eligible to apply for Annapurna Bhandar. Status is locked to No.'"></span>
+                                </p>
+                            </template>
                             @error('applying_for_annapurna_bhandar') <span class="text-[11px] text-red-500 font-semibold mt-0.5 block">{{ $message }}</span> @enderror
                         </div>
 
                         {{-- Action Footer --}}
-                        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <div class="flex items-center justify-between gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
                             <button type="button" wire:click="closeModal"
-                                class="px-3.5 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors cursor-pointer">
+                                class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 transition-colors cursor-pointer">
                                 Cancel
                             </button>
-                            <div class="flex items-center gap-2">
-                                <button type="button" wire:click="stageEdit"
-                                    wire:loading.attr="disabled"
-                                    class="px-3.5 py-2 rounded-xl text-xs font-bold text-violet-700 dark:text-violet-300 bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/60 dark:hover:bg-violet-900 border border-violet-200 dark:border-violet-800 transition-all cursor-pointer">
-                                    <span wire:loading.remove wire:target="stageEdit">Save & Stage</span>
-                                    <span wire:loading wire:target="stageEdit">Staging…</span>
-                                </button>
-                                <button type="button" wire:click="updateNow"
-                                    wire:loading.attr="disabled"
-                                    class="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 cursor-pointer">
-                                    <span wire:loading.remove wire:target="updateNow" class="flex items-center gap-1">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                        Update Now
-                                    </span>
-                                    <span wire:loading wire:target="updateNow" class="flex items-center gap-1">
-                                        <svg class="animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                        Updating…
-                                    </span>
-                                </button>
-                            </div>
+                            <button type="submit"
+                                wire:loading.attr="disabled"
+                                class="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 cursor-pointer">
+                                <span wire:loading.remove wire:target="stageEdit" class="flex items-center gap-1.5">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    Save & Stage
+                                </span>
+                                <span wire:loading wire:target="stageEdit" class="flex items-center gap-1.5">
+                                    <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    Saving & Staging…
+                                </span>
+                            </button>
                         </div>
                     </form>
+                </div>
+            </div>
+        </template>
+    @endif
+
+    {{-- ══ AADHAAR eKYC MISMATCH CONFIRMATION MODAL ════════════════════════ --}}
+    @if($showConfirmationModal)
+        <template x-teleport="body">
+            <div x-show="confirmOpen"
+                class="fixed inset-0 z-[9999999] overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 scale-95"
+                x-transition:enter-end="opacity-100 scale-100"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="opacity-100 scale-100"
+                x-transition:leave-end="opacity-0 scale-95">
+
+                <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-amber-300 dark:border-amber-700">
+                    
+                    {{-- Warning Header --}}
+                    <div class="flex items-center gap-3 px-5 py-4 bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-bold">
+                        <svg class="w-6 h-6 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <div>
+                            <h3 class="text-sm font-black tracking-wide uppercase">Aadhaar eKYC Data Mismatch Detected</h3>
+                            <p class="text-xs text-amber-100 font-normal">Please review the differences with official eKYC records before proceeding.</p>
+                        </div>
+                    </div>
+
+                    {{-- Body --}}
+                    <div class="p-5 space-y-4">
+                        <div class="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                            The entered member details do not match the eKYC data found in <strong>cross_check.rc_ekyc_data_for_apy</strong> for Aadhaar <strong class="font-mono">XXXX–XXXX–{{ !empty($memberAadhaar) ? substr($memberAadhaar, -4) : '—' }}</strong>.
+                        </div>
+
+                        {{-- Comparison Table --}}
+                        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 shadow-2xs">
+                            <table class="min-w-full text-xs text-left">
+                                <thead class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-bold uppercase tracking-wider text-[10px]">
+                                    <tr>
+                                        <th class="py-2.5 px-3.5">Field</th>
+                                        <th class="py-2.5 px-3.5 bg-amber-100/60 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200">Aadhaar eKYC Record</th>
+                                        <th class="py-2.5 px-3.5 bg-rose-100/60 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200">Your Entered Value</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 dark:divide-gray-700 font-medium">
+                                    @foreach($mismatches as $key => $diff)
+                                        <tr class="bg-rose-50/40 dark:bg-rose-950/20">
+                                            <td class="py-2.5 px-3.5 font-bold text-gray-900 dark:text-gray-100">
+                                                {{ $diff['label'] }}
+                                            </td>
+                                            <td class="py-2.5 px-3.5 font-bold text-amber-800 dark:text-amber-300">
+                                                {{ $diff['aadhaar'] }}
+                                            </td>
+                                            <td class="py-2.5 px-3.5 font-bold text-rose-600 dark:text-rose-400">
+                                                {{ $diff['entered'] }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="p-3 bg-gray-50 dark:bg-gray-700/40 rounded-xl text-xs font-semibold text-gray-800 dark:text-gray-200">
+                            Are you sure you want to confirm and proceed with these entered values?
+                        </div>
+                    </div>
+
+                    {{-- Footer --}}
+                    <div class="flex items-center justify-end gap-3 px-5 py-3.5 bg-gray-50 dark:bg-gray-800/80 border-t border-gray-100 dark:border-gray-700">
+                        <button type="button" wire:click="cancelConfirmation"
+                            class="px-4 py-2 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 transition cursor-pointer">
+                            Go Back & Edit
+                        </button>
+                        <button type="button" wire:click="confirmAndProceed"
+                            class="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-amber-600 to-red-600 hover:from-amber-700 hover:to-red-700 shadow-md transition flex items-center gap-1.5 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Yes, Confirm & Proceed
+                        </button>
+                    </div>
+
                 </div>
             </div>
         </template>

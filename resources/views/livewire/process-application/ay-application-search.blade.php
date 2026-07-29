@@ -1,132 +1,133 @@
-<div class="w-full space-y-6 relative" x-data="{ previewOpen: @entangle('showPreview') }">
-    {{-- ══ HEADER CARD ══════════════════════════════════════════════════ --}}
-    <div class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-            <div class="p-2 bg-violet-50 dark:bg-violet-950/40 rounded-lg">
-                <svg class="w-6 h-6 text-violet-700 dark:text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-            </div>
-            <div>
-                <h1 class="text-xl font-bold text-gray-900 dark:text-white">Application Search</h1>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
-                    Search by Application ID, Mobile Number, or Aadhaar — {{ config('jblbConf.headLine') }}
-                </p>
-            </div>
-        </div>
-        <x-form.back-button :url="route('dashboard')" />
+<div class="w-full space-y-3" x-data="{ previewOpen: @entangle('showPreview'), finalConfirmOpen: false }">
+    {{-- Loading bar --}}
+    <div wire:loading.flex wire:target="search"
+        class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500
+               animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
 
     {{-- Success Message Alert Banner --}}
-    @if($updateSuccessMsg)
-        <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-sm font-semibold shadow-sm">
-            <div class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>{{ $updateSuccessMsg }}</span>
+    <div wire:key="success-banner-wrapper">
+        @if($updateSuccessMsg)
+            <div wire:key="update-success-alert" class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-sm font-semibold shadow-sm">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>{{ $updateSuccessMsg }}</span>
+                </div>
+                <button type="button" wire:click="dismissUpdateSuccessMsg" class="text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 text-xs font-bold cursor-pointer">Dismiss</button>
             </div>
-            <button type="button" wire:click="$set('updateSuccessMsg', null)" class="text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 text-xs font-bold">Dismiss</button>
+        @endif
+    </div>
+
+    {{-- ══ MAIN SEARCH CARD ══════════════════════════════════════════════════ --}}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        {{-- Card Header --}}
+        <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3"
+            style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    Edit Non Applied Annapurna Application
+                </h2>
+                <p class="text-orange-100 text-xs mt-0.5">
+                    Search and edit non-applied Annapurna Yojana applicants
+                </p>
+            </div>
+            <x-form.back-button :url="route('dashboard')" />
         </div>
-    @endif
 
-    {{-- ══ SEARCH FORM ══════════════════════════════════════════════════ --}}
-    <div class="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl p-6">
-        <form wire:submit.prevent="search" x-data>
-            {{-- 3 Column Inputs Row --}}
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-5">
+        {{-- Form Section --}}
+        <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
+            <form onsubmit="return validateAYSearchForm(event)" wire:submit.prevent="search" class="space-y-4" x-data>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-                {{-- Column 1: District --}}
-                <div>
-                    <label for="selectedDistrict" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        District <span class="text-red-500">*</span>
-                    </label>
-                    <div class="relative">
+                    {{-- Column 1: District Dropdown --}}
+                    <div>
+                        <label for="selectedDistrict" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            District <span class="text-red-500">*</span>
+                        </label>
                         <select id="selectedDistrict"
                             wire:model.live="selectedDistrict"
-                            class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 shadow-sm appearance-none pr-8 cursor-pointer">
-                            <option value="">-- Select District --</option>
+                            onchange="let err = document.getElementById('error-district'); if(err) err.innerText = ''"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer">
+                            <option value="">Select District</option>
                             @foreach($districts as $dist)
-                                <option value="{{ $dist['id'] }}">{{ $dist['text'] }}</option>
+                                <option value="{{ $dist['id'] }}">{{ strtoupper($dist['text']) }}</option>
                             @endforeach
                         </select>
-                        <div class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-gray-400">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </div>
+                        <span id="error-district" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('selectedDistrict') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
-                    @error('selectedDistrict') <span class="text-rose-500 text-xs mt-1 block font-medium">{{ $message }}</span> @enderror
-                </div>
 
-                {{-- Column 2: Search By --}}
-                <div>
-                    <label for="searchType" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Search By <span class="text-red-500">*</span>
-                    </label>
-                    <div class="relative">
+                    {{-- Column 2: Search By Dropdown --}}
+                    <div>
+                        <label for="searchType" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            Search By <span class="text-red-500">*</span>
+                        </label>
                         <select id="searchType"
                             wire:model.live="searchType"
-                            x-model="$wire.searchType"
-                            class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 shadow-sm appearance-none pr-8 cursor-pointer">
+                            onchange="let err = document.getElementById('error-value'); if(err) err.innerText = ''"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer">
                             <option value="application_id">Application ID</option>
                             <option value="mobile_no">Mobile Number</option>
                             <option value="aadhaar_no">Aadhaar Number</option>
                         </select>
-                        <div class="absolute inset-y-0 right-0 flex items-center pr-2.5 pointer-events-none text-gray-400">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </div>
+                        @error('searchType') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
-                    @error('searchType') <span class="text-rose-500 text-xs mt-1 block font-medium">{{ $message }}</span> @enderror
+
+                    {{-- Column 3: Search Value Input --}}
+                    <div>
+                        <label for="searchValue" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            <span x-text="$wire.searchType === 'application_id' ? 'Application ID' : ($wire.searchType === 'mobile_no' ? 'Mobile Number' : 'Aadhaar Number')">Application ID</span> <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="searchValue"
+                            wire:model="searchValue"
+                            :maxlength="$wire.searchType === 'aadhaar_no' ? 12 : ($wire.searchType === 'mobile_no' ? 10 : 20)"
+                            :inputmode="$wire.searchType === 'application_id' ? 'text' : 'numeric'"
+                            :placeholder="$wire.searchType === 'application_id' ? 'Enter Application ID' : ($wire.searchType === 'mobile_no' ? 'Enter 10-digit Mobile Number' : 'Enter 12-digit Aadhaar Number')"
+                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; if($wire.searchType !== 'application_id') this.value = this.value.replace(/[^0-9]/g, '')"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
+                        <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('searchValue') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
+                    </div>
+
                 </div>
 
-                {{-- Column 3: Search Input Value --}}
-                <div>
-                    <label for="searchValue" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        <span x-text="$wire.searchType === 'application_id' ? 'Application ID' : ($wire.searchType === 'mobile_no' ? 'Mobile Number' : 'Aadhaar Number')">Application ID</span> <span class="text-red-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        id="searchValue"
-                        wire:model="searchValue"
-                        :maxlength="$wire.searchType === 'aadhaar_no' ? 12 : ($wire.searchType === 'mobile_no' ? 10 : 20)"
-                        :inputmode="$wire.searchType === 'application_id' ? 'text' : 'numeric'"
-                        :placeholder="$wire.searchType === 'application_id' ? '306106442548' : ($wire.searchType === 'mobile_no' ? 'Enter 10-digit Mobile Number' : 'Enter 12-digit Aadhaar Number')"
-                        @input="if($wire.searchType !== 'application_id') $event.target.value = $event.target.value.replace(/[^0-9]/g, '')"
-                        class="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 shadow-sm">
-                    @error('searchValue') <span class="text-rose-500 text-xs mt-1 block font-medium">{{ $message }}</span> @enderror
+                {{-- Action Buttons Row --}}
+                <div class="flex flex-wrap gap-3 pt-2">
+                    {{-- Search Button --}}
+                    <button type="submit" wire:loading.attr="disabled"
+                        class="inline-flex items-center gap-2 px-5 py-2
+                               bg-orange-600 hover:bg-orange-700 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
+                               shadow-sm transition-all duration-200 transform hover:scale-[1.02]
+                               focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 justify-center cursor-pointer">
+                        <svg wire:loading wire:target="search" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <svg wire:loading.remove wire:target="search" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                        <span>Search</span>
+                    </button>
+
+                    {{-- Reset Button --}}
+                    <button type="button" wire:click="clearSearch" wire:loading.attr="disabled"
+                        class="inline-flex items-center gap-2 px-5 py-2
+                               bg-gray-500 hover:bg-gray-600 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
+                               shadow-sm transition-all duration-200 transform hover:scale-[1.02]
+                               focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 justify-center cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        <span>Reset</span>
+                    </button>
                 </div>
-
-            </div>
-
-            {{-- Action Buttons Row --}}
-            <div class="flex items-center gap-3">
-                {{-- Search Button --}}
-                <button type="submit"
-                    wire:loading.attr="disabled"
-                    class="inline-flex items-center gap-2 px-5 py-2 rounded-lg font-semibold text-sm text-white bg-[#fa541c] hover:bg-[#e04815] focus:ring-2 focus:ring-orange-400 transition shadow-sm cursor-pointer disabled:opacity-70">
-                    <svg wire:loading.remove wire:target="search" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <svg wire:loading wire:target="search" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Search
-                </button>
-
-                {{-- Reset Button --}}
-                <button type="button"
-                    wire:click="clearSearch"
-                    wire:loading.attr="disabled"
-                    class="inline-flex items-center gap-2 px-5 py-2 rounded-lg font-semibold text-sm text-white bg-[#64748b] hover:bg-[#475569] focus:ring-2 focus:ring-slate-400 transition shadow-sm cursor-pointer disabled:opacity-70">
-                    <svg wire:loading.remove wire:target="clearSearch" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                    <svg wire:loading wire:target="clearSearch" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Reset
-                </button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 
     {{-- ══ RESULTS ═══════════════════════════════════════════════════════ --}}
@@ -152,17 +153,20 @@
 
             @else
                 {{-- Results meta --}}
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">
-                        {{ count($results) }} result(s) found
+                <div class="flex items-center justify-between mb-2">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-100/80 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-900/60 shadow-2xs">
+                        <span class="w-2 h-2 rounded-full bg-orange-600 animate-pulse"></span>
+                        <span class="text-xs font-bold text-orange-950 dark:text-orange-200">
+                            {{ count($results) }} result(s) found
+                        </span>
                         @if($searchTime)
-                            &nbsp;•&nbsp;{{ $searchTime }}s
+                            <span class="text-xs font-mono font-medium text-orange-800/80 dark:text-orange-300/80 ml-1">• {{ $searchTime }}s</span>
                         @endif
-                    </span>
+                    </div>
                 </div>
 
                 {{-- ── Results List ───────────────────────────────────────── --}}
-                <div class="space-y-3">
+                <div class="space-y-4">
                     @foreach($results as $row)
                         @php
                             $familyId    = $row['family_id'];
@@ -170,18 +174,33 @@
                             $hofName     = $row['hof_name'] ?? '—';
                             $contactNo   = $row['contact_no'] ?? '—';
                             $hofAadhaar  = $row['hof_aadhaar'] ?? null;
+                            $hofEpic     = $row['hof_epic'] ?? null;
+                            $hofGenderRaw = $row['hof_gender'] ?? null;
+                            $hofApplying = !empty($row['hof_applying_for_annapurna']);
                             $roleId      = (int) ($row['next_level_role_id'] ?? 0);
                             $distCode    = (int) ($row['lgd_district_code'] ?? $districtId);
                             $appStatus   = $row['application_status'] ?? 'Pending';
                             $isExpanded  = $expandedFamilyId === $familyId;
 
+                            $formatGender = function(?string $g): string {
+                                return match(strtoupper(trim((string)$g))) {
+                                    'F', 'FEMALE' => 'Female',
+                                    'M', 'MALE' => 'Male',
+                                    'OTHERS', 'O' => 'Others',
+                                    default => $g ?: '—'
+                                };
+                            };
+
+                            $hofGender = $formatGender($hofGenderRaw);
+
                             $statusColor = match(true) {
-                                $roleId === 30 => 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                                $roleId === 20 => 'bg-indigo-100 text-indigo-800 border-indigo-200',
-                                $roleId === 18 => 'bg-blue-100 text-blue-800 border-blue-200',
-                                $roleId < 0    => 'bg-red-100 text-red-800 border-red-200',
-                                $roleId === 7  => 'bg-orange-100 text-orange-800 border-orange-200',
-                                default        => 'bg-amber-100 text-amber-800 border-amber-200',
+                                $roleId === 30 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+                                $roleId === 20 => 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
+                                $roleId === 18 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
+                                $roleId < 0    => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
+                                $roleId === 7  => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
+                                $roleId === 15 => 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
+                                default        => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
                             };
                             $statusLabel = match(true) {
                                 $roleId === 30 => 'Approved',
@@ -195,35 +214,71 @@
                             };
                         @endphp
 
-                        <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-700/60 rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden">
 
                             {{-- ── Family row ──────────────────────────────────── --}}
-                            <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+                            <div class="p-5 flex flex-wrap items-center justify-between gap-4">
 
                                 {{-- Left: toggle + info --}}
-                                <div class="flex items-center gap-3 flex-1 min-w-0">
+                                <div class="flex items-center gap-3.5 flex-1 min-w-0">
                                     {{-- Toggle members --}}
                                     <button type="button"
                                         wire:click="toggleMembers('{{ $familyId }}', {{ $distCode }})"
+                                        wire:loading.attr="disabled"
                                         title="{{ $isExpanded ? 'Collapse members' : 'Expand members' }}"
-                                        class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center border transition-all duration-200 {{ $isExpanded ? 'bg-violet-100 border-violet-300 text-violet-700 rotate-90' : 'bg-gray-50 border-gray-200 text-gray-500 hover:bg-violet-50 hover:border-violet-200 hover:text-violet-600 dark:bg-gray-700 dark:border-gray-600' }}">
-                                        <svg class="w-4 h-4 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        class="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer disabled:opacity-75 {{ $isExpanded ? 'bg-orange-500 text-white shadow-md rotate-90' : 'bg-orange-50 text-orange-600 hover:bg-orange-100 dark:bg-gray-700 dark:text-orange-400' }}">
+                                        <svg wire:loading.remove wire:target="toggleMembers('{{ $familyId }}', {{ $distCode }})" class="w-4 h-4 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                        <svg wire:loading wire:target="toggleMembers('{{ $familyId }}', {{ $distCode }})" class="animate-spin w-4 h-4 text-current" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
                                     </button>
 
-                                    <div class="min-w-0">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <span class="font-bold text-gray-900 dark:text-white text-sm">{{ $hofName }}</span>
-                                            <span class="text-[10px] font-extrabold tracking-wider uppercase px-2 py-0.5 rounded border {{ $statusColor }}">{{ $statusLabel }}</span>
+                                    <div class="min-w-0 space-y-1">
+                                        <div class="flex flex-wrap items-center gap-2.5">
+                                            <span class="font-extrabold text-gray-900 dark:text-white text-base tracking-tight">{{ $hofName }}</span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200/60 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
+                                                {{ $hofGender }}
+                                            </span>
+                                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider border shadow-2xs {{ $statusColor }}">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                                                {{ $statusLabel }}
+                                            </span>
+                                            @if($hofApplying)
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                    <svg class="w-3 h-3 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                                    Applying for Annapurna
+                                                </span>
+                                            @else
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
+                                                    Not Applying
+                                                </span>
+                                            @endif
                                         </div>
-                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-xs text-gray-500 dark:text-gray-400 font-mono">
-                                            <span>ID: <strong class="text-gray-700 dark:text-gray-200">{{ $appId }}</strong></span>
-                                            <span>•</span>
-                                            <span>Mobile: <strong class="text-gray-700 dark:text-gray-200">{{ $contactNo }}</strong></span>
+                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                                            <span class="inline-flex items-center gap-1 font-mono font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700/60 px-2 py-0.5 rounded-md border border-gray-200/50 dark:border-gray-600/50">
+                                                ID: {{ $appId }}
+                                            </span>
+                                            <span class="text-gray-300 dark:text-gray-600">•</span>
+                                            <span class="inline-flex items-center gap-1 text-gray-600 dark:text-gray-300 font-medium">
+                                                <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                                                Mobile: <strong class="text-gray-800 dark:text-gray-200">{{ $contactNo }}</strong>
+                                            </span>
                                             @if($hofAadhaar)
-                                                <span>•</span>
-                                                <span>Aadhaar: <strong class="text-gray-700 dark:text-gray-200">XXXX–XXXX–{{ substr($hofAadhaar, -4) }}</strong></span>
+                                                <span class="text-gray-300 dark:text-gray-600">•</span>
+                                                <span class="inline-flex items-center gap-1 text-gray-600 dark:text-gray-300 font-mono">
+                                                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                                                    Aadhaar: <strong class="text-gray-800 dark:text-gray-200 font-semibold">XXXX–XXXX–{{ substr($hofAadhaar, -4) }}</strong>
+                                                </span>
+                                            @endif
+                                            @if($hofEpic)
+                                                <span class="text-gray-300 dark:text-gray-600">•</span>
+                                                <span class="inline-flex items-center gap-1 text-gray-600 dark:text-gray-300 font-mono">
+                                                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+                                                    EPIC: <strong class="text-gray-800 dark:text-gray-200 font-bold">{{ $hofEpic }}</strong>
+                                                </span>
                                             @endif
                                         </div>
                                     </div>
@@ -234,37 +289,50 @@
                                     {{-- Preview button --}}
                                     <button type="button"
                                         wire:click="openPreview('{{ $familyId }}')"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-sm transition-all duration-150">
+                                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-md hover:shadow-lg transition-all duration-150 transform hover:scale-[1.02] cursor-pointer">
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        Preview
+                                        Edit Details
                                     </button>
                                 </div>
                             </div>
 
                             {{-- ── Expanded members table ───────────────────────── --}}
                             @if($isExpanded)
-                                <div class="border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 px-4 py-4">
-                                    <h4 class="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-3 flex items-center gap-1.5">
-                                        <svg class="w-3.5 h-3.5 text-violet-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                        Family Members (non-HOF)
-                                    </h4>
+                                <div class="border-t border-gray-100 dark:border-gray-700 bg-gradient-to-b from-gray-50/90 to-white dark:from-gray-900/40 dark:to-gray-800 p-5 space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-violet-700 dark:text-violet-400 flex items-center gap-2">
+                                            <span class="p-1 bg-violet-100 dark:bg-violet-950/60 rounded-lg">
+                                                <svg class="w-4 h-4 text-violet-600 dark:text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                            </span>
+                                            Family Members (NON-HOF)
+                                        </h4>
+                                        <span class="text-[11px] font-bold text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/40 px-2.5 py-1 rounded-full border border-violet-200/60 dark:border-violet-800">
+                                            {{ count($familyMembers) }} member(s)
+                                        </span>
+                                    </div>
 
                                     @if(count($familyMembers) > 0)
-                                        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                                            <table class="min-w-full text-xs text-left">
-                                                <thead class="bg-violet-50 dark:bg-violet-900/20 text-violet-800 dark:text-violet-300 border-b border-violet-100 dark:border-violet-800">
+                                        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xs">
+                                            <table class="min-w-full text-xs text-left divide-y divide-gray-100 dark:divide-gray-700">
+                                                <thead class="bg-gradient-to-r from-violet-50 via-purple-50 to-indigo-50 dark:from-gray-800 dark:to-gray-800 text-violet-900 dark:text-violet-300 font-extrabold uppercase tracking-wider text-[11px]">
                                                     <tr>
-                                                        <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-[10px]">Name</th>
-                                                        <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-[10px]">Relation</th>
-                                                        <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-[10px]">Aadhaar</th>
-                                                        <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-[10px]">Mobile</th>
-                                                        <th class="py-2.5 px-4 font-bold uppercase tracking-wider text-[10px]">Status</th>
+                                                        <th class="py-3 px-4">Name</th>
+                                                        <th class="py-3 px-4">Gender</th>
+                                                        <th class="py-3 px-4">Relation</th>
+                                                        <th class="py-3 px-4">EPIC No</th>
+                                                        <th class="py-3 px-4">Aadhaar</th>
+                                                        <th class="py-3 px-4">Mobile</th>
+                                                        <th class="py-3 px-4 text-center">Applying for Annapurna</th>
+                                                        <th class="py-3 px-4 text-center">Status</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                                                     @foreach($familyMembers as $member)
                                                         @php
                                                             $mRoleId      = (int) ($member['next_level_role_id'] ?? 0);
+                                                            $mGender      = $formatGender($member['gender'] ?? null);
+                                                            $mEpic        = $member['epic_no'] ?? '—';
+                                                            $mApplying    = !empty($member['applying_for_annapurna_bhandar']);
                                                             $mStatusLabel = match(true) {
                                                                 $mRoleId === 30  => 'Approved',
                                                                 $mRoleId === 20  => 'Verified',
@@ -279,32 +347,52 @@
                                                                 default          => 'In Process',
                                                             };
                                                             $mStatusColor = match(true) {
-                                                                $mRoleId === 30 => 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                                                                $mRoleId === 20 => 'bg-indigo-100 text-indigo-800 border-indigo-200',
-                                                                $mRoleId === 18 => 'bg-blue-100 text-blue-800 border-blue-200',
-                                                                $mRoleId < 0    => 'bg-red-100 text-red-800 border-red-200',
-                                                                $mRoleId === 7  => 'bg-orange-100 text-orange-800 border-orange-200',
+                                                                $mRoleId === 30 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+                                                                $mRoleId === 20 => 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
+                                                                $mRoleId === 18 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
+                                                                $mRoleId < 0    => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
+                                                                $mRoleId === 7  => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
+                                                                $mRoleId === 15 => 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
                                                                 in_array($mRoleId, [17,26,27]) => 'bg-gray-100 text-gray-600 border-gray-200',
-                                                                default         => 'bg-amber-100 text-amber-800 border-amber-200',
+                                                                default         => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
                                                             };
                                                         @endphp
                                                         <tr class="hover:bg-violet-50/40 dark:hover:bg-violet-900/10 transition-colors">
-                                                            <td class="py-2.5 px-4 font-semibold text-gray-800 dark:text-gray-200">
+                                                            <td class="py-3 px-4 font-bold text-gray-900 dark:text-gray-100">
                                                                 {{ $member['member_name'] ?? '—' }}
                                                             </td>
-                                                            <td class="py-2.5 px-4">
-                                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300">
+                                                            <td class="py-3 px-4 font-medium text-gray-700 dark:text-gray-300">
+                                                                {{ $mGender }}
+                                                            </td>
+                                                            <td class="py-3 px-4">
+                                                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/60 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800">
                                                                     {{ $member['relation_with_head_of_family'] ?? '—' }}
                                                                 </span>
                                                             </td>
-                                                            <td class="py-2.5 px-4 font-mono text-gray-600 dark:text-gray-400">
+                                                            <td class="py-3 px-4 font-mono text-xs font-bold text-gray-700 dark:text-gray-200">
+                                                                {{ $mEpic }}
+                                                            </td>
+                                                            <td class="py-3 px-4 font-mono text-xs font-medium text-gray-600 dark:text-gray-300">
                                                                 {{ !empty($member['aadhaar_no']) ? 'XXXX–XXXX–' . substr($member['aadhaar_no'], -4) : '—' }}
                                                             </td>
-                                                            <td class="py-2.5 px-4 font-mono text-gray-600 dark:text-gray-400">
+                                                            <td class="py-3 px-4 font-mono text-xs font-medium text-gray-600 dark:text-gray-300">
                                                                 {{ $member['mobile_no'] ?? '—' }}
                                                             </td>
-                                                            <td class="py-2.5 px-4">
-                                                                <span class="inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-extrabold uppercase tracking-wider {{ $mStatusColor }}">
+                                                            <td class="py-3 px-4 text-center">
+                                                                @if($mApplying)
+                                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                                                        <svg class="w-3 h-3 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                                                        Yes
+                                                                    </span>
+                                                                @else
+                                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
+                                                                        No
+                                                                    </span>
+                                                                @endif
+                                                            </td>
+                                                            <td class="py-3 px-4 text-center">
+                                                                <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border text-[11px] font-extrabold uppercase tracking-wider {{ $mStatusColor }}">
+                                                                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
                                                                     {{ $mStatusLabel }}
                                                                 </span>
                                                             </td>
@@ -314,8 +402,8 @@
                                             </table>
                                         </div>
                                     @else
-                                        <div class="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 dark:bg-amber-900/20 p-3 rounded-xl border border-amber-100 dark:border-amber-800">
-                                            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        <div class="flex items-center gap-2 text-xs font-semibold text-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3.5 rounded-xl border border-amber-200 dark:border-amber-800">
+                                            <svg class="w-4 h-4 flex-shrink-0 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                             No other family members found.
                                         </div>
                                     @endif
@@ -341,8 +429,9 @@
     @endif
 
     {{-- ══ PREVIEW PANEL (full-width slide-in below results) ═══════════ --}}
-    @if($showPreview && $selectedFamilyId)
-        <div class="bg-white dark:bg-gray-800 border border-violet-200 dark:border-violet-800 rounded-2xl shadow-lg overflow-hidden">
+    <div wire:key="preview-panel-wrapper" x-show="previewOpen" x-cloak>
+        @if($showPreview && $selectedFamilyId)
+            <div wire:key="preview-panel-container-{{ $selectedFamilyId }}" class="bg-white dark:bg-gray-800 border border-violet-200 dark:border-violet-800 rounded-2xl shadow-lg overflow-hidden">
             {{-- Panel header --}}
             <div class="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-violet-600 to-indigo-600 text-white">
                 <div class="flex items-center gap-2">
@@ -367,7 +456,7 @@
 
             {{-- ══ FINAL SUBMIT BAR INSIDE PREVIEW PANEL ═══════════ --}}
             @if(!empty($pendingMemberEdits))
-                <div class="m-4 p-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white shadow-xl flex flex-wrap items-center justify-between gap-4 border-2 border-amber-300">
+                <div wire:key="pending-edits-bar" class="m-4 p-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white shadow-xl flex flex-wrap items-center justify-between gap-4 border-2 border-amber-300">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-black text-base shadow-inner">
                             {{ count($pendingMemberEdits) }}
@@ -385,25 +474,100 @@
                             class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white transition-colors cursor-pointer">
                             Discard
                         </button>
-                        <button type="button" wire:click="submitFinalMemberUpdates"
-                            wire:loading.attr="disabled"
+                        <button type="button" wire:click="openFinalConfirmModal"
                             class="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-slate-900 bg-white hover:bg-amber-100 shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer">
-                            <span wire:loading.remove wire:target="submitFinalMemberUpdates" class="flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                Final Submit
-                            </span>
-                            <span wire:loading wire:target="submitFinalMemberUpdates" class="flex items-center gap-1.5">
-                                <svg class="animate-spin w-4 h-4 text-slate-900" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                Saving…
-                            </span>
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            Final Submit
                         </button>
                     </div>
                 </div>
             @endif
         </div>
     @endif
+    </div>
+
+    @if($showFinalConfirmModal)
+        <div wire:key="confirm-submit-modal" style="z-index: 99999999; display: flex;" class="fixed inset-0 overflow-y-auto bg-black/80 backdrop-blur-md items-center justify-center p-4">
+            <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-amber-200 dark:border-amber-800">
+            {{-- Header --}}
+            <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+                <div class="flex items-center gap-2.5 font-bold text-sm">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Confirm Final Submit</span>
+                </div>
+                <button type="button" wire:click="closeFinalConfirmModal" class="p-1 rounded-lg hover:bg-white/20 text-white transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            {{-- Body --}}
+            <div class="p-6 text-center space-y-4">
+                <div class="w-16 h-16 bg-amber-50 dark:bg-amber-950/30 rounded-full flex items-center justify-center mx-auto text-amber-500 border border-amber-200 dark:border-amber-800">
+                    <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <h3 class="text-sm font-extrabold text-gray-900 dark:text-gray-100">Are you sure you want to proceed?</h3>
+                <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 leading-relaxed px-2">
+                    All staged member edits will be permanently saved to the database. This action cannot be undone.
+                </p>
+            </div>
+            {{-- Footer Buttons --}}
+            <div class="flex items-center justify-center gap-3 px-5 py-4 bg-gray-50 dark:bg-gray-800/80 border-t border-gray-100 dark:border-gray-700">
+                <button type="button" wire:click="closeFinalConfirmModal"
+                    class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 transition cursor-pointer w-28">
+                    Go Back
+                </button>
+                <button type="button" wire:click="submitFinalMemberUpdates"
+                    class="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer w-44">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    Confirm &amp; Submit
+                </button>
+            </div>
+
+            </div>
+        </div>
+    @endif
 
     {{-- ══ STANDALONE DEDICATED MEMBER EDIT MODAL COMPONENT ═══════════ --}}
     <livewire:process-application.a-y-member-edit-modal />
 
+    <script>
+        function validateAYSearchForm(event) {
+            let dist = document.getElementById('selectedDistrict').value;
+            let type = document.getElementById('searchType').value;
+            let val = document.getElementById('searchValue').value.trim();
+
+            let errorDistrict = document.getElementById('error-district');
+            let errorValue = document.getElementById('error-value');
+
+            if (errorDistrict) errorDistrict.innerText = '';
+            if (errorValue) errorValue.innerText = '';
+
+            let hasError = false;
+            if (!dist) {
+                if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
+                hasError = true;
+            }
+            if (!val) {
+                if (errorValue) errorValue.innerText = 'Please enter a search value.';
+                hasError = true;
+            } else {
+                if (type === 'aadhaar_no' && val.length !== 12) {
+                    if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
+                    hasError = true;
+                } else if (type === 'mobile_no' && val.length !== 10) {
+                    if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
+                    hasError = true;
+                } else if (type === 'application_id' && val.length < 4) {
+                    if (errorValue) errorValue.innerText = 'Application ID must be at least 4 characters.';
+                    hasError = true;
+                }
+            }
+
+            if (hasError) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return false;
+            }
+            return true;
+        }
+    </script>
 </div>

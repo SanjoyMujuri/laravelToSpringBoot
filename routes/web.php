@@ -381,15 +381,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-ben-listing-report', 'index')->middleware('permission.redirect:canAyBenListingReport')->name('ay-ben-listing-report');
     });
 
-    // AY Application Search Module
-    Route::get('/ay-application-search', [AYApplicationSearchController::class, 'index'])->name('ay-application-search');
+    // Edit Non Applied Annapurna Application Module
+    Route::get('/edit-non-applied-annapurna-application', [AYApplicationSearchController::class, 'index'])->name('edit-non-applied-annapurna-application');
 });
-
-
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
-
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
-
 Route::controller(DocumentTestController::class)->group(function () {
     Route::get('/document-tester', 'index')->name('document-tester.index');
     Route::get('/document-tester/view/{response_id}', 'viewDocument')->name('document-tester.view');

@@ -15,13 +15,8 @@ class AYApplicationSearch extends Component
     // ── Search Fields ──────────────────────────────────────────────
     public string $searchType  = 'application_id'; // 'application_id' | 'mobile_no' | 'aadhaar_no'
     public string $searchValue = '';
-
-    // ── District fallback (shown when session has no district) ─────
-    /** Manually chosen district when lgd_session has no district_id */
     public ?string $selectedDistrict = null;
-    /** Populated from public/js/master-data/districts.js in mount() */
     public array $districts = [];
-
     // ── Resolved from lgd_session ──────────────────────────────────
     public ?int $districtId    = null;
     public ?int $blockId       = null;
@@ -36,22 +31,10 @@ class AYApplicationSearch extends Component
     public ?string $selectedFamilyId = null;
     public ?int $selectedFamilyDistrict = null;
     public bool    $showPreview      = false;
-
-    // ── Member Edit Modal & Staged Edits ──────────────────────────
-    public bool $showEditMemberModal = false;
-    public ?string $editingMemberId = null;
-    public ?string $editingFamilyId = null;
-    public ?int $editingLgdDistrictCode = null;
-    public ?string $editingMemberName = null;
-
-    // 3 Editable Fields
-    public string $editGender = 'F';
-    public string $editDob = '';
-    public string $editApplyingForAnnapurna = '0';
     public ?string $updateSuccessMsg = null;
-
     /** Staged pending edits: [ member_id => [ id, family_id, lgd_district_code, member_name, gender, date_of_birth, applying_for_annapurna_bhandar ] ] */
     public array $pendingMemberEdits = [];
+    public bool $showFinalConfirmModal = false;
     protected ?string $conn = null;
     public function mount(): void
     {
@@ -67,12 +50,6 @@ class AYApplicationSearch extends Component
     {
         $this->resolveConnection();
     }
-
-    /**
-     * Parse a JS master-data file (e.g. districts.js) and return an array
-     * of ['id' => ..., 'text' => ...] entries.
-     * Same approach used by SubmittedApplicationsList and similar components.
-     */
     private function getMasterDataArray(string $filename): array
     {
         $filePath = public_path('js/master-data/' . $filename);
@@ -102,11 +79,13 @@ class AYApplicationSearch extends Component
         }
         return $this->districtId;
     }
-
-    /** When user changes manual district dropdown, re-resolve DB connection and reset search results. */
     public function updatedSelectedDistrict(): void
     {
         $this->resolveConnection();
+        $this->resetSearchResults();
+    }
+    public function updatedSearchType(): void
+    {
         $this->resetSearchResults();
     }
 
@@ -136,7 +115,6 @@ class AYApplicationSearch extends Component
                 Log::warning('AYApplicationSearch: failed to decrypt district_id – ' . $e->getMessage());
             }
         }
-
         if (! empty($lgd['block_id'])) {
             try {
                 $this->blockId = (int) Crypt::decryptString($lgd['block_id']);
@@ -144,7 +122,6 @@ class AYApplicationSearch extends Component
                 // non-fatal
             }
         }
-
         if (! empty($lgd['subdivision_id'])) {
             try {
                 $this->subdivisionId = (int) Crypt::decryptString($lgd['subdivision_id']);
@@ -152,7 +129,6 @@ class AYApplicationSearch extends Component
                 // non-fatal
             }
         }
-
         // Fallback: try from Auth user
         if (! $this->districtId) {
             $user = Auth::user();
@@ -161,7 +137,6 @@ class AYApplicationSearch extends Component
             }
         }
     }
-
     private function resolveConnection(): void
     {
         try {
@@ -175,11 +150,6 @@ class AYApplicationSearch extends Component
             );
         }
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Validation
-    // ─────────────────────────────────────────────────────────────
-
     protected function rules(): array
     {
         $valueRules = match ($this->searchType) {
@@ -188,22 +158,15 @@ class AYApplicationSearch extends Component
             'application_id' => 'required|string|min:4|max:20',
             default          => 'required|string|min:1',
         };
-
         return [
             'searchType'  => 'required|in:application_id,mobile_no,aadhaar_no',
             'searchValue' => $valueRules,
         ];
     }
-
     protected $validationAttributes = [
         'searchValue' => 'search value',
         'searchType'  => 'search type',
     ];
-
-    // ─────────────────────────────────────────────────────────────
-    // Actions
-    // ─────────────────────────────────────────────────────────────
-
     public function search(): void
     {
         $startTime = microtime(true);
@@ -215,16 +178,12 @@ class AYApplicationSearch extends Component
         $this->selectedFamilyId = null;
         $this->expandedFamilyId = null;
         $this->familyMembers    = [];
-
         $this->validate();
-
         $effectiveDistrict = $this->effectiveDistrictId();
-
         if (! $effectiveDistrict) {
             $this->errorMsg = 'Please select a district before searching.';
             return;
         }
-
         try {
             $results = $this->fetchFamilies();
             $this->results   = $results;
@@ -234,7 +193,6 @@ class AYApplicationSearch extends Component
             $this->errorMsg = 'An error occurred while searching. Please try again.';
         }
     }
-
     public function clearSearch(): void
     {
         $this->resetSearchResults();
@@ -242,7 +200,6 @@ class AYApplicationSearch extends Component
             $this->selectedDistrict = (string) $this->districtId;
         }
     }
-
     public function toggleMembers(string $familyId, int $lgdDistrictCode): void
     {
         if ($this->expandedFamilyId === $familyId) {
@@ -269,10 +226,6 @@ class AYApplicationSearch extends Component
         $this->selectedFamilyId = null;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // Data fetching
-    // ─────────────────────────────────────────────────────────────
-
     private function fetchFamilies(): array
     {
         $districtId = (int) $this->effectiveDistrictId();
@@ -298,7 +251,10 @@ class AYApplicationSearch extends Component
                 END                   AS application_id,
                 fm.member_name        AS hof_name,
                 fm.mobile_no          AS contact_no,
-                fm.aadhaar_no         AS hof_aadhaar
+                fm.aadhaar_no         AS hof_aadhaar,
+                fm.epic_no            AS hof_epic,
+                fm.gender             AS hof_gender,
+                fm.applying_for_annapurna_bhandar AS hof_applying_for_annapurna
             FROM dbt_apy.families AS f
             INNER JOIN dbt_apy.family_members AS fm
                 ON fm.family_id = f.id
@@ -310,22 +266,16 @@ class AYApplicationSearch extends Component
         ";
 
         $params = ['district_id' => $districtId];
-
-        // Optional location constraints from session
         if ($this->blockId) {
             $baseSql .= ' AND f.lgd_block_mc_code = :block_id';
             $params['block_id'] = $this->blockId;
         }
-
         if ($this->subdivisionId) {
             $baseSql .= ' AND f.created_by_local_body_code = :subdivision_id';
             $params['subdivision_id'] = $this->subdivisionId;
         }
-
-        // Search-type specific filter
         switch ($this->searchType) {
             case 'application_id':
-                // Support both full "304XXXXX" and just serial digits
                 $numericVal = preg_replace('/[^0-9]/', '', $value);
                 if (strlen($numericVal) > 3 && (int) substr($numericVal, 0, 3) === $districtId) {
                     $serial = (int) substr($numericVal, 3);
@@ -339,7 +289,6 @@ class AYApplicationSearch extends Component
                 break;
 
             case 'mobile_no':
-                // Search on family_members mobile
                 $baseSql .= " AND EXISTS (
                     SELECT 1 FROM dbt_apy.family_members fm2
                     WHERE fm2.family_id = f.id
@@ -352,7 +301,6 @@ class AYApplicationSearch extends Component
                 break;
 
             case 'aadhaar_no':
-                // Search on family_members aadhaar
                 $baseSql .= " AND EXISTS (
                     SELECT 1 FROM dbt_apy.family_members fm2
                     WHERE fm2.family_id = f.id
@@ -364,11 +312,8 @@ class AYApplicationSearch extends Component
                 $params['aadhaar_no']   = $value;
                 break;
         }
-
-        $baseSql .= ' ORDER BY f.created_at DESC LIMIT 50';
-
+        $baseSql .= ' ORDER BY f.created_at DESC';
         $rows = DB::connection($this->conn)->select($baseSql, $params);
-
         return array_map(fn($r) => (array) $r, $rows);
     }
 
@@ -386,6 +331,8 @@ class AYApplicationSearch extends Component
                 'relation_with_head_of_family',
                 'aadhaar_no',
                 'mobile_no',
+                'epic_no',
+                'gender',
                 'next_level_role_id',
                 'application_status',
                 'detail_status',
@@ -399,28 +346,31 @@ class AYApplicationSearch extends Component
 
     public string $previewKey = '1';
 
-    // ─────────────────────────────────────────────────────────────
-    // Staged Edits Handlers (from AYMemberEditModal component)
-    // ─────────────────────────────────────────────────────────────
-
     #[On('memberEditStaged')]
-    public function handleMemberEditStaged(array $payload): void
-    {
-        if (empty($payload['id'])) {
-            return;
-        }
+    public function handleMemberEditStaged(
+        string $id,
+        string $family_id,
+        int $lgd_district_code,
+        string $member_name,
+        string $gender,
+        string $date_of_birth,
+        bool $applying_for_annapurna_bhandar
+    ): void {
+        $payload = [
+            'id'                           => $id,
+            'family_id'                    => $family_id,
+            'lgd_district_code'            => $lgd_district_code,
+            'member_name'                  => $member_name,
+            'gender'                       => $gender,
+            'date_of_birth'                => $date_of_birth,
+            'applying_for_annapurna_bhandar' => $applying_for_annapurna_bhandar,
+        ];
 
-        $memberId = $payload['id'];
-        $this->pendingMemberEdits[$memberId] = $payload;
-
-        $memberName = $payload['member_name'] ?? 'Member';
-        $this->updateSuccessMsg = "Changes for {$memberName} staged! Click 'Final Submit' at the bottom of the preview panel to save.";
-
+        $this->pendingMemberEdits[$id] = $payload;
+        $this->updateSuccessMsg = "Changes for {$member_name} staged! Click 'Final Submit' at the bottom of the preview panel to save.";
         // Ensure preview panel stays open!
         $this->showPreview = true;
-        if (! empty($payload['family_id'])) {
-            $this->selectedFamilyId = $payload['family_id'];
-        }
+        $this->selectedFamilyId = $family_id;
     }
 
     #[On('memberUpdatedDirectly')]
@@ -428,55 +378,10 @@ class AYApplicationSearch extends Component
     {
         $name = $payload['member_name'] ?? 'Member';
         $this->updateSuccessMsg = "Member '{$name}' has been updated directly in the database!";
-
         // Refresh search results & refresh preview
         $this->results = $this->fetchFamilies();
         $this->showPreview = true;
         $this->previewKey = uniqid();
-    }
-
-    public function closeEditMemberModal(): void
-    {
-        $this->showEditMemberModal = false;
-        $this->editingMemberId = null;
-        $this->editingFamilyId = null;
-        $this->editingLgdDistrictCode = null;
-        $this->editingMemberName = null;
-        $this->editGender = 'F';
-        $this->editDob = '';
-        $this->editApplyingForAnnapurna = '0';
-    }
-
-    /** Stage member edit into pendingMemberEdits array (does NOT save to DB yet) */
-    public function stageMemberEdit(): void
-    {
-        $this->validate([
-            'editGender' => 'required|in:M,F,Others',
-            'editDob' => 'required|date',
-            'editApplyingForAnnapurna' => 'required|in:0,1',
-        ], [
-            'editGender.required' => 'Please select gender.',
-            'editDob.required' => 'Please select date of birth.',
-            'editApplyingForAnnapurna.required' => 'Please select Annapurna status.',
-        ]);
-
-        if (! $this->editingMemberId || ! $this->editingLgdDistrictCode) {
-            return;
-        }
-
-        $this->pendingMemberEdits[$this->editingMemberId] = [
-            'id' => $this->editingMemberId,
-            'family_id' => $this->editingFamilyId,
-            'lgd_district_code' => $this->editingLgdDistrictCode,
-            'member_name' => $this->editingMemberName,
-            'gender' => $this->editGender,
-            'date_of_birth' => $this->editDob,
-            'applying_for_annapurna_bhandar' => ($this->editApplyingForAnnapurna === '1'),
-        ];
-
-        $memberName = $this->editingMemberName;
-        $this->closeEditMemberModal();
-        $this->updateSuccessMsg = "Changes for {$memberName} staged! Click 'Final Submit' below to apply changes to the database.";
     }
 
     public function removePendingMemberEdit(string $memberId): void
@@ -490,49 +395,238 @@ class AYApplicationSearch extends Component
         $this->updateSuccessMsg = null;
     }
 
-    /** Permanently update all staged member edits into database */
-    public function submitFinalMemberUpdates(): void
+    #[On('closeFinalConfirmModal')]
+    public function closeFinalConfirmModal(): void
+    {
+        $this->showFinalConfirmModal = false;
+    }
+
+    public function dismissUpdateSuccessMsg(): void
+    {
+        $this->updateSuccessMsg = null;
+    }
+
+    #[On('openFinalConfirmModal')]
+    public function openFinalConfirmModal(): void
     {
         if (empty($this->pendingMemberEdits)) {
             $this->errorMsg = 'No staged member changes to submit.';
             return;
         }
-
+        $this->showFinalConfirmModal = true;
+    }
+    /** Permanently update all staged member edits into database */
+    #[On('submitFinalMemberUpdates')]
+    public function submitFinalMemberUpdates(): void
+    {
+        if (empty($this->pendingMemberEdits)) {
+            $this->errorMsg = 'No staged member changes to submit.';
+            $this->showFinalConfirmModal = false;
+            return;
+        }
         try {
             $updatedCount = 0;
+            // Group edits by database write connection
+            $editsByConnection = [];
             foreach ($this->pendingMemberEdits as $memberId => $data) {
                 $lgdDistrictCode = (int) $data['lgd_district_code'];
                 $connWrite = ZoneDB::getWriteConnection($lgdDistrictCode);
+                $editsByConnection[$connWrite][] = [
+                    'member_id' => $memberId,
+                    'lgd_district_code' => $lgdDistrictCode,
+                    'data' => $data
+                ];
+            }
+            // Execute updates in a database transaction per connection
+            foreach ($editsByConnection as $connWriteName => $edits) {
+                // Cache repeatedly used inputs and connection instances
+                $now = now();
+                $userId = Auth::id();
+                $ipAddress = request()->ip();
 
-                DB::connection($connWrite)
-                    ->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereRaw('id = ?::uuid', [$memberId])
-                    ->update([
-                        'gender' => $data['gender'],
-                        'date_of_birth' => $data['date_of_birth'],
-                        'applying_for_annapurna_bhandar' => $data['applying_for_annapurna_bhandar'],
-                        'updated_at' => now(),
-                    ]);
-                $updatedCount++;
+                if (empty($edits)) {
+                    continue;
+                }
+
+                $firstEdit = $edits[0];
+                $lgdDistrictCode = $firstEdit['lgd_district_code'];
+                $connReadName = ZoneDB::getReadConnection($lgdDistrictCode);
+                $connRead = DB::connection($connReadName);
+                $connWrite = DB::connection($connWriteName);
+                $connWrite->beginTransaction();
+                try {
+                    $memberIds = array_column($edits, 'member_id');
+
+                    // Bulk fetch member records from the READ connection (no lockForUpdate since read replica)
+                    $members = $connRead->table('dbt_apy.family_members')
+                        ->whereIn('id', $memberIds)
+                        ->select([
+                            'id',
+                            'gender',
+                            'date_of_birth',
+                            'applying_for_annapurna_bhandar',
+                            'family_serial',
+                            'family_id',
+                            'lgd_district_code',
+                            'created_by_dist_code',
+                            'created_by_local_body_code',
+                            'create_mode'
+                        ])
+                        ->get()
+                        ->keyBy('id');
+
+                    // Bulk fetch app_serial and tmp_application_id for all relevant families from the READ connection
+                    $familyIds = $members->pluck('family_id')->filter()->unique()->toArray();
+                    $families = [];
+                    if (!empty($familyIds)) {
+                        $families = $connRead->table('dbt_apy.families')
+                            ->whereIn('id', $familyIds)
+                            ->select(['id', 'app_serial', 'tmp_application_id'])
+                            ->get()
+                            ->keyBy('id');
+                    }
+
+                    $auditLogs = [];
+
+                    foreach ($edits as $edit) {
+                        $memberId = $edit['member_id'];
+                        $lgdDistrictCode = $edit['lgd_district_code'];
+                        $data = $edit['data'];
+
+                        // Sanity validation check for staging data
+                        if (!isset($data['gender']) || $data['gender'] === '' || empty($data['date_of_birth'])) {
+                            Log::warning("AYApplicationSearch::submitFinalMemberUpdates - Invalid staging data format for member {$memberId}.", $data);
+                            continue;
+                        }
+
+                        if (!isset($members[$memberId])) {
+                            Log::warning("AYApplicationSearch::submitFinalMemberUpdates - Member {$memberId} not found in database.");
+                            continue;
+                        }
+
+                        $member = $members[$memberId];
+
+                        // Normalize date formats to avoid false positives (e.g. YYYY-MM-DD vs timestamp)
+                        $dbDob = $member->date_of_birth ? date('Y-m-d', strtotime($member->date_of_birth)) : null;
+                        $newDob = $data['date_of_birth'] ? date('Y-m-d', strtotime($data['date_of_birth'])) : null;
+
+                        // Normalize boolean values safely handling 't'/'f' string Hydration quirk
+                        $dbAy = filter_var($member->applying_for_annapurna_bhandar, FILTER_VALIDATE_BOOLEAN);
+                        $newAy = filter_var($data['applying_for_annapurna_bhandar'], FILTER_VALIDATE_BOOLEAN);
+
+                        $genderChanged = ($member->gender !== $data['gender']);
+                        $dobChanged = ($dbDob !== $newDob);
+                        $ayChanged = ($dbAy !== $newAy);
+
+                        $isChanged = $genderChanged || $dobChanged || $ayChanged;
+
+                        if (!$isChanged) {
+                            continue;
+                        }
+
+                        // Update family member details on the WRITE connection
+                        $affected = $connWrite->table('dbt_apy.family_members')
+                            ->where('id', $memberId)
+                            ->where('lgd_district_code', $lgdDistrictCode)
+                            ->update([
+                                'gender' => $data['gender'],
+                                'date_of_birth' => $data['date_of_birth'],
+                                'applying_for_annapurna_bhandar' => $data['applying_for_annapurna_bhandar'],
+                                'updated_at' => $now,
+                                'updated_by' => $userId,
+                            ]);
+
+                        if ($affected > 0) {
+                            $updatedCount++;
+
+                            $family = $families->get($member->family_id);
+                            $appSerial = $family->app_serial ?? null;
+                            $tmpApplicationId = $family->tmp_application_id ?? null;
+
+                            // Log diff only (changed fields) for cleaner audit trail
+                            $old_data = [];
+                            $new_data = [];
+                            if ($genderChanged) {
+                                $old_data['gender'] = $member->gender;
+                                $new_data['gender'] = $data['gender'];
+                            }
+                            if ($dobChanged) {
+                                $old_data['date_of_birth'] = $member->date_of_birth;
+                                $new_data['date_of_birth'] = $data['date_of_birth'];
+                            }
+                            if ($ayChanged) {
+                                $old_data['applying_for_annapurna_bhandar'] = $member->applying_for_annapurna_bhandar;
+                                $new_data['applying_for_annapurna_bhandar'] = $data['applying_for_annapurna_bhandar'];
+                            }
+
+                            // Collect audit trail record
+                            $auditLogs[] = [
+                                'tmp_application_id' => $tmpApplicationId,
+                                'lgd_district_code' => $member->lgd_district_code ?? null,
+                                'created_by_dist_code' => $member->created_by_dist_code ?? null,
+                                'created_by_local_body_code' => $member->created_by_local_body_code ?? null,
+                                'create_mode' => $member->create_mode ?? null,
+                                'op_type' => 'MEMBER_EDITED',
+                                'user_id' => $userId,
+                                'new_data' => json_encode($new_data, JSON_THROW_ON_ERROR), // json_encode is required as Query Builder insert does not cast arrays automatically
+                                'old_data' => json_encode($old_data, JSON_THROW_ON_ERROR),
+                                'remarks' => json_encode(['remark' => 'Member details edited in Search Edit Non Applied Flow'], JSON_THROW_ON_ERROR),
+                                'ip_address' => $ipAddress,
+                                'app_serial' => $appSerial,
+                                'family_serial' => $member->family_serial ?? null,
+                                'family_id' => $member->family_id,
+                                'member_id' => $member->id,
+                                'created_at' => $now,
+                                'updated_at' => $now,
+                                'updated_by' => $userId,
+                            ];
+                        }
+                    }
+
+                    // Perform batch chunk insertion of audit logs for memory safety on the WRITE connection
+                    if (!empty($auditLogs)) {
+                        foreach (array_chunk($auditLogs, 500) as $chunk) {
+                            $connWrite->table('dbt_apy.accept_reject_info')->insert($chunk);
+                        }
+                    }
+
+                    $connWrite->commit();
+                } catch (\Throwable $e) {
+                    $connWrite->rollBack();
+                    throw $e;
+                }
             }
 
-            $this->pendingMemberEdits = [];
-            $this->updateSuccessMsg = "All {$updatedCount} member updates have been successfully submitted and saved to the database.";
+            // Clear staging state
+            $this->pendingMemberEdits    = [];
+            $this->showFinalConfirmModal = false;
+            $this->showPreview           = false;
+            $this->selectedFamilyId      = null;
+            $this->results               = [];
+            $this->searched              = false;
+            $this->searchValue           = '';
+            $this->updateSuccessMsg      = null;
 
-            // Refresh search results & refresh preview component with fresh DB data
-            $this->results = $this->fetchFamilies();
-            $this->showPreview = true;
-            $this->previewKey = uniqid();
+            // Dispatch toastr success event directly to browser
+            $this->dispatch('toastr', [
+                'type' => 'success',
+                'message' => "{$updatedCount} member update(s) successfully saved to the database."
+            ]);
         } catch (\Throwable $e) {
-            Log::error('AYApplicationSearch::submitFinalMemberUpdates error – ' . $e->getMessage());
-            $this->errorMsg = 'Failed to submit member updates: ' . $e->getMessage();
+            dd($e->getMessage());
+            Log::error('AYApplicationSearch::submitFinalMemberUpdates failed', [
+                'exception' => $e,
+                'message' => $e->getMessage()
+            ]);
+            $this->showFinalConfirmModal = false;
+
+            // Dispatch toastr error event directly to browser
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Failed to save member updates: ' . $e->getMessage()
+            ]);
         }
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Render
-    // ─────────────────────────────────────────────────────────────
 
     public function render()
     {
