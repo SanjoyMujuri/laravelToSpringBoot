@@ -150,20 +150,26 @@
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 @if (in_array($member->next_level_role_id, [-100, -101, -102, -103]))
-                                @if(App\Helpers\WorkFlowPermissionHelper::canAyModifyStatus())
-                                <button type="button"
-                                    wire:click="openModal('{{ $member->id }}')"
-                                    wire:loading.attr="disabled"
-                                    wire:target="openModal('{{ $member->id }}')"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-orange-500 border border-orange-600 rounded-lg hover:bg-orange-600 transition shadow-sm disabled:opacity-75 disabled:cursor-not-allowed">
-                                    <i class="fas fa-edit" wire:loading.class="fa-spinner fa-spin" wire:loading.class.remove="fa-edit" wire:target="openModal('{{ $member->id }}')"></i>
-                                    Modify Status
-                                </button>
-                                @else
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-md shadow-sm">
-                                    <i class="fas fa-lock"></i> No Permission
-                                </span>
-                                @endif
+                                    @if ($isWholeFamilyRejected)
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded-md shadow-sm">
+                                            <i class="fas fa-users"></i> Whole Family Action
+                                        </span>
+                                    @else
+                                        @if(App\Helpers\WorkFlowPermissionHelper::canAyModifyStatus())
+                                        <button type="button"
+                                            wire:click="openModal('{{ $member->id }}')"
+                                            wire:loading.attr="disabled"
+                                            wire:target="openModal('{{ $member->id }}')"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-orange-500 border border-orange-600 rounded-lg hover:bg-orange-600 transition shadow-sm disabled:opacity-75 disabled:cursor-not-allowed">
+                                            <i class="fas fa-edit" wire:loading.class="fa-spinner fa-spin" wire:loading.class.remove="fa-edit" wire:target="openModal('{{ $member->id }}')"></i>
+                                            Modify Status
+                                        </button>
+                                        @else
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-md shadow-sm">
+                                            <i class="fas fa-lock"></i> No Permission
+                                        </span>
+                                        @endif
+                                    @endif
                                 @else
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-200 rounded-md shadow-sm">
                                     <i class="fas fa-info-circle"></i> No Action Needed
