@@ -725,7 +725,7 @@ class ApplicationStatusSearch extends Component
                 // Extra Application Details
                 'dob' => $res->date_of_birth ?? 'N/A',
                 'gender' => $res->gender ?? 'N/A',
-                'relation' => $res->relation_with_head_of_family ?? 'N/A',
+                'relation' => (!empty($res->relation_with_head_of_family) && $res->relation_with_head_of_family !== 'N/A') ? $res->relation_with_head_of_family : 'Self',
                 'epic_no' => $res->epic_no ?? 'N/A',
                 'ration_card' => $res->digital_ration_card_no ?? 'N/A',
                 'pan_no' => $res->pan_no ?? 'N/A',
