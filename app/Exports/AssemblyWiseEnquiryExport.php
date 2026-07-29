@@ -13,6 +13,8 @@ class AssemblyWiseEnquiryExport implements WithMultipleSheets
     protected $districtName;
     protected $assemblyNo;
     protected $generatedAt;
+    protected $blockName;
+    protected $gpWardName;
 
     public function __construct(
         object $summaryData,
@@ -20,7 +22,9 @@ class AssemblyWiseEnquiryExport implements WithMultipleSheets
         string $assemblyName,
         string $districtName,
         string $assemblyNo,
-        string $generatedAt
+        string $generatedAt,
+        string $blockName = 'ALL',
+        string $gpWardName = 'ALL'
     ) {
         $this->summaryData  = $summaryData;
         $this->records      = $records;
@@ -28,6 +32,8 @@ class AssemblyWiseEnquiryExport implements WithMultipleSheets
         $this->districtName = $districtName;
         $this->assemblyNo   = $assemblyNo;
         $this->generatedAt  = $generatedAt;
+        $this->blockName    = $blockName;
+        $this->gpWardName   = $gpWardName;
     }
 
     public function sheets(): array
@@ -42,7 +48,10 @@ class AssemblyWiseEnquiryExport implements WithMultipleSheets
             ),
             new AssemblyWiseEnquiryDataSheet(
                 $this->records,
-                $this->assemblyName
+                $this->assemblyName,
+                $this->districtName,
+                $this->blockName,
+                $this->gpWardName
             ),
         ];
     }

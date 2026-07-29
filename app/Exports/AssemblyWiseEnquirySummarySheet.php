@@ -67,7 +67,7 @@ class AssemblyWiseEnquirySummarySheet implements FromArray, WithTitle, WithStyle
             // Row 2 – main title (merged across cols A:F)
             ['ANNAPURNA SCHEME BENEFICIARY REPORT', '', '', '', '', ''],
             // Row 3 – assembly sub-title
-            ['Assembly Constituency: ' . $this->assemblyName . '(' . $this->assemblyNo . ')', '', '', '', '', ''],
+            ['Assembly Constituency: ' . ($this->assemblyName ?: 'ALL') . (!empty($this->assemblyNo) ? ' (' . $this->assemblyNo . ')' : ''), '', '', '', '', ''],
             // Row 4 – spacer
             [''],
             // Row 5 – section label

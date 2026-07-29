@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\DynamicTableExport;
+use App\Exports\AssemblyWiseEnquiryExport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Helpers\PdfReceiptHelper;
 
@@ -329,12 +330,7 @@ class AssemblyWiseEnquiryReportNew extends Component
 
     public function exportExcel()
     {
-        if (empty($this->selectedAssemblyId)) {
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select an Assembly first.']);
-            return;
-        }
-
-        if (empty($this->assembly_constituency_no)) {
+        if (empty($this->assembly_constituency_no) && !empty($this->selectedAssemblyId)) {
             $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
             if (!$selectedAssembly) {
                 $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
@@ -345,17 +341,165 @@ class AssemblyWiseEnquiryReportNew extends Component
             }
         }
 
-        if (empty($this->assembly_constituency_no)) {
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Could not resolve assembly. Please re-select.']);
+        if (empty($this->assembly_constituency_no) && empty($this->district_id) && empty($this->blockurban) && empty($this->gp_ward)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select location filter parameters first.']);
             return;
         }
 
-        return redirect()->to(
-            route('assembly-wise-enquiry-report.excel', [
-                'district_id' => $this->district_id,
-                'assembly_id' => $this->assembly_constituency_no,
-            ])
-        );
+        try {
+            ini_set('memory_limit', '4096M');
+            set_time_limit(0);
+
+            $this->ensureMapsLoaded();
+
+            $selectedAsmName = 'ALL';
+            if (!empty($this->assembly_constituency_no)) {
+                $selectedAsmName = $this->assembliesMap[$this->assembly_constituency_no]
+                    ?? $this->assembliesMap[(int) $this->assembly_constituency_no]
+                    ?? $this->assembly_constituency_no;
+            }
+
+            $districtName = !empty($this->district_id) ? ($this->districtsMap[$this->district_id] ?? (string) $this->district_id) : 'ALL';
+            $blockName    = !empty($this->blockurban) ? ($this->blocksMap[$this->blockurban] ?? (string) $this->blockurban) : 'ALL';
+            $gpWardName   = !empty($this->gp_ward) ? ($this->gpsMap[$this->gp_ward] ?? (string) $this->gp_ward) : 'ALL';
+
+            // Convert names to uppercase
+            $selectedAsmName = strtoupper($selectedAsmName);
+            $districtName    = strtoupper($districtName);
+            $blockName       = strtoupper($blockName);
+            $gpWardName      = strtoupper($gpWardName);
+
+            // ── Summary totals ──
+            $summaryTotalsQuery = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
+                ->select([
+                    DB::raw('COUNT(*) as total_records'),
+                    DB::raw("COUNT(CASE WHEN july_payment = true OR july_payment::text = '1' OR july_payment::text = 'true' THEN 1 END) as total_july_payment"),
+                    DB::raw("COUNT(CASE WHEN lb_data_paid_apy = true OR lb_data_paid_apy::text = '1' OR lb_data_paid_apy::text = 'true' THEN 1 END) as total_lb_paid_apy"),
+                    DB::raw("COUNT(CASE WHEN under_enquiry = true OR under_enquiry::text = '1' OR under_enquiry::text = 'true' THEN 1 END) as total_under_enquiry"),
+                    DB::raw("COUNT(CASE WHEN trim(coalesce(jks_id, '')) = '0000000000000' THEN 1 END) as total_pae_marking"),
+                    DB::raw("COUNT(CASE WHEN jks_id IS NOT NULL AND trim(jks_id) <> '' AND trim(jks_id) <> '0000000000000' THEN 1 END) as total_jks"),
+                    DB::raw("COUNT(CASE WHEN next_level_role_id < 0 THEN 1 END) as total_rejected"),
+                ]);
+
+            if (!empty($this->assembly_constituency_no)) {
+                $summaryTotalsQuery->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
+            }
+            if (!empty($this->district_id)) {
+                $summaryTotalsQuery->where('lgd_district_code', (int) $this->district_id);
+            }
+            if (!empty($this->blockurban)) {
+                $summaryTotalsQuery->where('lgd_block_mc_code', (int) $this->blockurban);
+            }
+            if (!empty($this->gp_ward)) {
+                $summaryTotalsQuery->where('lgd_gp_ward_code', (int) $this->gp_ward);
+            }
+
+            $summaryTotals = $summaryTotalsQuery->first();
+
+            if (!$summaryTotals || $summaryTotals->total_records == 0) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'No records found for the selected filters.']);
+                return;
+            }
+
+            // ── Full data with JOIN query ──
+            $params = [];
+            $whereClauses = [];
+
+            if (!empty($this->assembly_constituency_no)) {
+                $whereClauses[] = "fm.assembly_constituency_no = ?";
+                $params[] = (string) $this->assembly_constituency_no;
+            } else {
+                $whereClauses[] = "fm.assembly_constituency_no <> '' AND fm.assembly_constituency_no IS NOT NULL";
+            }
+
+            if (!empty($this->district_id)) {
+                $whereClauses[] = "fm.lgd_district_code = ?";
+                $params[] = (int) $this->district_id;
+            }
+
+            if (!empty($this->blockurban)) {
+                $whereClauses[] = "fm.lgd_block_mc_code = ?";
+                $params[] = (int) $this->blockurban;
+            }
+
+            if (!empty($this->gp_ward)) {
+                $whereClauses[] = "fm.lgd_gp_ward_code = ?";
+                $params[] = (int) $this->gp_ward;
+            }
+
+            $whereSql = implode(' AND ', $whereClauses);
+
+            $sql = <<<SQL
+SELECT
+    (fm.lgd_district_code::text || fm.app_serial::text)    AS app_serial,
+    fm.member_name,
+    fm.mobile_no,
+    fm.epic_no,
+    d.name                                                  AS district_name,
+    b.name                                                  AS block_name,
+    p.name                                                  AS panchayat_name,
+    fm.address,
+    ma.text                                                 AS assembly_text,
+    fm.july_payment,
+    fm.lb_data_paid_apy,
+    fm.assembly_constituency_no,
+    CASE
+        WHEN fm.next_level_role_id < 0                                   THEN 'District Rejected'
+        WHEN fm.jks_id IS NOT NULL AND fm.jks_id = '0000000000000'       THEN 'Offline Now Digitized'
+        WHEN fm.jks_id IS NOT NULL AND fm.jks_id <> '0000000000000'      THEN 'JKS'
+        WHEN fm.under_enquiry = TRUE                                     THEN 'Under Enquiry'
+    END AS beneficiary_status,
+    CASE
+        WHEN fm.next_level_role_id < 0                                                THEN 'District Rejected'
+        WHEN fm.next_level_role_id > 0  AND fm.next_level_role_id < 10               THEN 'Reverted for Correction'
+        WHEN fm.next_level_role_id = 10                                               THEN 'Submitted'
+        WHEN fm.next_level_role_id > 10 AND fm.next_level_role_id < 20               THEN 'Verification Pending'
+        WHEN fm.next_level_role_id >= 20 AND fm.next_level_role_id < 30              THEN 'Verified - Approval Pending'
+        WHEN fm.next_level_role_id = 30                                               THEN 'Approved'
+    END AS applicatation_status
+FROM cross_check.ac_wise_beneficiary_details_consolidate_new fm
+JOIN public.districts d
+    ON fm.lgd_district_code = d.lgd_code::numeric
+JOIN (
+    SELECT lgd_code::int, name FROM public.blocks
+    UNION ALL
+    SELECT lgd_code::int, name FROM public.municipalities
+) AS b
+    ON fm.lgd_block_mc_code = b.lgd_code::int
+JOIN (
+    SELECT lgd_code::int, name FROM public.panchayats
+    UNION ALL
+    SELECT lgd_code::int, name FROM public.wards
+) p
+    ON fm.lgd_gp_ward_code = p.lgd_code::int
+LEFT JOIN cross_check.mas_assemblies ma
+    ON fm.assembly_constituency_no = ma.id::text
+WHERE {$whereSql}
+ORDER BY d.name, b.name, p.name, fm.app_serial
+SQL;
+
+            $records = DB::connection('psql_conRead')->cursor($sql, $params);
+
+            $fileName = 'AC_Report_' . ($this->assembly_constituency_no ?: ($this->blockurban ?: ($this->gp_ward ?: $this->district_id))) . '.xlsx';
+
+            return Excel::download(
+                new AssemblyWiseEnquiryExport(
+                    $summaryTotals,
+                    $records,
+                    $selectedAsmName,
+                    $districtName,
+                    (string) $this->assembly_constituency_no,
+                    date('d-M-Y h:i:s A'),
+                    $blockName,
+                    $gpWardName
+                ),
+                $fileName
+            );
+        } catch (\Exception $e) {
+            Log::error('Assembly wise Excel export error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
+        }
     }
 
     public function exportCsv()
@@ -403,7 +547,7 @@ class AssemblyWiseEnquiryReportNew extends Component
                     "District: {$districtName}",
                     "Block/Municipality: {$blockNameFilter}",
                     "GP/Ward: {$gpNameFilter}",
-                    "Assembly: {$assemblyName}"
+
                 ]);
                 fputcsv($file, []); // Empty spacer line
 
@@ -413,7 +557,6 @@ class AssemblyWiseEnquiryReportNew extends Component
                     'Applicant Name',
                     'Mobile',
                     'EPIC No.',
-                    'District',
                     'June Paid',
                     'July Paid',
                     'Beneficiary Status',
@@ -509,7 +652,6 @@ class AssemblyWiseEnquiryReportNew extends Component
                         $row->member_name ?? 'N/A',
                         $row->mobile_no ?? 'N/A',
                         $row->epic_no ?? 'N/A',
-                        $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code,
                         $junePaid,
                         $julyPaid,
                         $beneficiaryStatus,
