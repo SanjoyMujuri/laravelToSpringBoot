@@ -1,4 +1,4 @@
-<div x-data="{ modalOpen: @entangle('isOpen'), confirmOpen: @entangle('showConfirmationModal') }">
+<div x-data="{ modalOpen: @entangle('isOpen'), confirmOpen: @entangle('showConfirmationModal'), mismatchData: @entangle('mismatches'), memberAadhaarNum: @entangle('memberAadhaar') }">
     <template x-teleport="body" wire:ignore>
         <div x-show="modalOpen && !confirmOpen"
                 class="fixed inset-0 z-[999999] overflow-y-auto bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
@@ -149,7 +149,7 @@
                     {{-- Body --}}
                     <div class="p-5 space-y-4">
                         <div class="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                            The entered member details do not match the eKYC data found in <strong>cross_check.rc_ekyc_data_for_apy</strong> for Aadhaar <strong class="font-mono">XXXX–XXXX–{{ !empty($memberAadhaar) ? substr($memberAadhaar, -4) : '—' }}</strong>.
+                            The entered member details do not match the eKYC data found in <strong>cross_check.rc_ekyc_data_for_apy</strong> for Aadhaar <strong class="font-mono">XXXX–XXXX–<span x-text="memberAadhaarNum ? memberAadhaarNum.slice(-4) : '—'"></span></strong>.
                         </div>
 
                         {{-- Comparison Table --}}
@@ -163,19 +163,13 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700 font-medium">
-                                    @foreach($mismatches as $key => $diff)
+                                    <template x-for="(diff, key) in mismatchData" :key="key">
                                         <tr class="bg-rose-50/40 dark:bg-rose-950/20">
-                                            <td class="py-2.5 px-3.5 font-bold text-gray-900 dark:text-gray-100">
-                                                {{ $diff['label'] }}
-                                            </td>
-                                            <td class="py-2.5 px-3.5 font-bold text-amber-800 dark:text-amber-300">
-                                                {{ $diff['aadhaar'] }}
-                                            </td>
-                                            <td class="py-2.5 px-3.5 font-bold text-rose-600 dark:text-rose-400">
-                                                {{ $diff['entered'] }}
-                                            </td>
+                                            <td class="py-2.5 px-3.5 font-bold text-gray-900 dark:text-gray-100" x-text="diff.label"></td>
+                                            <td class="py-2.5 px-3.5 font-bold text-amber-800 dark:text-amber-300" x-text="diff.aadhaar"></td>
+                                            <td class="py-2.5 px-3.5 font-bold text-rose-600 dark:text-rose-400" x-text="diff.entered"></td>
                                         </tr>
-                                    @endforeach
+                                    </template>
                                 </tbody>
                             </table>
                         </div>

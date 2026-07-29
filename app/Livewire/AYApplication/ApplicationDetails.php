@@ -3,6 +3,7 @@
 namespace App\Livewire\AYApplication;
 
 use Livewire\Component;
+use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use App\Facades\ZoneDB;
@@ -56,6 +57,17 @@ class ApplicationDetails extends Component
                 }
             }
         }
+    }
+
+    /**
+     * Fired by AYApplicationSearch::openPreview() when user clicks "Edit Details".
+     * Updates familyId + distCode so the component re-renders with the correct family.
+     */
+    #[On('loadApplicationDetails')]
+    public function loadApplicationDetails(string $familyId, int $distCode): void
+    {
+        $this->familyId = $familyId;
+        $this->distCode = $distCode;
     }
 
     public function render()

@@ -243,6 +243,12 @@ class AYApplicationSearch extends Component
         $family = collect($this->results)->firstWhere('family_id', $familyId);
         $this->selectedFamilyDistrict = (int) ($family['lgd_district_code'] ?? $family['created_by_dist_code'] ?? $this->effectiveDistrictId());
         $this->showPreview      = true;
+
+        // Notify the always-mounted ApplicationDetails child component to load the new family
+        $this->dispatch('loadApplicationDetails',
+            familyId: $familyId,
+            distCode: $this->selectedFamilyDistrict
+        );
     }
 
     public function closePreview(): void

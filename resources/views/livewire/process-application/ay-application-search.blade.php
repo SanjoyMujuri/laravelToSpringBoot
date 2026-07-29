@@ -448,12 +448,13 @@
                 </button>
             </div>
 
-            {{-- Nested child — Livewire 3 handles nested component props/remount via wire:key --}}
-            <div class="p-4">
+            {{-- Nested child — wire:ignore stops morph crashes AND prevents wire:model bleeding.    --}}
+            {{-- Data is loaded via Livewire 'loadApplicationDetails' event from openPreview().      --}}
+            <div class="p-4" wire:ignore>
                 <livewire:a-y-application.application-details
-                    wire:key="app-details-{{ $selectedFamilyId ?? 'empty' }}-{{ $previewKey }}"
-                    :familyId="$selectedFamilyId"
-                    :distCode="$selectedFamilyDistrict ?? $this->effectiveDistrictId()"
+                    wire:key="app-details-static"
+                    :familyId="null"
+                    :distCode="$this->effectiveDistrictId()"
                     :isApprover="false"
                     :isSearchEditFlow="true" />
             </div>
