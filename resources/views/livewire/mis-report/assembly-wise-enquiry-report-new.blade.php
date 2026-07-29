@@ -124,8 +124,6 @@
                     <th class="px-4 py-3 border-b">Member Name</th>
                     <th class="px-4 py-3 border-b">Mobile No</th>
                     <th class="px-4 py-3 border-b">EPIC No.</th>
-                    <th class="px-4 py-3 border-b">Block / MC</th>
-                    <th class="px-4 py-3 border-b">GP / Ward</th>
                     <th class="px-4 py-3 border-b">July Payment</th>
                     <th class="px-4 py-3 border-b">Under Enquiry</th>
                     <th class="px-4 py-3 border-b">JKS Status</th>
@@ -149,12 +147,6 @@
                     </td>
                     <td class="px-4 py-3 whitespace-nowrap">
                         {{ $row->epic_no ?? '—' }}
-                    </td>
-                    <td class="px-4 py-3">
-                        {{ $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code }}
-                    </td>
-                    <td class="px-4 py-3">
-                        {{ $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code }}
                     </td>
                     <td class="px-4 py-3">
                         @if($row->july_payment)
@@ -190,7 +182,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="10" class="text-center py-8 text-gray-500 dark:text-gray-400">
+                    <td colspan="9" class="text-center py-8 text-gray-500 dark:text-gray-400">
                         No family records found for the selected Assembly.
                     </td>
                 </tr>

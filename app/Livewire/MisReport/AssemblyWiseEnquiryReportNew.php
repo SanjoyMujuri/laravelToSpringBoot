@@ -106,17 +106,14 @@ class AssemblyWiseEnquiryReportNew extends Component
         if ($visibleDistrict) {
             $rules['district_id'] = 'required';
             $messages['district_id.required'] = 'The District field is required.';
-            return;
         }
         if ($visibleRuralUrban) {
             $rules['rural_urban'] = 'required';
             $messages['rural_urban.required'] = 'The Rural / Urban field is required.';
-            return;
         }
         if ($visibleSubdivision) {
             $rules['subdivision_id'] = 'required';
             $messages['subdivision_id.required'] = 'The Subdivision field is required.';
-            return;
         }
         if ($visibleBlock) {
             $rules['blockurban'] = 'required';
@@ -127,15 +124,12 @@ class AssemblyWiseEnquiryReportNew extends Component
             } else {
                 $messages['blockurban.required'] = 'The Block / Municipality field is required.';
             }
-            return;
         }
 
         if (!empty($rules)) {
             $validator = \Illuminate\Support\Facades\Validator::make($filters, $rules, $messages);
             if ($validator->fails()) {
-                foreach ($validator->errors()->all() as $error) {
-                    $this->dispatch('toastr', ['type' => 'error', 'message' => $error]);
-                }
+                $this->dispatch('toastr', ['type' => 'error', 'message' => $validator->errors()->first()]);
                 $this->showReport = false;
                 $this->totalRecords = 0;
                 return;
