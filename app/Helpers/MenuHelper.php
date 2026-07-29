@@ -406,6 +406,12 @@ class MenuHelper
                 'permission' => 'canAssemblyWiseEnquiryReport',
             ],
             [
+                'label' => 'Assembly Wise Enquiry Report (LGD Filter)',
+                'icon' => $icons['location_pin'],
+                'route' => 'assembly-wise-enquiry-report-new',
+                'permission' => 'canAssemblyWiseEnquiryReportNew',
+            ],
+            [
                 'label' => 'Paid On 3rd June Status MIS',
                 'icon' => $icons['report_chart'],
                 'route' => 'paid-on-3june-status-mis',

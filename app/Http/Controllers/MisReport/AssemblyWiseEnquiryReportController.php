@@ -18,6 +18,11 @@ class AssemblyWiseEnquiryReportController extends Controller
         return view('mis-report.assembly-wise-enquiry-report');
     }
 
+    public function indexNew(Request $request)
+    {
+        return view('mis-report.assembly-wise-enquiry-report-new');
+    }
+
     // ─────────────────────────────────────────────────────────────
     // EXCEL EXPORT  (2-sheet: Summary + Data)
     // Uses the JOIN-based query with computed beneficiary_status

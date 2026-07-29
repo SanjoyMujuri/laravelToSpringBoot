@@ -4,10 +4,8 @@ namespace App\Livewire\MisReport;
 
 use Livewire\Component;
 use Livewire\WithPagination;
-use Livewire\Attributes\On;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\DynamicTableExport;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -20,16 +18,6 @@ class AssemblyWiseEnquiryReport extends Component
     public $selectedAssemblyId = '';
     public $district_id = null;
     public $assembly_constituency_no = null;
-
-    // ── LGD Filter values received from FilterLgdMaster ──
-    public $rural_urban    = null;
-    public $subdivision_id = null;
-    public $blockurban     = null;
-    public $gp_ward        = null;
-
-    // ── Session-locked LGD district & Selected Filter District ──
-    public $sessionDistrictId = null;
-    public $filterDistrictId = null;
 
     // ── Only small, serialisable data as public properties ──
     public $assembliesList = [];
@@ -52,84 +40,13 @@ class AssemblyWiseEnquiryReport extends Component
 
     public function mount()
     {
-        // Apply session LGD lock (district) before loading assembly list.
-        $this->applySessionLgd();
+        // Only load the small assemblies list on mount — maps are loaded on demand.
         $this->loadAssembliesList();
-
-        if ($this->district_id || $this->blockurban) {
-            $this->fetchReportData();
-        }
-    }
-
-    /**
-     * Read session lgd_session to lock district (same pattern as other MIS reports).
-     */
-    protected function applySessionLgd(): void
-    {
-        $lgd = session('lgd_session', []);
-        if (!empty($lgd['district_id'])) {
-            try {
-                $this->sessionDistrictId = (int) Crypt::decryptString($lgd['district_id']);
-                // Pre-set district_id so report query also respects session lock
-                if (empty($this->district_id)) {
-                    $this->district_id = $this->sessionDistrictId;
-                }
-            } catch (\Exception $e) {
-                Log::warning('AssemblyWiseEnquiryReport: could not decrypt session district_id — ' . $e->getMessage());
-            }
-        }
-    }
-
-    #[On('filtersApplied')]
-    public function handleFiltersApplied(array $filters): void
-    {
-        $this->resetPage();
-
-        $this->district_id    = !empty($filters['district_id'])    ? (int)$filters['district_id']    : null;
-        $this->rural_urban    = !empty($filters['rural_urban'])    ? (int)$filters['rural_urban']    : null;
-        $this->subdivision_id = !empty($filters['subdivision_id']) ? (int)$filters['subdivision_id'] : null;
-        $this->blockurban     = !empty($filters['blockurban'])     ? (int)$filters['blockurban']     : null;
-        $this->gp_ward        = !empty($filters['gp_ward'])        ? (int)$filters['gp_ward']        : null;
-
-        $this->filterDistrictId = $this->district_id;
-        $this->loadAssembliesList();
-
-        if ($this->district_id || $this->blockurban || $this->gp_ward || $this->assembly_constituency_no) {
-            $this->fetchReportData();
-        } else {
-            $this->showReport = false;
-            $this->totalRecords = 0;
-        }
-    }
-
-    #[On('filter-cleared')]
-    public function handleFilterCleared(): void
-    {
-        $this->resetPage();
-        $this->district_id = null;
-        $this->rural_urban = null;
-        $this->subdivision_id = null;
-        $this->blockurban = null;
-        $this->gp_ward = null;
-        $this->assembly_constituency_no = null;
-        $this->selectedAssemblyId = '';
-        $this->showReport = false;
-        $this->totalRecords = 0;
     }
 
     protected function loadAssembliesList(): void
     {
         $rawAssemblies = $this->getMasterDataArray('assemblies.js', 'assemblies');
-
-        $targetDistrict = $this->filterDistrictId ?? $this->sessionDistrictId;
-
-        // If district filter or session district is present, filter assemblies by that district code
-        if (!empty($targetDistrict)) {
-            $rawAssemblies = array_values(array_filter($rawAssemblies, function ($asm) use ($targetDistrict) {
-                return (int)($asm['district_code'] ?? 0) === (int)$targetDistrict;
-            }));
-        }
-
         usort($rawAssemblies, function ($a, $b) {
             return strcmp($a['text'] ?? '', $b['text'] ?? '');
         });
@@ -220,28 +137,16 @@ class AssemblyWiseEnquiryReport extends Component
 
     public function fetchReportData(): void
     {
-        if (empty($this->assembly_constituency_no) && empty($this->district_id) && empty($this->blockurban) && empty($this->gp_ward)) {
+        if (empty($this->assembly_constituency_no)) {
             return;
         }
 
         try {
-            $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new');
+            $this->totalRecords = DB::connection('psql_conRead')
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
+                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no)
+                ->count();
 
-            if (!empty($this->assembly_constituency_no)) {
-                $query->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
-            }
-            if (!empty($this->gp_ward)) {
-                $query->where('lgd_gp_ward_code', (int) $this->gp_ward);
-            }
-            if (!empty($this->blockurban)) {
-                $query->where('lgd_block_mc_code', (int) $this->blockurban);
-            }
-            if (!empty($this->district_id)) {
-                $query->where('lgd_district_code', (int) $this->district_id);
-            }
-
-            $this->totalRecords = $query->count();
             $this->showReport = true;
             $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
         } catch (\Exception $e) {
@@ -311,9 +216,20 @@ class AssemblyWiseEnquiryReport extends Component
 
     public function exportCsv()
     {
-        if (empty($this->assembly_constituency_no) && empty($this->district_id) && empty($this->blockurban) && empty($this->gp_ward)) {
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select location filter parameters first.']);
+        if (empty($this->selectedAssemblyId)) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select an Assembly first.']);
             return;
+        }
+
+        if (empty($this->assembly_constituency_no)) {
+            $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId);
+            if (!$selectedAssembly) {
+                $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
+            }
+            if ($selectedAssembly) {
+                $this->district_id = (int) $selectedAssembly['district_code'];
+                $this->assembly_constituency_no = (string) $selectedAssembly['id'];
+            }
         }
 
         try {
@@ -323,22 +239,10 @@ class AssemblyWiseEnquiryReport extends Component
             $this->ensureMapsLoaded();
 
             $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new');
+                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
+                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
-            if (!empty($this->assembly_constituency_no)) {
-                $query->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
-            }
-            if (!empty($this->gp_ward)) {
-                $query->where('lgd_gp_ward_code', (int) $this->gp_ward);
-            }
-            if (!empty($this->blockurban)) {
-                $query->where('lgd_block_mc_code', (int) $this->blockurban);
-            }
-            if (!empty($this->district_id)) {
-                $query->where('lgd_district_code', (int) $this->district_id);
-            }
-
-            $fileName = 'AC_Report_' . ($this->assembly_constituency_no ?? $this->district_id ?? 'LGD') . '.csv';
+            $fileName = 'AC_Report_' . $this->assembly_constituency_no . '.csv';
 
             return response()->streamDownload(function () use ($query) {
                 $file = fopen('php://output', 'w');
@@ -561,33 +465,17 @@ class AssemblyWiseEnquiryReport extends Component
         $records = collect();
         $selectedAssemblyName = $this->assembly_constituency_no;
 
-        if ($this->showReport && (!empty($this->assembly_constituency_no) || !empty($this->district_id) || !empty($this->blockurban) || !empty($this->gp_ward))) {
+        if ($this->showReport && !empty($this->assembly_constituency_no)) {
             // Load maps only when rendering the data table (not on initial page load)
             $this->ensureMapsLoaded();
-            if (!empty($this->assembly_constituency_no)) {
-                $selectedAssemblyName = $this->assembliesMap[$this->assembly_constituency_no]
-                    ?? $this->assembliesMap[(int) $this->assembly_constituency_no]
-                    ?? $this->assembly_constituency_no;
-            } else {
-                $selectedAssemblyName = 'All Assemblies (District LGD: ' . $this->district_id . ')';
-            }
+            $selectedAssemblyName = $this->assembliesMap[$this->assembly_constituency_no]
+                ?? $this->assembliesMap[(int) $this->assembly_constituency_no]
+                ?? $this->assembly_constituency_no;
 
             try {
                 $query = DB::connection('psql_conRead')
-                    ->table('cross_check.ac_wise_beneficiary_details_consolidate_new');
-
-                if (!empty($this->assembly_constituency_no)) {
-                    $query->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
-                }
-                if (!empty($this->gp_ward)) {
-                    $query->where('lgd_gp_ward_code', (int) $this->gp_ward);
-                }
-                if (!empty($this->blockurban)) {
-                    $query->where('lgd_block_mc_code', (int) $this->blockurban);
-                }
-                if (!empty($this->district_id)) {
-                    $query->where('lgd_district_code', (int) $this->district_id);
-                }
+                    ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
+                    ->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
 
                 $query->select([
                     'member_name',

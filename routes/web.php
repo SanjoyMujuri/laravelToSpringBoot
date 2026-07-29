@@ -325,6 +325,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('gp-ward-wise-enquiry-queue-report', [GpWardWiseEnquiryQueueReportController::class, 'index'])->middleware('permission.redirect:canGpWardWiseEnquiryQueueReport')->name('gp-ward-wise-enquiry-queue-report');
     Route::get('assembly-wise-enquiry-report', [AssemblyWiseEnquiryReportController::class, 'index'])->middleware('permission.redirect:canAssemblyWiseEnquiryReport')->name('assembly-wise-enquiry-report');
+    Route::get('assembly-wise-enquiry-report-new', [AssemblyWiseEnquiryReportController::class, 'indexNew'])->middleware('permission.redirect:canAssemblyWiseEnquiryReportNew')->name('assembly-wise-enquiry-report-new');
     Route::get('assembly-wise-enquiry-report-excel', [AssemblyWiseEnquiryReportController::class, 'exportExcel'])->name('assembly-wise-enquiry-report.excel');
     Route::get('assembly-wise-enquiry-report-pdf', [AssemblyWiseEnquiryReportController::class, 'exportPdf'])->name('assembly-wise-enquiry-report.pdf');
     Route::get('assembly-wise-enquiry-report-print', [AssemblyWiseEnquiryReportController::class, 'printReport'])->name('assembly-wise-enquiry-report.print');
