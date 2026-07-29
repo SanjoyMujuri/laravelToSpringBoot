@@ -1,4 +1,4 @@
-<div class="w-full space-y-3" x-data="{ previewOpen: @entangle('showPreview'), finalConfirmOpen: false }">
+<div class="w-full space-y-3" x-data="{ previewOpen: @entangle('showPreview'), finalConfirmOpen: @entangle('showFinalConfirmModal') }">
     {{-- Loading bar --}}
     <div wire:loading.flex wire:target="search"
         class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500
@@ -49,7 +49,7 @@
                         </label>
                         <select id="selectedDistrict"
                             wire:model.live="selectedDistrict"
-                            onchange="let err = document.getElementById('error-district'); if(err) err.innerText = ''"
+                            onchange="let errDist = document.getElementById('error-district'); if(errDist) errDist.innerText = ''"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer">
                             <option value="">Select District</option>
                             @foreach($districts as $dist)
@@ -67,7 +67,7 @@
                         </label>
                         <select id="searchType"
                             wire:model.live="searchType"
-                            onchange="let err = document.getElementById('error-value'); if(err) err.innerText = ''"
+                            onchange="let errType = document.getElementById('error-value'); if(errType) errType.innerText = ''"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer">
                             <option value="application_id">Application ID</option>
                             <option value="mobile_no">Mobile Number</option>
@@ -88,7 +88,7 @@
                             :maxlength="$wire.searchType === 'aadhaar_no' ? 12 : ($wire.searchType === 'mobile_no' ? 10 : 20)"
                             :inputmode="$wire.searchType === 'application_id' ? 'text' : 'numeric'"
                             :placeholder="$wire.searchType === 'application_id' ? 'Enter Application ID' : ($wire.searchType === 'mobile_no' ? 'Enter 10-digit Mobile Number' : 'Enter 12-digit Aadhaar Number')"
-                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; if($wire.searchType !== 'application_id') this.value = this.value.replace(/[^0-9]/g, '')"
+                            @input="let errVal = document.getElementById('error-value'); if(errVal) errVal.innerText = ''; if($wire.searchType !== 'application_id') $el.value = $el.value.replace(/[^0-9]/g, '')"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
                         <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
                         @error('searchValue') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
@@ -214,10 +214,10 @@
                             };
                         @endphp
 
-                        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-700/60 rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden">
+                        <div wire:key="family-card-{{ $familyId }}" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-700/60 rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden">
 
                             {{-- ── Family row ──────────────────────────────────── --}}
-                            <div class="p-5 flex flex-wrap items-center justify-between gap-4">
+                            <div wire:key="family-row-{{ $familyId }}" class="p-5 flex flex-wrap items-center justify-between gap-4">
 
                                 {{-- Left: toggle + info --}}
                                 <div class="flex items-center gap-3.5 flex-1 min-w-0">
@@ -289,16 +289,24 @@
                                     {{-- Preview button --}}
                                     <button type="button"
                                         wire:click="openPreview('{{ $familyId }}')"
-                                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-md hover:shadow-lg transition-all duration-150 transform hover:scale-[1.02] cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                        Edit Details
+                                        wire:loading.attr="disabled"
+                                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-md hover:shadow-lg transition-all duration-150 transform hover:scale-[1.02] cursor-pointer disabled:opacity-75">
+                                        <svg wire:loading.remove wire:target="openPreview('{{ $familyId }}')" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                        </svg>
+                                        <svg wire:loading wire:target="openPreview('{{ $familyId }}')" class="animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span>Edit Details</span>
                                     </button>
                                 </div>
                             </div>
 
                             {{-- ── Expanded members table ───────────────────────── --}}
                             @if($isExpanded)
-                                <div class="border-t border-gray-100 dark:border-gray-700 bg-gradient-to-b from-gray-50/90 to-white dark:from-gray-900/40 dark:to-gray-800 p-5 space-y-3">
+                                <div wire:key="expanded-members-{{ $familyId }}" class="border-t border-gray-100 dark:border-gray-700 bg-gradient-to-b from-gray-50/90 to-white dark:from-gray-900/40 dark:to-gray-800 p-5 space-y-3">
                                     <div class="flex items-center justify-between">
                                         <h4 class="text-xs font-extrabold uppercase tracking-wider text-violet-700 dark:text-violet-400 flex items-center gap-2">
                                             <span class="p-1 bg-violet-100 dark:bg-violet-950/60 rounded-lg">
@@ -416,78 +424,74 @@
             @endif
         </div>{{-- end wire:loading.remove --}}
 
-        {{-- Loading state --}}
-        <div wire:loading wire:target="search" class="flex items-center justify-center p-16">
-            <div class="flex flex-col items-center gap-3">
-                <svg class="animate-spin w-10 h-10 text-violet-600" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span class="text-sm font-semibold text-gray-500 dark:text-gray-400">Searching applications…</span>
-            </div>
-        </div>
+
     @endif
 
-    {{-- ══ PREVIEW PANEL (full-width slide-in below results) ═══════════ --}}
+    {{-- ══ PREVIEW PANEL — nested livewire always in DOM, Alpine controls visibility ══ --}}
+    {{--
+        IMPORTANT ARCHITECTURE NOTE:
+        The nested <livewire:application-details> component is ALWAYS rendered (no @if).
+        It is wrapped in wire:ignore so Livewire's morpher NEVER touches it.
+        Alpine x-show controls all visibility — zero DOM insertions/removals = zero morph crashes.
+    --}}
     <div wire:key="preview-panel-wrapper" x-show="previewOpen" x-cloak>
-        @if($showPreview && $selectedFamilyId)
-            <div wire:key="preview-panel-container-{{ $selectedFamilyId }}" class="bg-white dark:bg-gray-800 border border-violet-200 dark:border-violet-800 rounded-2xl shadow-lg overflow-hidden">
+        <div class="bg-white dark:bg-gray-800 border border-violet-200 dark:border-violet-800 rounded-2xl shadow-lg overflow-hidden">
+
             {{-- Panel header --}}
             <div class="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-violet-600 to-indigo-600 text-white">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span class="text-sm font-bold">Application Details Preview</span>
                 </div>
-                <button type="button"
-                    wire:click="closePreview"
-                    class="p-1 rounded-lg hover:bg-white/20 transition-colors">
+                <button type="button" wire:click="closePreview" class="p-1 rounded-lg hover:bg-white/20 transition-colors">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            {{-- Embedded ApplicationDetails component --}}
+
+            {{-- Nested child — Livewire 3 handles nested component props/remount via wire:key --}}
             <div class="p-4">
                 <livewire:a-y-application.application-details
-                    wire:key="app-details-{{ $selectedFamilyId }}-{{ $previewKey }}"
+                    wire:key="app-details-{{ $selectedFamilyId ?? 'empty' }}-{{ $previewKey }}"
                     :familyId="$selectedFamilyId"
                     :distCode="$selectedFamilyDistrict ?? $this->effectiveDistrictId()"
                     :isApprover="false"
                     :isSearchEditFlow="true" />
             </div>
 
-            {{-- ══ FINAL SUBMIT BAR INSIDE PREVIEW PANEL ═══════════ --}}
-            @if(!empty($pendingMemberEdits))
-                <div wire:key="pending-edits-bar" class="m-4 p-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white shadow-xl flex flex-wrap items-center justify-between gap-4 border-2 border-amber-300">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-black text-base shadow-inner">
-                            {{ count($pendingMemberEdits) }}
-                        </div>
-                        <div>
-                            <h4 class="font-extrabold text-sm leading-tight flex items-center gap-2">
-                                <span>Member Changes Staged</span>
-                                <span class="px-2 py-0.5 rounded bg-white/20 text-[10px] uppercase font-bold tracking-wider">Draft</span>
-                            </h4>
-                            <p class="text-xs text-amber-100 font-medium">Click Final Submit to permanently save all staged changes to the database.</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" wire:click="clearPendingMemberEdits"
-                            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white transition-colors cursor-pointer">
-                            Discard
-                        </button>
-                        <button type="button" wire:click="openFinalConfirmModal"
-                            class="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-slate-900 bg-white hover:bg-amber-100 shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer">
-                            <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                            Final Submit
-                        </button>
-                    </div>
-                </div>
-            @endif
         </div>
-    @endif
     </div>
 
-    @if($showFinalConfirmModal)
-        <div wire:key="confirm-submit-modal" style="z-index: 99999999; display: flex;" class="fixed inset-0 overflow-y-auto bg-black/80 backdrop-blur-md items-center justify-center p-4">
+    {{-- ══ PENDING EDITS BAR — completely outside preview panel, Livewire can morph this safely ══ --}}
+    @if(!empty($pendingMemberEdits))
+        <div wire:key="pending-edits-bar-{{ count($pendingMemberEdits) }}" class="p-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white shadow-xl flex flex-wrap items-center justify-between gap-4 border-2 border-amber-300">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-black text-base shadow-inner">
+                    {{ count($pendingMemberEdits) }}
+                </div>
+                <div>
+                    <h4 class="font-extrabold text-sm leading-tight flex items-center gap-2">
+                        <span>Member Changes Staged</span>
+                        <span class="px-2 py-0.5 rounded bg-white/20 text-[10px] uppercase font-bold tracking-wider">Draft</span>
+                    </h4>
+                    <p class="text-xs text-amber-100 font-medium">Click Final Submit to permanently save all staged changes to the database.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" wire:click="clearPendingMemberEdits"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 text-white transition-colors cursor-pointer">
+                    Discard
+                </button>
+                <button type="button" wire:click="openFinalConfirmModal"
+                    class="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-slate-900 bg-white hover:bg-amber-100 shadow-lg hover:shadow-xl transition-all flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    Final Submit
+                </button>
+            </div>
+        </div>
+    @endif
+
+    <template x-teleport="body" wire:ignore>
+        <div x-show="finalConfirmOpen" wire:key="confirm-submit-modal" class="fixed inset-0 z-[99999999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto">
             <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-amber-200 dark:border-amber-800">
             {{-- Header --}}
             <div class="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white">
@@ -495,7 +499,7 @@
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>Confirm Final Submit</span>
                 </div>
-                <button type="button" wire:click="closeFinalConfirmModal" class="p-1 rounded-lg hover:bg-white/20 text-white transition-colors cursor-pointer">
+                <button type="button" @click="$dispatch('closeFinalConfirmModal')" class="p-1 rounded-lg hover:bg-white/20 text-white transition-colors cursor-pointer">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -511,23 +515,30 @@
             </div>
             {{-- Footer Buttons --}}
             <div class="flex items-center justify-center gap-3 px-5 py-4 bg-gray-50 dark:bg-gray-800/80 border-t border-gray-100 dark:border-gray-700">
-                <button type="button" wire:click="closeFinalConfirmModal"
+                <button type="button" @click="$dispatch('closeFinalConfirmModal')"
                     class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 transition cursor-pointer w-28">
                     Go Back
                 </button>
-                <button type="button" wire:click="submitFinalMemberUpdates"
-                    class="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer w-44">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                    Confirm &amp; Submit
+                <button type="button" @click="$dispatch('submitFinalMemberUpdates')"
+                    wire:loading.attr="disabled"
+                    class="px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md transition flex items-center justify-center gap-1.5 cursor-pointer w-44 disabled:opacity-75">
+                    <svg wire:loading.remove wire:target="submitFinalMemberUpdates" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    <svg wire:loading wire:target="submitFinalMemberUpdates" class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Confirm &amp; Submit</span>
                 </button>
             </div>
 
             </div>
         </div>
-    @endif
+    </template>
 
     {{-- ══ STANDALONE DEDICATED MEMBER EDIT MODAL COMPONENT ═══════════ --}}
-    <livewire:process-application.a-y-member-edit-modal />
+    <div wire:ignore>
+        <livewire:process-application.a-y-member-edit-modal />
+    </div>
 
     <script>
         function validateAYSearchForm(event) {

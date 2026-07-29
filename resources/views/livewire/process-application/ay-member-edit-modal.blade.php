@@ -1,7 +1,6 @@
 <div x-data="{ modalOpen: @entangle('isOpen'), confirmOpen: @entangle('showConfirmationModal') }">
-    @if($isOpen)
-        <template x-teleport="body">
-            <div x-show="modalOpen && !confirmOpen"
+    <template x-teleport="body" wire:ignore>
+        <div x-show="modalOpen && !confirmOpen"
                 class="fixed inset-0 z-[999999] overflow-y-auto bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 scale-95"
@@ -122,12 +121,10 @@
                 </div>
             </div>
         </template>
-    @endif
 
     {{-- ══ AADHAAR eKYC MISMATCH CONFIRMATION MODAL ════════════════════════ --}}
-    @if($showConfirmationModal)
-        <template x-teleport="body">
-            <div x-show="confirmOpen"
+    <template x-teleport="body" wire:ignore>
+        <div x-show="confirmOpen"
                 class="fixed inset-0 z-[9999999] overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 scale-95"
@@ -204,5 +201,4 @@
                 </div>
             </div>
         </template>
-    @endif
 </div>

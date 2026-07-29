@@ -36,6 +36,7 @@ class AYApplicationSearch extends Component
     public array $pendingMemberEdits = [];
     public bool $showFinalConfirmModal = false;
     protected ?string $conn = null;
+
     public function mount(): void
     {
         $this->districts = $this->getMasterDataArray('districts.js');
@@ -44,6 +45,29 @@ class AYApplicationSearch extends Component
             $this->selectedDistrict = (string) $this->districtId;
         }
         $this->resolveConnection();
+
+        // Always start fresh — reset all search/preview/staging state on page load
+        $this->results              = [];
+        $this->searched             = false;
+        $this->searchValue          = '';
+        $this->searchTime           = null;
+        $this->errorMsg             = null;
+        $this->expandedFamilyId     = null;
+        $this->familyMembers        = [];
+        $this->showPreview          = false;
+        $this->selectedFamilyId     = null;
+        $this->selectedFamilyDistrict = null;
+        $this->updateSuccessMsg     = null;
+        $this->pendingMemberEdits   = [];
+        $this->showFinalConfirmModal = false;
+
+        // Show toastr success notification if redirected after a successful save
+        if (session()->has('search_success')) {
+            $this->dispatch('toastr', [
+                'type'    => 'success',
+                'message' => session()->pull('search_success'),
+            ]);
+        }
     }
 
     public function boot(): void
@@ -140,8 +164,9 @@ class AYApplicationSearch extends Component
     private function resolveConnection(): void
     {
         try {
-            $this->conn = $this->districtId
-                ? ZoneDB::getReadConnection($this->districtId)
+            $effDistrict = $this->effectiveDistrictId();
+            $this->conn = $effDistrict
+                ? ZoneDB::getReadConnection($effDistrict)
                 : ZoneDB::getReadConnection();
         } catch (\Throwable $e) {
             $this->conn = config(
@@ -367,7 +392,14 @@ class AYApplicationSearch extends Component
         ];
 
         $this->pendingMemberEdits[$id] = $payload;
-        $this->updateSuccessMsg = "Changes for {$member_name} staged! Click 'Final Submit' at the bottom of the preview panel to save.";
+        $this->updateSuccessMsg = null; // Do not show persistent green banner on staging
+
+        // Dispatch temporary auto-dismissing toastr notification instead
+        $this->dispatch('toastr', [
+            'type' => 'info',
+            'message' => "Changes for {$member_name} staged as draft."
+        ]);
+
         // Ensure preview panel stays open!
         $this->showPreview = true;
         $this->selectedFamilyId = $family_id;
@@ -600,20 +632,12 @@ class AYApplicationSearch extends Component
             // Clear staging state
             $this->pendingMemberEdits    = [];
             $this->showFinalConfirmModal = false;
-            $this->showPreview           = false;
-            $this->selectedFamilyId      = null;
-            $this->results               = [];
-            $this->searched              = false;
-            $this->searchValue           = '';
-            $this->updateSuccessMsg      = null;
 
-            // Dispatch toastr success event directly to browser
-            $this->dispatch('toastr', [
-                'type' => 'success',
-                'message' => "{$updatedCount} member update(s) successfully saved to the database."
-            ]);
+            // Redirect to the same page to avoid complex DOM morphing conflicts.
+            // Flash session so the success toastr fires on reload.
+            session()->flash('search_success', "{$updatedCount} member update(s) successfully saved to the database.");
+            $this->redirect(route('edit-non-applied-annapurna-application'), navigate: false);
         } catch (\Throwable $e) {
-            dd($e->getMessage());
             Log::error('AYApplicationSearch::submitFinalMemberUpdates failed', [
                 'exception' => $e,
                 'message' => $e->getMessage()

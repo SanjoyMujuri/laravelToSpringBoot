@@ -143,9 +143,11 @@ class AYMemberEditModal extends Component
             }
 
             $this->isOpen = true;
+            $this->dispatch('member-edit-modal-opened');
         } catch (\Throwable $e) {
             Log::error('AYMemberEditModal::openModal error – ' . $e->getMessage());
             $this->errorMsg = 'Could not load member: ' . $e->getMessage();
+            $this->dispatch('member-edit-modal-opened');
         }
     }
 
