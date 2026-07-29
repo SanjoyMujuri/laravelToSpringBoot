@@ -19,30 +19,34 @@ use Maatwebsite\Excel\Events\AfterSheet;
 class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHeadings, WithStyles, WithColumnWidths, WithStrictNullComparison, WithEvents
 {
     protected $records;
-    protected $assemblyName;
     protected $districtName;
     protected $blockName;
     protected $gpWardName;
+    protected $assemblyName;
 
-    const HEADER_BG    = '8B1A1A';  // dark red matching PDF
+    const HEADER_BG    = '8B1A1A'; // Dark red header
     const HEADER_FONT  = 'FFFFFF';
     const BORDER_COLOR = 'CCCCCC';
 
     /**
-     * @param iterable $records  Accepts Collection or LazyCollection (DB::cursor)
+     * @param iterable $records       Accepts Collection or LazyCollection (DB::cursor)
+     * @param string   $districtName  Resolved district name
+     * @param string   $blockName     Resolved block/municipality name
+     * @param string   $gpWardName    Resolved GP/ward name
+     * @param string   $assemblyName  Resolved assembly name
      */
     public function __construct(
         iterable $records,
-        string $assemblyName,
-        string $districtName = '',
-        string $blockName = 'ALL',
-        string $gpWardName = 'ALL'
+        string $districtName = 'ALL',
+        string $blockName    = 'ALL',
+        string $gpWardName   = 'ALL',
+        string $assemblyName = 'ALL'
     ) {
         $this->records      = $records;
-        $this->assemblyName = $assemblyName;
         $this->districtName = $districtName;
         $this->blockName    = $blockName;
         $this->gpWardName   = $gpWardName;
+        $this->assemblyName = $assemblyName;
     }
 
     public function title(): string
@@ -50,20 +54,27 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
         return 'Beneficiary Data';
     }
 
+    /**
+     * Returns the top header rows followed by the column header row.
+     * Row 1: Report title
+     * Row 2: District
+     * Row 3: Block/Municipality | GP/Ward
+     * Row 4: Column headers
+     */
     public function headings(): array
     {
-        $reportTitle  = 'Enquiry Queue Report For Annapurna Yojana';
-        $districtLine = 'District: ' . ($this->districtName ?: 'ALL');
-        $blockGpLine  = 'Block/Municipality: ' . ($this->blockName ?: 'ALL') . ' | GP/Ward: ' . ($this->gpWardName ?: 'ALL');
+        $blank = array_fill(0, 10, ''); // 10 empty cells to pad to 11 columns
 
         return [
-            // Row 1: Title
-            [$reportTitle, '', '', '', '', '', '', '', '', '', ''],
-            // Row 2: District
-            [$districtLine, '', '', '', '', '', '', '', '', '', ''],
-            // Row 3: Block/GP Info
-            [$blockGpLine, '', '', '', '', '', '', '', '', '', ''],
-            // Row 4: Column headers matching user image
+            // Row 1 – Title
+            array_merge(['Applicant List For Annapurna Yojana'], $blank),
+            // Row 2 – District
+            array_merge(['District: ' . ($this->districtName ?: 'ALL')], $blank),
+            // Row 3 – Block & GP/Ward
+            array_merge([
+                'Block/Municipality: ' . ($this->blockName ?: 'ALL') . ' | GP/Ward: ' . ($this->gpWardName ?: 'ALL'),
+            ], $blank),
+            // Row 4 – Column headers
             [
                 'Sl. No.',
                 'ApplicationNo.',
@@ -81,42 +92,57 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
     }
 
     /**
-     * Transform each DB row to a flat array.
+     * Transform each DB row into a flat array for the spreadsheet.
      */
     public function collection(): Collection
     {
-        $index = 0;
+        $index   = 0;
+        $records = $this->records;
 
         return collect(
-            (function ($records) use (&$index) {
+            (function () use ($records, &$index) {
                 foreach ($records as $row) {
                     $index++;
+
+                    // Application serial (prefix district code if not already present)
+                    $appSerialDisplay = 'N/A';
+                    if (!empty($row->app_serial)) {
+                        $appSerialStr = (string) $row->app_serial;
+                        $distStr      = isset($row->lgd_district_code) ? (string) $row->lgd_district_code : '';
+                        $fullSerial   = ($distStr && !str_starts_with($appSerialStr, $distStr))
+                            ? $distStr . $appSerialStr
+                            : $appSerialStr;
+                        $appSerialDisplay = $fullSerial;
+                    }
+
+                    // Clean address
                     $cleanAddress = 'N/A';
                     if (!empty($row->address)) {
-                        $cleanAddress = str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address);
-                        $cleanAddress = preg_replace('/\s+/', ' ', $cleanAddress);
-                        $cleanAddress = preg_replace('/\s*,\s*/', ', ', $cleanAddress);
-                        $cleanAddress = trim($cleanAddress, " \t\n\r\0\x0B,");
-                        if (empty($cleanAddress)) {
-                            $cleanAddress = 'N/A';
-                        }
+                        $cleaned = str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address);
+                        $cleaned = preg_replace('/\s+/', ' ', $cleaned);
+                        $cleaned = preg_replace('/\s*,\s*/', ', ', $cleaned);
+                        $cleaned = trim($cleaned, " \t\n\r\0\x0B,");
+                        $cleanAddress = $cleaned ?: 'N/A';
                     }
+
+                    // Boolean display
+                    $boolVal = fn($v) => in_array($v, [true, 't', 'true', 1, '1'], true) ? 'Yes' : 'No';
 
                     yield [
                         $index,
-                        (string) ($row->app_serial                 ?? 'N/A'),
-                        (string) ($row->member_name                ?? 'N/A'),
-                        (string) ($row->mobile_no                  ?? 'N/A'),
-                        (string) ($row->epic_no                    ?? 'N/A'),
-                        (string) ($row->assembly_constituency_no   ?? 'N/A'),
-                        $row->lb_data_paid_apy ? 'Yes' : 'No',   // June Paid
-                        $row->july_payment      ? 'Yes' : 'No',   // July Paid
-                        (string) ($row->beneficiary_status  ?? ''),
+                        $appSerialDisplay,
+                        (string) ($row->member_name              ?? 'N/A'),
+                        (string) ($row->mobile_no                ?? 'N/A'),
+                        (string) ($row->epic_no                  ?? 'N/A'),
+                        (string) ($row->assembly_constituency_no ?? 'N/A'),
+                        $boolVal($row->lb_data_paid_apy ?? false), // June Paid
+                        $boolVal($row->july_payment     ?? false), // July Paid
+                        (string) ($row->beneficiary_status   ?? ''),
                         (string) ($row->applicatation_status ?? ''),
                         $cleanAddress,
                     ];
                 }
-            })($this->records)
+            })()
         );
     }
 
@@ -124,16 +150,16 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
     {
         return [
             'A' => 7,   // Sl. No.
-            'B' => 16,  // ApplicationNo.
-            'C' => 22,  // Applicant Name
+            'B' => 18,  // ApplicationNo.
+            'C' => 24,  // Applicant Name
             'D' => 14,  // Mobile
             'E' => 16,  // EPIC No.
-            'F' => 22,  // Assembly Constituency No.
+            'F' => 26,  // Assembly Constituency No.
             'G' => 11,  // June Paid
             'H' => 11,  // July Paid
-            'I' => 20,  // Beneficiary Status
-            'J' => 24,  // Applicatation Status
-            'K' => 40,  // Address
+            'I' => 22,  // Beneficiary Status
+            'J' => 26,  // Applicatation Status
+            'K' => 42,  // Address
         ];
     }
 
@@ -146,59 +172,34 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet     = $event->sheet->getDelegate();
-                $lastCol   = 'K';
+                $sheet      = $event->sheet->getDelegate();
+                $lastCol    = 'K';
                 $highestRow = $sheet->getHighestRow();
 
-                // ── Row 1: Merged Title ──
-                $sheet->mergeCells("A1:{$lastCol}1");
-                $sheet->getStyle('A1')->applyFromArray([
-                    'font' => [
-                        'bold'  => true,
-                        'size'  => 12,
-                        'name'  => 'Arial',
-                        'color' => ['argb' => 'FF000000'],
-                    ],
-                    'alignment' => [
-                        'horizontal' => Alignment::HORIZONTAL_CENTER,
-                        'vertical'   => Alignment::VERTICAL_CENTER,
-                    ],
-                ]);
-                $sheet->getRowDimension(1)->setRowHeight(20);
+                // Rows 1–3: merge and style heading rows
+                $rowStyles = [
+                    1 => ['size' => 13, 'height' => 22],
+                    2 => ['size' => 11, 'height' => 18],
+                    3 => ['size' => 11, 'height' => 18],
+                ];
+                foreach ($rowStyles as $row => $cfg) {
+                    $sheet->mergeCells("A{$row}:{$lastCol}{$row}");
+                    $sheet->getStyle("A{$row}")->applyFromArray([
+                        'font' => [
+                            'bold'  => true,
+                            'size'  => $cfg['size'],
+                            'name'  => 'Arial',
+                            'color' => ['argb' => 'FF000000'],
+                        ],
+                        'alignment' => [
+                            'horizontal' => Alignment::HORIZONTAL_CENTER,
+                            'vertical'   => Alignment::VERTICAL_CENTER,
+                        ],
+                    ]);
+                    $sheet->getRowDimension($row)->setRowHeight($cfg['height']);
+                }
 
-                // ── Row 2: Merged District ──
-                $sheet->mergeCells("A2:{$lastCol}2");
-                $sheet->getStyle('A2')->applyFromArray([
-                    'font' => [
-                        'bold'  => true,
-                        'size'  => 11,
-                        'name'  => 'Arial',
-                        'color' => ['argb' => 'FF000000'],
-                    ],
-                    'alignment' => [
-                        'horizontal' => Alignment::HORIZONTAL_CENTER,
-                        'vertical'   => Alignment::VERTICAL_CENTER,
-                    ],
-                ]);
-                $sheet->getRowDimension(2)->setRowHeight(18);
-
-                // ── Row 3: Merged Block & GP ──
-                $sheet->mergeCells("A3:{$lastCol}3");
-                $sheet->getStyle('A3')->applyFromArray([
-                    'font' => [
-                        'bold'  => true,
-                        'size'  => 11,
-                        'name'  => 'Arial',
-                        'color' => ['argb' => 'FF000000'],
-                    ],
-                    'alignment' => [
-                        'horizontal' => Alignment::HORIZONTAL_CENTER,
-                        'vertical'   => Alignment::VERTICAL_CENTER,
-                    ],
-                ]);
-                $sheet->getRowDimension(3)->setRowHeight(18);
-
-                // ── Row 4: Column Headers ──
+                // Row 4: column header row
                 $sheet->getStyle("A4:{$lastCol}4")->applyFromArray([
                     'font' => [
                         'bold'  => true,
@@ -223,11 +224,11 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                 ]);
                 $sheet->getRowDimension(4)->setRowHeight(30);
 
-                // ── Data rows starting from Row 5 ──
+                // Rows 5+: data rows
                 if ($highestRow >= 5) {
                     $sheet->getStyle("A5:{$lastCol}{$highestRow}")->applyFromArray([
-                        'font'      => ['size' => 9],
-                        'borders'   => [
+                        'font'    => ['size' => 9],
+                        'borders' => [
                             'horizontal' => [
                                 'borderStyle' => Border::BORDER_HAIR,
                                 'color'       => ['argb' => 'FF' . self::BORDER_COLOR],
@@ -236,25 +237,26 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                         'alignment' => ['vertical' => Alignment::VERTICAL_TOP],
                     ]);
 
-                    // ── Sl No (A): center ──
+                    // Sl. No. — centre
                     $sheet->getStyle("A5:A{$highestRow}")
                           ->getAlignment()
                           ->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-                    // ── June/July Paid (G, H): center ──
+                    // June Paid / July Paid — centre
                     $sheet->getStyle("G5:H{$highestRow}")
                           ->getAlignment()
                           ->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-                    // ── Address (K): wrap text ──
+                    // Address — wrap text
                     $sheet->getStyle("K5:K{$highestRow}")
                           ->getAlignment()
                           ->setWrapText(true);
                 }
 
-                // ── Freeze panes: keep header rows fixed while scrolling ──
+                // Freeze header rows so they stay visible while scrolling
                 $sheet->freezePane('A5');
             },
         ];
     }
 }
+
