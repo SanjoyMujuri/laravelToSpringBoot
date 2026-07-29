@@ -27,7 +27,7 @@
     </div>
 
     {{-- Top Loader Bar --}}
-    <div wire:loading.flex wire:target="exportExcel, exportCsv, exportPdf, updatedSelectedAssemblyId, search"
+    <div wire:loading.flex wire:target="exportExcel, exportCsv, updatedSelectedAssemblyId, search"
         class="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500
         animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
@@ -35,35 +35,7 @@
     {{-- LGD Master Location Filter Component --}}
     <livewire:filter-lgd-master :button_show="1" />
 
-    @if($showReport)
-    <div class="flex flex-wrap items-center justify-end gap-3 mt-4">
-        {{-- Download Excel --}}
-        <button wire:click="exportExcel" wire:loading.attr="disabled"
-            class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-emerald-500">
-            <svg wire:loading.remove wire:target="exportExcel" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <svg wire:loading wire:target="exportExcel" class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span>Download Excel</span>
-        </button>
 
-        {{-- Download Fast CSV --}}
-        <button wire:click="exportCsv" wire:loading.attr="disabled"
-            class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-indigo-500">
-            <svg wire:loading.remove wire:target="exportCsv" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <svg wire:loading wire:target="exportCsv" class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            <span>Download Fast CSV</span>
-        </button>
-    </div>
-    @endif
 
 @if ($showReport)
 {{-- Report Action Cards --}}
@@ -126,8 +98,41 @@
 {{-- Table Container --}}
 <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/80 overflow-hidden">
 
-    {{-- Table Controls --}}
-    <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex justify-end items-center gap-4">
+    {{-- Table Controls: Export buttons (left) + per-page selector (right) --}}
+    <div class="p-4 border-b border-gray-100 dark:border-gray-700 flex flex-wrap justify-between items-center gap-3">
+
+        {{-- Export Buttons --}}
+        <div class="flex flex-wrap items-center gap-2">
+            @if($showExcelButton)
+            {{-- Download Excel (only when GP/Ward is selected) --}}
+            <button wire:click="exportExcel" wire:loading.attr="disabled"
+                class="inline-flex justify-center items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-emerald-500">
+                <svg wire:loading.remove wire:target="exportExcel" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <svg wire:loading wire:target="exportExcel" class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Download Excel</span>
+            </button>
+            @endif
+
+            {{-- Download CSV (always visible when report is shown) --}}
+            <button wire:click="exportCsv" wire:loading.attr="disabled"
+                class="inline-flex justify-center items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-indigo-500">
+                <svg wire:loading.remove wire:target="exportCsv" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <svg wire:loading wire:target="exportCsv" class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Download CSV</span>
+            </button>
+        </div>
+
+        {{-- Per-page selector --}}
         <div class="flex items-center gap-2">
             <label class="text-xs text-gray-500">Show per page:</label>
             <select wire:model.live="perPage" class="bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-xs rounded-lg p-1.5">

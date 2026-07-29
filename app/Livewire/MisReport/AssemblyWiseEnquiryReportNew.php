@@ -10,28 +10,27 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\AssemblyWiseEnquiryExport;
-use Barryvdh\DomPDF\Facade\Pdf;
 
 class AssemblyWiseEnquiryReportNew extends Component
 {
     use WithPagination;
 
-    // â”€â”€ Assembly filter â”€â”€
+    // -- Assembly filter --
     public $selectedAssemblyId      = '';
     public $assembly_constituency_no = null;
 
-    // â”€â”€ LGD filter values received from FilterLgdMaster â”€â”€
+    // -- LGD filter values received from FilterLgdMaster --
     public $district_id    = null;
     public $rural_urban    = null;
     public $subdivision_id = null;
     public $blockurban     = null;
     public $gp_ward        = null;
 
-    // â”€â”€ Session-locked district & selected filter district â”€â”€
+    // -- Session-locked district & selected filter district --
     public $sessionDistrictId = null;
     public $filterDistrictId  = null;
 
-    // â”€â”€ Serialisable public state â”€â”€
+    // -- Serialisable public state --
     public $assembliesList    = [];
     public $showReport        = false;
     public $reportGeneratedAt = null;
@@ -39,15 +38,15 @@ class AssemblyWiseEnquiryReportNew extends Component
     public $perPage           = 10;
     public $search            = '';
 
-    // â”€â”€ Large maps as PROTECTED so Livewire never serialises them â”€â”€
+    // -- Large maps as PROTECTED so Livewire never serialises them --
     protected $districtsMap  = [];
     protected $blocksMap     = [];
     protected $gpsMap        = [];
     protected $assembliesMap = [];
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
     // Lifecycle
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
 
     public function mount(): void
     {
@@ -59,9 +58,9 @@ class AssemblyWiseEnquiryReportNew extends Component
         }
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
     // Session & LGD helpers
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
 
     /**
      * Read the lgd_session to lock the district (same pattern as other MIS reports).
@@ -79,7 +78,7 @@ class AssemblyWiseEnquiryReportNew extends Component
                 $this->district_id = $this->sessionDistrictId;
             }
         } catch (\Exception $e) {
-            Log::warning('AssemblyWiseEnquiryReportNew: could not decrypt session district_id â€” ' . $e->getMessage());
+            Log::warning('AssemblyWiseEnquiryReportNew: could not decrypt session district_id - ' . $e->getMessage());
         }
     }
 
@@ -124,7 +123,7 @@ class AssemblyWiseEnquiryReportNew extends Component
                 $this->assembliesMap[$a['id']] = strtoupper($a['text']);
             }
         } catch (\Exception $e) {
-            Log::error('AssemblyWiseEnquiryReportNew: error loading location maps â€” ' . $e->getMessage());
+            Log::error('AssemblyWiseEnquiryReportNew: error loading location maps - ' . $e->getMessage());
         }
     }
 
@@ -174,9 +173,9 @@ class AssemblyWiseEnquiryReportNew extends Component
         $this->assembliesList = $rawAssemblies;
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
     // Event handlers
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
 
     #[On('filtersApplied')]
     public function handleFiltersApplied(array $filters): void
@@ -228,7 +227,7 @@ class AssemblyWiseEnquiryReportNew extends Component
             $validator = \Illuminate\Support\Facades\Validator::make($filters, $rules, $messages);
             if ($validator->fails()) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => $validator->errors()->first()]);
-                $this->showReport  = false;
+                $this->showReport   = false;
                 $this->totalRecords = 0;
                 return;
             }
@@ -266,9 +265,9 @@ class AssemblyWiseEnquiryReportNew extends Component
         $this->totalRecords            = 0;
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
     // Property watchers
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
 
     public function updatedSelectedAssemblyId($val): void
     {
@@ -311,37 +310,18 @@ class AssemblyWiseEnquiryReportNew extends Component
         $this->resetPage();
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    // Report data
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-    public function fetchReportData(): void
-    {
-        if (empty($this->assembly_constituency_no) && empty($this->district_id) && empty($this->blockurban) && empty($this->gp_ward)) {
-            return;
-        }
-
-        try {
-            $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new');
-
-            $this->applyFiltersToQuery($query);
-
-            $this->totalRecords      = $query->count();
-            $this->showReport        = true;
-            $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
-        } catch (\Exception $e) {
-            Log::error('AssemblyWiseEnquiryReportNew: count query failed â€” ' . $e->getMessage());
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to query database. ' . $e->getMessage()]);
-            $this->showReport = false;
-        }
-    }
+    // -------------------------------------------------------------------------
+    // Query & Naming Helpers
+    // -------------------------------------------------------------------------
 
     /**
-     * Apply active LGD/assembly filters to a query builder instance.
+     * Centralized base query builder ensuring 100% consistent record counts & criteria across UI table and Exports.
      */
-    private function applyFiltersToQuery($query): void
+    private function getBaseQuery()
     {
+        $query = DB::connection('psql_conRead')
+            ->table('cross_check.ac_wise_beneficiary_details_consolidate_new');
+
         if (!empty($this->assembly_constituency_no)) {
             $query->where('assembly_constituency_no', (string) $this->assembly_constituency_no);
         }
@@ -354,6 +334,38 @@ class AssemblyWiseEnquiryReportNew extends Component
         if (!empty($this->district_id)) {
             $query->where('lgd_district_code', (int) $this->district_id);
         }
+
+        return $query;
+    }
+
+    /**
+     * Generate standard filename: AY_Applicant_list_{District}_{Block/Municipalities}_{GP/Ward}_{$time}.{xlsx/csv}
+     * If GP/Ward is selected, it appends to the file name.
+     */
+    private function generateFileName(string $extension): string
+    {
+        [$districtName, $blockName, $gpWardName] = $this->resolveFilterNames();
+
+        $clean = function ($str) {
+            $str = preg_replace('/[^A-Za-z0-9]/', '_', trim((string) $str));
+            return preg_replace('/_+/', '_', trim($str, '_'));
+        };
+
+        $parts = ['AY_Applicant_list'];
+
+        if (!empty($this->district_id) && $districtName !== 'ALL') {
+            $parts[] = $clean($districtName);
+        }
+        if (!empty($this->blockurban) && $blockName !== 'ALL') {
+            $parts[] = $clean($blockName);
+        }
+        if (!empty($this->gp_ward) && $gpWardName !== 'ALL') {
+            $parts[] = $clean($gpWardName);
+        }
+
+        $parts[] = date('Ymd_His');
+
+        return implode('_', $parts) . '.' . ltrim($extension, '.');
     }
 
     /**
@@ -388,9 +400,30 @@ class AssemblyWiseEnquiryReportNew extends Component
         return [$districtName, $blockName, $gpWardName, $assemblyName];
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
+    // Report Data
+    // -------------------------------------------------------------------------
+
+    public function fetchReportData(): void
+    {
+        if (empty($this->assembly_constituency_no) && empty($this->district_id) && empty($this->blockurban) && empty($this->gp_ward)) {
+            return;
+        }
+
+        try {
+            $this->totalRecords      = $this->getBaseQuery()->count();
+            $this->showReport        = true;
+            $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
+        } catch (\Exception $e) {
+            Log::error('AssemblyWiseEnquiryReportNew: count query failed - ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to query database. ' . $e->getMessage()]);
+            $this->showReport = false;
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // Export: Excel (only available when a GP/Ward is selected)
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
 
     public function exportExcel()
     {
@@ -421,83 +454,50 @@ class AssemblyWiseEnquiryReportNew extends Component
 
             [$districtName, $blockName, $gpWardName, $assemblyName] = $this->resolveFilterNames();
 
-            // Build parameterised query for the full data with JOIN for resolved names
-            $params       = [];
-            $whereClauses = [];
+            $query = $this->getBaseQuery()
+                ->select([
+                    'member_name',
+                    'mobile_no',
+                    'epic_no',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'address',
+                    'app_serial',
+                    'assembly_constituency_no',
+                    'july_payment',
+                    'lb_data_paid_apy',
+                    'under_enquiry',
+                    'jks_id',
+                    'next_level_role_id',
+                ])
+                ->orderBy('lgd_district_code')
+                ->orderBy('lgd_block_mc_code')
+                ->orderBy('lgd_gp_ward_code')
+                ->orderBy('app_serial');
 
-            if (!empty($this->assembly_constituency_no)) {
-                $whereClauses[] = 'fm.assembly_constituency_no = ?';
-                $params[]       = (string) $this->assembly_constituency_no;
-            } else {
-                $whereClauses[] = "fm.assembly_constituency_no <> '' AND fm.assembly_constituency_no IS NOT NULL";
-            }
-            if (!empty($this->district_id)) {
-                $whereClauses[] = 'fm.lgd_district_code = ?';
-                $params[]       = (int) $this->district_id;
-            }
-            if (!empty($this->blockurban)) {
-                $whereClauses[] = 'fm.lgd_block_mc_code = ?';
-                $params[]       = (int) $this->blockurban;
-            }
-            if (!empty($this->gp_ward)) {
-                $whereClauses[] = 'fm.lgd_gp_ward_code = ?';
-                $params[]       = (int) $this->gp_ward;
-            }
-
-            $whereSql = implode(' AND ', $whereClauses);
-
-            $sql = <<<SQL
-SELECT
-    fm.lgd_district_code,
-    (fm.lgd_district_code::text || fm.app_serial::text) AS app_serial,
-    fm.member_name,
-    fm.mobile_no,
-    fm.epic_no,
-    fm.address,
-    fm.assembly_constituency_no,
-    fm.july_payment,
-    fm.lb_data_paid_apy,
-    CASE
-        WHEN fm.next_level_role_id < 0                                  THEN 'District Rejected'
-        WHEN fm.jks_id IS NOT NULL AND fm.jks_id = '0000000000000'      THEN 'Offline Now Digitized'
-        WHEN fm.jks_id IS NOT NULL AND fm.jks_id <> '0000000000000'     THEN 'JKS'
-        WHEN fm.under_enquiry = TRUE                                     THEN 'Under Enquiry'
-    END AS beneficiary_status,
-    CASE
-        WHEN fm.next_level_role_id < 0                                  THEN 'District Rejected'
-        WHEN fm.next_level_role_id > 0  AND fm.next_level_role_id < 10  THEN 'Reverted for Correction'
-        WHEN fm.next_level_role_id = 10                                  THEN 'Submitted'
-        WHEN fm.next_level_role_id > 10 AND fm.next_level_role_id < 20  THEN 'Verification Pending'
-        WHEN fm.next_level_role_id >= 20 AND fm.next_level_role_id < 30 THEN 'Verified - Approval Pending'
-        WHEN fm.next_level_role_id = 30                                  THEN 'Approved'
-    END AS applicatation_status
-FROM cross_check.ac_wise_beneficiary_details_consolidate_new fm
-WHERE {$whereSql}
-ORDER BY fm.lgd_district_code, fm.lgd_block_mc_code, fm.lgd_gp_ward_code, fm.app_serial
-SQL;
-
-            $records = DB::connection('psql_conRead')->cursor($sql, $params);
+            $records = $query->cursor();
 
             if (!$records) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'No records found for the selected filters.']);
                 return;
             }
 
-            $fileName = 'Applicant_List_' . ($this->gp_ward ?: ($this->blockurban ?: $this->district_id)) . '_' . date('Ymd_His') . '.xlsx';
+            $fileName = $this->generateFileName('xlsx');
 
             return Excel::download(
                 new AssemblyWiseEnquiryExport($records, $districtName, $blockName, $gpWardName, $assemblyName),
                 $fileName
             );
         } catch (\Exception $e) {
-            Log::error('AssemblyWiseEnquiryReportNew: Excel export failed â€” ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            Log::error('AssemblyWiseEnquiryReportNew: Excel export failed - ' . $e->getMessage() . "\n" . $e->getTraceAsString());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
         }
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
     // Export: CSV (always available)
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
 
     public function exportCsv()
     {
@@ -512,33 +512,29 @@ SQL;
 
             [$districtName, $blockName, $gpWardName, $assemblyName] = $this->resolveFilterNames();
 
-            $query = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new');
+            $query = $this->getBaseQuery()
+                ->select([
+                    'member_name',
+                    'mobile_no',
+                    'epic_no',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'address',
+                    'app_serial',
+                    'assembly_constituency_no',
+                    'july_payment',
+                    'lb_data_paid_apy',
+                    'under_enquiry',
+                    'jks_id',
+                    'next_level_role_id',
+                ])
+                ->orderBy('lgd_district_code')
+                ->orderBy('lgd_block_mc_code')
+                ->orderBy('lgd_gp_ward_code')
+                ->orderBy('app_serial');
 
-            $this->applyFiltersToQuery($query);
-
-            $query->select([
-                'member_name',
-                'mobile_no',
-                'epic_no',
-                'lgd_district_code',
-                'lgd_block_mc_code',
-                'lgd_gp_ward_code',
-                'address',
-                'app_serial',
-                'assembly_constituency_no',
-                'july_payment',
-                'lb_data_paid_apy',
-                'under_enquiry',
-                'jks_id',
-                'next_level_role_id',
-            ])
-            ->orderBy('lgd_district_code')
-            ->orderBy('lgd_block_mc_code')
-            ->orderBy('lgd_gp_ward_code')
-            ->orderBy('app_serial');
-
-            $fileName = 'Applicant_List_' . ($this->assembly_constituency_no ?? $this->gp_ward ?? $this->blockurban ?? $this->district_id ?? 'LGD') . '_' . date('Ymd_His') . '.csv';
+            $fileName = $this->generateFileName('csv');
 
             return response()->streamDownload(
                 function () use ($query, $districtName, $blockName, $gpWardName) {
@@ -546,14 +542,6 @@ SQL;
 
                     // UTF-8 BOM for Excel compatibility
                     fputs($file, "\xEF\xBB\xBF");
-
-                    // Metadata header row
-                    fputcsv($file, [
-                        'Applicant List For Annapurna Yojana',
-                        'District: ' . $districtName,
-                        'Block/Municipality: ' . $blockName . ' | GP/Ward: ' . $gpWardName,
-                    ]);
-                    fputcsv($file, []); // Spacer
 
                     // Column headers
                     fputcsv($file, [
@@ -587,9 +575,9 @@ SQL;
                         }
 
                         // Status fields
-                        $nextRole    = isset($row->next_level_role_id) && $row->next_level_role_id !== '' ? (int) $row->next_level_role_id : null;
-                        $jksId       = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
-                        $underEnq    = in_array($row->under_enquiry, [true, 't', 'true', 1, '1'], true);
+                        $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' ? (int) $row->next_level_role_id : null;
+                        $jksId    = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
+                        $underEnq = in_array($row->under_enquiry, [true, 't', 'true', 1, '1'], true);
 
                         $beneficiaryStatus = '';
                         if ($nextRole !== null && $nextRole < 0) {
@@ -656,89 +644,14 @@ SQL;
                 ]
             );
         } catch (\Exception $e) {
-            Log::error('AssemblyWiseEnquiryReportNew: CSV export failed â€” ' . $e->getMessage());
+            Log::error('AssemblyWiseEnquiryReportNew: CSV export failed - ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export CSV. ' . $e->getMessage()]);
         }
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    // Export: PDF
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
-    public function exportPdf()
-    {
-        if (empty($this->selectedAssemblyId)) {
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select an Assembly first.']);
-            return;
-        }
-
-        if (empty($this->assembly_constituency_no)) {
-            $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $this->selectedAssemblyId)
-                ?? collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
-
-            if ($selectedAssembly) {
-                $this->district_id             = (int) $selectedAssembly['district_code'];
-                $this->assembly_constituency_no = (string) $selectedAssembly['id'];
-            }
-        }
-
-        try {
-            ini_set('memory_limit', '1024M');
-            set_time_limit(300);
-
-            $this->ensureMapsLoaded();
-
-            $records = DB::connection('psql_conRead')
-                ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
-                ->where('assembly_constituency_no', (string) $this->assembly_constituency_no)
-                ->select([
-                    'member_name', 'mobile_no', 'lgd_district_code',
-                    'lgd_block_mc_code', 'lgd_gp_ward_code', 'address',
-                    'app_serial', 'assembly_constituency_no', 'july_payment',
-                    'lb_data_paid_apy', 'under_enquiry', 'jks_id',
-                    'detail_status', 'next_level_role_id', 'family_id', 'application_status',
-                ])
-                ->orderBy('lgd_district_code')
-                ->orderBy('lgd_block_mc_code')
-                ->orderBy('lgd_gp_ward_code')
-                ->orderBy('app_serial')
-                ->get();
-
-            if ($records->isEmpty()) {
-                $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found to download PDF.']);
-                return;
-            }
-
-            $asmId           = $this->assembly_constituency_no;
-            $selectedAsmName = $this->assembliesMap[$asmId] ?? $this->assembliesMap[(int) $asmId] ?? $asmId;
-            $districtName    = $this->districtsMap[$this->district_id] ?? $this->district_id;
-
-            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.assembly-wise-enquiry-report-pdf', [
-                'records'           => $records,
-                'blocksMap'         => $this->blocksMap,
-                'gpsMap'            => $this->gpsMap,
-                'assemblyName'      => $selectedAsmName,
-                'districtName'      => $districtName,
-                'districtId'        => $this->district_id,
-                'assemblyNo'        => $this->assembly_constituency_no,
-                'reportGeneratedAt' => $this->reportGeneratedAt ?: now()->format('d-m-Y h:i A'),
-                'totalRecords'      => $records->count(),
-            ])->setPaper('a4', 'landscape');
-
-            $fileName = 'Assembly_' . $this->assembly_constituency_no . '_Report_' . date('Ymd_His') . '.pdf';
-
-            return response()->streamDownload(function () use ($pdf) {
-                echo $pdf->output();
-            }, $fileName, ['Content-Type' => 'application/pdf']);
-        } catch (\Exception $e) {
-            Log::error('AssemblyWiseEnquiryReportNew: PDF export failed â€” ' . $e->getMessage());
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download PDF: ' . $e->getMessage()]);
-        }
-    }
-
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
     // Render
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // -------------------------------------------------------------------------
 
     public function render()
     {
@@ -755,27 +668,34 @@ SQL;
                 : 'All Assemblies (District LGD: ' . $this->district_id . ')';
 
             try {
-                $query = DB::connection('psql_conRead')
-                    ->table('cross_check.ac_wise_beneficiary_details_consolidate_new');
-
-                $this->applyFiltersToQuery($query);
-
-                $query->select([
-                    'member_name', 'mobile_no', 'epic_no',
-                    'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code',
-                    'address', 'app_serial', 'assembly_constituency_no',
-                    'july_payment', 'lb_data_paid_apy', 'under_enquiry',
-                    'jks_id', 'detail_status', 'next_level_role_id',
-                    'family_id', 'application_status',
-                ])
-                ->orderBy('lgd_district_code')
-                ->orderBy('lgd_block_mc_code')
-                ->orderBy('lgd_gp_ward_code')
-                ->orderBy('app_serial');
+                $query = $this->getBaseQuery()
+                    ->select([
+                        'member_name',
+                        'mobile_no',
+                        'epic_no',
+                        'lgd_district_code',
+                        'lgd_block_mc_code',
+                        'lgd_gp_ward_code',
+                        'address',
+                        'app_serial',
+                        'assembly_constituency_no',
+                        'july_payment',
+                        'lb_data_paid_apy',
+                        'under_enquiry',
+                        'jks_id',
+                        'detail_status',
+                        'next_level_role_id',
+                        'family_id',
+                        'application_status',
+                    ])
+                    ->orderBy('lgd_district_code')
+                    ->orderBy('lgd_block_mc_code')
+                    ->orderBy('lgd_gp_ward_code')
+                    ->orderBy('app_serial');
 
                 $records = $query->paginate($this->perPage);
             } catch (\Exception $e) {
-                Log::error('AssemblyWiseEnquiryReportNew: render query failed â€” ' . $e->getMessage());
+                Log::error('AssemblyWiseEnquiryReportNew: render query failed - ' . $e->getMessage());
             }
         }
 

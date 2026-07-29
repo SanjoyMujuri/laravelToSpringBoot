@@ -128,6 +128,39 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                     // Boolean display
                     $boolVal = fn($v) => in_array($v, [true, 't', 'true', 1, '1'], true) ? 'Yes' : 'No';
 
+                    // Dynamic status calculation
+                    $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' && $row->next_level_role_id !== null
+                        ? (int) $row->next_level_role_id
+                        : null;
+                    $jksId    = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
+                    $underEnq = in_array($row->under_enquiry ?? false, [true, 't', 'true', 1, '1'], true);
+
+                    $beneficiaryStatus = $row->beneficiary_status ?? '';
+                    if (empty($beneficiaryStatus)) {
+                        if ($nextRole !== null && $nextRole < 0) {
+                            $beneficiaryStatus = 'District Rejected';
+                        } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId === '0000000000000') {
+                            $beneficiaryStatus = 'Offline Now Digitized';
+                        } elseif ($jksId !== null && $jksId !== '' && strtolower($jksId) !== 'null' && $jksId !== '0000000000000') {
+                            $beneficiaryStatus = 'JKS';
+                        } elseif ($underEnq) {
+                            $beneficiaryStatus = 'Under Enquiry';
+                        }
+                    }
+
+                    $applicationStatus = $row->applicatation_status ?? '';
+                    if (empty($applicationStatus) && $nextRole !== null) {
+                        $applicationStatus = match (true) {
+                            $nextRole < 0                           => 'District Rejected',
+                            $nextRole > 0 && $nextRole < 10        => 'Reverted for Correction',
+                            $nextRole === 10                        => 'Submitted',
+                            $nextRole > 10 && $nextRole < 20       => 'Verification Pending',
+                            $nextRole >= 20 && $nextRole < 30      => 'Verified - Approval Pending',
+                            $nextRole === 30                        => 'Approved',
+                            default                                 => '',
+                        };
+                    }
+
                     yield [
                         $index,
                         $appSerialDisplay,
@@ -137,8 +170,8 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                         (string) ($row->assembly_constituency_no ?? 'N/A'),
                         $boolVal($row->lb_data_paid_apy ?? false), // June Paid
                         $boolVal($row->july_payment     ?? false), // July Paid
-                        (string) ($row->beneficiary_status   ?? ''),
-                        (string) ($row->applicatation_status ?? ''),
+                        (string) $beneficiaryStatus,
+                        (string) $applicationStatus,
                         $cleanAddress,
                     ];
                 }
