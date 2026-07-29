@@ -188,7 +188,7 @@ class RevertRejectToApprove extends Component
             ->where('family_id', $familyId)
             ->where('lgd_district_code', $this->district_id)
             ->where('is_deleted', false)
-            ->select(['id', 'member_name', 'mobile_no', 'aadhaar_no', 'application_status', 'next_level_role_id', 'applying_for_annapurna_bhandar'])
+            ->select(['id', 'member_name', 'mobile_no', 'aadhaar_no', 'application_status', 'next_level_role_id', 'applying_for_annapurna_bhandar', 'is_hof', 'relation_with_head_of_family'])
             ->get();
 
         $this->isWholeFamilyRejected = false;
