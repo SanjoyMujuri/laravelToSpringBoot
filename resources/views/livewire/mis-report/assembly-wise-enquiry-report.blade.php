@@ -36,17 +36,7 @@
     <livewire:filter-lgd-master :button_show="1" />
 
     @if($showReport)
-    <div class="lg:col-span-2 flex flex-wrap items-center gap-3">
-        {{-- Download Excel --}}
-        <!-- <a href="{{ route('assembly-wise-enquiry-report.excel', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no]) }}"
-                    title="Download Assembly Report as 2-sheet Excel file (Summary + Data)"
-                    class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-emerald-500">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <span>Download Excel</span>
-                </a> -->
-
+    <div class="flex flex-wrap items-center justify-end gap-3 mt-4">
         {{-- Download Fast CSV --}}
         <button wire:click="exportCsv" wire:loading.attr="disabled"
             class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-indigo-500">
@@ -59,41 +49,8 @@
             </svg>
             <span>Download Fast CSV</span>
         </button>
-
-        {{-- Download PDF --}}
-        <!-- <a href="{{ route('assembly-wise-enquiry-report.pdf', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no]) }}"
-                    target="_blank"
-                    title="Download Assembly Report as PDF file directly"
-                    class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-rose-500">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                    </svg>
-                    <span>Download PDF</span>
-                </a>
-
-                <a href="{{ route('assembly-wise-enquiry-report.html', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no]) }}"
-                    title="Download complete formatted HTML report file directly"
-                    class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all hover:scale-[1.01] focus:ring-2 focus:ring-purple-500">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <span>Download Full Report (.html)</span>
-                </a>
-
-                <a href="{{ route('assembly-wise-enquiry-report.print', ['district_id' => $district_id, 'assembly_id' => $assembly_constituency_no]) }}"
-                    target="_blank"
-                    title="Print or Save all records as PDF instantly"
-                    class="inline-flex justify-center items-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-white font-bold text-sm rounded-xl shadow-md transition-all hover:scale-[1.01] focus:ring-2 focus:ring-red-500">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                    </svg>
-                    <span>Print / Save PDF (All Records)</span>
-                </a> -->
     </div>
     @endif
-</div>
-</div>
-@endif
 
 @if ($showReport)
 {{-- Report Action Cards --}}

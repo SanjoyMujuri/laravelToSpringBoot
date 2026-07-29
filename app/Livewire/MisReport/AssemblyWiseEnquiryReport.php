@@ -55,6 +55,10 @@ class AssemblyWiseEnquiryReport extends Component
         // Apply session LGD lock (district) before loading assembly list.
         $this->applySessionLgd();
         $this->loadAssembliesList();
+
+        if ($this->district_id || $this->blockurban) {
+            $this->fetchReportData();
+        }
     }
 
     /**
