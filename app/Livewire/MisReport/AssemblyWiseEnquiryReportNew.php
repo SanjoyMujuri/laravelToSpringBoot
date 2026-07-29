@@ -16,32 +16,32 @@ class AssemblyWiseEnquiryReportNew extends Component
     use WithPagination;
 
     // -- Assembly filter --
-    public $selectedAssemblyId      = '';
+    public $selectedAssemblyId = '';
     public $assembly_constituency_no = null;
 
     // -- LGD filter values received from FilterLgdMaster --
-    public $district_id    = null;
-    public $rural_urban    = null;
+    public $district_id = null;
+    public $rural_urban = null;
     public $subdivision_id = null;
-    public $blockurban     = null;
-    public $gp_ward        = null;
+    public $blockurban = null;
+    public $gp_ward = null;
 
     // -- Session-locked district & selected filter district --
     public $sessionDistrictId = null;
-    public $filterDistrictId  = null;
+    public $filterDistrictId = null;
 
     // -- Serialisable public state --
-    public $assembliesList    = [];
-    public $showReport        = false;
+    public $assembliesList = [];
+    public $showReport = false;
     public $reportGeneratedAt = null;
-    public $totalRecords      = 0;
-    public $perPage           = 10;
-    public $search            = '';
+    public $totalRecords = 0;
+    public $perPage = 10;
+    public $search = '';
 
     // -- Large maps as PROTECTED so Livewire never serialises them --
-    protected $districtsMap  = [];
-    protected $blocksMap     = [];
-    protected $gpsMap        = [];
+    protected $districtsMap = [];
+    protected $blocksMap = [];
+    protected $gpsMap = [];
     protected $assembliesMap = [];
 
     // -------------------------------------------------------------------------
@@ -140,19 +140,19 @@ class AssemblyWiseEnquiryReportNew extends Component
             }
         }
 
-        $content  = file_get_contents($filePath);
+        $content = file_get_contents($filePath);
         $startPos = strpos($content, '[');
-        $endPos   = strrpos($content, ']');
+        $endPos = strrpos($content, ']');
 
         if ($startPos === false || $endPos === false) {
             return [];
         }
 
         $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
-        $jsonStr    = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
-        $jsonStr    = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
-        $jsonStr    = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
-        $jsonStr    = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
 
         $decoded = json_decode($jsonStr, true);
         return is_array($decoded) ? $decoded : [];
@@ -160,7 +160,7 @@ class AssemblyWiseEnquiryReportNew extends Component
 
     protected function loadAssembliesList(): void
     {
-        $rawAssemblies  = $this->getMasterDataArray('assemblies.js', 'assemblies');
+        $rawAssemblies = $this->getMasterDataArray('assemblies.js', 'assemblies');
         $targetDistrict = $this->filterDistrictId ?? $this->sessionDistrictId;
 
         if (!empty($targetDistrict)) {
@@ -192,34 +192,34 @@ class AssemblyWiseEnquiryReportNew extends Component
             }
         }
 
-        $visibleDistrict   = ($login_type === '151' || !in_array($login_type, ['152', '153', '154']));
+        $visibleDistrict = ($login_type === '151' || !in_array($login_type, ['152', '153', '154']));
         $visibleRuralUrban = ($login_type === '151' || $login_type === '152' || !in_array($login_type, ['152', '153', '154']));
-        $visibleBlock      = ($login_type === '151' || $login_type === '152' || $login_type === '154' || !in_array($login_type, ['152', '153', '154']));
-        $ruralUrbanVal     = !empty($filters['rural_urban']) ? (int) $filters['rural_urban'] : null;
+        $visibleBlock = ($login_type === '151' || $login_type === '152' || $login_type === '154' || !in_array($login_type, ['152', '153', '154']));
+        $ruralUrbanVal = !empty($filters['rural_urban']) ? (int) $filters['rural_urban'] : null;
         $visibleSubdivision = ($ruralUrbanVal == 1 && $visibleRuralUrban);
 
         // Validate required filters
-        $rules    = [];
+        $rules = [];
         $messages = [];
 
         if ($visibleDistrict) {
-            $rules['district_id']             = 'required';
+            $rules['district_id'] = 'required';
             $messages['district_id.required'] = 'The District field is required.';
         }
         if ($visibleRuralUrban) {
-            $rules['rural_urban']             = 'required';
+            $rules['rural_urban'] = 'required';
             $messages['rural_urban.required'] = 'The Rural / Urban field is required.';
         }
         if ($visibleSubdivision) {
-            $rules['subdivision_id']             = 'required';
+            $rules['subdivision_id'] = 'required';
             $messages['subdivision_id.required'] = 'The Subdivision field is required.';
         }
         if ($visibleBlock) {
-            $rules['blockurban']             = 'required';
+            $rules['blockurban'] = 'required';
             $messages['blockurban.required'] = match (true) {
                 $ruralUrbanVal == 1 => 'The Municipality field is required.',
                 $ruralUrbanVal == 2 => 'The Block field is required.',
-                default             => 'The Block / Municipality field is required.',
+                default => 'The Block / Municipality field is required.',
             };
         }
 
@@ -227,17 +227,17 @@ class AssemblyWiseEnquiryReportNew extends Component
             $validator = \Illuminate\Support\Facades\Validator::make($filters, $rules, $messages);
             if ($validator->fails()) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => $validator->errors()->first()]);
-                $this->showReport   = false;
+                $this->showReport = false;
                 $this->totalRecords = 0;
                 return;
             }
         }
 
-        $this->district_id    = !empty($filters['district_id'])    ? (int) $filters['district_id']    : null;
-        $this->rural_urban    = $filters['rural_urban'] !== null && $filters['rural_urban'] !== '' ? (int) $filters['rural_urban'] : null;
+        $this->district_id = !empty($filters['district_id']) ? (int) $filters['district_id'] : null;
+        $this->rural_urban = $filters['rural_urban'] !== null && $filters['rural_urban'] !== '' ? (int) $filters['rural_urban'] : null;
         $this->subdivision_id = !empty($filters['subdivision_id']) ? (int) $filters['subdivision_id'] : null;
-        $this->blockurban     = !empty($filters['blockurban'])     ? (int) $filters['blockurban']     : null;
-        $this->gp_ward        = !empty($filters['gp_ward'])        ? (int) $filters['gp_ward']        : null;
+        $this->blockurban = !empty($filters['blockurban']) ? (int) $filters['blockurban'] : null;
+        $this->gp_ward = !empty($filters['gp_ward']) ? (int) $filters['gp_ward'] : null;
 
         $this->filterDistrictId = $this->district_id;
         $this->loadAssembliesList();
@@ -245,7 +245,7 @@ class AssemblyWiseEnquiryReportNew extends Component
         if ($this->district_id || $this->blockurban || $this->gp_ward || $this->assembly_constituency_no) {
             $this->fetchReportData();
         } else {
-            $this->showReport   = false;
+            $this->showReport = false;
             $this->totalRecords = 0;
         }
     }
@@ -254,15 +254,15 @@ class AssemblyWiseEnquiryReportNew extends Component
     public function handleFilterCleared(): void
     {
         $this->resetPage();
-        $this->district_id             = null;
-        $this->rural_urban             = null;
-        $this->subdivision_id          = null;
-        $this->blockurban              = null;
-        $this->gp_ward                 = null;
+        $this->district_id = null;
+        $this->rural_urban = null;
+        $this->subdivision_id = null;
+        $this->blockurban = null;
+        $this->gp_ward = null;
         $this->assembly_constituency_no = null;
-        $this->selectedAssemblyId      = '';
-        $this->showReport              = false;
-        $this->totalRecords            = 0;
+        $this->selectedAssemblyId = '';
+        $this->showReport = false;
+        $this->totalRecords = 0;
     }
 
     // -------------------------------------------------------------------------
@@ -274,23 +274,23 @@ class AssemblyWiseEnquiryReportNew extends Component
         $this->resetPage();
 
         if (empty($val)) {
-            $this->district_id             = null;
+            $this->district_id = null;
             $this->assembly_constituency_no = null;
-            $this->showReport              = false;
-            $this->totalRecords            = 0;
+            $this->showReport = false;
+            $this->totalRecords = 0;
             return;
         }
 
         if (str_contains($val, '|')) {
-            [$distCode, $asmNo]             = explode('|', $val);
-            $this->district_id             = (int) $distCode;
+            [$distCode, $asmNo] = explode('|', $val);
+            $this->district_id = (int) $distCode;
             $this->assembly_constituency_no = (string) $asmNo;
         } else {
             $selectedAssembly = collect($this->assembliesList)->firstWhere('id', (int) $val)
                 ?? collect($this->assembliesList)->firstWhere('id', (string) $val);
 
             if ($selectedAssembly) {
-                $this->district_id             = (int) $selectedAssembly['district_code'];
+                $this->district_id = (int) $selectedAssembly['district_code'];
                 $this->assembly_constituency_no = (string) $selectedAssembly['id'];
             }
         }
@@ -411,8 +411,8 @@ class AssemblyWiseEnquiryReportNew extends Component
         }
 
         try {
-            $this->totalRecords      = $this->getBaseQuery()->count();
-            $this->showReport        = true;
+            $this->totalRecords = $this->getBaseQuery()->count();
+            $this->showReport = true;
             $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
         } catch (\Exception $e) {
             Log::error('AssemblyWiseEnquiryReportNew: count query failed - ' . $e->getMessage());
@@ -433,7 +433,7 @@ class AssemblyWiseEnquiryReportNew extends Component
                 ?? collect($this->assembliesList)->firstWhere('id', (string) $this->selectedAssemblyId);
 
             if ($selectedAssembly) {
-                $this->district_id             = (int) $selectedAssembly['district_code'];
+                $this->district_id = (int) $selectedAssembly['district_code'];
                 $this->assembly_constituency_no = (string) $selectedAssembly['id'];
             }
         }
@@ -569,14 +569,14 @@ class AssemblyWiseEnquiryReportNew extends Component
                         $appSerialDisplay = 'N/A';
                         if (!empty($row->app_serial)) {
                             $appSerialStr = (string) $row->app_serial;
-                            $distStr      = (string) $row->lgd_district_code;
-                            $fullSerial   = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
+                            $distStr = (string) $row->lgd_district_code;
+                            $fullSerial = str_starts_with($appSerialStr, $distStr) ? $appSerialStr : ($distStr . $appSerialStr);
                             $appSerialDisplay = '="' . $fullSerial . '"';
                         }
 
                         // Status fields
                         $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' ? (int) $row->next_level_role_id : null;
-                        $jksId    = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
+                        $jksId = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
                         $underEnq = in_array($row->under_enquiry, [true, 't', 'true', 1, '1'], true);
 
                         $beneficiaryStatus = '';
@@ -593,18 +593,18 @@ class AssemblyWiseEnquiryReportNew extends Component
                         $applicationStatus = '';
                         if ($nextRole !== null) {
                             $applicationStatus = match (true) {
-                                $nextRole < 0                           => 'District Rejected',
-                                $nextRole > 0 && $nextRole < 10        => 'Reverted for Correction',
-                                $nextRole === 10                        => 'Submitted',
-                                $nextRole > 10 && $nextRole < 20       => 'Verification Pending',
-                                $nextRole >= 20 && $nextRole < 30      => 'Verified - Approval Pending',
-                                $nextRole === 30                        => 'Approved',
-                                default                                 => '',
+                                $nextRole < 0 => 'District Rejected',
+                                $nextRole > 0 && $nextRole < 10 => 'Reverted for Correction',
+                                $nextRole === 10 => 'Submitted',
+                                $nextRole > 10 && $nextRole < 20 => 'Verification Pending',
+                                $nextRole >= 20 && $nextRole < 30 => 'Verified - Approval Pending',
+                                $nextRole === 30 => 'Approved',
+                                default => '',
                             };
                         }
 
                         $junePaid = in_array($row->lb_data_paid_apy, [true, 't', 'true', 1, '1'], true) ? 'Yes' : 'No';
-                        $julyPaid = in_array($row->july_payment,     [true, 't', 'true', 1, '1'], true) ? 'Yes' : 'No';
+                        $julyPaid = in_array($row->july_payment, [true, 't', 'true', 1, '1'], true) ? 'Yes' : 'No';
 
                         // Clean address
                         $cleanAddress = 'N/A';
@@ -618,14 +618,14 @@ class AssemblyWiseEnquiryReportNew extends Component
 
                         fputcsv($file, [
                             $index,
-                            $appSerialDisplay,
+                            '' . $appSerialDisplay,
                             $row->member_name ?? 'N/A',
-                            $row->mobile_no   ?? 'N/A',
-                            $row->epic_no     ?? 'N/A',
+                            $row->mobile_no ?? 'N/A',
+                            $row->epic_no ?? 'N/A',
                             // Location columns (CSV only)
                             $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code ?? 'N/A',
-                            $this->blocksMap[$row->lgd_block_mc_code]    ?? $row->lgd_block_mc_code ?? 'N/A',
-                            $this->gpsMap[$row->lgd_gp_ward_code]        ?? $row->lgd_gp_ward_code  ?? 'N/A',
+                            $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A',
+                            $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A',
                             $row->assembly_constituency_no ?? 'N/A',
                             $junePaid,
                             $julyPaid,
@@ -639,7 +639,7 @@ class AssemblyWiseEnquiryReportNew extends Component
                 },
                 $fileName,
                 [
-                    'Content-Type'        => 'text/csv',
+                    'Content-Type' => 'text/csv',
                     'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
                 ]
             );
@@ -655,7 +655,7 @@ class AssemblyWiseEnquiryReportNew extends Component
 
     public function render()
     {
-        $records              = collect();
+        $records = collect();
         $selectedAssemblyName = $this->assembly_constituency_no;
 
         if ($this->showReport && (!empty($this->assembly_constituency_no) || !empty($this->district_id) || !empty($this->blockurban) || !empty($this->gp_ward))) {
@@ -700,12 +700,12 @@ class AssemblyWiseEnquiryReportNew extends Component
         }
 
         return view('livewire.mis-report.assembly-wise-enquiry-report-new', [
-            'records'              => $records,
-            'blocksMap'            => $this->blocksMap,
-            'gpsMap'               => $this->gpsMap,
-            'districtsMap'         => $this->districtsMap,
+            'records' => $records,
+            'blocksMap' => $this->blocksMap,
+            'gpsMap' => $this->gpsMap,
+            'districtsMap' => $this->districtsMap,
             'selectedAssemblyName' => $selectedAssemblyName,
-            'showExcelButton'      => !empty($this->gp_ward), // Excel only when GP/Ward selected
+            'showExcelButton' => !empty($this->gp_ward), // Excel only when GP/Ward selected
         ]);
     }
 }

@@ -24,8 +24,8 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
     protected $gpWardName;
     protected $assemblyName;
 
-    const HEADER_BG    = '8B1A1A'; // Dark red header
-    const HEADER_FONT  = 'FFFFFF';
+    const HEADER_BG = '8B1A1A'; // Dark red header
+    const HEADER_FONT = 'FFFFFF';
     const BORDER_COLOR = 'CCCCCC';
 
     /**
@@ -38,14 +38,14 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
     public function __construct(
         iterable $records,
         string $districtName = 'ALL',
-        string $blockName    = 'ALL',
-        string $gpWardName   = 'ALL',
+        string $blockName = 'ALL',
+        string $gpWardName = 'ALL',
         string $assemblyName = 'ALL'
     ) {
-        $this->records      = $records;
+        $this->records = $records;
         $this->districtName = $districtName;
-        $this->blockName    = $blockName;
-        $this->gpWardName   = $gpWardName;
+        $this->blockName = $blockName;
+        $this->gpWardName = $gpWardName;
         $this->assemblyName = $assemblyName;
     }
 
@@ -96,7 +96,7 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
      */
     public function collection(): Collection
     {
-        $index   = 0;
+        $index = 0;
         $records = $this->records;
 
         return collect(
@@ -108,8 +108,8 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                     $appSerialDisplay = 'N/A';
                     if (!empty($row->app_serial)) {
                         $appSerialStr = (string) $row->app_serial;
-                        $distStr      = isset($row->lgd_district_code) ? (string) $row->lgd_district_code : '';
-                        $fullSerial   = ($distStr && !str_starts_with($appSerialStr, $distStr))
+                        $distStr = isset($row->lgd_district_code) ? (string) $row->lgd_district_code : '';
+                        $fullSerial = ($distStr && !str_starts_with($appSerialStr, $distStr))
                             ? $distStr . $appSerialStr
                             : $appSerialStr;
                         $appSerialDisplay = $fullSerial;
@@ -132,7 +132,7 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                     $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' && $row->next_level_role_id !== null
                         ? (int) $row->next_level_role_id
                         : null;
-                    $jksId    = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
+                    $jksId = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
                     $underEnq = in_array($row->under_enquiry ?? false, [true, 't', 'true', 1, '1'], true);
 
                     $beneficiaryStatus = $row->beneficiary_status ?? '';
@@ -151,25 +151,25 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                     $applicationStatus = $row->applicatation_status ?? '';
                     if (empty($applicationStatus) && $nextRole !== null) {
                         $applicationStatus = match (true) {
-                            $nextRole < 0                           => 'District Rejected',
-                            $nextRole > 0 && $nextRole < 10        => 'Reverted for Correction',
-                            $nextRole === 10                        => 'Submitted',
-                            $nextRole > 10 && $nextRole < 20       => 'Verification Pending',
-                            $nextRole >= 20 && $nextRole < 30      => 'Verified - Approval Pending',
-                            $nextRole === 30                        => 'Approved',
-                            default                                 => '',
+                            $nextRole < 0 => 'District Rejected',
+                            $nextRole > 0 && $nextRole < 10 => 'Reverted for Correction',
+                            $nextRole === 10 => 'Submitted',
+                            $nextRole > 10 && $nextRole < 20 => 'Verification Pending',
+                            $nextRole >= 20 && $nextRole < 30 => 'Verified - Approval Pending',
+                            $nextRole === 30 => 'Approved',
+                            default => '',
                         };
                     }
 
                     yield [
                         $index,
-                        $appSerialDisplay,
-                        (string) ($row->member_name              ?? 'N/A'),
-                        (string) ($row->mobile_no                ?? 'N/A'),
-                        (string) ($row->epic_no                  ?? 'N/A'),
+                        '' . $appSerialDisplay,
+                        (string) ($row->member_name ?? 'N/A'),
+                        (string) ($row->mobile_no ?? 'N/A'),
+                        (string) ($row->epic_no ?? 'N/A'),
                         (string) ($row->assembly_constituency_no ?? 'N/A'),
                         $boolVal($row->lb_data_paid_apy ?? false), // June Paid
-                        $boolVal($row->july_payment     ?? false), // July Paid
+                        $boolVal($row->july_payment ?? false), // July Paid
                         (string) $beneficiaryStatus,
                         (string) $applicationStatus,
                         $cleanAddress,
@@ -205,8 +205,8 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
     {
         return [
             AfterSheet::class => function (AfterSheet $event) {
-                $sheet      = $event->sheet->getDelegate();
-                $lastCol    = 'K';
+                $sheet = $event->sheet->getDelegate();
+                $lastCol = 'K';
                 $highestRow = $sheet->getHighestRow();
 
                 // Rows 1–3: merge and style heading rows
@@ -219,14 +219,14 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                     $sheet->mergeCells("A{$row}:{$lastCol}{$row}");
                     $sheet->getStyle("A{$row}")->applyFromArray([
                         'font' => [
-                            'bold'  => true,
-                            'size'  => $cfg['size'],
-                            'name'  => 'Arial',
+                            'bold' => true,
+                            'size' => $cfg['size'],
+                            'name' => 'Arial',
                             'color' => ['argb' => 'FF000000'],
                         ],
                         'alignment' => [
                             'horizontal' => Alignment::HORIZONTAL_CENTER,
-                            'vertical'   => Alignment::VERTICAL_CENTER,
+                            'vertical' => Alignment::VERTICAL_CENTER,
                         ],
                     ]);
                     $sheet->getRowDimension($row)->setRowHeight($cfg['height']);
@@ -235,23 +235,23 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                 // Row 4: column header row
                 $sheet->getStyle("A4:{$lastCol}4")->applyFromArray([
                     'font' => [
-                        'bold'  => true,
-                        'size'  => 9,
+                        'bold' => true,
+                        'size' => 9,
                         'color' => ['argb' => 'FF' . self::HEADER_FONT],
                     ],
                     'fill' => [
-                        'fillType'   => Fill::FILL_SOLID,
+                        'fillType' => Fill::FILL_SOLID,
                         'startColor' => ['argb' => 'FF' . self::HEADER_BG],
                     ],
                     'alignment' => [
                         'horizontal' => Alignment::HORIZONTAL_CENTER,
-                        'vertical'   => Alignment::VERTICAL_CENTER,
-                        'wrapText'   => true,
+                        'vertical' => Alignment::VERTICAL_CENTER,
+                        'wrapText' => true,
                     ],
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
-                            'color'       => ['argb' => 'FFFFFFFF'],
+                            'color' => ['argb' => 'FFFFFFFF'],
                         ],
                     ],
                 ]);
@@ -260,11 +260,11 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
                 // Rows 5+: data rows
                 if ($highestRow >= 5) {
                     $sheet->getStyle("A5:{$lastCol}{$highestRow}")->applyFromArray([
-                        'font'    => ['size' => 9],
+                        'font' => ['size' => 9],
                         'borders' => [
                             'horizontal' => [
                                 'borderStyle' => Border::BORDER_HAIR,
-                                'color'       => ['argb' => 'FF' . self::BORDER_COLOR],
+                                'color' => ['argb' => 'FF' . self::BORDER_COLOR],
                             ],
                         ],
                         'alignment' => ['vertical' => Alignment::VERTICAL_TOP],
@@ -272,18 +272,18 @@ class AssemblyWiseEnquiryDataSheet implements FromCollection, WithTitle, WithHea
 
                     // Sl. No. — centre
                     $sheet->getStyle("A5:A{$highestRow}")
-                          ->getAlignment()
-                          ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                        ->getAlignment()
+                        ->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                     // June Paid / July Paid — centre
                     $sheet->getStyle("G5:H{$highestRow}")
-                          ->getAlignment()
-                          ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                        ->getAlignment()
+                        ->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                     // Address — wrap text
                     $sheet->getStyle("K5:K{$highestRow}")
-                          ->getAlignment()
-                          ->setWrapText(true);
+                        ->getAlignment()
+                        ->setWrapText(true);
                 }
 
                 // Freeze header rows so they stay visible while scrolling
