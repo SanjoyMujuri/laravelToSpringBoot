@@ -556,6 +556,11 @@ class ApplicationStatusSearch extends Component
                     'actor' => 'Office (Approver)',
                     'icon' => 'reject'
                 ],
+                'MEMBER_EDITED' => [
+                    'title' => 'Member Details Edited',
+                    'actor' => 'Office',
+                    'icon' => 'verify'
+                ],
             ];
 
             if (!empty($res->logs)) {
@@ -600,7 +605,7 @@ class ApplicationStatusSearch extends Component
                         $logLocation = "Block/Municipality: $blockName, District: $districtName";
                         if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A', 'REJECT_RECOMENDED', 'HELDUP_A'])) {
                             $logLocation = "District: $districtName";
-                        } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY', 'RECOMEND_FOR_REJECT', 'HELDUP_V'])) {
+                        } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY', 'RECOMEND_FOR_REJECT', 'HELDUP_V', 'MEMBER_EDITED'])) {
                             $logLocation = "Block/Municipality: $blockName";
                         }
 
