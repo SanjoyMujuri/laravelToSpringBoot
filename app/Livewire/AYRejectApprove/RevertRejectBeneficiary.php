@@ -187,10 +187,15 @@ class RevertRejectBeneficiary extends Component
                     ->where('lgd_district_code', $lgdDistCode)
                     ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
                     ->first();
+
+                if (!$family) {
+                    throw new \Exception("Family record not found in read database connection for ID: {$familyId} and District: {$lgdDistCode}");
+                }
+
                 $revertRoleId = (strtolower($family->create_mode) === 'c') ? 4 : 9;
 
                 // Revert ALL members of this family back to Enquiry Officer
-                DB::connection($this->connWrite)
+                $affectedMembers = DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
                     ->where('family_id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
@@ -201,7 +206,7 @@ class RevertRejectBeneficiary extends Component
                     ]);
 
                 // Also update the families table status
-                DB::connection($this->connWrite)
+                $affectedFamilies = DB::connection($this->connWrite)
                     ->table('dbt_apy.families')
                     ->where('id', $familyId)
                     ->where('lgd_district_code', $lgdDistCode)
@@ -209,6 +214,10 @@ class RevertRejectBeneficiary extends Component
                         'next_level_role_id' => $revertRoleId,
                         'application_status' => 'REVERTED_R_A',
                     ]);
+
+                if ($affectedFamilies === 0) {
+                    throw new \Exception("The update query matched 0 rows. No family record was updated in database connection: {$this->connWrite}");
+                }
 
                 // Get all member IDs for logging
                 $memberIds = DB::connection($this->connRead)
@@ -304,7 +313,6 @@ class RevertRejectBeneficiary extends Component
                 return true;
             } catch (\Exception $e) {
                 DB::connection($this->connWrite)->rollBack();
-                Log::error('EO Revert failed for family ' . $familyId . ': ' . $e->getMessage());
                 $this->dispatch('toastr', [
                     'type'    => 'error',
                     'message' => 'Revert failed: ' . $e->getMessage(),
