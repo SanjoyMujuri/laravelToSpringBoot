@@ -77,13 +77,17 @@
         try {
             const result = await $wire.getSecureDocumentUrl('{{ $docId }}');
             if (result.success) {
-                const response = await fetch(result.data);
-                const blob = await response.blob();
-                this.docUrl = URL.createObjectURL(blob);
-                this.docType = result.type;
+                if (result.data.startsWith('data:')) {
+                    this.docUrl = result.data;
+                } else {
+                    const response = await fetch(result.data);
+                    const blob = await response.blob();
+                    this.docUrl = URL.createObjectURL(blob);
+                }
+                this.docType = result.type || '';
                 this.viewing = true;
             } else {
-                this.errorMessage = result.message;
+                this.errorMessage = result.message || 'Failed to load document';
                 window.dispatchEvent(new CustomEvent('toastr', { detail: [{ type: 'error', message: this.errorMessage }] }));
             }
         } catch (error) {
@@ -95,10 +99,10 @@
     },
     closeView() {
         this.viewing = false;
-        if (this.docUrl) {
+        if (this.docUrl && this.docUrl.startsWith('blob:')) {
             URL.revokeObjectURL(this.docUrl);
-            this.docUrl = '';
         }
+        this.docUrl = '';
     }
 }">
     @if (strpos($docId, '_kcc_') !== false && !empty($docName) && !$readonly)

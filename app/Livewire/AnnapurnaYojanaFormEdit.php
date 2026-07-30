@@ -32,18 +32,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             return;
         }
 
-        $decryptedAppId = null;
-        try {
-            $decryptedAppId = Crypt::decryptString($appIdParam);
-        } catch (\Exception $e) {
-            Log::error('Failed to decrypt app_id: ' . $e->getMessage());
-        }
-
-        // 1. Check if we have draft editing data stored in session AND it matches the current app_id
+        // 1. Check if we have draft editing data stored in session
         $isDraftEditing = session('annapurna_is_draft_editing', false);
-        $sessionAppId = session('annapurna_app_id');
 
-        if ($isDraftEditing && $sessionAppId === $decryptedAppId) {
+        if ($isDraftEditing) {
             // Backup the draft data from session
             $backupFormData = session('annapurna_form_data');
             $backupMembers = session('annapurna_members');
@@ -94,18 +86,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'appId' => $this->appId,
             ]);
         } else {
-            // Fallback: Session was forgotten or mismatched, but ?app_id exists in URL
+            // Fallback: Session was forgotten but ?app_id exists in URL
             try {
-                // Clear any old session data first since it mismatched
-                session()->forget([
-                    'annapurna_form_data',
-                    'annapurna_members',
-                    'annapurna_family_id',
-                    'annapurna_app_id',
-                    'annapurna_uploaded_documents',
-                    'annapurna_is_draft_editing',
-                    'annapurna_is_enquiry_editing',
-                ]);
+                $decryptedAppId = Crypt::decryptString($appIdParam);
 
                 // Initialize base structures first
                 parent::mount($schemeId, $schemeName, $grievanceId);
@@ -122,66 +105,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     protected function loadDraftFromDatabase($appId)
     {
         try {
-            // Check for JSON draft first
-            $draft = DB::connection($this->conn)->table('drafts_application.application')
-                ->where(function ($query) use ($appId) {
-                    $query->where('tmp_application_id', $appId);
-                    if (is_numeric($appId)) {
-                        $query->orWhere('family_id', $appId);
-                    }
-                })
-                ->where('next_level_role_id', 0)
-                ->where('is_deleted', 0)
-                ->where('is_final', 0)
-                ->where('is_hof', true)
-                ->first();
-
-            if ($draft) {
-                $this->formData = json_decode($draft->family_details, true) ?? [];
-                $this->members = json_decode($draft->family_member, true) ?? [];
-                $docDetails = json_decode($draft->document_details, true) ?? [];
-                $this->uploadedDocuments = $docDetails['uploadedDocuments'] ?? [];
-                if (isset($docDetails['activeSection'])) {
-                    $this->activeSection = $docDetails['activeSection'];
-                }
-                if (isset($docDetails['activeMemberIndex'])) {
-                    $this->activeMemberIndex = $docDetails['activeMemberIndex'];
-                }
-                $this->familyId = $draft->family_id;
-                $this->appId = $draft->tmp_application_id;
-
-                // Recover family_id from main table if missing (repairs corrupted drafts)
-                if (empty($this->familyId)) {
-                    $mainFamily = DB::connection($this->conn)->table('dbt_apy.families')
-                        ->where('tmp_application_id', $this->appId)
-                        ->first();
-                    if ($mainFamily) {
-                        $this->familyId = $mainFamily->id;
-                    }
-                }
-
-                $this->loadBlocks();
-                $this->loadPoliceStations();
-                $this->loadGps();
-                $this->calculateAdultLiteracyCounts();
-
-                session([
-                    'annapurna_form_data' => $this->formData,
-                    'annapurna_members' => $this->members,
-                    'annapurna_family_id' => $this->familyId,
-                    'annapurna_app_id' => $this->appId,
-                    'annapurna_uploaded_documents' => $this->uploadedDocuments,
-                    'annapurna_is_draft_editing' => true,
-                ]);
-                return;
-            }
-
             $family = DB::connection($this->conn)->table('dbt_apy.families')
                 ->where(function ($query) use ($appId) {
-                    $query->where('tmp_application_id', $appId);
-                    if (is_numeric($appId)) {
-                        $query->orWhere('id', $appId);
-                    }
+                    $query->where('tmp_application_id', $appId)
+                        ->orWhere('id', $appId);
                 })
                 ->first();
 
@@ -836,81 +763,18 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     {
         $this->preprocessBeforeSave();
 
-        $this->validateSection($this->activeSection);
+        $familyIdBefore = $this->familyId;
+        $formDataBefore = $this->formData;
+        $membersBefore = $this->members;
 
-        // Don't save draft if completely empty
-        if (empty($this->formData['hof_name']) && empty($this->formData['contact_no']) && empty($this->formData['hof_aadhaar'])) {
-            return;
+        parent::saveDraft();
+
+        $familyId = $familyIdBefore ?: $this->familyId;
+        if ($familyId) {
+            $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
         }
 
-        try {
-            DB::connection($this->conn)->beginTransaction();
-
-            $lgdDistrictCode = (int) ($this->formData['district_id'] ?? 0);
-            $lgdBlockMcCode = (int) ($this->formData['blockurban'] ?? 0);
-            $lgdGpWardCode = (int) ($this->formData['gpward'] ?? 0);
-
-            \Illuminate\Support\Facades\Log::info('SAVE DRAFT DEBUG: familyId=' . json_encode($this->familyId) . ' is_numeric=' . (is_numeric($this->familyId)?'true':'false'));
-            $draftData = [
-                'family_id' => is_numeric($this->familyId) ? $this->familyId : null,
-                'tmp_application_id' => $this->appId,
-                'lgd_district_code' => $lgdDistrictCode,
-                'lgd_block_mc_code' => $lgdBlockMcCode,
-                'lgd_gp_ward_code' => $lgdGpWardCode,
-                'next_level_role_id' => 0,
-                'is_deleted' => false,
-                'is_hof' => true,
-                'is_final' => false,
-                'family_details' => json_encode($this->formData),
-                'family_member' => json_encode($this->members),
-                'document_details' => json_encode([
-                    'uploadedDocuments' => $this->uploadedDocuments,
-                    'activeSection' => $this->activeSection,
-                    'activeMemberIndex' => $this->activeMemberIndex,
-                ]),
-                'updated_at' => now(),
-                'updated_by' => \Illuminate\Support\Facades\Auth::id(),
-            ];
-
-            $draftQuery = DB::connection($this->conn)->table('drafts_application.application');
-            if ($this->familyId && is_numeric($this->familyId)) {
-                $draftQuery->where('family_id', $this->familyId);
-            } else {
-                $draftQuery->where('tmp_application_id', $this->appId);
-            }
-
-            $existing = (clone $draftQuery)->first();
-            if ($existing) {
-                $draftQuery->update($draftData);
-            } else {
-                $draftData['created_at'] = now();
-                $draftData['created_by'] = \Illuminate\Support\Facades\Auth::id();
-                DB::connection($this->conn)->table('drafts_application.application')->insert($draftData);
-            }
-
-            DB::connection($this->conn)->commit();
-
-            session([
-                'annapurna_form_data' => $this->formData,
-                'annapurna_members' => $this->members,
-                'annapurna_family_id' => $this->familyId,
-                'annapurna_app_id' => $this->appId,
-                'annapurna_uploaded_documents' => $this->uploadedDocuments,
-                'annapurna_is_draft_editing' => true,
-            ]);
-
-            $this->isDirty = false;
-        } catch (\Exception $e) {
-            dd($e);
-            DB::connection($this->conn)->rollBack();
-            Log::error('Draft Save Error in Edit Mode: ' . $e->getMessage());
-            $this->dispatch('toastr', [
-                'type' => 'error',
-                'message' => 'Something went wrong while saving draft.',
-            ]);
-        } finally {
-            $this->dispatch('hideLoader');
-        }
+        $this->updateLiteracyCountsInDb();
     }
 
     public function save()
@@ -920,318 +784,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $familyIdBefore = $this->familyId;
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
-
-        // Run full validation — zero DB writes on any outstanding errors
-        $rules    = $this->getValidationRules(null);
-        $messages = $this->getValidationMessages(null);
-        try {
-            $this->validate([
-                'formData.agree_consent' => 'accepted',
-            ], [
-                'formData.agree_consent.accepted' => 'You must accept the declaration and consent.',
-            ]);
-            $this->validate($rules, $messages);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            $firstError = $e->validator->errors()->first();
-            $this->dispatch('toastr', [
-                'type'    => 'error',
-                'message' => $firstError ?: 'Validation failed. Cannot save.',
-            ]);
-            $this->showSubmitModal = false;
-            $this->dispatch('hideLoader');
-            throw $e;
-        }
-
-        try {
-            DB::connection($this->conn)->beginTransaction();
-
-            // 1. Get LGD codes for locations
-            $districtId = $this->formData['district_id'] ?? null;
-            $lgdDistrictCode = null;
-            if ($districtId) {
-                $districts = $this->getMasterDataArray('districts.js', 'districts');
-                foreach ($districts as $d) {
-                    if ((string) $d['id'] === (string) $districtId) {
-                        $lgdDistrictCode = $d['id'];
-                        break;
-                    }
-                }
-            }
-
-            $lgdBlockMcCode = null;
-            $blockUrbanId = $this->formData['blockurban'] ?? null;
-            if ($blockUrbanId) {
-                if (($this->formData['rural_urban'] ?? null) == 2) {
-                    $blocks = $this->getMasterDataArray('blocks.js', 'blocks');
-                    foreach ($blocks as $b) {
-                        if ((string) $b['id'] === (string) $blockUrbanId) {
-                            $lgdBlockMcCode = $b['id'];
-                            break;
-                        }
-                    }
-                } else {
-                    $ulbs = $this->getMasterDataArray('ulbs.js', 'ulbs');
-                    foreach ($ulbs as $u) {
-                        if ((string) $u['id'] === (string) $blockUrbanId) {
-                            $lgdBlockMcCode = $u['id'];
-                            break;
-                        }
-                    }
-                }
-            }
-
-            $lgdGpWardCode = null;
-            $gpWardId = $this->formData['gpward'] ?? null;
-            if ($gpWardId) {
-                if (($this->formData['rural_urban'] ?? null) == 2) {
-                    $gps = $this->getMasterDataArray('gps.js', 'gps');
-                    foreach ($gps as $g) {
-                        if ((string) $g['id'] === (string) $gpWardId) {
-                            $lgdGpWardCode = $g['id'];
-                            break;
-                        }
-                    }
-                } else {
-                    $wards = $this->getMasterDataArray('ulb_wards.js', 'ulb_wards');
-                    foreach ($wards as $w) {
-                        if ((string) $w['id'] === (string) $gpWardId) {
-                            $lgdGpWardCode = $w['id'];
-                            break;
-                        }
-                    }
-                }
-            }
-
-            $lgdDistrictCode = $lgdDistrictCode ? (int) $lgdDistrictCode : 0;
-            $lgdBlockMcCode = $lgdBlockMcCode ? (int) $lgdBlockMcCode : 0;
-            $lgdGpWardCode = $lgdGpWardCode ? (int) $lgdGpWardCode : 0;
-
-            // 2. Construct address string
-            $address = trim((($this->formData['house_no'] ?? '') ? $this->formData['house_no'] . ', ' : '') . ($this->formData['village_town'] ?? '') . ', P.O. ' . ($this->formData['post_office'] ?? '') . ', P.S. ' . ($this->formData['police_station'] ?? '') . ', PIN ' . ($this->formData['pincode'] ?? ''));
-
-            $hasDigitalRationCard = (($this->formData['has_digital_ration_card'] ?? '') === 'Yes');
-            $rationCardHouseholdId = $hasDigitalRationCard ? ($this->formData['hof_ration_card_id'] ?? null) : null;
-
-            $ownsLand = (($this->formData['owns_land'] ?? '') === 'Yes');
-            $landSizeDecimals = ($ownsLand && ! empty($this->formData['land_size_decimals'])) ? (float) $this->formData['land_size_decimals'] : null;
-
-            // Update family details into dbt_apy.families
-            $familyData = [
-                'total_family_members' => (int) ($this->formData['num_family_members'] ?? 1),
-                'is_agreed' => (bool) ($this->formData['agree_consent'] ?? false),
-                'lgd_district_code' => $lgdDistrictCode,
-                'lgd_block_mc_code' => $lgdBlockMcCode,
-                'lgd_gp_ward_code' => $lgdGpWardCode,
-                'address' => $address,
-                'has_digital_ration_card' => $hasDigitalRationCard,
-                'ration_card_household_id' => $rationCardHouseholdId,
-                'no_of_illiterate_adults' => ! empty($this->formData['num_illiterate_adults']) ? (int) $this->formData['num_illiterate_adults'] : null,
-                'no_of_literate_adults' => ! empty($this->formData['num_literate_adults']) ? (int) $this->formData['num_literate_adults'] : null,
-                'total_annual_family_income' => ! empty($this->formData['total_annual_income']) ? (int) $this->formData['total_annual_income'] : null,
-                'area_type' => ($this->formData['rural_urban'] ?? '') == 2 ? 'RURAL' : (($this->formData['rural_urban'] ?? '') == 1 ? 'URBAN' : null),
-                'ulb' => ($this->formData['rural_urban'] ?? '') == 1 ? (int) ($this->formData['blockurban'] ?? null) : null,
-                'updated_at' => now(),
-                'updated_by' => Auth::id(),
-                'ip_address' => request()->ip(),
-            ];
-
-            if ($this->familyId && is_numeric($this->familyId)) {
-                DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('lgd_district_code', $this->createdByDistCode)
-                    ->where('id', $this->familyId)
-                    ->update($familyData);
-            }
-
-            // Fetch HOF Member ID
-            $hofMemberId = null;
-            if ($this->familyId && is_numeric($this->familyId)) {
-                $hofMemberId = DB::connection($this->conn)
-                    ->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->where('family_id', $this->familyId)
-                    ->where('is_hof', true)
-                    ->where('is_deleted', 0)
-                    ->value('id');
-            }
-
-            // 6. Identify non-HOF members in DB that need to be soft-deleted
-            $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
-            $existingDBCallMemberIds = [];
-            if ($this->familyId && is_numeric($this->familyId)) {
-                $existingDBCallMemberIds = DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->where('family_id', $this->familyId)
-                    ->where('is_hof', false)
-                    ->where('is_deleted', 0)
-                    ->pluck('id')
-                    ->toArray();
-            }
-
-            $membersToDelete = array_diff($existingDBCallMemberIds, $currentThreadMemberIds);
-            if (! empty($membersToDelete)) {
-                DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-                DB::connection($this->conn)->table('dbt_apy.family_member_documents')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('family_member_id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'updated_by' => Auth::id()]);
-                DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $lgdDistrictCode)
-                    ->whereIn('id', $membersToDelete)
-                    ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
-            }
-
-            // 7. Insert or update other family members
-            foreach ($this->members as $index => $member) {
-                $isChild = (($member['member_type'] ?? 'adult') === 'child');
-
-                $mHasDigitalRationCard = ! $isChild && (($member['has_digital_ration_card'] ?? '') === 'Yes');
-                $mRationCardNo = $mHasDigitalRationCard ? ($member['ration_card_no'] ?? null) : null;
-                $mRationCardType = $mHasDigitalRationCard ? ($member['ration_card_type'] ?? null) : null;
-
-                $mBankName = $member['bank_name'] ?? null;
-                $mAccNo = $member['acc_no'] ?? null;
-                $mIfsc = $member['ifsc'] ?? null;
-
-                $mCaaApplied = ! $isChild && ($member['caa_applied'] ?? '') === 'Yes';
-                $mCaaStatus = $mCaaApplied ? 'Applied' : 'Not Applicable';
-                $mCaaAppNo = null;
-                $mCaaCertNo = null;
-
-                $mSirPending = ! $isChild && ($member['sir_tribunal_pending'] ?? '') === 'Yes';
-                $mSirStatus = ! $isChild ? ($member['sir_tribunal_pending'] ?? null) : null;
-                $mSirCaseDetails = null;
-
-                $mHasHealthInsurance = ! $isChild && (($member['has_health_insurance'] ?? '') === 'Yes');
-                $mHealthInsuranceType = $mHasHealthInsurance ? ($member['health_insurance_type'] ?? null) : null;
-                $mHealthInsurancePremium = ($mHasHealthInsurance && ! empty($member['health_insurance_premium'])) ? (float) $member['health_insurance_premium'] : null;
-                $mHealthInsuranceSumAssured = ($mHasHealthInsurance && ! empty($member['health_insurance_sum_assured'])) ? (float) $member['health_insurance_sum_assured'] : null;
-
-                $mApplyingForAY = $this->isMemberFemale25to60($index) && (($member['applying_for_ay'] ?? '') === 'Yes');
-
-                $memberData = [
-                    'family_id' => is_numeric($this->familyId) ? $this->familyId : null,
-                    'head_of_family_id' => $hofMemberId,
-                    'is_hof' => false,
-                    'member_name' => $member['name'] ?? '',
-                    'aadhaar_no' => $member['aadhaar'] ?? '',
-                    'mobile_no' => $member['contact_no'] ?? null,
-                    'date_of_birth' => ! empty($member['dob']) ? $member['dob'] : null,
-                    'gender' => ! empty($member['gender']) ? $member['gender'] : null,
-                    'digital_ration_card_no' => $mRationCardNo,
-                    'digital_ration_card_type' => $mRationCardType,
-                    'has_digital_ration_card' => $mHasDigitalRationCard,
-                    'lifting_monthly_ration' => ! $isChild && $mHasDigitalRationCard && (($member['is_lifting_ration'] ?? '') === 'Yes'),
-                    'social_category' => $this->formData['category'] ?? null,
-                    'religion' => $member['religion'] ?? null,
-                    'bank_name' => $mBankName,
-                    'bank_account_no' => $mAccNo,
-                    'ifsc_code' => $mIfsc,
-                    'epic_no' => $isChild ? null : (! empty($member['epic_no']) ? $member['epic_no'] : null),
-                    'assembly_constituency_no' => $isChild ? null : (! empty($member['assembly_constituency']) ? $member['assembly_constituency'] : null),
-                    'part_no' => $isChild ? null : (! empty($member['part_no']) ? $member['part_no'] : null),
-                    'caa_application_status' => $mCaaStatus,
-                    'caa_application_no' => $mCaaAppNo,
-                    'caa_certificate_no' => $mCaaCertNo,
-                    'sir2026tribunal_status' => $mSirStatus,
-                    'sir2026case_details' => $mSirCaseDetails,
-                    'has_four_wheeler' => false,
-                    'has_health_insurance' => $mHasHealthInsurance,
-                    'health_insurance_type' => $mHealthInsuranceType === 'No' ? null : $mHealthInsuranceType,
-                    'insurance_no' => ($mHasHealthInsurance && $mHealthInsuranceType === 'Government') ? ($member['swasthya_sathi_urn'] ?? null) : null,
-                    'health_insurance_sum_assured' => $mHealthInsuranceSumAssured,
-                    'health_insurance_annual_premium' => $mHealthInsurancePremium,
-                    'literacy_status' => $isChild ? null : (empty($member['literate_status']) ? null : ($member['literate_status'] === 'Illiterate' ? 'Illiterate' : 'Literate')),
-                    'highest_educational_qualifications' => $isChild ? null : (empty($member['literate_status']) || $member['literate_status'] === 'Illiterate' ? null : $member['literate_status']),
-                    'pays_income_or_professional_tax' => false,
-                    'pan_no' => ($isChild || (($member['has_pan_card'] ?? '') !== 'Yes')) ? null : ($member['pan_no'] ?? null),
-                    'holds_constitutional_post' => false,
-                    'is_registered_gst' => false,
-                    'is_child' => $isChild,
-                    'is_govt_pensioner' => false,
-                    'relation_with_head_of_family' => ! empty($member['relation']) ? $member['relation'] : null,
-                    'applying_for_annapurna_bhandar' => $mApplyingForAY,
-                    'has_pan_card' => ! $isChild && (($member['has_pan_card'] ?? '') === 'Yes'),
-                    'is_disabled' => (($member['physical_disability'] ?? '') === 'Yes'),
-                    'disability_percentage' => (($member['physical_disability'] ?? '') === 'Yes' && ($member['physical_disability_percentage'] ?? '') !== '') ? $member['physical_disability_percentage'] : null,
-                    'disability_cert_no' => (($member['physical_disability'] ?? '') === 'Yes') ? ($member['physical_disability_cert_no'] ?? null) : null,
-                    'lgd_district_code' => $lgdDistrictCode,
-                    'lgd_block_mc_code' => $lgdBlockMcCode,
-                    'lgd_gp_ward_code' => $lgdGpWardCode,
-                    'school_grade' => $isChild ? ((isset($member['school_grade']) && $member['school_grade'] !== '') ? $member['school_grade'] : null) : null,
-                    'school_name' => $isChild ? ((isset($member['school_name']) && $member['school_name'] !== '') ? $member['school_name'] : null) : null,
-                    'school_type' => $isChild ? ((isset($member['school_type']) && $member['school_type'] !== '') ? $member['school_type'] : null) : null,
-                    'school_type_other' => $isChild ? ((isset($member['school_type_other']) && $member['school_type_other'] !== '') ? $member['school_type_other'] : null) : null,
-                    'vaccination_card_id' => ($isChild && (($member['vaccination_status'] ?? '') === 'Yes' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_card_id']) && $member['vaccination_card_id'] !== '') ? $member['vaccination_card_id'] : null) : null,
-                    'vaccination_status' => $isChild ? ((isset($member['vaccination_status']) && $member['vaccination_status'] !== '') ? $member['vaccination_status'] : null) : null,
-                    'vaccination_skip_reason_or_date' => ($isChild && (($member['vaccination_status'] ?? '') === 'No' || ($member['vaccination_status'] ?? '') === 'Partial')) ? ((isset($member['vaccination_skip_reason_or_date']) && $member['vaccination_skip_reason_or_date'] !== '') ? $member['vaccination_skip_reason_or_date'] : null) : null,
-                    'is_deleted' => 0,
-                    'created_by_dist_code' => $this->createdByDistCode,
-                    'created_by_local_body_code' => $this->createdByLocalBodyCode,
-                    'ip_address' => request()->ip(),
-                ];
-
-                if (! empty($member['id']) && in_array($member['id'], $existingDBCallMemberIds)) {
-                    $memberId = $member['id'];
-                    $memberData['updated_by'] = Auth::id();
-                    $memberData['updated_at'] = now();
-                    DB::connection($this->conn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $lgdDistrictCode)
-                        ->where('id', $memberId)
-                        ->update($memberData);
-                } else {
-                    $memberData['created_by'] = Auth::id();
-                    $memberData['created_at'] = now();
-                    if (! empty($member['id'])) {
-                        $memberData['id'] = $member['id'];
-                        DB::connection($this->conn)->table('dbt_apy.family_members')->insert($memberData);
-                        $memberId = $member['id'];
-                    } else {
-                        $memberId = DB::connection($this->conn)->table('dbt_apy.family_members')
-                            ->insertGetId($memberData, 'id');
-                        $this->members[$index]['id'] = $memberId;
-                    }
-                }
-                
-                // Sync Member employment and schemes
-                if (!$isChild) {
-                    $this->editModeSyncMemberEmploymentNatures($memberId, (array) ($member['employment_nature'] ?? []), $lgdDistrictCode);
-                    $memberBenefits = (($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
-                    $this->editModeSyncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
-                }
-            }
-
-            // Set JSON Draft as final
-            $draftUpdateQuery = DB::connection($this->conn)->table('drafts_application.application');
-            if ($this->familyId && is_numeric($this->familyId)) {
-                $draftUpdateQuery->where('family_id', $this->familyId);
-            } else {
-                $draftUpdateQuery->where('tmp_application_id', $this->appId);
-            }
-            $draftUpdateQuery->update(['is_final' => 1, 'updated_at' => now(), 'updated_by' => Auth::id()]);
-
-            DB::connection($this->conn)->commit();
-        } catch (\Exception $e) {
-            DB::connection($this->conn)->rollBack();
-            Log::error('Error applying draft to main tables in Edit Mode: ' . $e->getMessage());
-            $this->dispatch('toastr', [
-                'type' => 'error',
-                'message' => 'Something went wrong while applying draft edits to main tables.',
-            ]);
-            $this->showSubmitModal = false;
-            $this->dispatch('hideLoader');
-            throw $e;
-        }
 
         // Fetch old data for audit BEFORE parent updates it
         $oldFamilyForAudit = null;
@@ -1364,7 +916,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 }
             }
         }
-        // $this->updateLiteracyCountsInDb();
+        $this->updateLiteracyCountsInDb();
 
         $this->dispatch('toastr', [
             'type' => 'success',
@@ -1372,238 +924,238 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         ]);
     }
 
-    // protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
-//     {
-//         $lgdDistrictCode = $formData['district_id'] ? (int) $formData['district_id'] : 0;
-// 
-//         // 1. Save HOF credit cards
-//         $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
-//             ->where('lgd_district_code', $this->createdByDistCode)
-//             ->where('family_id', $familyId)
-//             ->where('is_hof', true)
-//             ->where('is_deleted', 0)
-//             ->select('id')
-//             ->first();
-// 
-//         if ($hof) {
-//             $this->syncMemberOtherIdsManually($hof->id, $formData['hof_kcc_cards'] ?? [], $lgdDistrictCode);
-//             $this->syncHofCategoryCertificatesManually($hof->id, $formData, $lgdDistrictCode);
-//         }
-// 
-//         // 2. Save members credit cards
-//         if (is_array($members)) {
-//             foreach ($members as $index => $member) {
-//                 $isChild = (($member['member_type'] ?? 'adult') === 'child');
-// 
-//                 $memberId = $member['id'] ?? null;
-//                 if (! $memberId && ! empty($member['aadhaar'])) {
-//                     $dbMember = DB::connection($this->conn)->table('dbt_apy.family_members')
-//                         ->where('family_id', $familyId)
-//                         ->where('aadhaar_no', $member['aadhaar'])
-//                         ->where('is_deleted', 0)
-//                         ->first();
-//                     if ($dbMember) {
-//                         $memberId = $dbMember->id;
-//                     }
-//                 }
-// 
-//                 if (! $isChild && $memberId) {
-//                     $memberKcc = ! empty($member['kcc_cards']) ? $member['kcc_cards'] : [];
-//                     $this->syncMemberOtherIdsManually($memberId, $memberKcc, $lgdDistrictCode);
-//                 }
-//             }
-//         }
-//     }
+    protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
+    {
+        $lgdDistrictCode = $formData['district_id'] ? (int) $formData['district_id'] : 0;
 
-    // protected function syncMemberOtherIdsManually($memberId, array $kccCards, $lgdDistrictCode)
-//     {
-//         $activeCards = [];
-//         foreach ($kccCards as $card) {
-//             if (! empty($card['type']) && $card['type'] !== 'None') {
-//                 $dbType = $card['type'] === 'Others' ? 'Other' : $card['type'];
-//                 $activeCards[$dbType] = [
-//                     'date' => $card['date'] ?? null,
-//                     'id_no' => $card['id_no'] ?? null,
-//                     'issuing_authority' => $card['issuing_authority'] ?? null,
-//                 ];
-//             }
-//         }
-// 
-//         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-//             ->where('family_member_id', $memberId)
-//             ->get()
-//             ->keyBy('id_type');
-// 
-//         // Soft delete those in DB but not active in input (excluding category certificates)
-//         $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
-//         $toDelete = array_diff($existing->keys()->toArray(), array_keys($activeCards));
-//         $toDelete = array_diff($toDelete, $certTypes);
-// 
-//         if (! empty($toDelete)) {
-//             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-//                 ->where('family_member_id', $memberId)
-//                 ->where(function ($q) use ($toDelete) {
-//                     $first = true;
-//                     foreach ($toDelete as $type) {
-//                         if ($first) {
-//                             $q->where('id_type', $type);
-//                             $first = false;
-//                         } else {
-//                             $q->orWhere('id_type', $type);
-//                         }
-//                     }
-//                 })
-//                 ->update([
-//                     'is_deleted' => 1,
-//                     'updated_at' => now(),
-//                     'updated_by' => Auth::id(),
-//                 ]);
-//         }
-// 
-//         // Restore, Update or Insert active ones
-//         foreach ($activeCards as $idType => $cardData) {
-//             $issueDate = $cardData['date'];
-//             $idNo = $cardData['id_no'];
-//             $issuingAuthority = $cardData['issuing_authority'];
-// 
-//             if ($existing->has($idType)) {
-//                 $record = $existing->get($idType);
-//                 if (
-//                     $record->is_deleted == 1
-//                     || (string) $record->issue_date !== (string) $issueDate
-//                     || (string) $record->id_no !== (string) $idNo
-//                     || (string) $record->issuing_authority !== (string) $issuingAuthority
-//                     || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
-//                 ) {
-//                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-//                         ->where('id', $record->id)
-//                         ->update([
-//                             'issue_date' => $issueDate,
-//                             'id_no' => $idNo,
-//                             'issuing_authority' => $issuingAuthority,
-//                             'is_deleted' => 0,
-//                             'deleted_at' => null,
-//                             'lgd_district_code' => $lgdDistrictCode,
-//                             'updated_at' => now(),
-//                             'updated_by' => Auth::id(),
-//                         ]);
-//                 }
-//             } else {
-//                 DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
-//                     'family_member_id' => $memberId,
-//                     'id_type' => $idType,
-//                     'id_no' => $idNo,
-//                     'issue_date' => $issueDate,
-//                     'issuing_authority' => $issuingAuthority,
-//                     'lgd_district_code' => $lgdDistrictCode,
-//                     'is_deleted' => 0,
-//                     'updated_at' => now(),
-//                     'updated_by' => Auth::id(),
-//                 ]);
-//             }
-//         }
-//     }
+        // 1. Save HOF credit cards
+        $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+            ->where('lgd_district_code', $this->createdByDistCode)
+            ->where('family_id', $familyId)
+            ->where('is_hof', true)
+            ->where('is_deleted', 0)
+            ->select('id')
+            ->first();
 
-    // protected function syncHofCategoryCertificatesManually($hofMemberId, array $formData, $lgdDistrictCode)
-//     {
-//         $category = $formData['category'] ?? '';
-//         $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($formData['caste_certificate_no'] ?? '') : '';
-//         $ewsNo = ($category === 'EWS' || $category === 'UR-EWS') ? ($formData['ews_certificate_no'] ?? '') : '';
-//         $pvtgNo = ($category === 'PVTG') ? ($formData['pvtg_certificate_no'] ?? '') : '';
-// 
-//         $activeCerts = [];
-//         if (! empty($casteNo)) {
-//             $activeCerts['Caste Certificate'] = $casteNo;
-//         }
-//         if (! empty($ewsNo)) {
-//             $activeCerts['EWS Certificate'] = $ewsNo;
-//         }
-//         if (! empty($pvtgNo)) {
-//             $activeCerts['PVTG Certificate'] = $pvtgNo;
-//         }
-// 
-//         $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
-// 
-//         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-//             ->where('family_member_id', $hofMemberId)
-//             ->where(function ($q) use ($certTypes) {
-//                 $first = true;
-//                 foreach ($certTypes as $type) {
-//                     if ($first) {
-//                         $q->where('id_type', $type);
-//                         $first = false;
-//                     } else {
-//                         $q->orWhere('id_type', $type);
-//                     }
-//                 }
-//             })
-//             ->where('is_deleted', 0)
-//             ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
-// 
-//         $idsToDelete = [];
-//         $rowsToInsert = [];
-//         $matchedTypes = [];
-// 
-//         foreach ($existing as $record) {
-//             $type = $record->id_type;
-//             $newIdNo = $activeCerts[$type] ?? null;
-// 
-//             if (!$newIdNo) {
-//                 $idsToDelete[] = $record->id;
-//             } else {
-//                 if (
-//                     (string)$record->id_no !== (string)$newIdNo ||
-//                     (int)$record->lgd_district_code !== (int)$lgdDistrictCode ||
-//                     in_array($type, $matchedTypes)
-//                 ) {
-//                     $idsToDelete[] = $record->id;
-//                 } else {
-//                     $matchedTypes[] = $type;
-//                 }
-//             }
-//         }
-// 
-//         foreach ($activeCerts as $type => $newIdNo) {
-//             if (!in_array($type, $matchedTypes)) {
-//                 $rowsToInsert[] = [
-//                     'family_member_id' => $hofMemberId,
-//                     'id_type' => $type,
-//                     'id_no' => $newIdNo,
-//                     'lgd_district_code' => $lgdDistrictCode,
-//                     'is_deleted' => 0,
-//                     'updated_at' => now(),
-//                     'updated_by' => Auth::id(),
-//                 ];
-//             }
-//         }
-// 
-//         if (!empty($idsToDelete)) {
-//             DB::connection($this->conn)
-//                 ->table('dbt_apy.member_other_ids')
-//                 ->where(function ($q) use ($idsToDelete) {
-//                     $first = true;
-//                     foreach ($idsToDelete as $id) {
-//                         if ($first) {
-//                             $q->where('id', $id);
-//                             $first = false;
-//                         } else {
-//                             $q->orWhere('id', $id);
-//                         }
-//                     }
-//                 })
-//                 ->update([
-//                     'is_deleted' => 1,
-//                     'deleted_at' => now(),
-//                     'updated_by' => Auth::id(),
-//                 ]);
-//         }
-// 
-//         if (!empty($rowsToInsert)) {
-//             DB::connection($this->conn)
-//                 ->table('dbt_apy.member_other_ids')
-//                 ->insert($rowsToInsert);
-//         }
-//     }
+        if ($hof) {
+            $this->syncMemberOtherIdsManually($hof->id, $formData['hof_kcc_cards'] ?? [], $lgdDistrictCode);
+            $this->syncHofCategoryCertificatesManually($hof->id, $formData, $lgdDistrictCode);
+        }
+
+        // 2. Save members credit cards
+        if (is_array($members)) {
+            foreach ($members as $index => $member) {
+                $isChild = (($member['member_type'] ?? 'adult') === 'child');
+
+                $memberId = $member['id'] ?? null;
+                if (! $memberId && ! empty($member['aadhaar'])) {
+                    $dbMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('family_id', $familyId)
+                        ->where('aadhaar_no', $member['aadhaar'])
+                        ->where('is_deleted', 0)
+                        ->first();
+                    if ($dbMember) {
+                        $memberId = $dbMember->id;
+                    }
+                }
+
+                if (! $isChild && $memberId) {
+                    $memberKcc = ! empty($member['kcc_cards']) ? $member['kcc_cards'] : [];
+                    $this->syncMemberOtherIdsManually($memberId, $memberKcc, $lgdDistrictCode);
+                }
+            }
+        }
+    }
+
+    protected function syncMemberOtherIdsManually($memberId, array $kccCards, $lgdDistrictCode)
+    {
+        $activeCards = [];
+        foreach ($kccCards as $card) {
+            if (! empty($card['type']) && $card['type'] !== 'None') {
+                $dbType = $card['type'] === 'Others' ? 'Other' : $card['type'];
+                $activeCards[$dbType] = [
+                    'date' => $card['date'] ?? null,
+                    'id_no' => $card['id_no'] ?? null,
+                    'issuing_authority' => $card['issuing_authority'] ?? null,
+                ];
+            }
+        }
+
+        $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+            ->where('family_member_id', $memberId)
+            ->get()
+            ->keyBy('id_type');
+
+        // Soft delete those in DB but not active in input (excluding category certificates)
+        $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
+        $toDelete = array_diff($existing->keys()->toArray(), array_keys($activeCards));
+        $toDelete = array_diff($toDelete, $certTypes);
+
+        if (! empty($toDelete)) {
+            DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                ->where('family_member_id', $memberId)
+                ->where(function ($q) use ($toDelete) {
+                    $first = true;
+                    foreach ($toDelete as $type) {
+                        if ($first) {
+                            $q->where('id_type', $type);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id_type', $type);
+                        }
+                    }
+                })
+                ->update([
+                    'is_deleted' => 1,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+        }
+
+        // Restore, Update or Insert active ones
+        foreach ($activeCards as $idType => $cardData) {
+            $issueDate = $cardData['date'];
+            $idNo = $cardData['id_no'];
+            $issuingAuthority = $cardData['issuing_authority'];
+
+            if ($existing->has($idType)) {
+                $record = $existing->get($idType);
+                if (
+                    $record->is_deleted == 1
+                    || (string) $record->issue_date !== (string) $issueDate
+                    || (string) $record->id_no !== (string) $idNo
+                    || (string) $record->issuing_authority !== (string) $issuingAuthority
+                    || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
+                ) {
+                    DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                        ->where('id', $record->id)
+                        ->update([
+                            'issue_date' => $issueDate,
+                            'id_no' => $idNo,
+                            'issuing_authority' => $issuingAuthority,
+                            'is_deleted' => 0,
+                            'deleted_at' => null,
+                            'lgd_district_code' => $lgdDistrictCode,
+                            'updated_at' => now(),
+                            'updated_by' => Auth::id(),
+                        ]);
+                }
+            } else {
+                DB::connection($this->conn)->table('dbt_apy.member_other_ids')->insert([
+                    'family_member_id' => $memberId,
+                    'id_type' => $idType,
+                    'id_no' => $idNo,
+                    'issue_date' => $issueDate,
+                    'issuing_authority' => $issuingAuthority,
+                    'lgd_district_code' => $lgdDistrictCode,
+                    'is_deleted' => 0,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+            }
+        }
+    }
+
+    protected function syncHofCategoryCertificatesManually($hofMemberId, array $formData, $lgdDistrictCode)
+    {
+        $category = $formData['category'] ?? '';
+        $casteNo = in_array($category, ['SC', 'ST', 'OBC']) ? ($formData['caste_certificate_no'] ?? '') : '';
+        $ewsNo = ($category === 'EWS' || $category === 'UR-EWS') ? ($formData['ews_certificate_no'] ?? '') : '';
+        $pvtgNo = ($category === 'PVTG') ? ($formData['pvtg_certificate_no'] ?? '') : '';
+
+        $activeCerts = [];
+        if (! empty($casteNo)) {
+            $activeCerts['Caste Certificate'] = $casteNo;
+        }
+        if (! empty($ewsNo)) {
+            $activeCerts['EWS Certificate'] = $ewsNo;
+        }
+        if (! empty($pvtgNo)) {
+            $activeCerts['PVTG Certificate'] = $pvtgNo;
+        }
+
+        $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
+
+        $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+            ->where('family_member_id', $hofMemberId)
+            ->where(function ($q) use ($certTypes) {
+                $first = true;
+                foreach ($certTypes as $type) {
+                    if ($first) {
+                        $q->where('id_type', $type);
+                        $first = false;
+                    } else {
+                        $q->orWhere('id_type', $type);
+                    }
+                }
+            })
+            ->where('is_deleted', 0)
+            ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
+
+        $idsToDelete = [];
+        $rowsToInsert = [];
+        $matchedTypes = [];
+
+        foreach ($existing as $record) {
+            $type = $record->id_type;
+            $newIdNo = $activeCerts[$type] ?? null;
+
+            if (!$newIdNo) {
+                $idsToDelete[] = $record->id;
+            } else {
+                if (
+                    (string)$record->id_no !== (string)$newIdNo ||
+                    (int)$record->lgd_district_code !== (int)$lgdDistrictCode ||
+                    in_array($type, $matchedTypes)
+                ) {
+                    $idsToDelete[] = $record->id;
+                } else {
+                    $matchedTypes[] = $type;
+                }
+            }
+        }
+
+        foreach ($activeCerts as $type => $newIdNo) {
+            if (!in_array($type, $matchedTypes)) {
+                $rowsToInsert[] = [
+                    'family_member_id' => $hofMemberId,
+                    'id_type' => $type,
+                    'id_no' => $newIdNo,
+                    'lgd_district_code' => $lgdDistrictCode,
+                    'is_deleted' => 0,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
+                ];
+            }
+        }
+
+        if (!empty($idsToDelete)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->where(function ($q) use ($idsToDelete) {
+                    $first = true;
+                    foreach ($idsToDelete as $id) {
+                        if ($first) {
+                            $q->where('id', $id);
+                            $first = false;
+                        } else {
+                            $q->orWhere('id', $id);
+                        }
+                    }
+                })
+                ->update([
+                    'is_deleted' => 1,
+                    'deleted_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+        }
+
+        if (!empty($rowsToInsert)) {
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_other_ids')
+                ->insert($rowsToInsert);
+        }
+    }
 
     protected function preprocessBeforeSave()
     {
@@ -1645,22 +1197,22 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         }
     }
 
-    // protected function updateLiteracyCountsInDb()
-//     {
-//         if ($this->familyId) {
-//             $numLiterate = isset($this->formData['num_literate_adults']) && $this->formData['num_literate_adults'] !== '' ? (int) $this->formData['num_literate_adults'] : null;
-//             $numIlliterate = isset($this->formData['num_illiterate_adults']) && $this->formData['num_illiterate_adults'] !== '' ? (int) $this->formData['num_illiterate_adults'] : null;
-// 
-//             DB::connection($this->conn)->table('dbt_apy.families')
-//                 ->where('id', $this->familyId)
-//                 ->update([
-//                     'no_of_literate_adults' => $numLiterate,
-//                     'no_of_illiterate_adults' => $numIlliterate,
-//                     'updated_at' => now(),
-//                     'updated_by' => Auth::id(),
-//                 ]);
-//         }
-//     }
+    protected function updateLiteracyCountsInDb()
+    {
+        if ($this->familyId) {
+            $numLiterate = isset($this->formData['num_literate_adults']) && $this->formData['num_literate_adults'] !== '' ? (int) $this->formData['num_literate_adults'] : null;
+            $numIlliterate = isset($this->formData['num_illiterate_adults']) && $this->formData['num_illiterate_adults'] !== '' ? (int) $this->formData['num_illiterate_adults'] : null;
+
+            DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('id', $this->familyId)
+                ->update([
+                    'no_of_literate_adults' => $numLiterate,
+                    'no_of_illiterate_adults' => $numIlliterate,
+                    'updated_at' => now(),
+                    'updated_by' => Auth::id(),
+                ]);
+        }
+    }
 
     protected function getValidationRules(?string $section = null): array
     {
@@ -1844,144 +1396,4 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         return view('livewire.annapurna-yojana-form');
     }
-
-    protected function getMasterDataArray($filename, $varName)
-    {
-        $path = public_path('js/master_data/' . $filename);
-        if (! file_exists($path)) return [];
-        $content = file_get_contents($path);
-        $content = preg_replace('/^\s*const\s+'.$varName.'\s*=\s*/', '', $content);
-        $content = preg_replace('/;*\s*$/', '', $content);
-        $content = preg_replace('/([a-zA-Z0-9_]+)\s*:/', '"":', $content);
-        $content = str_replace("'", '"', $content);
-        return json_decode($content, true) ?? [];
-    }
-
-
-    protected function editModeSyncMemberEmploymentNatures($memberId, array $employmentNatures, $lgdDistrictCode)
-    {
-        $hasActive = false;
-        $data = [
-            'government_sector' => false,
-            'private_sector' => false,
-            'formal_self_employed' => false,
-            'part_time' => false,
-            'informal_self_employed' => false,
-            'migrant_labourer' => false,
-            'unemployed' => false,
-            'others' => false,
-            'lgd_district_code' => $lgdDistrictCode,
-            'is_deleted' => false,
-            'updated_at' => now(),
-            'created_by_dist_code' => $this->createdByDistCode,
-            'created_by_local_body_code' => $this->createdByLocalBodyCode,
-            'ip_address' => request()->ip(),
-        ];
-
-        foreach ($employmentNatures as $nature) {
-            if (empty($nature)) continue;
-            $hasActive = true;
-            if ($nature === 'Government Sector') $data['government_sector'] = true;
-            elseif ($nature === 'Salaried in Private') $data['private_sector'] = true;
-            elseif ($nature === 'Formal Sector Self-Employed') $data['formal_self_employed'] = true;
-            elseif ($nature === 'Part-time job') $data['part_time'] = true;
-            elseif ($nature === 'Informal Sector Self-Employed') $data['informal_self_employed'] = true;
-            elseif ($nature === 'Migrant Labourer') $data['migrant_labourer'] = true;
-            elseif ($nature === 'Unemployed') $data['unemployed'] = true;
-            elseif ($nature === 'Others' || $nature === 'Housewife') $data['others'] = true;
-        }
-
-        if (! $hasActive) {
-            $data['is_deleted'] = true;
-            $data['deleted_at'] = now();
-        }
-
-        $employmentQuery = \Illuminate\Support\Facades\DB::connection($this->conn)
-            ->table('dbt_apy.member_employment_natures')
-            ->where('lgd_district_code', $lgdDistrictCode)
-            ->where('family_member_id', $memberId);
-            
-        $employmentId = $employmentQuery->value('id');
-        
-        if ($employmentId) {
-            $data['updated_by'] = \Illuminate\Support\Facades\Auth::id();
-            \Illuminate\Support\Facades\DB::connection($this->conn)
-                ->table('dbt_apy.member_employment_natures')
-                ->where('lgd_district_code', $lgdDistrictCode)
-                ->where('id', $employmentId)
-                ->update($data);
-        } else {
-            $data['id'] = (string) \Illuminate\Support\Str::uuid();
-            $data['family_member_id'] = $memberId;
-            $data['created_at'] = now();
-            $data['created_by'] = \Illuminate\Support\Facades\Auth::id();
-            \Illuminate\Support\Facades\DB::connection($this->conn)
-                ->table('dbt_apy.member_employment_natures')
-                ->insert($data);
-        }
-    }
-
-    protected function editModeSyncMemberGovtSchemes($memberId, array $dbtBenefits, $lgdDistrictCode)
-    {
-        $activeBenefits = [];
-        foreach ($dbtBenefits as $benefit) {
-            if (! empty($benefit['scheme_name'])) {
-                $activeBenefits[$benefit['scheme_name']] = (bool) ($benefit['opt_out'] ?? false);
-            }
-        }
-        
-        $existing = \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-            ->where('lgd_district_code', $lgdDistrictCode)
-            ->where('family_member_id', $memberId)
-            ->select('id', 'scheme_name', 'opt_out', 'is_deleted', 'lgd_district_code')
-            ->get()
-            ->keyBy('scheme_name');
-
-        $toDelete = array_diff($existing->keys()->toArray(), array_keys($activeBenefits));
-        if (! empty($toDelete)) {
-            \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                ->where('family_member_id', $memberId)
-                ->where('lgd_district_code', $lgdDistrictCode)
-                ->where(function ($q) use ($toDelete) {
-                    $first = true;
-                    foreach ($toDelete as $scheme) {
-                        if ($first) {
-                            $q->where('scheme_name', $scheme);
-                            $first = false;
-                        } else {
-                            $q->orWhere('scheme_name', $scheme);
-                        }
-                    }
-                })
-                ->update(['is_deleted' => 1, 'deleted_by' => \Illuminate\Support\Facades\Auth::id(), 'deleted_at' => now()]);
-        }
-        
-        foreach ($activeBenefits as $schemeName => $optOut) {
-            if ($existing->has($schemeName)) {
-                $record = $existing->get($schemeName);
-                if ($record->is_deleted == 1 || (bool) $record->opt_out !== (bool) $optOut || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
-                    \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                        ->where('lgd_district_code', $lgdDistrictCode)
-                        ->where('id', $record->id)
-                        ->update([
-                            'opt_out' => $optOut,
-                            'is_deleted' => 0,
-                            'lgd_district_code' => $lgdDistrictCode,
-                            'updated_by' => \Illuminate\Support\Facades\Auth::id(),
-                        ]);
-                }
-            } else {
-                \Illuminate\Support\Facades\DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->insert([
-                    'family_member_id' => $memberId,
-                    'scheme_name' => $schemeName,
-                    'opt_out' => $optOut,
-                    'lgd_district_code' => $lgdDistrictCode,
-                    'is_deleted' => 0,
-                    'created_by' => \Illuminate\Support\Facades\Auth::id(),
-                    'ip_address' => request()->ip(),
-                ]);
-            }
-        }
-    }
-
 }

@@ -108,9 +108,12 @@ class DraftApplicationsList extends Component
         try {
             $this->conn = ZoneDB::getReadConnection($districtId);
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where('lgd_district_code', $districtId)
+                ->where(function ($q) use ($districtId) {
+                    $q->where('created_by_dist_code', $districtId)
+                        ->orWhere('lgd_district_code', $districtId);
+                })
                 ->where('id', $familyId)
-                ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'lifting_monthly_ration')
+                ->select('id', 'created_by_dist_code', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'lifting_monthly_ration')
                 ->first();
 
             if (! $family) {
@@ -122,6 +125,8 @@ class DraftApplicationsList extends Component
 
                 return;
             }
+
+            $districtId = $family->created_by_dist_code ?? $districtId;
 
             $appId = $family->tmp_application_id;
 
@@ -843,7 +848,7 @@ class DraftApplicationsList extends Component
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            $dId = $formData['district_id'] ?? '';
+            $dId = $family->created_by_dist_code ?? ($formData['district_id'] ?? $districtId);
             return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)) . '&d_id=' . urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
             dd($e);
@@ -852,116 +857,6 @@ class DraftApplicationsList extends Component
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
             ]);
-        }
-    }
-
-    public function deleteDraft()
-    {
-        if (! $this->deletingFamilyId) {
-            return;
-        }
-        $familyId = $this->deletingFamilyId;
-        try {
-            $writeConn = ZoneDB::getWriteConnection();
-            DB::connection($writeConn)->beginTransaction();
-
-            $family = DB::connection($writeConn)->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->where('application_status', 'DRAFT')
-                ->where(DB::raw('COALESCE(next_level_role_id, 0)'), '=', 0)
-                ->first();
-
-            if ($family) {
-                // Soft delete related structures
-                $memberIds = DB::connection($writeConn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $family->lgd_district_code)
-                    ->where('family_id', $familyId)
-                    ->pluck('id')
-                    ->toArray();
-
-                if (! empty($memberIds)) {
-                    DB::connection($writeConn)->table('dbt_apy.member_employment_natures')
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $mId) {
-                                if ($first) {
-                                    $q->where('family_member_id', $mId);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('family_member_id', $mId);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-
-                    DB::connection($writeConn)->table('dbt_apy.member_govt_schemes')
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $mId) {
-                                if ($first) {
-                                    $q->where('family_member_id', $mId);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('family_member_id', $mId);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-
-                    DB::connection($writeConn)->table('dbt_apy.member_other_ids')
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $mId) {
-                                if ($first) {
-                                    $q->where('family_member_id', $mId);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('family_member_id', $mId);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-
-                    DB::connection($writeConn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $family->lgd_district_code)
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $id) {
-                                if ($first) {
-                                    $q->where('id', $id);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('id', $id);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                }
-
-                // Soft delete the family
-                DB::connection($writeConn)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->update([
-                        'application_status' => 'DELETED',
-                        'updated_at' => now(),
-                    ]);
-
-                DB::connection($writeConn)->commit();
-
-                $this->dispatch('toastr', [
-                    'type' => 'success',
-                    'message' => 'Draft application deleted successfully.',
-                ]);
-            }
-            $this->cancelDelete();
-        } catch (\Exception $e) {
-            DB::connection($writeConn)->rollBack();
-            Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
-            $this->dispatch('toastr', [
-                'type' => 'error',
-                'message' => 'Failed to delete draft application.',
-            ]);
-            $this->cancelDelete();
         }
     }
 
