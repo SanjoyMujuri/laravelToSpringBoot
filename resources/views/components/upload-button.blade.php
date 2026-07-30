@@ -77,12 +77,29 @@
         try {
             const result = await $wire.getSecureDocumentUrl('{{ $docId }}');
             if (result.success) {
-                if (result.data.startsWith('data:')) {
-                    this.docUrl = result.data;
-                } else {
+                if (result.data && typeof result.data === 'string' && result.data.startsWith('data:')) {
+                    try {
+                        const parts = result.data.split(',');
+                        const mimeMatch = parts[0].match(/:(.*?);/);
+                        const mime = mimeMatch ? mimeMatch[1] : (result.type || 'application/pdf');
+                        const bstr = atob(parts[1]);
+                        let n = bstr.length;
+                        const u8arr = new Uint8Array(n);
+                        while (n--) {
+                            u8arr[n] = bstr.charCodeAt(n);
+                        }
+                        const blob = new Blob([u8arr], { type: mime });
+                        this.docUrl = URL.createObjectURL(blob);
+                    } catch (b64Err) {
+                        console.warn('Base64 blob conversion fallback:', b64Err);
+                        this.docUrl = result.data;
+                    }
+                } else if (result.data && typeof result.data === 'string' && (result.data.startsWith('http://') || result.data.startsWith('https://'))) {
                     const response = await fetch(result.data);
                     const blob = await response.blob();
                     this.docUrl = URL.createObjectURL(blob);
+                } else {
+                    this.docUrl = result.data || '';
                 }
                 this.docType = result.type || '';
                 this.viewing = true;
@@ -200,15 +217,7 @@
                         <img :src="docUrl" class="w-full h-auto object-contain shadow mx-auto" />
                     </template>
                     <template x-if="docType.includes('pdf')">
-                        {{-- <iframe :src="docUrl" class="w-full h-full border-0 rounded shadow"
-                            style="min-height: 70vh;"></iframe> --}}
-                        <object :data="docUrl" type="application/pdf"
-                            class="w-full h-full border-0 rounded shadow" style="min-height: 70vh;">
-                            <embed :src="docUrl" type="application/pdf"
-                                class="w-full h-full border-0 rounded shadow" style="min-height: 70vh;" />
-                            <p class="text-center p-4">Your browser does not support PDFs. <a :href="docUrl"
-                                    download class="text-blue-600 underline">Download the PDF</a>.</p>
-                        </object>
+                        <iframe :src="docUrl" class="w-full h-full border-0 rounded shadow" style="min-height: 70vh;"></iframe>
                     </template>
                     <template x-if="!docType.includes('image') && !docType.includes('pdf')">
                         <div class="text-center p-8">
