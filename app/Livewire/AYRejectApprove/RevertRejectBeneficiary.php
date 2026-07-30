@@ -202,6 +202,7 @@ class RevertRejectBeneficiary extends Component
             ->table('dbt_apy.families')
             ->where('id', $familyId)
             ->where('lgd_district_code', $lgdDistCode)
+            ->where('is_deleted', false)
             ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
             ->first();
 
