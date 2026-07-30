@@ -35,7 +35,7 @@
                             dob: @entangle('date_of_birth'),
                             applying: @entangle('applying_for_annapurna_bhandar'),
                             get isEligible() {
-                                if (this.gender === 'M') return false;
+                                if (this.gender !== 'F') return false;
                                 if (!this.dob) return false;
                                 let birth = new Date(this.dob);
                                 if (isNaN(birth.getTime())) return false;
@@ -57,13 +57,13 @@
                         {{-- 1. Gender Field --}}
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
-                                1. Gender <span class="text-red-500">*</span>
+                                Gender <span class="text-red-500">*</span>
                             </label>
                             <select x-model="gender" wire:model="gender"
                                 class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2 cursor-pointer">
-                                <option value="F">Female</option>
-                                <option value="M">Male</option>
-                                <option value="Others">Others</option>
+                                @foreach(config('constants.gender') as $key => $value)
+                                    <option value="{{ $value }}">{{ $value }}</option>
+                                @endforeach
                             </select>
                             @error('gender') <span class="text-[11px] text-red-500 font-semibold mt-0.5 block">{{ $message }}</span> @enderror
                         </div>
@@ -71,7 +71,7 @@
                         {{-- 2. DOB Field --}}
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
-                                2. Date of Birth (DOB) <span class="text-red-500">*</span>
+                                Date of Birth (DOB) <span class="text-red-500">*</span>
                             </label>
                             <input type="date" x-model="dob" wire:model="date_of_birth"
                                 class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2">
@@ -81,7 +81,7 @@
                         {{-- 3. Applying for Annapurna Bhandar --}}
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
-                                3. Applying for Annapurna Bhandar <span class="text-red-500">*</span>
+                                Applying for Annapurna Bhandar <span class="text-red-500">*</span>
                             </label>
                             <select x-model="applying" wire:model="applying_for_annapurna_bhandar"
                                 :disabled="!isEligible"
@@ -92,10 +92,21 @@
                             <template x-if="!isEligible">
                                 <p class="text-[11px] text-amber-700 dark:text-amber-400 font-medium mt-1 flex items-start gap-1.5 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200/60 dark:border-amber-800">
                                     <svg class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    <span x-text="gender === 'M' ? 'Male applicants cannot apply for Annapurna Bhandar. Status is locked to No.' : 'Only females aged between 25 and 60 years are eligible to apply for Annapurna Bhandar. Status is locked to No.'"></span>
+                                    <span x-text="gender !== 'F' ? 'Only female applicants can apply for Annapurna Bhandar. Status is locked to No.' : 'Only females aged between 25 and 60 years are eligible to apply for Annapurna Bhandar. Status is locked to No.'"></span>
                                 </p>
                             </template>
                             @error('applying_for_annapurna_bhandar') <span class="text-[11px] text-red-500 font-semibold mt-0.5 block">{{ $message }}</span> @enderror
+                        </div>
+
+                        {{-- 4. Remarks Field --}}
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1">
+                                Remarks / Reasons for Edit <span class="text-red-500">*</span>
+                            </label>
+                            <textarea wire:model="remarks" rows="2"
+                                placeholder="Enter reason for editing member details..."
+                                class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2 px-3 resize-none"></textarea>
+                            @error('remarks') <span class="text-[11px] text-red-500 font-semibold mt-0.5 block">{{ $message }}</span> @enderror
                         </div>
 
                         {{-- Action Footer --}}
@@ -149,7 +160,7 @@
                     {{-- Body --}}
                     <div class="p-5 space-y-4">
                         <div class="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                            The entered member details do not match the eKYC data found in <strong>cross_check.rc_ekyc_data_for_apy</strong> for Aadhaar <strong class="font-mono">XXXX–XXXX–<span x-text="memberAadhaarNum ? memberAadhaarNum.slice(-4) : '—'"></span></strong>.
+                            The entered member details do not match the eKYC data found in Aadhaar for <strong class="font-mono">XXXX–XXXX–<span x-text="memberAadhaarNum ? memberAadhaarNum.slice(-4) : '—'"></span></strong>.
                         </div>
 
                         {{-- Comparison Table --}}

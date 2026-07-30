@@ -1,9 +1,9 @@
 <?php
 return [
     'gender' => [
-        'Male' => 'Male',
-        'Female' => 'Female',
-        'Other' => 'Other',
+        'M' => 'Male',
+        'F' => 'Female',
+        'Others' => 'Other',
     ],
     'caste' => [
         'SC' => 'SC',

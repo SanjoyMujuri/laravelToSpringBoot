@@ -182,36 +182,9 @@
                             $appStatus   = $row['application_status'] ?? 'Pending';
                             $isExpanded  = $expandedFamilyId === $familyId;
 
-                            $formatGender = function(?string $g): string {
-                                return match(strtoupper(trim((string)$g))) {
-                                    'F', 'FEMALE' => 'Female',
-                                    'M', 'MALE' => 'Male',
-                                    'OTHERS', 'O' => 'Others',
-                                    default => $g ?: '—'
-                                };
-                            };
-
-                            $hofGender = $formatGender($hofGenderRaw);
-
-                            $statusColor = match(true) {
-                                $roleId === 30 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
-                                $roleId === 20 => 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
-                                $roleId === 18 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
-                                $roleId < 0    => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
-                                $roleId === 7  => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
-                                $roleId === 15 => 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
-                                default        => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
-                            };
-                            $statusLabel = match(true) {
-                                $roleId === 30 => 'Approved',
-                                $roleId === 20 => 'Verified',
-                                $roleId === 18 => 'Accepted',
-                                $roleId < 0    => 'Rejected',
-                                $roleId === 7  => 'Reverted',
-                                $roleId === 11 => 'Sent for Enquiry',
-                                $roleId === 15 => 'Enquiry Processed',
-                                default        => 'In Process',
-                            };
+                            $hofGender   = $this->formatGender($hofGenderRaw);
+                            $statusColor = $this->getStatusColor($roleId);
+                            $statusLabel = $this->getStatusLabel($roleId);
                         @endphp
 
                         <div wire:key="family-card-{{ $familyId }}" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-700/60 rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden">
@@ -338,32 +311,11 @@
                                                     @foreach($familyMembers as $member)
                                                         @php
                                                             $mRoleId      = (int) ($member['next_level_role_id'] ?? 0);
-                                                            $mGender      = $formatGender($member['gender'] ?? null);
+                                                            $mGender      = $this->formatGender($member['gender'] ?? null);
                                                             $mEpic        = $member['epic_no'] ?? '—';
                                                             $mApplying    = !empty($member['applying_for_annapurna_bhandar']);
-                                                            $mStatusLabel = match(true) {
-                                                                $mRoleId === 30  => 'Approved',
-                                                                $mRoleId === 20  => 'Verified',
-                                                                $mRoleId === 18  => 'Accepted',
-                                                                $mRoleId < 0     => 'Rejected',
-                                                                $mRoleId === 7   => 'Reverted',
-                                                                $mRoleId === 11  => 'Sent for Enquiry',
-                                                                $mRoleId === 15  => 'Enquiry Processed',
-                                                                $mRoleId === 17  => 'Locked (17)',
-                                                                $mRoleId === 26  => 'Locked (26)',
-                                                                $mRoleId === 27  => 'Locked (27)',
-                                                                default          => 'In Process',
-                                                            };
-                                                            $mStatusColor = match(true) {
-                                                                $mRoleId === 30 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
-                                                                $mRoleId === 20 => 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
-                                                                $mRoleId === 18 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
-                                                                $mRoleId < 0    => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
-                                                                $mRoleId === 7  => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
-                                                                $mRoleId === 15 => 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
-                                                                in_array($mRoleId, [17,26,27]) => 'bg-gray-100 text-gray-600 border-gray-200',
-                                                                default         => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
-                                                            };
+                                                            $mStatusLabel = $this->getStatusLabel($mRoleId);
+                                                            $mStatusColor = $this->getStatusColor($mRoleId);
                                                         @endphp
                                                         <tr class="hover:bg-violet-50/40 dark:hover:bg-violet-900/10 transition-colors">
                                                             <td class="py-3 px-4 font-bold text-gray-900 dark:text-gray-100">

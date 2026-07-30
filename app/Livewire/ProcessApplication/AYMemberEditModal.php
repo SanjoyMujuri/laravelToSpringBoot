@@ -24,6 +24,7 @@ class AYMemberEditModal extends Component
     public string $gender = 'F';
     public string $date_of_birth = '';
     public string $applying_for_annapurna_bhandar = '0';
+    public string $remarks = '';
 
     // eKYC Data
     public ?string $ekycName = null;
@@ -40,7 +41,7 @@ class AYMemberEditModal extends Component
     public function getIsAnnapurnaEligibleProperty(): bool
     {
         $g = strtoupper(trim($this->gender));
-        if ($g === 'M' || $g === 'MALE') {
+        if ($g !== 'F' && $g !== 'FEMALE') {
             return false;
         }
 
@@ -77,6 +78,7 @@ class AYMemberEditModal extends Component
         $this->showConfirmationModal = false;
         $this->hasConfirmedMismatch = false;
         $this->mismatches = [];
+        $this->remarks = '';
 
         $this->memberId = (string) $memberId;
         $this->familyId = (string) $familyId;
@@ -92,6 +94,12 @@ class AYMemberEditModal extends Component
 
             if (! $member) {
                 $this->errorMsg = 'Member record not found.';
+                return;
+            }
+
+            $mRoleId = isset($member->next_level_role_id) ? (int) $member->next_level_role_id : 0;
+            if (! in_array($mRoleId, [13, 15, 18])) {
+                $this->errorMsg = 'This member cannot be edited under current role status.';
                 return;
             }
 
@@ -165,6 +173,7 @@ class AYMemberEditModal extends Component
         $this->gender = 'F';
         $this->date_of_birth = '';
         $this->applying_for_annapurna_bhandar = '0';
+        $this->remarks = '';
         $this->errorMsg = null;
     }
 
@@ -244,11 +253,19 @@ class AYMemberEditModal extends Component
             'gender' => 'required|in:M,F,Others',
             'date_of_birth' => 'required|date',
             'applying_for_annapurna_bhandar' => 'required|in:0,1',
+            'remarks' => 'required|string|min:3|max:255',
         ], [
             'gender.required' => 'Please select gender.',
             'date_of_birth.required' => 'Please select date of birth.',
             'applying_for_annapurna_bhandar.required' => 'Please select Annapurna status.',
+            'remarks.required' => 'Please enter remarks.',
+            'remarks.min' => 'Remarks must be at least 3 characters.',
         ]);
+
+        if ($this->applying_for_annapurna_bhandar === '1' && ! $this->isAnnapurnaEligible) {
+            $this->addError('applying_for_annapurna_bhandar', 'Only female members aged between 25 and 60 years are eligible for Annapurna Bhandar.');
+            return;
+        }
 
         if (! $this->memberId || ! $this->lgdDistrictCode) {
             return;
@@ -266,7 +283,8 @@ class AYMemberEditModal extends Component
         }
 
         // Dispatch staged edit payload directly to AYApplicationSearch
-        $this->dispatch('memberEditStaged',
+        $this->dispatch(
+            'memberEditStaged',
             id: $this->memberId,
             family_id: $this->familyId,
             lgd_district_code: $this->lgdDistrictCode,
@@ -274,6 +292,7 @@ class AYMemberEditModal extends Component
             gender: $this->gender,
             date_of_birth: $this->date_of_birth,
             applying_for_annapurna_bhandar: ($this->applying_for_annapurna_bhandar === '1'),
+            remarks: $this->remarks,
         )->to('process-application.a-y-application-search');
 
         $this->closeModal();

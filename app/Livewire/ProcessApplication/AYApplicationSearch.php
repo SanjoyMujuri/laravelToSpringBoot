@@ -385,7 +385,8 @@ class AYApplicationSearch extends Component
         string $member_name,
         string $gender,
         string $date_of_birth,
-        bool $applying_for_annapurna_bhandar
+        bool $applying_for_annapurna_bhandar,
+        string $remarks = ''
     ): void {
         $payload = [
             'id'                           => $id,
@@ -395,6 +396,7 @@ class AYApplicationSearch extends Component
             'gender'                       => $gender,
             'date_of_birth'                => $date_of_birth,
             'applying_for_annapurna_bhandar' => $applying_for_annapurna_bhandar,
+            'remarks'                      => $remarks,
         ];
 
         $this->pendingMemberEdits[$id] = $payload;
@@ -608,7 +610,7 @@ class AYApplicationSearch extends Component
                                 'user_id' => $userId,
                                 'new_data' => json_encode($new_data, JSON_THROW_ON_ERROR), // json_encode is required as Query Builder insert does not cast arrays automatically
                                 'old_data' => json_encode($old_data, JSON_THROW_ON_ERROR),
-                                'remarks' => json_encode(['remark' => 'Member details edited in Search Edit Non Applied Flow'], JSON_THROW_ON_ERROR),
+                                'remarks' => json_encode(['remark' => $data['remarks'] ?? 'Member details edited in Search Edit Non Applied Flow'], JSON_THROW_ON_ERROR),
                                 'ip_address' => $ipAddress,
                                 'app_serial' => $appSerial,
                                 'family_serial' => $member->family_serial ?? null,
@@ -656,6 +658,47 @@ class AYApplicationSearch extends Component
                 'message' => 'Failed to save member updates: ' . $e->getMessage()
             ]);
         }
+    }
+
+    public function formatGender(?string $gender): string
+    {
+        return match (strtoupper(trim((string) $gender))) {
+            'F', 'FEMALE' => 'Female',
+            'M', 'MALE'   => 'Male',
+            'OTHERS', 'O' => 'Others',
+            default       => $gender ?: '—',
+        };
+    }
+
+    public function getStatusLabel(int $roleId): string
+    {
+        return match (true) {
+            $roleId === 30  => 'Approved',
+            $roleId === 20  => 'Verified',
+            $roleId === 18  => 'Accepted',
+            $roleId < 0     => 'Rejected',
+            $roleId === 7   => 'Reverted',
+            $roleId === 11  => 'Sent for Enquiry',
+            $roleId === 15  => 'Enquiry Processed',
+            $roleId === 17  => 'Locked (17)',
+            $roleId === 26  => 'Locked (26)',
+            $roleId === 27  => 'Locked (27)',
+            default          => 'In Process',
+        };
+    }
+
+    public function getStatusColor(int $roleId): string
+    {
+        return match (true) {
+            $roleId === 30 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+            $roleId === 20 => 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800',
+            $roleId === 18 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800',
+            $roleId < 0    => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
+            $roleId === 7  => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
+            $roleId === 15 => 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
+            in_array($roleId, [17, 26, 27]) => 'bg-gray-100 text-gray-600 border-gray-200',
+            default         => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
+        };
     }
 
     public function render()

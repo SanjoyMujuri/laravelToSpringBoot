@@ -316,12 +316,14 @@ class ApplicationDetails extends Component
             $m->mRoleId = isset($m->next_level_role_id) ? (int) $m->next_level_role_id : 10;
             $mDetailStatus = isset($m->detail_status) ? (int) $m->detail_status : (isset($m->details_status) ? (int) $m->details_status : null);
 
+            $m->age = $calcAge($m->date_of_birth);
+            $ageVal = is_numeric($m->age) ? (int) $m->age : 0;
+
             $m->canEditMember = $isSearchEditFlow
-                && $m->mRoleId > 0
-                && $m->mRoleId < 30
-                && !in_array($m->mRoleId, [17, 26, 27])
+                && in_array($m->mRoleId, [13, 15, 18])
                 && !in_array($fRoleId, [17, 26, 27])
-                && $mDetailStatus !== -1;
+                && $mDetailStatus !== -1
+                && $ageVal >= 18;
             $m->mReverted = $m->mRoleId === 7 ? 1 : 0;
             $m->mStatus = $m->application_status ?? null;
             $m->mEligible = (bool) ($m->applying_for_annapurna_bhandar ?? false);
@@ -357,13 +359,9 @@ class ApplicationDetails extends Component
                 $m->mBadgeLabel = $m->mStatus ?? 'Unknown';
                 $m->mBadgeColor = 'bg-gray-100 text-gray-700 border-gray-200';
             }
-
-            $m->age = $calcAge($m->date_of_birth);
-            $ageVal = is_numeric($m->age) ? (int) $m->age : 0;
             $m->is_eligible_for_verify = $m->mEligible && $m->gender === 'F' && $ageVal >= 25 && $ageVal <= 60;
             $m->canVerifierProcessMember = $canProcessMembersVerifier && $m->mEligible && $m->mRoleId === 18 && $m->mReverted === 0;
             $m->canApproverProcessMember = $canProcessMembersApprover && $m->mEligible && $m->mRoleId === 20 && $m->mReverted === 0;
-
             $m->masked_aadhaar = $m->aadhaar_no ? str_repeat('×', max(0, strlen(trim($m->aadhaar_no)) - 4)) . substr(trim($m->aadhaar_no), -4) : '—';
             $clean = trim($m->aadhaar_no ?? '');
             $m->full_aadhaar = strlen($clean) === 12 ? substr($clean, 0, 4) . '-' . substr($clean, 4, 4) . '-' . substr($clean, 8, 4) : ($clean ?: '—');
