@@ -1262,9 +1262,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             'reject_revert_cause_id' => null,
                         ];
                     }
-
-
-
                     if (! empty($insertData)) {
                         DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
                     }
@@ -1275,7 +1272,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         $this->dispatch('toastr', [
             'type' => 'success',
-            'message' => 'Reverted Application updated successfully.'
+            'message' => 'Application updated successfully.'
         ]);
     }
 
