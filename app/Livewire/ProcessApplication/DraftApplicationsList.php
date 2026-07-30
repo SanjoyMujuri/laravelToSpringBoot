@@ -1087,8 +1087,8 @@ class DraftApplicationsList extends Component
             //     $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
             // }
         }
-        // Filter applications where any family member's Aadhaar number has next_level_role_id <> 0
-        $whereCon .= " and EXISTS (SELECT 1 FROM dbt_apy.family_members fm_sub INNER JOIN dbt_apy.family_members fm_chk ON trim(fm_chk.aadhaar_no) = trim(fm_sub.aadhaar_no) WHERE fm_sub.family_id = f.id AND fm_sub.is_deleted = false AND fm_sub.aadhaar_no IS NOT NULL AND trim(fm_sub.aadhaar_no) <> '' AND fm_chk.is_deleted = false AND COALESCE(fm_chk.next_level_role_id, 0) <> 0)";
+        // Filter applications where any family member has next_level_role_id <> 0
+        $whereCon .= " and EXISTS (SELECT 1 FROM dbt_apy.family_members fm_sub WHERE fm_sub.family_id = f.id AND fm_sub.is_deleted = false AND COALESCE(fm_sub.next_level_role_id, 0) <> 0)";
 
         $baseSql = 'SELECT f.id as family_id, f.created_by_dist_code, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
 
