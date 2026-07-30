@@ -17,5 +17,6 @@
 
         <livewire:mis-report.gp-ward-wise-enquiry-queue-report />
 
+
     </div>
 </x-layouts.app>
