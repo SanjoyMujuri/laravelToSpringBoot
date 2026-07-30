@@ -406,12 +406,6 @@ class MenuHelper
                 'permission' => 'canAssemblyWiseEnquiryReport',
             ],
             [
-                'label' => 'Applicant List For Annapurna Yojona',
-                'icon' => $icons['location_pin'],
-                'route' => 'assembly-wise-enquiry-report-new',
-                'permission' => 'canAssemblyWiseEnquiryReportNew',
-            ],
-            [
                 'label' => 'Paid On 3rd June Status MIS',
                 'icon' => $icons['report_chart'],
                 'route' => 'paid-on-3june-status-mis',
@@ -526,6 +520,12 @@ class MenuHelper
                 'icon' => $icons['form_doc'],
                 'route' => 'edit-non-applied-annapurna-application',
                 'permission' => 'canEditNonAppliedAnnapurnaApplication',
+            ],
+            [
+                'label' => 'Applicant List For Annapurna Yojona',
+                'icon' => $icons['location_pin'],
+                'route' => 'ay-applicant-list-report',
+                'permission' => 'canAyApplicantListReport',
             ],
 
         ];

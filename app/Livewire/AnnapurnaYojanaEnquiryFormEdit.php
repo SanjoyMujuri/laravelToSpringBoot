@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Facades\ZoneDB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,32 @@ use Illuminate\Support\Facades\Log;
 class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
 {
     public $editedFields = [];
+
+    public function boot()
+    {
+        $districtId = null;
+
+        $dIdParam = request()->query('d_id') ?? request()->query('dist_code') ?? request()->query('district_code') ?? request()->query('distCode');
+        if ($dIdParam) {
+            try {
+                $districtId = (int) Crypt::decryptString($dIdParam);
+            } catch (\Exception $e) {
+                $districtId = (int) $dIdParam;
+            }
+        }
+
+        if (! $districtId) {
+            $districtId = session('annapurna_form_data.district_id')
+                ?? ($this->formData['district_id'] ?? null)
+                ?? ($this->createdByDistCode ?? null);
+        }
+
+        if ($districtId) {
+            $this->conn = ZoneDB::getWriteConnection((int) $districtId);
+        } else {
+            $this->conn = ZoneDB::getWriteConnection(0);
+        }
+    }
 
     public function updated($propertyName)
     {

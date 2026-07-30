@@ -536,6 +536,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('edit-non-applied-annapurna-application', $schemeId);
     }
+    public static function canAyApplicantListReport($schemeId = null): bool
+    {
+        return self::hasPermission('ay-applicant-list-report', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

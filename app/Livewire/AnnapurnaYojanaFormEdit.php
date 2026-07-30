@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Facades\ZoneDB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -9,8 +10,46 @@ use Illuminate\Support\Facades\Log;
 
 class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 {
+    public function boot()
+    {
+        $districtId = null;
+
+        $dIdParam = request()->query('d_id') ?? request()->query('dist_code') ?? request()->query('district_code') ?? request()->query('distCode');
+        if ($dIdParam) {
+            try {
+                $districtId = (int) Crypt::decryptString($dIdParam);
+            } catch (\Exception $e) {
+                $districtId = (int) $dIdParam;
+            }
+        }
+
+        if (! $districtId) {
+            $districtId = session('annapurna_form_data.district_id')
+                ?? ($this->formData['district_id'] ?? null)
+                ?? ($this->createdByDistCode ?? null);
+        }
+
+        if ($districtId) {
+            $this->conn = ZoneDB::getWriteConnection((int) $districtId);
+        } else {
+            $this->conn = ZoneDB::getWriteConnection(0);
+        }
+    }
+
     public function mount($schemeId = 21, $schemeName = 'Annapurna Yojana', $grievanceId = null)
     {
+        $dIdParam = request()->query('d_id') ?? request()->query('dist_code') ?? request()->query('district_code') ?? request()->query('distCode');
+        if ($dIdParam) {
+            try {
+                $distCode = (int) Crypt::decryptString($dIdParam);
+                $this->conn = ZoneDB::getWriteConnection($distCode);
+            } catch (\Exception $e) {
+                if (is_numeric($dIdParam)) {
+                    $this->conn = ZoneDB::getWriteConnection((int) $dIdParam);
+                }
+            }
+        }
+
         // Check if the request contains app_id query parameter
         $appIdParam = request()->query('app_id');
         $hasAppId = ! empty($appIdParam);
@@ -32,10 +71,19 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             return;
         }
 
-        // 1. Check if we have draft editing data stored in session
-        $isDraftEditing = session('annapurna_is_draft_editing', false);
+        $decryptedAppId = null;
+        try {
+            $decryptedAppId = Crypt::decryptString($appIdParam);
+        } catch (\Exception $e) {
+            $decryptedAppId = $appIdParam;
+        }
 
-        if ($isDraftEditing) {
+        // 1. Check if we have draft editing data stored in session for THIS specific app
+        $isDraftEditing = session('annapurna_is_draft_editing', false);
+        $sessionAppId = session('annapurna_app_id');
+        $shouldRestoreFromSession = $isDraftEditing && session()->has('annapurna_form_data') && ($sessionAppId == $decryptedAppId || $sessionAppId == $appIdParam);
+
+        if ($shouldRestoreFromSession) {
             // Backup the draft data from session
             $backupFormData = session('annapurna_form_data');
             $backupMembers = session('annapurna_members');
@@ -63,6 +111,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $this->uploadedDocuments = $backupUploadedDocuments;
             }
 
+            if (! empty($this->formData['district_id'])) {
+                $this->conn = ZoneDB::getWriteConnection((int) $this->formData['district_id']);
+            }
+
             // 4. Pre-load dropdown data (Blocks, Police Stations, GPs) based on loaded address
             $this->loadBlocks();
             $this->loadPoliceStations();
@@ -86,18 +138,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'appId' => $this->appId,
             ]);
         } else {
-            // Fallback: Session was forgotten but ?app_id exists in URL
-            try {
-                $decryptedAppId = Crypt::decryptString($appIdParam);
-
-                // Initialize base structures first
-                parent::mount($schemeId, $schemeName, $grievanceId);
-
-                // Fetch draft data directly from database tables
+            // Fallback: Fetch draft data directly from database tables
+            parent::mount($schemeId, $schemeName, $grievanceId);
+            if ($decryptedAppId) {
                 $this->loadDraftFromDatabase($decryptedAppId);
-            } catch (\Exception $e) {
-                Log::error('Failed to decrypt or load fallback draft app_id: ' . $e->getMessage());
-                parent::mount($schemeId, $schemeName, $grievanceId);
             }
         }
     }
@@ -112,8 +156,8 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 })
                 ->first();
 
-            if (! $family) {
-                return;
+            if ($family->lgd_district_code) {
+                $this->conn = ZoneDB::getWriteConnection((int) $family->lgd_district_code);
             }
 
             $familyId = $family->id;
@@ -235,7 +279,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
@@ -409,7 +452,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             // Query and load members details
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -1021,6 +1063,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $this->uploadPendingDocuments();
 
             DB::connection($this->conn)->commit();
+
+            $this->isDirty = false;
+
+            session([
+                'annapurna_form_data' => $this->formData,
+                'annapurna_members' => $this->members,
+                'annapurna_family_id' => $this->familyId,
+                'annapurna_app_id' => $this->appId,
+                'annapurna_uploaded_documents' => $this->uploadedDocuments,
+                'annapurna_is_draft_editing' => true,
+            ]);
         } catch (\Exception $e) {
             DB::connection($this->conn)->rollBack();
             Log::error('saveDraft failed inside AnnapurnaYojanaFormEdit: ' . $e->getMessage());
@@ -1206,7 +1259,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         // 1. Save HOF credit cards
         $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
-            ->where('lgd_district_code', $this->createdByDistCode)
             ->where('family_id', $familyId)
             ->where('is_hof', true)
             ->where('is_deleted', 0)
