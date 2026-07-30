@@ -4,10 +4,6 @@
         class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500
                animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
     </div>
-
-    {{-- Full Page Lotus Spinner Loader --}}
-    <x-simple-loader wire:target="submitFinalMemberUpdates" />
-
     {{-- Success Message Alert Banner --}}
     <div wire:key="success-banner-wrapper">
         @if($updateSuccessMsg)
