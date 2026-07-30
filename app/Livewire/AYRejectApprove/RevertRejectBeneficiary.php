@@ -164,166 +164,197 @@ class RevertRejectBeneficiary extends Component
 
     public function revertToEnquiryOfficer(string $familyId, $lgdDistCode = null, string $remarks = '')
     {
-        if ($this->district_id == $lgdDistCode) {
-            $this->resetErrorBag('revert_remarks');
-            $remarks = trim($remarks);
-            if (empty($remarks)) {
-                $this->addError('revert_remarks', 'Remarks are mandatory for reverting to Enquiry Officer.');
-                return false;
-            }
-
-            if (!$this->district_id) {
-                session()->flash('error', 'Session District ID is missing.');
-                return false;
-            }
-
-            DB::connection($this->connWrite)->beginTransaction();
-
-            try {
-                // Get family metadata for log table
-                $family = DB::connection($this->connRead)
-                    ->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->where('lgd_district_code', $lgdDistCode)
-                    ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
-                    ->first();
-
-                if (!$family) {
-                    throw new \Exception("Family record not found in read database connection for ID: {$familyId} and District: {$lgdDistCode}");
-                }
-
-                $revertRoleId = (strtolower($family->create_mode) === 'c') ? 4 : 9;
-
-                // Revert ALL members of this family back to Enquiry Officer
-                $affectedMembers = DB::connection($this->connWrite)
-                    ->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->where('lgd_district_code', $lgdDistCode)
-                    ->where('is_deleted', false)
-                    ->update([
-                        'next_level_role_id' => $revertRoleId,
-                        'application_status' => 'REVERTED_R_A',
-                    ]);
-
-                // Also update the families table status
-                $affectedFamilies = DB::connection($this->connWrite)
-                    ->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->where('lgd_district_code', $lgdDistCode)
-                    ->update([
-                        'next_level_role_id' => $revertRoleId,
-                        'application_status' => 'REVERTED_R_A',
-                    ]);
-
-                if ($affectedFamilies === 0) {
-                    throw new \Exception("The update query matched 0 rows. No family record was updated in database connection: {$this->connWrite}");
-                }
-
-                // Get all member IDs for logging
-                $memberIds = DB::connection($this->connRead)
-                    ->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->where('lgd_district_code', $lgdDistCode)
-                    ->where('is_deleted', false)
-                    ->pluck('id', 'family_serial');
-
-                // Insert log rows (safe logging — bulk insert)
-                try {
-                    $logRows = [];
-                    $now     = now();
-                    $ip      = request()->ip();
-                    $userId  = Auth::id();
-
-                    foreach ($memberIds as $familySerial => $memberId) {
-                        $logRows[] = [
-                            'family_id'                  => $familyId,
-                            'member_id'                  => $memberId,
-                            'tmp_application_id'         => $family->tmp_application_id ?? null,
-                            'op_type'                    => 'REVERTED_R_A',
-                            'user_id'                    => $userId,
-                            'remarks'                    => $remarks,
-                            'app_serial'                 => $family->app_serial ?? null,
-                            'family_serial'              => $familySerial,
-                            'lgd_district_code'          => $lgdDistCode ?? ($family->lgd_district_code ?? null),
-                            'created_by_dist_code'       => $family->created_by_dist_code ?? null,
-                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                            'ip_address'                 => $ip,
-                            'created_at'                 => $now,
-                            'created_by'                 => $userId,
-                        ];
-                    }
-
-                    if (!empty($logRows)) {
-                        DB::connection($this->connWrite)
-                            ->table('dbt_apy.accept_reject_info')
-                            ->insert($logRows);
-                    }
-                } catch (\Exception $logEx) {
-                    Log::warning('Log insert failed during EO revert: ' . $logEx->getMessage());
-                }
-
-                // Upload revert document via DocumentService (central storage) and store in DB for HOF member
-                $uploadedFile = $this->uploadedDocuments['1240'] ?? $this->uploadedDocuments[1240] ?? null;
-
-                if ($uploadedFile && $uploadedFile instanceof \Illuminate\Http\UploadedFile) {
-                    try {
-                        $docService = app(\App\Services\DocumentService::class);
-                        $uploadRes  = $docService->uploadDocument($uploadedFile, Auth::id());
-                        $apiDocId   = $uploadRes['result']['documentId'] ?? null;
-
-                        if ($apiDocId && $this->revertHofId) {
-                            // Soft-delete any existing active doc 1240 for this member
-                            DB::connection($this->connWrite)
-                                ->table('dbt_apy.family_member_documents')
-                                ->where('family_member_id', $this->revertHofId)
-                                ->where('doc_type_id', 1240)
-                                ->where('is_deleted', 0)
-                                ->update([
-                                    'is_deleted' => 1,
-                                    'updated_at' => now(),
-                                ]);
-
-                            // Insert new document record tagged to HOF
-                            DB::connection($this->connWrite)
-                                ->table('dbt_apy.family_member_documents')
-                                ->insert([
-                                    'family_member_id'  => $this->revertHofId,
-                                    'lgd_district_code' => $lgdDistCode,
-                                    'doc_type_id'        => 1240,
-                                    'response_id'       => $apiDocId,
-                                    'is_deleted'        => 0,
-                                    'created_at'        => now(),
-                                    'updated_at'        => now(),
-                                    'created_by'        => Auth::id() ?? 1,
-                                    'updated_by'        => Auth::id() ?? 1,
-                                ]);
-                        }
-                    } catch (\Exception $docEx) {
-                        Log::error('Document upload failed during EO revert: ' . $docEx->getMessage());
-                    }
-                }
-
-                DB::connection($this->connWrite)->commit();
-                $this->closeRevertModal();
-                $this->dispatch('toastr', [
-                    'type'    => 'success',
-                    'message' => 'Application has been successfully reverted to Enquiry Officer.',
-                ]);
-                $this->resetPage();
-                return true;
-            } catch (\Exception $e) {
-                DB::connection($this->connWrite)->rollBack();
-                $this->dispatch('toastr', [
-                    'type'    => 'error',
-                    'message' => 'Revert failed: ' . $e->getMessage(),
-                ]);
-                return false;
-            }
-        } else {
+        $lgdDistCode = (int) $lgdDistCode;
+        if ($this->district_id !== $lgdDistCode) {
             $this->dispatch('toastr', [
                 'type'    => 'error',
                 'message' => 'You are not authorized to revert this member.',
             ]);
+            return false;
+        }
+
+        $this->resetErrorBag('revert_remarks');
+        $remarks = trim($remarks);
+        if (empty($remarks)) {
+            $this->addError('revert_remarks', 'Remarks are mandatory for reverting to Enquiry Officer.');
+            return false;
+        }
+
+        if (!$this->district_id) {
+            session()->flash('error', 'Session District ID is missing.');
+            return false;
+        }
+
+        // 1. Fetch family record first using write connection to avoid replication lag issues
+        $family = DB::connection($this->connWrite)
+            ->table('dbt_apy.families')
+            ->where('id', $familyId)
+            ->where('lgd_district_code', $lgdDistCode)
+            ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
+            ->first();
+
+        if (!$family) {
+            $this->dispatch('toastr', [
+                'type'    => 'error',
+                'message' => "Family record not found for ID: {$familyId} and District: {$lgdDistCode}",
+            ]);
+            return false;
+        }
+
+        // 2. Validate revertHofId belongs to family
+        if ($this->revertHofId) {
+            $hofBelongs = DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members')
+                ->where('id', $this->revertHofId)
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->where('is_deleted', false)
+                ->exists();
+
+            if (!$hofBelongs) {
+                $this->dispatch('toastr', [
+                    'type'    => 'error',
+                    'message' => 'Invalid Head of Family member selected.',
+                ]);
+                return false;
+            }
+        }
+
+        // 3. Upload revert document via DocumentService outside of transaction to prevent long lock times
+        $uploadedFile = $this->uploadedDocuments['1240'] ?? $this->uploadedDocuments[1240] ?? null;
+        $apiDocId = null;
+
+        if ($uploadedFile && $uploadedFile instanceof \Illuminate\Http\UploadedFile) {
+            try {
+                $docService = app(\App\Services\DocumentService::class);
+                $uploadRes  = $docService->uploadDocument($uploadedFile, Auth::id());
+                $apiDocId   = $uploadRes['result']['documentId'] ?? null;
+                if (!$apiDocId) {
+                    throw new \Exception("Document service did not return a valid document ID.");
+                }
+            } catch (\Exception $docEx) {
+                $this->dispatch('toastr', [
+                    'type'    => 'error',
+                    'message' => 'Document upload failed: ' . $docEx->getMessage(),
+                ]);
+                return false;
+            }
+        }
+
+        // 4. Start database transaction on connWrite
+        DB::connection($this->connWrite)->beginTransaction();
+
+        try {
+            $revertRoleId = (strtolower($family->create_mode ?? '') === 'c') ? 4 : 9;
+
+            // Update the families table status first
+            $affectedFamilies = DB::connection($this->connWrite)
+                ->table('dbt_apy.families')
+                ->where('id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->update([
+                    'next_level_role_id' => $revertRoleId,
+                    'application_status' => 'REVERTED_R_A',
+                ]);
+
+            if ($affectedFamilies === 0) {
+                throw new \Exception("The update query matched 0 rows. No family record was updated in database.");
+            }
+            // Then revert ALL members of this family back to Enquiry Officer
+            $affectedMembers = DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->where('is_deleted', false)
+                ->update([
+                    'next_level_role_id' => $revertRoleId,
+                    'application_status' => 'REVERTED_R_A',
+                ]);
+            if ($affectedMembers === 0) {
+                throw new \Exception("The update query matched 0 rows. No family member records were updated in database.");
+            }
+            // Get all member IDs for logging (using connWrite to avoid lag)
+            $memberIds = DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members')
+                ->where('family_id', $familyId)
+                ->where('lgd_district_code', $lgdDistCode)
+                ->where('is_deleted', false)
+                ->pluck('id', 'family_serial');
+
+            // Insert log rows (safe logging — bulk insert) - throws on fail to trigger rollback
+            $logRows = [];
+            $now     = now();
+            $ip      = request()->ip();
+            $userId  = Auth::id();
+
+            foreach ($memberIds as $familySerial => $memberId) {
+                $logRows[] = [
+                    'family_id'                  => $familyId,
+                    'member_id'                  => $memberId,
+                    'tmp_application_id'         => $family->tmp_application_id ?? null,
+                    'op_type'                    => 'REVERTED_R_A',
+                    'user_id'                    => $userId,
+                    'remarks'                    => $remarks,
+                    'app_serial'                 => $family->app_serial ?? null,
+                    'family_serial'              => $familySerial,
+                    'lgd_district_code'          => $lgdDistCode,
+                    'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                    'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                    'ip_address'                 => $ip,
+                    'created_at'                 => $now,
+                    'created_by'                 => $userId,
+                ];
+            }
+
+            if (!empty($logRows)) {
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.accept_reject_info')
+                    ->insert($logRows);
+            }
+            // Document mapping in database (tagged to HOF) - throws on fail to trigger rollback
+            if ($apiDocId && $this->revertHofId) {
+                // Soft-delete any existing active doc 1240 for this member
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.family_member_documents')
+                    ->where('family_member_id', $this->revertHofId)
+                    ->where('doc_type_id', 1240)
+                    ->where('is_deleted', 0)
+                    ->update([
+                        'is_deleted' => 1,
+                        'updated_at' => now(),
+                    ]);
+
+                // Insert new document record tagged to HOF
+                DB::connection($this->connWrite)
+                    ->table('dbt_apy.family_member_documents')
+                    ->insert([
+                        'family_member_id'  => $this->revertHofId,
+                        'lgd_district_code' => $lgdDistCode,
+                        'doc_type_id'        => 1240,
+                        'response_id'       => $apiDocId,
+                        'is_deleted'        => 0,
+                        'created_at'        => now(),
+                        'updated_at'        => now(),
+                        'created_by'        => Auth::id() ?? 1,
+                        'updated_by'        => Auth::id() ?? 1,
+                    ]);
+            }
+
+            DB::connection($this->connWrite)->commit();
+            $this->closeRevertModal();
+            $this->dispatch('toastr', [
+                'type'    => 'success',
+                'message' => 'Application has been successfully reverted to Enquiry Officer.',
+            ]);
+            $this->resetPage();
+            return true;
+        } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollBack();
+            $this->dispatch('toastr', [
+                'type'    => 'error',
+                'message' => 'Revert failed: ' . $e->getMessage(),
+            ]);
+            return false;
         }
     }
 
