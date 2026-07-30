@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>403 - Restricted Access</title>
+    <title>System Under Development / Maintenance</title>
     <style>
         :root {
             --c1: #4338ca;
@@ -336,8 +336,8 @@
         </div>
 
 
-        <h1>Access Restricted</h1>
-        <p>It seems you don't have the necessary permissions to view this page. Please contact your administrator if you believe this is a mistake.</p>
+        <h1>Under Development</h1>
+        <p>The system is currently undergoing updates or maintenance. Please wait some time and try again later.<br><span style="font-size: 0.95rem; color: #64748b; margin-top: 6px; display: inline-block;">সিস্টেমের কিছু কাজ বা আপডেট চলছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।</span></p>
 
         <a href="{{ url('/') }}" class="btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
