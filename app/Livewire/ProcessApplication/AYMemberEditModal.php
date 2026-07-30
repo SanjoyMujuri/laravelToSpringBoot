@@ -19,6 +19,7 @@ class AYMemberEditModal extends Component
     public ?int $lgdDistrictCode = null;
     public ?string $memberName = null;
     public ?string $memberAadhaar = null;
+    public ?int $nextLevelRoleId = null;
 
     // 3 Editable Fields
     public string $gender = 'F';
@@ -103,6 +104,7 @@ class AYMemberEditModal extends Component
                 return;
             }
 
+            $this->nextLevelRoleId = $mRoleId;
             $this->memberName = $member->member_name ?? 'Member';
             $rawGender = strtoupper(trim((string) ($member->gender ?? 'F')));
             $this->gender = match ($rawGender) {
@@ -298,6 +300,7 @@ class AYMemberEditModal extends Component
             date_of_birth: $this->date_of_birth,
             applying_for_annapurna_bhandar: ($this->applying_for_annapurna_bhandar === '1'),
             remarks: $this->remarks,
+            next_level_role_id: $this->nextLevelRoleId,
         )->to('process-application.a-y-application-search');
 
         $this->closeModal();

@@ -402,7 +402,8 @@ class AYApplicationSearch extends Component
         string $gender,
         string $date_of_birth,
         bool $applying_for_annapurna_bhandar,
-        string $remarks = ''
+        string $remarks = '',
+        ?int $next_level_role_id = null
     ): void {
         $payload = [
             'id'                           => $id,
@@ -413,6 +414,7 @@ class AYApplicationSearch extends Component
             'date_of_birth'                => $date_of_birth,
             'applying_for_annapurna_bhandar' => $applying_for_annapurna_bhandar,
             'remarks'                      => $remarks,
+            'next_level_role_id'           => $next_level_role_id,
         ];
 
         $this->pendingMemberEdits[$id] = $payload;
@@ -709,13 +711,34 @@ class AYApplicationSearch extends Component
                 }
             }
 
+            // Generate tab location guidance based on next_level_role_id of updated members
+            $hasAllTab = false;
+            $hasAcceptTab = false;
+            foreach ($this->pendingMemberEdits as $memberId => $data) {
+                $roleId = isset($data['next_level_role_id']) ? (int)$data['next_level_role_id'] : 0;
+                if (in_array($roleId, [13, 15])) {
+                    $hasAllTab = true;
+                } elseif ($roleId === 18) {
+                    $hasAcceptTab = true;
+                }
+            }
+
+            $tabInfo = '';
+            if ($hasAllTab && $hasAcceptTab) {
+                $tabInfo = " (Updated member(s) will be found in 'All' and 'Accept' tabs.)";
+            } elseif ($hasAllTab) {
+                $tabInfo = " (Updated member(s) will be found in 'All' tab.)";
+            } elseif ($hasAcceptTab) {
+                $tabInfo = " (Updated member(s) will be found in 'Accept' tab.)";
+            }
+
             // Clear staging state
             $this->pendingMemberEdits    = [];
             $this->showFinalConfirmModal = false;
 
             // Redirect to the same page to avoid complex DOM morphing conflicts.
             // Flash session so the success toastr fires on reload.
-            session()->flash('search_success', "{$updatedCount} member update(s) successfully saved to the database.");
+            session()->flash('search_success', "{$updatedCount} member update(s) successfully saved to the database." . $tabInfo);
             $this->redirect(route('edit-non-applied-annapurna-application'), navigate: false);
         } catch (\Throwable $e) {
             Log::error('AYApplicationSearch::submitFinalMemberUpdates failed', [

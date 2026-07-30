@@ -109,6 +109,19 @@
                             @error('remarks') <span class="text-[11px] text-red-500 font-semibold mt-0.5 block">{{ $message }}</span> @enderror
                         </div>
 
+                        {{-- Tab Location Notification --}}
+                        @if(in_array($nextLevelRoleId, [13, 15]))
+                            <div class="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800 text-[11px] text-blue-800 dark:text-blue-200 font-semibold flex items-start gap-1.5 leading-relaxed">
+                                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Note: This member can be found in the "All" tab.</span>
+                            </div>
+                        @elseif($nextLevelRoleId === 18)
+                            <div class="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-800 dark:text-emerald-200 font-semibold flex items-start gap-1.5 leading-relaxed">
+                                <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Note: This member can be found in the "Accept" tab.</span>
+                            </div>
+                        @endif
+
                         {{-- Action Footer --}}
                         <div class="flex items-center justify-between gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
                             <button type="button" wire:click="closeModal"
