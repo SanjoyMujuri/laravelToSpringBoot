@@ -720,8 +720,7 @@ class AYApplicationSearch extends Component
                                 'family_id' => $member->family_id,
                                 'member_id' => $member->id,
                                 'created_at' => $now,
-                                'updated_at' => $now,
-                                'updated_by' => $userId,
+                                'created_by' => $userId,
                             ];
                         }
                     }
