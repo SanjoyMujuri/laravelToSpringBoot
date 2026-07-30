@@ -1081,19 +1081,17 @@ class DraftApplicationsList extends Component
         if (! empty($this->createMode)) {
             $mode = strtolower(trim($this->createMode));
             if ($mode === 'o') {
-                $whereCon .= " and f.create_mode = 'o'";
+                $whereCon .= " and LOWER(f.create_mode) = 'o'";
             }
-            // elseif ($mode === 'c') {
-            //     $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
-            // }
         }
-        // Filter applications where any family member has next_level_role_id <> 0
-        $whereCon .= " and EXISTS (SELECT 1 FROM dbt_apy.family_members fm_sub WHERE fm_sub.family_id = f.id AND fm_sub.is_deleted = false AND COALESCE(fm_sub.next_level_role_id, 0) <> 0)";
 
-        $baseSql = 'SELECT f.id as family_id, f.created_by_dist_code, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
+        // Filter out applications where any family member has an Aadhaar number with next_level_role_id <> 0 and create_mode IN ('o', 'c')
+        $whereCon .= " and NOT EXISTS (SELECT 1 FROM dbt_apy.family_members fm1 WHERE fm1.family_id = f.id AND fm1.is_deleted = false AND fm1.aadhaar_no IS NOT NULL AND fm1.aadhaar_no <> '' AND EXISTS (SELECT 1 FROM dbt_apy.family_members fm2 WHERE fm2.aadhaar_no = fm1.aadhaar_no AND fm2.is_deleted = false AND fm2.next_level_role_id <> 0 AND LOWER(fm2.create_mode) IN ('o', 'c')))";
+
+        $baseSql = "SELECT f.id as family_id, f.created_by_dist_code, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.create_mode = 'o' and f.next_level_role_id = 0 " . $whereCon;
 
         // Count for pagination
-        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
+        $countSql = "SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.create_mode = 'o' and f.next_level_role_id = 0 " . $whereCon;
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
 
