@@ -713,7 +713,7 @@ class AYApplicationSearch extends Component
                                 'user_id' => $userId,
                                 'new_data' => json_encode($new_data, JSON_THROW_ON_ERROR), // json_encode is required as Query Builder insert does not cast arrays automatically
                                 'old_data' => json_encode($old_data, JSON_THROW_ON_ERROR),
-                                'remarks' => json_encode(['remark' => $data['remarks'] ?? 'Member details edited in Search Edit Non Applied Flow'], JSON_THROW_ON_ERROR),
+                                'remarks' => $data['remarks'] ?? 'Member details edited in Search Edit Non Applied Flow',
                                 'ip_address' => $ipAddress,
                                 'app_serial' => $appSerial,
                                 'family_serial' => $member->family_serial ?? null,
