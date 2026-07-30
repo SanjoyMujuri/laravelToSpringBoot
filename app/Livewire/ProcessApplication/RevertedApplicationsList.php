@@ -256,7 +256,8 @@ class RevertedApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name'
+                    'has_pan_card', 'pan_no', 'pan_name',
+                    'holds_constitutional_post', 'constitutional_post_member_no', 'is_registered_gst', 'gstin', 'is_govt_pensioner', 'govt_pensioner_member_no'
                 )
                 ->first();
 
@@ -276,7 +277,8 @@ class RevertedApplicationsList extends Component
                     'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type', 
                     'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no', 
                     'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax', 
-                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family'
+                    'has_pan_card', 'pan_no', 'pan_name', 'relation_with_head_of_family',
+                    'holds_constitutional_post', 'constitutional_post_member_no', 'is_registered_gst', 'gstin', 'is_govt_pensioner', 'govt_pensioner_member_no'
                 )
                 ->orderBy('id', 'asc')
                 ->get();
@@ -300,7 +302,7 @@ class RevertedApplicationsList extends Component
                     }
                 })
                 ->where('is_deleted', false)
-                ->select('id', 'family_member_id')
+                ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
                 ->get()->keyBy('family_member_id');
 
             $allGovtSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
@@ -413,7 +415,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
-                    ->select('id', 'family_member_id')
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
@@ -598,7 +600,7 @@ class RevertedApplicationsList extends Component
                     ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
-                    ->select('id', 'family_member_id')
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
                     ->first();
                 if ($mEmp) {
                     $natures = [];

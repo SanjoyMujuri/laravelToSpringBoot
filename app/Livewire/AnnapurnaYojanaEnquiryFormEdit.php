@@ -829,6 +829,30 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
 
         if ($this->familyId) {
             $this->saveMemberOtherIdsEditModeWithData($this->familyId, $this->formData, $this->members);
+            $lgdDistrictCode = ! empty($this->formData['district_id']) ? (int) $this->formData['district_id'] : 0;
+            $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('family_id', $this->familyId)
+                ->where('is_hof', true)
+                ->where('is_deleted', 0)
+                ->select('id')
+                ->first();
+            if ($hof) {
+                $this->syncMemberEmploymentNatures($hof->id, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
+                $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
+                $this->syncMemberGovtSchemes($hof->id, $hofBenefits, $lgdDistrictCode);
+            }
+            if (is_array($this->members)) {
+                foreach ($this->members as $member) {
+                    $mId = $member['id'] ?? null;
+                    if ($mId) {
+                        $isChild = (($member['member_type'] ?? 'adult') === 'child');
+                        $mEmp = (! $isChild && ! empty($member['employment_nature'])) ? (array) $member['employment_nature'] : [];
+                        $this->syncMemberEmploymentNatures($mId, $mEmp, $lgdDistrictCode);
+                        $mBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
+                        $this->syncMemberGovtSchemes($mId, $mBenefits, $lgdDistrictCode);
+                    }
+                }
+            }
         }
         $this->updateLiteracyCountsInDb();
     }
@@ -898,6 +922,12 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 if ($key === 'is_lifting_ration') $memberUpdates['hof']['lifting_monthly_ration'] = (($this->formData['is_lifting_ration'] ?? '') === 'Yes');
                 if ($key === 'has_pan_card') $memberUpdates['hof']['has_pan_card'] = (($this->formData['has_pan_card'] ?? '') === 'Yes');
                 if ($key === 'hof_literate_status') $memberUpdates['hof']['literacy_status'] = $this->formData['hof_literate_status'] ?? null;
+                if ($key === 'has_constitutional_post') $memberUpdates['hof']['holds_constitutional_post'] = (($this->formData['has_constitutional_post'] ?? '') === 'Yes');
+                if ($key === 'constitutional_post_details') $memberUpdates['hof']['constitutional_post_member_no'] = $this->formData['constitutional_post_details'] ?? null;
+                if ($key === 'has_gst_reg') $memberUpdates['hof']['is_registered_gst'] = (($this->formData['has_gst_reg'] ?? '') === 'Yes');
+                if ($key === 'gstin') $memberUpdates['hof']['gstin'] = (($this->formData['has_gst_reg'] ?? '') === 'Yes') ? ($this->formData['gstin'] ?? null) : null;
+                if ($key === 'has_pensioner') $memberUpdates['hof']['is_govt_pensioner'] = (($this->formData['has_pensioner'] ?? '') === 'Yes');
+                if ($key === 'pensioner_details') $memberUpdates['hof']['govt_pensioner_member_no'] = $this->formData['pensioner_details'] ?? null;
 
             } elseif (preg_match('/^members\.(\d+)\.(.+)$/', $field, $matches)) {
                 $mIndex = (int) $matches[1];

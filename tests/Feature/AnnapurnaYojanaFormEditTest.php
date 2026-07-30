@@ -55,6 +55,8 @@ class AnnapurnaYojanaFormEditTest extends TestCase
                         ulb INTEGER,
                         next_level_role_id INTEGER,
                         updated_at TIMESTAMP,
+                        updated_by INTEGER,
+                        ip_address VARCHAR,
                         created_at TIMESTAMP,
                         created_by_dist_code INTEGER,
                         created_by_local_body_code INTEGER
@@ -75,6 +77,7 @@ class AnnapurnaYojanaFormEditTest extends TestCase
                         has_digital_ration_card BOOLEAN,
                         lifting_monthly_ration BOOLEAN,
                         social_category VARCHAR,
+                        religion VARCHAR,
                         bank_name VARCHAR,
                         bank_account_no VARCHAR,
                         ifsc_code VARCHAR,
@@ -123,8 +126,14 @@ class AnnapurnaYojanaFormEditTest extends TestCase
                         vaccination_card_id VARCHAR,
                         vaccination_status VARCHAR,
                         vaccination_skip_reason_or_date VARCHAR,
+                        is_disabled BOOLEAN,
+                        disability_percentage NUMERIC,
+                        disability_cert_no VARCHAR,
                         is_deleted INTEGER DEFAULT 0,
                         deleted_at TIMESTAMP,
+                        updated_at TIMESTAMP,
+                        updated_by INTEGER,
+                        ip_address VARCHAR,
                         created_by_dist_code INTEGER,
                         created_by_local_body_code INTEGER
                     )
@@ -141,7 +150,13 @@ class AnnapurnaYojanaFormEditTest extends TestCase
                         migrant_labourer BOOLEAN,
                         unemployed BOOLEAN,
                         others BOOLEAN,
-                        is_deleted INTEGER DEFAULT 0
+                        lgd_district_code INTEGER,
+                        is_deleted INTEGER DEFAULT 0,
+                        updated_at TIMESTAMP,
+                        updated_by INTEGER,
+                        created_by_dist_code INTEGER,
+                        created_by_local_body_code INTEGER,
+                        ip_address VARCHAR
                     )
                 ');
                 $event->connection->statement('
@@ -257,5 +272,83 @@ class AnnapurnaYojanaFormEditTest extends TestCase
             // Validation should pass (no error on hof_name) because we are in edit mode
             // and we exclude the current family when verifying Aadhaar name match
             ->assertHasNoErrors(['formData.hof_name']);
+    }
+
+    /** @test */
+    public function test_edit_mode_loads_and_saves_employment_natures_and_income_fields()
+    {
+        $familyId = DB::connection('pgsql_annapurna')->table('dbt_apy.families')->insertGetId([
+            'tmp_application_id' => 'test-app-id-2',
+            'total_family_members' => 1,
+            'application_status' => 'DRAFT',
+            'lgd_district_code' => 1,
+            'area_type' => 'RURAL',
+            'is_agreed' => true,
+        ]);
+
+        $hofId = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->insertGetId([
+            'family_id' => $familyId,
+            'is_hof' => 1,
+            'member_name' => 'Jane Doe',
+            'aadhaar_no' => '100000000004',
+            'mobile_no' => '9876543210',
+            'date_of_birth' => '1985-05-15',
+            'gender' => 'F',
+            'social_category' => 'UR',
+            'holds_constitutional_post' => 1,
+            'constitutional_post_member_no' => '123',
+            'is_registered_gst' => 1,
+            'gstin' => '19AAAAA0000A1Z5',
+            'is_govt_pensioner' => 1,
+            'is_deleted' => 0,
+            'lgd_district_code' => 1,
+        ]);
+
+        DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')->insert([
+            'family_member_id' => $hofId,
+            'government_sector' => 1,
+            'informal_self_employed' => 1,
+            'lgd_district_code' => 1,
+            'is_deleted' => 0,
+        ]);
+
+        session([
+            'annapurna_is_draft_editing' => true,
+            'annapurna_app_id' => 'test-app-id-2',
+            'annapurna_family_id' => $familyId,
+            'annapurna_form_data' => [
+                'has_constitutional_post' => 'Yes',
+                'has_gst_reg' => 'Yes',
+                'gstin' => '19AAAAA0000A1Z5',
+                'has_pensioner' => 'Yes',
+                'hof_employment_nature' => ['Government Sector', 'Informal Sector Self-Employed'],
+            ]
+        ]);
+
+        $test = Livewire::withQueryParams([
+            'app_id' => Crypt::encryptString('test-app-id-2'),
+            'd_id' => Crypt::encryptString('1'),
+        ])->test(AnnapurnaYojanaFormEdit::class);
+
+        $test->assertSet('formData.has_constitutional_post', 'Yes')
+            ->assertSet('formData.has_gst_reg', 'Yes')
+            ->assertSet('formData.gstin', '19AAAAA0000A1Z5')
+            ->assertSet('formData.has_pensioner', 'Yes')
+            ->assertSet('formData.hof_employment_nature', ['Government Sector', 'Informal Sector Self-Employed']);
+
+        // Update employment nature and save draft
+        $test->set('formData.hof_employment_nature', ['Salaried in Private', 'Others'])
+            ->set('formData.has_constitutional_post', 'No')
+            ->call('saveDraft');
+
+        $updatedHof = DB::connection('pgsql_annapurna')->table('dbt_apy.family_members')->where('id', $hofId)->first();
+        $this->assertEquals(0, $updatedHof->holds_constitutional_post);
+
+        $empNature = DB::connection('pgsql_annapurna')->table('dbt_apy.member_employment_natures')
+            ->where('family_member_id', $hofId)
+            ->first();
+        $this->assertEquals(1, $empNature->private_sector);
+        $this->assertEquals(1, $empNature->others);
+        $this->assertEquals(0, $empNature->government_sector);
     }
 }

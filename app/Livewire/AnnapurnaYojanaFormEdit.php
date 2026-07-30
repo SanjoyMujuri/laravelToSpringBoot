@@ -363,7 +363,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
-                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
                     ->first();
                 if ($hofEmp) {
                     $natures = [];
@@ -532,7 +532,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
-                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'unorganized_sector', 'other_employment')
+                    ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
                     ->first();
                 if ($mEmp) {
                     $natures = [];
@@ -959,6 +959,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     ->insertGetId($hofMemberData, 'id');
             }
 
+            // Sync HOF employment natures and DBT schemes
+            $this->syncMemberEmploymentNatures($hofMemberId, (array) ($this->formData['hof_employment_nature'] ?? []), $lgdDistrictCode);
+            $hofBenefits = (($this->formData['hof_has_dbt_benefits'] ?? 'No') === 'Yes') ? ($this->formData['hof_dbt_benefits'] ?? []) : [];
+            $this->syncMemberGovtSchemes($hofMemberId, $hofBenefits, $lgdDistrictCode);
+
             // 6. Handle non-HOF family members
             $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
             $existingDbMembers = DB::connection($this->conn)
@@ -1051,6 +1056,12 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ->insertGetId($memberData, 'id');
                     $this->members[$index]['id'] = $memberId;
                 }
+
+                // Sync Member employment natures and DBT schemes
+                $memberEmployment = (! $isChild && ! empty($member['employment_nature'])) ? (array) $member['employment_nature'] : [];
+                $this->syncMemberEmploymentNatures($memberId, $memberEmployment, $lgdDistrictCode);
+                $memberBenefits = (! $isChild && ($member['has_dbt_benefits'] ?? 'No') === 'Yes') ? ($member['dbt_benefits'] ?? []) : [];
+                $this->syncMemberGovtSchemes($memberId, $memberBenefits, $lgdDistrictCode);
             }
 
             // 7. Save Member Credit Cards & Certificates
