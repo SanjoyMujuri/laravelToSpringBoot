@@ -223,9 +223,11 @@
                     @if ($revertHofId)
                     <div class="bg-indigo-50/50 dark:bg-gray-900/50 p-4 rounded-xl border border-indigo-100 dark:border-gray-700">
                         <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
-                            Supporting Document for Reversion
+                            Supporting Document for Reversion <span class="text-rose-600">*</span>
                         </label>
                         <x-upload-button doc-id="1240" />
+                        @error('revert_document') <span class="text-xs text-rose-600 font-semibold block mt-1">{{ $message }}</span> @enderror
+                        @error('uploadedDocuments.1240') <span class="text-xs text-rose-600 font-semibold block mt-1">{{ $message }}</span> @enderror
                     </div>
                     @endif
 
