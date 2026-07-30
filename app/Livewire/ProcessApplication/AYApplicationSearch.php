@@ -612,6 +612,20 @@ class AYApplicationSearch extends Component
                         $dbAy = filter_var($member->applying_for_annapurna_bhandar, FILTER_VALIDATE_BOOLEAN);
                         $newAy = filter_var($data['applying_for_annapurna_bhandar'], FILTER_VALIDATE_BOOLEAN);
 
+                        // Enforce eligibility rule on backend update to prevent UI inspect element bypass
+                        $g = strtoupper(trim($data['gender']));
+                        $isFemale = ($g === 'F' || $g === 'FEMALE');
+                        $age = 0;
+                        if (!empty($newDob)) {
+                            $birth = new \DateTime($newDob);
+                            $today = new \DateTime();
+                            $age = $today->diff($birth)->y;
+                        }
+                        $isEligible = ($isFemale && $age >= 25 && $age <= 60);
+                        if (!$isEligible && $newAy) {
+                            $data['applying_for_annapurna_bhandar'] = '0';
+                            $newAy = false;
+                        }
                         $genderChanged = ($member->gender !== $data['gender']);
                         $dobChanged = ($dbDob !== $newDob);
                         $ayChanged = ($dbAy !== $newAy);
