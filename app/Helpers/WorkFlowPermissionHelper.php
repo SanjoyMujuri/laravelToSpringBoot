@@ -528,11 +528,14 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('assembly-wise-enquiry-report-new', $schemeId);
     }
+    public static function canAyRevertRejectBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('ay-revert-reject-beneficiary', $schemeId);
+    }
     public static function canEditNonAppliedAnnapurnaApplication($schemeId = null): bool
     {
         return self::hasPermission('edit-non-applied-annapurna-application', $schemeId);
     }
-
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
