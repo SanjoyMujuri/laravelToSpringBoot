@@ -249,6 +249,9 @@ class AYApplicationSearch extends Component
             familyId: $familyId,
             distCode: $this->selectedFamilyDistrict
         );
+
+        // Hide the global loader once the preview is ready
+        $this->dispatch('hideLoader');
     }
 
     public function closePreview(): void
