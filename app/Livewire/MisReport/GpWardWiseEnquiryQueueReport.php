@@ -85,14 +85,46 @@ class GpWardWiseEnquiryQueueReport extends Component
 
         try {
             $connection = ZoneDB::getReadConnection($this->district_id);
-            $this->totalRecords = DB::connection($connection)
-                ->table('dbt_apy.enquiry_queue')
-                ->where('lgd_district_code', $this->district_id)
-                ->where('lgd_block_mc_code', $this->block_mc_code)
-                ->where('lgd_gp_ward_code', $this->filterGpWard)
-                ->where('enquiry_done', 'N')
-                ->where('next_level_role_id', 10)
-                ->count();
+            $countSql = "
+                SELECT COUNT(*) as total FROM (
+                    SELECT f.id
+                    FROM dbt_apy.families f
+                    JOIN LATERAL (
+                        SELECT
+                            MAX(member_name) FILTER (WHERE is_hof) AS hof_name,
+                            MAX(NULLIF(TRIM(mobile_no), '')) FILTER (WHERE is_hof) AS hof_mobile,
+                            MAX(NULLIF(TRIM(assembly_constituency_no), '')) FILTER (WHERE is_hof) AS hof_assembly_constituency_no,
+                            MAX(NULLIF(TRIM(part_no), '')) FILTER (WHERE is_hof) AS hof_part_no,
+                            BOOL_OR(COALESCE(july_payment, FALSE)) AS july_payment,
+                            BOOL_OR(COALESCE(lb_data_paid_apy, FALSE)) AS lb_data_paid_apy,
+                            jsonb_agg(
+                                jsonb_build_object(
+                                    'member_id', fm.id,
+                                    'member_name', fm.member_name,
+                                    'aadhaar_no', fm.aadhaar_no,
+                                    'applying_for_annapurna_bhandar', fm.applying_for_annapurna_bhandar,
+                                    'mobile_no', fm.mobile_no,
+                                    'is_hof', fm.is_hof,
+                                    'epic_no', fm.epic_no
+                                )
+                                ORDER BY fm.is_hof DESC, fm.id
+                            ) AS members
+                        FROM dbt_apy.family_members fm
+                        WHERE fm.family_id = f.id
+                          AND fm.lgd_district_code = f.lgd_district_code
+                          AND fm.next_level_role_id = 10
+                          AND fm.is_deleted = false
+                        GROUP BY fm.family_id
+                    ) m ON TRUE
+                    WHERE f.lgd_district_code = ? AND f.lgd_block_mc_code = ? AND f.lgd_gp_ward_code = ?
+                ) sub
+            ";
+            $countRes = DB::connection($connection)->selectOne($countSql, [
+                $this->district_id,
+                $this->block_mc_code,
+                $this->filterGpWard
+            ]);
+            $this->totalRecords = (int) ($countRes->total ?? 0);
 
             $this->showReport = true;
             $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
@@ -172,38 +204,74 @@ class GpWardWiseEnquiryQueueReport extends Component
 
         try {
             $connection = ZoneDB::getReadConnection($this->district_id);
-            $results = DB::connection($connection)
-                ->table('dbt_apy.enquiry_queue')
-                ->select([
-                    'app_serial',
-                    'lgd_district_code',
-                    'area_type',
-                    'hof_name',
-                    'hof_mobile',
-                    'address',
-                    'hof_assembly_constituency_no',
-                    'hof_part_no',
-                    DB::raw("(
-                        SELECT string_agg('• ' || m.member_name || ' (Mob: ' || COALESCE(NULLIF(m.mobile_no, ''), '—') || ', EPIC: ' || COALESCE(NULLIF(NULLIF(m.epic_no, 'NNNNN'), ''), '—') || ')', chr(10))
-                        FROM jsonb_to_recordset(
-                            CASE 
-                                WHEN members IS NULL THEN '[]'::jsonb 
-                                WHEN members::text = '' THEN '[]'::jsonb 
-                                ELSE members::jsonb 
-                            END
-                        ) AS m(member_name text, mobile_no text, epic_no text, applying_for_annapurna_bhandar boolean)
-                        WHERE m.applying_for_annapurna_bhandar = true
-                    ) AS annapurna_bhandar_members")
-                ])
-                ->where('lgd_district_code', $this->district_id)
-                ->where('lgd_block_mc_code', $this->block_mc_code)
-                ->where('lgd_gp_ward_code', $this->filterGpWard)
-                ->where('enquiry_done', 'N')
-                ->where('next_level_role_id', 10)
-                ->orderBy('hof_name', 'asc')
-                ->get();
+            $querySql = "
+                SELECT
+                    f.id,
+                    f.app_serial,
+                    f.lgd_district_code,
+                    f.lgd_block_mc_code,
+                    f.lgd_gp_ward_code,
+                    f.area_type,
+                    f.ulb,
+                    f.next_level_role_id,
+                    f.tmp_application_id,
+                    m.hof_name,
+                    m.hof_mobile,
+                    m.hof_assembly_constituency_no,
+                    m.hof_part_no,
+                    f.total_family_members,
+                    f.address,
+                    f.create_mode,
+                    f.created_at,
+                    f.created_by,
+                    f.updated_at,
+                    f.created_by_dist_code,
+                    f.created_by_local_body_code,
+                    m.lb_data_paid_apy,
+                    m.july_payment,
+                    f.under_enquiry,
+                    f.jks_id,
+                    f.jks_date,
+                    m.members
+                FROM dbt_apy.families f
+                JOIN LATERAL (
+                    SELECT
+                        MAX(member_name) FILTER (WHERE is_hof) AS hof_name,
+                        MAX(NULLIF(TRIM(mobile_no), '')) FILTER (WHERE is_hof) AS hof_mobile,
+                        MAX(NULLIF(TRIM(assembly_constituency_no), '')) FILTER (WHERE is_hof) AS hof_assembly_constituency_no,
+                        MAX(NULLIF(TRIM(part_no), '')) FILTER (WHERE is_hof) AS hof_part_no,
+                        BOOL_OR(COALESCE(july_payment, FALSE)) AS july_payment,
+                        BOOL_OR(COALESCE(lb_data_paid_apy, FALSE)) AS lb_data_paid_apy,
+                        jsonb_agg(
+                            jsonb_build_object(
+                                'member_id', fm.id,
+                                'member_name', fm.member_name,
+                                'aadhaar_no', fm.aadhaar_no,
+                                'applying_for_annapurna_bhandar', fm.applying_for_annapurna_bhandar,
+                                'mobile_no', fm.mobile_no,
+                                'is_hof', fm.is_hof,
+                                'epic_no', fm.epic_no
+                            )
+                            ORDER BY fm.is_hof DESC, fm.id
+                        ) AS members
+                    FROM dbt_apy.family_members fm
+                    WHERE fm.family_id = f.id
+                      AND fm.lgd_district_code = f.lgd_district_code
+                      AND fm.next_level_role_id = 10
+                      AND fm.is_deleted = false
+                    GROUP BY fm.family_id
+                ) m ON TRUE
+                WHERE f.lgd_district_code = ? AND f.lgd_block_mc_code = ? AND f.lgd_gp_ward_code = ?
+                ORDER BY m.hof_name ASC
+            ";
 
-            if ($results->isEmpty()) {
+            $results = DB::connection($connection)->select($querySql, [
+                $this->district_id,
+                $this->block_mc_code,
+                $this->filterGpWard
+            ]);
+
+            if (empty($results)) {
                 $this->dispatch('toastr', ['type' => 'info', 'message' => 'No records found in enquiry queue to Download.']);
                 return;
             }
@@ -212,13 +280,31 @@ class GpWardWiseEnquiryQueueReport extends Component
             foreach ($results as $index => $row) {
                 $assemblyName = $this->assembliesMap[$row->hof_assembly_constituency_no] ?? $row->hof_assembly_constituency_no ?? 'N/A';
 
+                $annapurnaMembersList = [];
+                $members = [];
+                if (!empty($row->members)) {
+                    $members = is_string($row->members) ? json_decode($row->members, true) : (array) $row->members;
+                }
+                if (is_array($members)) {
+                    foreach ($members as $m) {
+                        $m = (array) $m;
+                        if (!empty($m['applying_for_annapurna_bhandar'])) {
+                            $mob = !empty($m['mobile_no']) ? trim($m['mobile_no']) : '—';
+                            $epicVal = !empty($m['epic_no']) ? trim($m['epic_no']) : '';
+                            $epic = ($epicVal !== '' && $epicVal !== 'NNNNN') ? $epicVal : '—';
+                            $annapurnaMembersList[] = '• ' . ($m['member_name'] ?? '') . ' (Mob: ' . $mob . ', EPIC: ' . $epic . ')';
+                        }
+                    }
+                }
+                $annapurnaMembersStr = !empty($annapurnaMembersList) ? implode("\n", $annapurnaMembersList) : 'N/A';
+
                 $exportData->push([
                     'sl_no'                        => $index + 1,
                     'app_serial'                   => ' ' . $row->lgd_district_code . $row->app_serial,
                     'area_type'                    => $row->area_type,
                     'hof_name'                     => $row->hof_name,
                     'hof_mobile'                   => $row->hof_mobile,
-                    'annapurna_members'            => $row->annapurna_bhandar_members ?? 'N/A',
+                    'annapurna_members'            => $annapurnaMembersStr,
                     'address'                      => $row->address,
                     'hof_assembly_constituency_no' => $assemblyName,
                     'hof_part_no'                  => $row->hof_part_no
