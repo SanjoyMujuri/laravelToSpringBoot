@@ -190,8 +190,9 @@
         x-show="showRevertModal" x-cloak
         x-on:show-revert-modal.window="showRevertModal = true; localRevertRemarks = '';"
         x-on:hide-revert-modal.window="showRevertModal = false;"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
-        <div class="relative w-full max-w-lg mx-4" @click.away="if(!isReverting) { showRevertModal = false; $wire.closeRevertModal(); }">
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm"
+        @click.self="if(!isReverting && !$wire.showUploadModal) { showRevertModal = false; $wire.closeRevertModal(); }">
+        <div class="relative w-full max-w-lg mx-4" @click.stop>
             <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-indigo-100 dark:border-gray-700">
                 {{-- Modal Header --}}
                 <div class="flex items-center justify-between p-5 border-b border-indigo-100 dark:border-gray-700"
