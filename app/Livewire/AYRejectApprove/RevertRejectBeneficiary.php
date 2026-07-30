@@ -340,6 +340,20 @@ class RevertRejectBeneficiary extends Component
                     ]);
             }
 
+            dd([
+                'familyId'          => $familyId,
+                'lgdDistCode'       => $lgdDistCode,
+                'remarks'           => $remarks,
+                'family'            => $family,
+                'revertHofId'       => $this->revertHofId,
+                'apiDocId'          => $apiDocId,
+                'revertRoleId'      => $revertRoleId,
+                'affectedFamilies'  => $affectedFamilies,
+                'affectedMembers'   => $affectedMembers,
+                'memberIds'         => $memberIds,
+                'logRows'           => $logRows,
+            ]);
+
             DB::connection($this->connWrite)->commit();
             $this->closeRevertModal();
             $this->dispatch('toastr', [
