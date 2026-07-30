@@ -77,9 +77,30 @@
         try {
             const result = await $wire.getSecureDocumentUrl('{{ $docId }}');
             if (result.success) {
-                const response = await fetch(result.data);
-                const blob = await response.blob();
-                this.docUrl = URL.createObjectURL(blob);
+                if (result.data && typeof result.data === 'string' && result.data.startsWith('data:')) {
+                    try {
+                        const parts = result.data.split(',');
+                        const mimeMatch = parts[0].match(/:(.*?);/);
+                        const mime = mimeMatch ? mimeMatch[1] : (result.type || 'application/pdf');
+                        const bstr = atob(parts[1]);
+                        let n = bstr.length;
+                        const u8arr = new Uint8Array(n);
+                        while (n--) {
+                            u8arr[n] = bstr.charCodeAt(n);
+                        }
+                        const blob = new Blob([u8arr], { type: mime });
+                        this.docUrl = URL.createObjectURL(blob);
+                    } catch (b64Err) {
+                        console.warn('Base64 blob conversion fallback:', b64Err);
+                        this.docUrl = result.data;
+                    }
+                } else if (result.data && typeof result.data === 'string' && (result.data.startsWith('http://') || result.data.startsWith('https://'))) {
+                    const response = await fetch(result.data);
+                    const blob = await response.blob();
+                    this.docUrl = URL.createObjectURL(blob);
+                } else {
+                    this.docUrl = result.data || '';
+                }
                 this.docType = result.type || '';
                 this.viewing = true;
             } else {
