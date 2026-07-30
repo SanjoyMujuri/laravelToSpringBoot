@@ -108,9 +108,12 @@ class DraftApplicationsList extends Component
         try {
             $this->conn = ZoneDB::getReadConnection($districtId);
             $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where('lgd_district_code', $districtId)
+                ->where(function ($q) use ($districtId) {
+                    $q->where('created_by_dist_code', $districtId)
+                        ->orWhere('lgd_district_code', $districtId);
+                })
                 ->where('id', $familyId)
-                ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'lifting_monthly_ration')
+                ->select('id', 'created_by_dist_code', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'lifting_monthly_ration')
                 ->first();
 
             if (! $family) {
@@ -122,6 +125,8 @@ class DraftApplicationsList extends Component
 
                 return;
             }
+
+            $districtId = $family->created_by_dist_code ?? $districtId;
 
             $appId = $family->tmp_application_id;
 
@@ -843,7 +848,7 @@ class DraftApplicationsList extends Component
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            $dId = $formData['district_id'] ?? '';
+            $dId = $family->created_by_dist_code ?? ($formData['district_id'] ?? $districtId);
             return redirect()->to(route('form-edit') . '?app_id=' . urlencode(Crypt::encryptString($appId)) . '&d_id=' . urlencode(Crypt::encryptString($dId)));
         } catch (\Exception $e) {
             dd($e);
@@ -852,116 +857,6 @@ class DraftApplicationsList extends Component
                 'type' => 'error',
                 'message' => 'Failed to load draft data.',
             ]);
-        }
-    }
-
-    public function deleteDraft()
-    {
-        if (! $this->deletingFamilyId) {
-            return;
-        }
-        $familyId = $this->deletingFamilyId;
-        try {
-            $writeConn = ZoneDB::getWriteConnection();
-            DB::connection($writeConn)->beginTransaction();
-
-            $family = DB::connection($writeConn)->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->where('application_status', 'DRAFT')
-                ->where(DB::raw('COALESCE(next_level_role_id, 0)'), '=', 0)
-                ->first();
-
-            if ($family) {
-                // Soft delete related structures
-                $memberIds = DB::connection($writeConn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $family->lgd_district_code)
-                    ->where('family_id', $familyId)
-                    ->pluck('id')
-                    ->toArray();
-
-                if (! empty($memberIds)) {
-                    DB::connection($writeConn)->table('dbt_apy.member_employment_natures')
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $mId) {
-                                if ($first) {
-                                    $q->where('family_member_id', $mId);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('family_member_id', $mId);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-
-                    DB::connection($writeConn)->table('dbt_apy.member_govt_schemes')
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $mId) {
-                                if ($first) {
-                                    $q->where('family_member_id', $mId);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('family_member_id', $mId);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-
-                    DB::connection($writeConn)->table('dbt_apy.member_other_ids')
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $mId) {
-                                if ($first) {
-                                    $q->where('family_member_id', $mId);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('family_member_id', $mId);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-
-                    DB::connection($writeConn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $family->lgd_district_code)
-                        ->where(function ($q) use ($memberIds) {
-                            $first = true;
-                            foreach ($memberIds as $id) {
-                                if ($first) {
-                                    $q->where('id', $id);
-                                    $first = false;
-                                } else {
-                                    $q->orWhere('id', $id);
-                                }
-                            }
-                        })
-                        ->update(['is_deleted' => 1, 'deleted_at' => now()]);
-                }
-
-                // Soft delete the family
-                DB::connection($writeConn)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->update([
-                        'application_status' => 'DELETED',
-                        'updated_at' => now(),
-                    ]);
-
-                DB::connection($writeConn)->commit();
-
-                $this->dispatch('toastr', [
-                    'type' => 'success',
-                    'message' => 'Draft application deleted successfully.',
-                ]);
-            }
-            $this->cancelDelete();
-        } catch (\Exception $e) {
-            DB::connection($writeConn)->rollBack();
-            Log::error('Error deleting draft family ID ' . $familyId . ': ' . $e->getMessage());
-            $this->dispatch('toastr', [
-                'type' => 'error',
-                'message' => 'Failed to delete draft application.',
-            ]);
-            $this->cancelDelete();
         }
     }
 
@@ -1081,19 +976,17 @@ class DraftApplicationsList extends Component
         if (! empty($this->createMode)) {
             $mode = strtolower(trim($this->createMode));
             if ($mode === 'o') {
-                $whereCon .= " and f.create_mode = 'o'";
+                $whereCon .= " and LOWER(f.create_mode) = 'o'";
             }
-            // elseif ($mode === 'c') {
-            //     $whereCon .= " and (f.create_mode = 'C' or f.create_mode = 'c')";
-            // }
         }
-        // Filter applications where any family member's Aadhaar number has next_level_role_id <> 0
-        $whereCon .= " and EXISTS (SELECT 1 FROM dbt_apy.family_members fm_sub INNER JOIN dbt_apy.family_members fm_chk ON trim(fm_chk.aadhaar_no) = trim(fm_sub.aadhaar_no) WHERE fm_sub.family_id = f.id AND fm_sub.is_deleted = false AND fm_sub.aadhaar_no IS NOT NULL AND trim(fm_sub.aadhaar_no) <> '' AND fm_chk.is_deleted = false AND COALESCE(fm_chk.next_level_role_id, 0) <> 0)";
 
-        $baseSql = 'SELECT f.id as family_id, f.created_by_dist_code, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
+        // Filter out applications where any family member has an Aadhaar number with next_level_role_id <> 0 and create_mode IN ('o', 'c')
+        $whereCon .= " and NOT EXISTS (SELECT 1 FROM dbt_apy.family_members fm1 WHERE fm1.family_id = f.id AND fm1.is_deleted = false AND fm1.aadhaar_no IS NOT NULL AND fm1.aadhaar_no <> '' AND EXISTS (SELECT 1 FROM dbt_apy.family_members fm2 WHERE fm2.aadhaar_no = fm1.aadhaar_no AND fm2.is_deleted = false AND fm2.next_level_role_id <> 0 AND LOWER(fm2.create_mode) IN ('o', 'c')))";
+
+        $baseSql = "SELECT f.id as family_id, f.created_by_dist_code, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.create_mode = 'o' and f.next_level_role_id = 0 " . $whereCon;
 
         // Count for pagination
-        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id = 0 ' . $whereCon . '';
+        $countSql = "SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.create_mode = 'o' and f.next_level_role_id = 0 " . $whereCon;
         $totalResult = DB::connection($this->conn)->select($countSql);
         $total = $totalResult[0]->total ?? 0;
 
