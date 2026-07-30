@@ -383,7 +383,7 @@ class AssemblyWiseEnquiryReportNew extends Component
         try {
             $this->totalRecords = $this->getBaseQuery()->count();
             $this->showReport = true;
-            $this->reportGeneratedAt = '27/07/2026 14:38';
+            $this->reportGeneratedAt = '30/07/2026 12:00 PM';
         } catch (\Exception $e) {
             Log::error('AssemblyWiseEnquiryReportNew: count query failed - ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to query database. ' . $e->getMessage()]);
