@@ -457,6 +457,12 @@ class MenuHelper
                 ],
             ],
             [
+                'label' => 'AY Revert Rejected Beneficiary',
+                'icon' => $icons['child_users'],
+                'route' => 'ay-revert-reject-beneficiary',
+                'permission' => 'canAyRevertRejectBeneficiary',
+            ],
+            [
                 'label' => 'AY Status Consolidated MIS',
                 'key' => 'AYStatusConsolidatedMIS',
                 'icon' => $icons['report_chart'],
