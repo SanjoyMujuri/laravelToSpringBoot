@@ -23,6 +23,11 @@ class AssemblyWiseEnquiryReportController extends Controller
         return view('mis-report.assembly-wise-enquiry-report-new');
     }
 
+    public function indexAYApplicantReport(Request $request)
+    {
+        return view('mis-report.ay-applicant-list-report');
+    }
+
     // ─────────────────────────────────────────────────────────────
     // EXCEL EXPORT  (2-sheet: Summary + Data)
     // Uses the JOIN-based query with computed beneficiary_status
@@ -33,12 +38,12 @@ class AssemblyWiseEnquiryReportController extends Controller
         $districtId = $request->query('district_id');
         $assemblyId = $request->query('assembly_id');
         $blockurban = $request->query('blockurban');
-        $gpWard     = $request->query('gp_ward');
+        $gpWard = $request->query('gp_ward');
 
         if (str_contains((string) $assemblyId, '|')) {
-            [$dId, $aNo]  = explode('|', (string) $assemblyId);
-            $districtId   = $districtId ?: $dId;
-            $assemblyId   = $aNo;
+            [$dId, $aNo] = explode('|', (string) $assemblyId);
+            $districtId = $districtId ?: $dId;
+            $assemblyId = $aNo;
         }
 
         if (empty($assemblyId) && empty($districtId) && empty($blockurban) && empty($gpWard)) {
@@ -50,9 +55,9 @@ class AssemblyWiseEnquiryReportController extends Controller
             set_time_limit(0);
 
             $assembliesMap = $this->getLocationMap('assemblies.js');
-            $districtsMap  = $this->getLocationMap('districts.js');
-            $blocksMap     = $this->getLocationMap('blocks.js') + $this->getLocationMap('ulbs.js');
-            $gpsMap        = $this->getLocationMap('gps.js') + $this->getLocationMap('ulb_wards.js');
+            $districtsMap = $this->getLocationMap('districts.js');
+            $blocksMap = $this->getLocationMap('blocks.js') + $this->getLocationMap('ulbs.js');
+            $gpsMap = $this->getLocationMap('gps.js') + $this->getLocationMap('ulb_wards.js');
 
             $selectedAsmName = 'ALL';
             if (!empty($assemblyId)) {
@@ -62,14 +67,14 @@ class AssemblyWiseEnquiryReportController extends Controller
             }
 
             $districtName = !empty($districtId) ? ($districtsMap[$districtId] ?? (string) $districtId) : 'ALL';
-            $blockName    = !empty($blockurban) ? ($blocksMap[$blockurban] ?? (string) $blockurban) : 'ALL';
-            $gpWardName   = !empty($gpWard) ? ($gpsMap[$gpWard] ?? (string) $gpWard) : 'ALL';
+            $blockName = !empty($blockurban) ? ($blocksMap[$blockurban] ?? (string) $blockurban) : 'ALL';
+            $gpWardName = !empty($gpWard) ? ($gpsMap[$gpWard] ?? (string) $gpWard) : 'ALL';
 
             // Convert names to uppercase
             $selectedAsmName = strtoupper($selectedAsmName);
-            $districtName    = strtoupper($districtName);
-            $blockName       = strtoupper($blockName);
-            $gpWardName      = strtoupper($gpWardName);
+            $districtName = strtoupper($districtName);
+            $blockName = strtoupper($blockName);
+            $gpWardName = strtoupper($gpWardName);
 
             // ── Summary totals for Sheet 1 ──
             $summaryTotals = $this->getSummaryTotals($assemblyId, $districtId, $blockurban, $gpWard);
@@ -185,8 +190,8 @@ SQL;
         $districtId = $request->query('district_id');
         $assemblyId = $request->query('assembly_id');
 
-        if (str_contains((string)$assemblyId, '|')) {
-            [$dId, $aNo] = explode('|', (string)$assemblyId);
+        if (str_contains((string) $assemblyId, '|')) {
+            [$dId, $aNo] = explode('|', (string) $assemblyId);
             $districtId = $districtId ?: $dId;
             $assemblyId = $aNo;
         }
@@ -238,29 +243,29 @@ SQL;
             ) {
                 $index++;
                 $asmNo = $row->assembly_constituency_no;
-                $assemblyName = $assembliesMap[$asmNo] ?? $assembliesMap[(int)$asmNo] ?? $asmNo ?? 'N/A';
+                $assemblyName = $assembliesMap[$asmNo] ?? $assembliesMap[(int) $asmNo] ?? $asmNo ?? 'N/A';
                 $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? (' ' . (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial))) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (' ' . (str_starts_with((string) $row->app_serial, (string) $row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial))) : 'N/A';
 
                 $exportData[] = [
-                    'sl_no'                    => (string) $index,
-                    'app_serial'               => (string) $appSerialDisplay,
-                    'member_name'              => (string) ($row->member_name ?? 'N/A'),
-                    'mobile_no'                => (string) ($row->mobile_no ?? 'N/A'),
-                    'district'                 => (string) ($districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code),
-                    'block_mc'                 => (string) $blockName,
-                    'gp_ward'                  => (string) $gpName,
-                    'address'                  => !empty($row->address) ? trim(preg_replace('/\s*,\s*/', ', ', preg_replace('/\s+/', ' ', str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address))), " \t\n\r\0\x0B,") : 'N/A',
+                    'sl_no' => (string) $index,
+                    'app_serial' => (string) $appSerialDisplay,
+                    'member_name' => (string) ($row->member_name ?? 'N/A'),
+                    'mobile_no' => (string) ($row->mobile_no ?? 'N/A'),
+                    'district' => (string) ($districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code),
+                    'block_mc' => (string) $blockName,
+                    'gp_ward' => (string) $gpName,
+                    'address' => !empty($row->address) ? trim(preg_replace('/\s*,\s*/', ', ', preg_replace('/\s+/', ' ', str_replace(["\r\n", "\r", "\n", "\t"], ', ', (string) $row->address))), " \t\n\r\0\x0B,") : 'N/A',
                     'assembly_constituency_no' => (string) $assemblyName,
-                    'july_payment'             => $row->july_payment ? 'Yes' : 'No',
-                    'lb_data_paid_apy'         => $row->lb_data_paid_apy ? 'Yes' : 'No',
-                    'under_enquiry'            => $row->under_enquiry ? 'Yes' : 'No',
-                    'jks_id'                   => (string) ($row->jks_id ?? 'N/A'),
-                    'detail_status'            => (string) ($row->detail_status ?? 'N/A'),
-                    'next_level_role_id'       => (string) ($row->next_level_role_id ?? 'N/A'),
-                    'family_id'                => (string) ($row->family_id ?? 'N/A'),
-                    'application_status'       => (string) ($row->application_status ?? 'N/A'),
+                    'july_payment' => $row->july_payment ? 'Yes' : 'No',
+                    'lb_data_paid_apy' => $row->lb_data_paid_apy ? 'Yes' : 'No',
+                    'under_enquiry' => $row->under_enquiry ? 'Yes' : 'No',
+                    'jks_id' => (string) ($row->jks_id ?? 'N/A'),
+                    'detail_status' => (string) ($row->detail_status ?? 'N/A'),
+                    'next_level_role_id' => (string) ($row->next_level_role_id ?? 'N/A'),
+                    'family_id' => (string) ($row->family_id ?? 'N/A'),
+                    'application_status' => (string) ($row->application_status ?? 'N/A'),
                 ];
             }
 
@@ -299,8 +304,8 @@ SQL;
         $districtId = $request->query('district_id');
         $assemblyId = $request->query('assembly_id');
 
-        if (str_contains((string)$assemblyId, '|')) {
-            [$dId, $aNo] = explode('|', (string)$assemblyId);
+        if (str_contains((string) $assemblyId, '|')) {
+            [$dId, $aNo] = explode('|', (string) $assemblyId);
             $districtId = $districtId ?: $dId;
             $assemblyId = $aNo;
         }
@@ -318,7 +323,7 @@ SQL;
             $gpsMap = $this->getLocationMap('gps.js') + $this->getLocationMap('ulb_wards.js');
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
-            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int)$assemblyId] ?? $assemblyId;
+            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int) $assemblyId] ?? $assemblyId;
             $districtName = $districtsMap[$districtId] ?? $districtId;
 
             $totals = $this->getSummaryTotals($assemblyId);
@@ -360,7 +365,8 @@ SQL;
             echo '<th width="6%">July Pay</th><th width="6%">Enquiry</th><th width="8%">JKS Status</th>';
             echo '</tr></thead><tbody>';
 
-            if (ob_get_level() > 0) ob_flush();
+            if (ob_get_level() > 0)
+                ob_flush();
             flush();
 
             $query = DB::connection('psql_conRead')
@@ -395,7 +401,7 @@ SQL;
                 $index++;
                 $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? (' ' . (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial))) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (' ' . (str_starts_with((string) $row->app_serial, (string) $row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial))) : 'N/A';
 
                 $rawJksId = trim((string) ($row->jks_id ?? ''));
                 if (empty($rawJksId) || strtolower($rawJksId) === 'null') {
@@ -421,13 +427,15 @@ SQL;
                 echo '</tr>';
 
                 if ($index % 500 === 0) {
-                    if (ob_get_level() > 0) ob_flush();
+                    if (ob_get_level() > 0)
+                        ob_flush();
                     flush();
                 }
             }
 
             echo '</tbody></table></body></html>';
-            if (ob_get_level() > 0) ob_flush();
+            if (ob_get_level() > 0)
+                ob_flush();
             flush();
         }, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
@@ -440,8 +448,8 @@ SQL;
         $districtId = $request->query('district_id');
         $assemblyId = $request->query('assembly_id');
 
-        if (str_contains((string)$assemblyId, '|')) {
-            [$dId, $aNo] = explode('|', (string)$assemblyId);
+        if (str_contains((string) $assemblyId, '|')) {
+            [$dId, $aNo] = explode('|', (string) $assemblyId);
             $districtId = $districtId ?: $dId;
             $assemblyId = $aNo;
         }
@@ -461,7 +469,7 @@ SQL;
             $gpsMap = $this->getLocationMap('gps.js') + $this->getLocationMap('ulb_wards.js');
             $assembliesMap = $this->getLocationMap('assemblies.js');
 
-            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int)$assemblyId] ?? $assemblyId;
+            $selectedAsmName = $assembliesMap[$assemblyId] ?? $assembliesMap[(int) $assemblyId] ?? $assemblyId;
             $districtName = $districtsMap[$districtId] ?? $districtId;
 
             $totals = $this->getSummaryTotals($assemblyId);
@@ -505,7 +513,8 @@ SQL;
             echo '<th width="6%">July Pay</th><th width="6%">Enquiry</th><th width="8%">JKS Status</th>';
             echo '</tr></thead><tbody>';
 
-            if (ob_get_level() > 0) ob_flush();
+            if (ob_get_level() > 0)
+                ob_flush();
             flush();
 
             $query = DB::connection('psql_conRead')
@@ -515,9 +524,22 @@ SQL;
             $index = 0;
             foreach (
                 $query->select([
-                    'member_name', 'mobile_no', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code',
-                    'address', 'app_serial', 'assembly_constituency_no', 'july_payment', 'lb_data_paid_apy',
-                    'under_enquiry', 'jks_id', 'detail_status', 'next_level_role_id', 'family_id', 'application_status'
+                    'member_name',
+                    'mobile_no',
+                    'lgd_district_code',
+                    'lgd_block_mc_code',
+                    'lgd_gp_ward_code',
+                    'address',
+                    'app_serial',
+                    'assembly_constituency_no',
+                    'july_payment',
+                    'lb_data_paid_apy',
+                    'under_enquiry',
+                    'jks_id',
+                    'detail_status',
+                    'next_level_role_id',
+                    'family_id',
+                    'application_status'
                 ])->orderBy('lgd_district_code', 'asc')
                     ->orderBy('lgd_block_mc_code', 'asc')
                     ->orderBy('lgd_gp_ward_code', 'asc')
@@ -527,7 +549,7 @@ SQL;
                 $index++;
                 $blockName = $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code ?? 'N/A';
                 $gpName = $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code ?? 'N/A';
-                $appSerialDisplay = !empty($row->app_serial) ? (' ' . (str_starts_with((string)$row->app_serial, (string)$row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial))) : 'N/A';
+                $appSerialDisplay = !empty($row->app_serial) ? (' ' . (str_starts_with((string) $row->app_serial, (string) $row->lgd_district_code) ? $row->app_serial : ($row->lgd_district_code . $row->app_serial))) : 'N/A';
 
                 $rawJksId = trim((string) ($row->jks_id ?? ''));
                 if (empty($rawJksId) || strtolower($rawJksId) === 'null') {
@@ -553,13 +575,15 @@ SQL;
                 echo '</tr>';
 
                 if ($index % 500 === 0) {
-                    if (ob_get_level() > 0) ob_flush();
+                    if (ob_get_level() > 0)
+                        ob_flush();
                     flush();
                 }
             }
 
             echo '</tbody></table></body></html>';
-            if (ob_get_level() > 0) ob_flush();
+            if (ob_get_level() > 0)
+                ob_flush();
             flush();
         }, $fileName, [
             'Content-Type' => 'text/html',
