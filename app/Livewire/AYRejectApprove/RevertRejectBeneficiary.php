@@ -249,7 +249,7 @@ class RevertRejectBeneficiary extends Component
                             'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
                             'ip_address'                 => $ip,
                             'created_at'                 => $now,
-                            'updated_at'                 => $now,
+                            'created_by'                 => $userId,
                         ];
                     }
 
