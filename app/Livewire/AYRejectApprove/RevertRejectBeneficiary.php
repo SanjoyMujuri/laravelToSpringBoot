@@ -404,10 +404,14 @@ class RevertRejectBeneficiary extends Component
     {
         if (isset($this->uploadedDocuments[$docId])) {
             if ($this->uploadedDocuments[$docId] instanceof \Illuminate\Http\UploadedFile) {
+                $file = $this->uploadedDocuments[$docId];
+                $base64 = base64_encode(file_get_contents($file->getRealPath()));
+                $contentType = $file->getMimeType();
+
                 return [
                     'success' => true,
-                    'data' => $this->uploadedDocuments[$docId]->temporaryUrl(),
-                    'type' => $this->uploadedDocuments[$docId]->getMimeType(),
+                    'data' => "data:{$contentType};base64,{$base64}",
+                    'type' => $contentType,
                 ];
             } elseif (is_string($this->uploadedDocuments[$docId])) {
                 $documentService = app(\App\Services\DocumentService::class);
