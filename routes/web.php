@@ -384,7 +384,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Edit Non Applied Annapurna Application Module
-    Route::get('/edit-non-applied-annapurna-application', [AYApplicationSearchController::class, 'index'])->name('edit-non-applied-annapurna-application');
+    Route::get('/edit-non-applied-annapurna-application', [AYApplicationSearchController::class, 'index'])->middleware('permission.redirect:canEditNonAppliedAnnapurnaApplication')->name('edit-non-applied-annapurna-application');
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');

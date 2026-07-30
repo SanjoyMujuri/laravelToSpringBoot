@@ -515,6 +515,12 @@ class MenuHelper
 
                 ],
             ],
+            [
+                'label' => 'Correction Non Applyed Annapurna Application',
+                'icon' => $icons['report_chart'],
+                'route' => 'edit-non-applied-annapurna-application',
+                'permission' => 'canEditNonAppliedAnnapurnaApplication',
+            ],
 
         ];
     }
