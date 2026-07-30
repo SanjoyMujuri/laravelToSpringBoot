@@ -77,13 +77,9 @@
         try {
             const result = await $wire.getSecureDocumentUrl('{{ $docId }}');
             if (result.success) {
-                if (result.data.startsWith('data:')) {
-                    this.docUrl = result.data;
-                } else {
-                    const response = await fetch(result.data);
-                    const blob = await response.blob();
-                    this.docUrl = URL.createObjectURL(blob);
-                }
+                const response = await fetch(result.data);
+                const blob = await response.blob();
+                this.docUrl = URL.createObjectURL(blob);
                 this.docType = result.type || '';
                 this.viewing = true;
             } else {
@@ -200,15 +196,7 @@
                         <img :src="docUrl" class="w-full h-auto object-contain shadow mx-auto" />
                     </template>
                     <template x-if="docType.includes('pdf')">
-                        {{-- <iframe :src="docUrl" class="w-full h-full border-0 rounded shadow"
-                            style="min-height: 70vh;"></iframe> --}}
-                        <object :data="docUrl" type="application/pdf"
-                            class="w-full h-full border-0 rounded shadow" style="min-height: 70vh;">
-                            <embed :src="docUrl" type="application/pdf"
-                                class="w-full h-full border-0 rounded shadow" style="min-height: 70vh;" />
-                            <p class="text-center p-4">Your browser does not support PDFs. <a :href="docUrl"
-                                    download class="text-blue-600 underline">Download the PDF</a>.</p>
-                        </object>
+                        <iframe :src="docUrl" class="w-full h-full border-0 rounded shadow" style="min-height: 70vh;"></iframe>
                     </template>
                     <template x-if="!docType.includes('image') && !docType.includes('pdf')">
                         <div class="text-center p-8">
