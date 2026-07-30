@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 {
@@ -361,6 +362,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // HOF employment nature
                 $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
@@ -396,6 +398,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // HOF Govt schemes / DBT
                 $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
                     ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
@@ -416,6 +419,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // HOF Credit cards and Certificates
                 $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', 0)
                     ->select('id', 'family_member_id', 'id_type', 'id_no')
@@ -452,6 +456,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             // Query and load members details
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->createdByDistCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -530,6 +535,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Member employment nature
                 $mStructure['employment_nature'] = [];
                 $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
@@ -565,6 +571,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // Member Govt schemes / DBT
                 $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
                     ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
@@ -585,6 +592,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // Member KCC Cards
                 $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', 0)
                     ->select('id', 'family_member_id', 'id_type', 'id_no')
@@ -865,6 +873,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             ];
 
             DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('id', $familyId)
                 ->update($familyData);
 
@@ -940,6 +949,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             $hofMember = DB::connection($this->conn)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', 0)
@@ -949,6 +959,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $hofMemberId = $hofMember->id;
                 DB::connection($this->conn)
                     ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->where('id', $hofMemberId)
                     ->update($hofMemberData);
             } else {
@@ -968,6 +979,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $currentThreadMemberIds = array_filter(array_column($this->members, 'id'));
             $existingDbMembers = DB::connection($this->conn)
                 ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
                 ->where('is_deleted', 0)
@@ -977,6 +989,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $membersToDelete = array_diff($existingDbMembers, $currentThreadMemberIds);
             if (! empty($membersToDelete)) {
                 DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $lgdDistrictCode)
                     ->whereIn('id', $membersToDelete)
                     ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
             }
@@ -1043,10 +1056,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ];
 
                 $memberId = ! empty($member['id']) ? $member['id'] : null;
-                $existsInDb = $memberId ? DB::connection($this->conn)->table('dbt_apy.family_members')->where('id', $memberId)->exists() : false;
+                $existsInDb = $memberId ? DB::connection($this->conn)->table('dbt_apy.family_members')->where('lgd_district_code', $lgdDistrictCode)->where('id', $memberId)->exists() : false;
 
                 if ($memberId && $existsInDb) {
                     DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('id', $memberId)
                         ->update($memberData);
                 } else {
@@ -1734,5 +1748,139 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         ]);
 
         return view('livewire.annapurna-yojana-form');
+    }
+
+    protected function syncMemberEmploymentNatures($memberId, array $employmentNatures, $lgdDistrictCode)
+    {
+        $hasActive = false;
+        $data = [
+            'government_sector' => false,
+            'private_sector' => false,
+            'formal_self_employed' => false,
+            'part_time' => false,
+            'informal_self_employed' => false,
+            'migrant_labourer' => false,
+            'unemployed' => false,
+            'others' => false,
+            'lgd_district_code' => $lgdDistrictCode,
+            'is_deleted' => false,
+            'updated_at' => now(),
+            'created_by_dist_code' => $this->createdByDistCode,
+            'created_by_local_body_code' => $this->createdByLocalBodyCode,
+            'ip_address' => request()->ip(),
+        ];
+
+        foreach ($employmentNatures as $nature) {
+            if (empty($nature)) {
+                continue;
+            }
+            $hasActive = true;
+            if ($nature === 'Government Sector') {
+                $data['government_sector'] = true;
+            } elseif ($nature === 'Salaried in Private') {
+                $data['private_sector'] = true;
+            } elseif ($nature === 'Formal Sector Self-Employed') {
+                $data['formal_self_employed'] = true;
+            } elseif ($nature === 'Part-time job') {
+                $data['part_time'] = true;
+            } elseif ($nature === 'Informal Sector Self-Employed') {
+                $data['informal_self_employed'] = true;
+            } elseif ($nature === 'Migrant Labourer') {
+                $data['migrant_labourer'] = true;
+            } elseif ($nature === 'Unemployed') {
+                $data['unemployed'] = true;
+            } elseif ($nature === 'Others' || $nature === 'Housewife') {
+                $data['others'] = true;
+            }
+        }
+
+        if (! $hasActive) {
+            $data['is_deleted'] = true;
+            $data['deleted_at'] = now();
+        }
+
+        $employmentQuery = DB::connection($this->conn)
+            ->table('dbt_apy.member_employment_natures')
+            ->where('lgd_district_code', $lgdDistrictCode)
+            ->where('family_member_id', $memberId);
+        $employmentId = $employmentQuery->value('id');
+        if ($employmentId) {
+            $data['updated_by'] = Auth::id();
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_employment_natures')
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('id', $employmentId)
+                ->update($data);
+        } else {
+            $data['id'] = (string) Str::uuid();
+            $data['family_member_id'] = $memberId;
+            $data['created_at'] = now();
+            $data['created_by'] = Auth::id();
+
+            DB::connection($this->conn)
+                ->table('dbt_apy.member_employment_natures')
+                ->insert($data);
+        }
+    }
+
+    protected function syncMemberGovtSchemes($memberId, array $dbtBenefits, $lgdDistrictCode)
+    {
+        $activeBenefits = [];
+        foreach ($dbtBenefits as $benefit) {
+            if (! empty($benefit['scheme_name'])) {
+                $activeBenefits[$benefit['scheme_name']] = (bool) ($benefit['opt_out'] ?? false);
+            }
+        }
+        $existing = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+            ->where('lgd_district_code', $lgdDistrictCode)
+            ->where('family_member_id', $memberId)
+            ->select('id', 'scheme_name', 'opt_out', 'is_deleted', 'lgd_district_code')
+            ->get()
+            ->keyBy('scheme_name');
+
+        $toDelete = array_diff($existing->keys()->toArray(), array_keys($activeBenefits));
+        if (! empty($toDelete)) {
+            DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                ->where('family_member_id', $memberId)
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->where(function ($q) use ($toDelete) {
+                    $first = true;
+                    foreach ($toDelete as $scheme) {
+                        if ($first) {
+                            $q->where('scheme_name', $scheme);
+                            $first = false;
+                        } else {
+                            $q->orWhere('scheme_name', $scheme);
+                        }
+                    }
+                })
+                ->update(['is_deleted' => 1, 'deleted_by' => Auth::id(), 'deleted_at' => now()]);
+        }
+        foreach ($activeBenefits as $schemeName => $optOut) {
+            if ($existing->has($schemeName)) {
+                $record = $existing->get($schemeName);
+                if ($record->is_deleted == 1 || (bool) $record->opt_out !== (bool) $optOut || (int) $record->lgd_district_code !== (int) $lgdDistrictCode) {
+                    DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+                        ->where('lgd_district_code', $lgdDistrictCode)
+                        ->where('id', $record->id)
+                        ->update([
+                            'opt_out' => $optOut,
+                            'is_deleted' => 0,
+                            'lgd_district_code' => $lgdDistrictCode,
+                            'updated_by' => Auth::id(),
+                        ]);
+                }
+            } else {
+                DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')->insert([
+                    'family_member_id' => $memberId,
+                    'scheme_name' => $schemeName,
+                    'opt_out' => $optOut,
+                    'lgd_district_code' => $lgdDistrictCode,
+                    'is_deleted' => 0,
+                    'created_by' => Auth::id(),
+                    'ip_address' => request()->ip(),
+                ]);
+            }
+        }
     }
 }
