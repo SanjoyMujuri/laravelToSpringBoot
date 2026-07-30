@@ -30,8 +30,8 @@ class ApplicationDetails extends Component
     public $isSearchEditFlow = false;
 
     public $isEnquiryDetails = false;
-
     public $ApplicationModule;
+    public array $stagedMemberIds = [];
 
     public function mount($familyId = null, $appSerial = null, $distCode = null, $isApprover = false, $localBody = null, $blockUlbCode = null, $gpWardCode = null, $isSearchEditFlow = false)
     {
@@ -68,6 +68,33 @@ class ApplicationDetails extends Component
     {
         $this->familyId = $familyId;
         $this->distCode = $distCode;
+        $this->stagedMemberIds = [];
+    }
+
+    #[On('setStagedMemberIds')]
+    public function setStagedMemberIds(array $ids): void
+    {
+        $this->stagedMemberIds = $ids;
+    }
+
+    #[On('memberEditStagedToChild')]
+    public function handleMemberEditStagedToChild(string $id): void
+    {
+        if (!in_array($id, $this->stagedMemberIds)) {
+            $this->stagedMemberIds[] = $id;
+        }
+    }
+
+    #[On('memberEditRemoved')]
+    public function handleMemberEditRemoved(string $id): void
+    {
+        $this->stagedMemberIds = array_diff($this->stagedMemberIds, [$id]);
+    }
+
+    #[On('pendingEditsCleared')]
+    public function handlePendingEditsCleared(): void
+    {
+        $this->stagedMemberIds = [];
     }
 
     public function render()
@@ -311,7 +338,8 @@ class ApplicationDetails extends Component
         $isSearchEditFlow = (bool) $this->isSearchEditFlow;
         $fRoleId = isset($family->next_level_role_id) ? (int) $family->next_level_role_id : 10;
 
-        $members->each(function ($m) use ($canProcessMembersVerifier, $canProcessMembersApprover, $calcAge, $getAssemblyName, $documentMaster, $memberDocuments, $memberEmploymentNatures, $memberGovtSchemes, $memberOtherIds, $lgd_district_code, $isSearchEditFlow, $fRoleId) {
+        $stagedIds = $this->stagedMemberIds;
+        $members->each(function ($m) use ($canProcessMembersVerifier, $canProcessMembersApprover, $calcAge, $getAssemblyName, $documentMaster, $memberDocuments, $memberEmploymentNatures, $memberGovtSchemes, $memberOtherIds, $lgd_district_code, $isSearchEditFlow, $fRoleId, $stagedIds) {
             $m->memberIdKey = 'm_' . $m->id;
             $m->mRoleId = isset($m->next_level_role_id) ? (int) $m->next_level_role_id : 10;
             $mDetailStatus = isset($m->detail_status) ? (int) $m->detail_status : (isset($m->details_status) ? (int) $m->details_status : null);
@@ -324,6 +352,7 @@ class ApplicationDetails extends Component
                 && !in_array($fRoleId, [17, 26, 27])
                 && $mDetailStatus !== -1
                 && $ageVal >= 18;
+            $m->isAlreadyStaged = in_array($m->id, $stagedIds);
             $m->mReverted = $m->mRoleId === 7 ? 1 : 0;
             $m->mStatus = $m->application_status ?? null;
             $m->mEligible = (bool) ($m->applying_for_annapurna_bhandar ?? false);

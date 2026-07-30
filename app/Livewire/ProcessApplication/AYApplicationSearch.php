@@ -95,16 +95,22 @@ class AYApplicationSearch extends Component
         return is_array($decoded) ? $decoded : [];
     }
 
-    /** Returns the effective district id: manual selection first, session second. */
+    /** Returns the effective district id: session has precedence to prevent dropdown tampering. */
     public function effectiveDistrictId(): ?int
     {
+        if ($this->districtId) {
+            return $this->districtId;
+        }
         if ($this->selectedDistrict) {
             return (int) $this->selectedDistrict;
         }
-        return $this->districtId;
+        return null;
     }
     public function updatedSelectedDistrict(): void
     {
+        if ($this->districtId) {
+            $this->selectedDistrict = (string) $this->districtId;
+        }
         $this->resolveConnection();
         $this->resetSearchResults();
     }
@@ -203,6 +209,13 @@ class AYApplicationSearch extends Component
         $this->selectedFamilyId = null;
         $this->expandedFamilyId = null;
         $this->familyMembers    = [];
+
+        // Enforce session district validation if present to prevent client-side tampering
+        if ($this->districtId && (int)$this->selectedDistrict !== $this->districtId) {
+            $this->addError('selectedDistrict', 'You are not authorized to search records for other districts.');
+            return;
+        }
+
         $this->validate();
         $effectiveDistrict = $this->effectiveDistrictId();
         if (! $effectiveDistrict) {
@@ -250,6 +263,17 @@ class AYApplicationSearch extends Component
             familyId: $familyId,
             distCode: $this->selectedFamilyDistrict
         );
+
+        // Pass already staged member IDs for this family if any exist!
+        $familyStagedIds = [];
+        foreach ($this->pendingMemberEdits as $mId => $data) {
+            if ($data['family_id'] === $familyId) {
+                $familyStagedIds[] = $mId;
+            }
+        }
+        if (!empty($familyStagedIds)) {
+            $this->dispatch('setStagedMemberIds', ids: $familyStagedIds);
+        }
 
         // Hide the global loader once the preview is ready
         $this->dispatch('hideLoader');
@@ -420,6 +444,9 @@ class AYApplicationSearch extends Component
         $this->pendingMemberEdits[$id] = $payload;
         $this->updateSuccessMsg = null; // Do not show persistent green banner on staging
 
+        // Notify child application-details component
+        $this->dispatch('memberEditStagedToChild', id: $id);
+
         // Dispatch temporary auto-dismissing toastr notification instead
         $this->dispatch('toastr', [
             'type' => 'info',
@@ -445,12 +472,14 @@ class AYApplicationSearch extends Component
     public function removePendingMemberEdit(string $memberId): void
     {
         unset($this->pendingMemberEdits[$memberId]);
+        $this->dispatch('memberEditRemoved', id: $memberId);
     }
 
     public function clearPendingMemberEdits(): void
     {
         $this->pendingMemberEdits = [];
         $this->updateSuccessMsg = null;
+        $this->dispatch('pendingEditsCleared');
     }
 
     #[On('closeFinalConfirmModal')]
@@ -735,6 +764,7 @@ class AYApplicationSearch extends Component
             // Clear staging state
             $this->pendingMemberEdits    = [];
             $this->showFinalConfirmModal = false;
+            $this->dispatch('pendingEditsCleared');
 
             // Redirect to the same page to avoid complex DOM morphing conflicts.
             // Flash session so the success toastr fires on reload.

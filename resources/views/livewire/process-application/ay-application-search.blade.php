@@ -48,8 +48,9 @@
                         </label>
                         <select id="selectedDistrict"
                             wire:model.live="selectedDistrict"
+                            @if($districtId) disabled @endif
                             onchange="let errDist = document.getElementById('error-district'); if(errDist) errDist.innerText = ''"
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer">
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed">
                             <option value="">Select District</option>
                             @foreach($districts as $dist)
                                 <option value="{{ $dist['id'] }}">{{ strtoupper($dist['text']) }}</option>

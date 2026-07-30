@@ -372,17 +372,25 @@
                                 </div>
 
                                 @if($m->canEditMember ?? false)
-                                    <button type="button"
-                                        @click="loadingEdit = '{{ $m->id }}'; $dispatch('openMemberEditModal', { memberId: '{{ $m->id }}', familyId: '{{ $family->id }}', lgdDistrictCode: {{ $m->lgd_district_code ?? $family->lgd_district_code }} })"
-                                        :disabled="loadingEdit === '{{ $m->id }}'"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer ml-2 disabled:opacity-75">
-                                        <i x-show="loadingEdit !== '{{ $m->id }}'" class="fas fa-edit text-xs"></i>
-                                        <svg x-show="loadingEdit === '{{ $m->id }}'" class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
-                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                        </svg>
-                                        <span>Edit</span>
-                                    </button>
+                                    @if($m->isAlreadyStaged ?? false)
+                                        <button type="button" disabled
+                                            class="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-400 dark:bg-gray-600 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-not-allowed ml-2 opacity-75">
+                                            <i class="fas fa-check text-xs"></i>
+                                            <span>Staged</span>
+                                        </button>
+                                    @else
+                                        <button type="button"
+                                            @click="loadingEdit = '{{ $m->id }}'; $dispatch('openMemberEditModal', { memberId: '{{ $m->id }}', familyId: '{{ $family->id }}', lgdDistrictCode: {{ $m->lgd_district_code ?? $family->lgd_district_code }} })"
+                                            :disabled="loadingEdit === '{{ $m->id }}'"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer ml-2 disabled:opacity-75">
+                                            <i x-show="loadingEdit !== '{{ $m->id }}'" class="fas fa-edit text-xs"></i>
+                                            <svg x-show="loadingEdit === '{{ $m->id }}'" class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            <span>Edit</span>
+                                        </button>
+                                    @endif
                                 @endif
                             </div>
 
