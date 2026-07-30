@@ -232,5 +232,14 @@
         "extensions": "jpg,jpeg,png,pdf",
         "displayExtensions": "JPG, PNG, PDF, JPEG",
         "button_text": "Upload Grievance Document / অভিযোগ নথি আপলোড করুন"
+    },
+    {
+        "doc_type_id": 1240,
+        "doc_name": "Supporting Document for Reversion",
+        "maxSize": 200,
+        "minSize": 50,
+        "extensions": "jpg,jpeg,png,pdf",
+        "displayExtensions": "JPG, PNG, PDF, JPEG",
+        "button_text": "Upload Supporting Document for Reversion / রিভার্সনের জন্য নথি আপলোড করুন"
     }
 ]
