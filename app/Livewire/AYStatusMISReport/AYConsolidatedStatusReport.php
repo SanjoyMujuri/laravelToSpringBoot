@@ -181,8 +181,10 @@ class AYConsolidatedStatusReport extends Component
                 COUNT(1) FILTER (WHERE fm.next_level_role_id between 4 and 9) AS total_reverted,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 10) AS total_enquiry_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id > 10) AS total_enquiry_done,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 and fm.next_level_role_id < 20) AS total_verification_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id >= 20) AS total_verification_done,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id =  17 or fm.next_level_role_id = 26 ) AS total_verification_required,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id = 20) AS total_approval_pending,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 30) AS total_approved,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id <0) AS total_rejected
             FROM dbt_apy.family_members fm
@@ -242,8 +244,10 @@ class AYConsolidatedStatusReport extends Component
             $stats[$code]['total_reverted'] += (int) ($row->total_reverted ?? 0);
             $stats[$code]['total_enquiry_pending'] += (int) ($row->total_enquiry_pending ?? 0);
             $stats[$code]['total_enquiry_done'] += (int) ($row->total_enquiry_done ?? 0);
+            $stats[$code]['total_verification_pending'] += (int) ($row->total_verification_pending ?? 0);
             $stats[$code]['total_verification_done'] += (int) ($row->total_verification_done ?? 0);
             $stats[$code]['total_verification_required'] += (int) ($row->total_verification_required ?? 0);
+            $stats[$code]['total_approval_pending'] += (int) ($row->total_approval_pending ?? 0);
             $stats[$code]['total_approved'] += (int) ($row->total_approved ?? 0);
             $stats[$code]['total_rejected'] += (int) ($row->total_rejected ?? 0);
         }
@@ -258,8 +262,10 @@ class AYConsolidatedStatusReport extends Component
             'total_reverted' => 0,
             'total_enquiry_pending' => 0,
             'total_enquiry_done' => 0,
+            'total_verification_pending' => 0,
             'total_verification_done' => 0,
             'total_verification_required' => 0,
+            'total_approval_pending' => 0,
             'total_approved' => 0,
             'total_rejected' => 0,
         ];
@@ -442,7 +448,18 @@ class AYConsolidatedStatusReport extends Component
 
     private function calculateTotals(array $data): array
     {
-        $keys = ['total_annapurna_applied', 'total_reverted', 'total_enquiry_pending', 'total_enquiry_done', 'total_verification_done', 'total_verification_required', 'total_approved', 'total_rejected'];
+        $keys = [
+            'total_annapurna_applied',
+            'total_reverted',
+            'total_enquiry_pending',
+            'total_enquiry_done',
+            'total_verification_pending',
+            'total_verification_done',
+            'total_verification_required',
+            'total_approval_pending',
+            'total_approved',
+            'total_rejected',
+        ];
         $totals = array_fill_keys($keys, 0);
 
         foreach ($data as $row) {
@@ -487,8 +504,10 @@ class AYConsolidatedStatusReport extends Component
                 'Total Reverted',
                 'Total Enquiry Pending',
                 'Total Enquiry Done',
+                'Total Verification Pending',
                 'Total Verification Done',
                 'Total Verification Required',
+                'Total Approval Pending',
                 'Total Approved',
                 'Total Rejected',
             ]
@@ -502,8 +521,10 @@ class AYConsolidatedStatusReport extends Component
                 'Total Reverted' => (int) $row['total_reverted'],
                 'Total Enquiry Pending' => (int) $row['total_enquiry_pending'],
                 'Total Enquiry Done' => (int) $row['total_enquiry_done'],
+                'Total Verification Pending' => (int) ($row['total_verification_pending'] ?? 0),
                 'Total Verification Done' => (int) $row['total_verification_done'],
                 'Total Verification Required' => (int) $row['total_verification_required'],
+                'Total Approval Pending' => (int) ($row['total_approval_pending'] ?? 0),
                 'Total Approved' => (int) $row['total_approved'],
                 'Total Rejected' => (int) $row['total_rejected'],
             ];
@@ -518,8 +539,10 @@ class AYConsolidatedStatusReport extends Component
                 'Total Reverted' => (int) $t['total_reverted'],
                 'Total Enquiry Pending' => (int) $t['total_enquiry_pending'],
                 'Total Enquiry Done' => (int) $t['total_enquiry_done'],
+                'Total Verification Pending' => (int) ($t['total_verification_pending'] ?? 0),
                 'Total Verification Done' => (int) $t['total_verification_done'],
                 'Total Verification Required' => (int) $t['total_verification_required'],
+                'Total Approval Pending' => (int) ($t['total_approval_pending'] ?? 0),
                 'Total Approved' => (int) $t['total_approved'],
                 'Total Rejected' => (int) $t['total_rejected'],
             ]);
