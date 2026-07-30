@@ -146,7 +146,7 @@ class RevertRejectBeneficiary extends Component
 
         $this->revertHofId = $hofId;
 
-        $this->resetErrorBag('revert_remarks');
+        $this->resetErrorBag(['revert_remarks', 'revert_document']);
         $this->dispatch('show-revert-modal');
     }
 
@@ -158,7 +158,7 @@ class RevertRejectBeneficiary extends Component
         $this->revertHofId = null;
         $this->singleDocument = null;
         $this->uploadedDocuments = [];
-        $this->resetErrorBag('revert_remarks');
+        $this->resetErrorBag(['revert_remarks', 'revert_document']);
         $this->dispatch('hide-revert-modal');
     }
 
@@ -173,10 +173,22 @@ class RevertRejectBeneficiary extends Component
             return false;
         }
 
-        $this->resetErrorBag('revert_remarks');
+        $this->resetErrorBag(['revert_remarks', 'revert_document']);
         $remarks = trim($remarks);
+        $hasError = false;
+
         if (empty($remarks)) {
             $this->addError('revert_remarks', 'Remarks are mandatory for reverting to Enquiry Officer.');
+            $hasError = true;
+        }
+
+        $uploadedFile = $this->uploadedDocuments['1240'] ?? $this->uploadedDocuments[1240] ?? null;
+        if (!$uploadedFile) {
+            $this->addError('revert_document', 'Supporting Document for Reversion is mandatory.');
+            $hasError = true;
+        }
+
+        if ($hasError) {
             return false;
         }
 
@@ -190,6 +202,7 @@ class RevertRejectBeneficiary extends Component
             ->table('dbt_apy.families')
             ->where('id', $familyId)
             ->where('lgd_district_code', $lgdDistCode)
+            ->where('is_deleted', false)
             ->select('app_serial', 'lgd_district_code', 'created_by_dist_code', 'created_by_local_body_code', 'tmp_application_id', 'create_mode')
             ->first();
 
@@ -340,19 +353,6 @@ class RevertRejectBeneficiary extends Component
                     ]);
             }
 
-            dd([
-                'familyId'          => $familyId,
-                'lgdDistCode'       => $lgdDistCode,
-                'remarks'           => $remarks,
-                'family'            => $family,
-                'revertHofId'       => $this->revertHofId,
-                'apiDocId'          => $apiDocId,
-                'revertRoleId'      => $revertRoleId,
-                'affectedFamilies'  => $affectedFamilies,
-                'affectedMembers'   => $affectedMembers,
-                'memberIds'         => $memberIds,
-                'logRows'           => $logRows,
-            ]);
 
             DB::connection($this->connWrite)->commit();
             $this->closeRevertModal();
@@ -440,6 +440,7 @@ class RevertRejectBeneficiary extends Component
             $this->singleDocument = null;
             $this->currentDocId = null;
             $this->showUploadModal = false;
+            $this->resetErrorBag(['revert_document', "uploadedDocuments.{$docId}"]);
             $this->dispatch('enclosure-saved', message: 'Document uploaded successfully.', docId: $docId);
         } catch (\Exception $e) {
             $this->addError('singleDocument', $e->getMessage());
