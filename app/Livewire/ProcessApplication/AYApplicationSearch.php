@@ -245,7 +245,8 @@ class AYApplicationSearch extends Component
         $this->showPreview      = true;
 
         // Notify the always-mounted ApplicationDetails child component to load the new family
-        $this->dispatch('loadApplicationDetails',
+        $this->dispatch(
+            'loadApplicationDetails',
             familyId: $familyId,
             distCode: $this->selectedFamilyDistrict
         );
@@ -280,7 +281,7 @@ class AYApplicationSearch extends Component
                 f.created_at,
                 CASE
                     WHEN f.app_serial IS NOT NULL
-                    THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text)
+                    THEN LPAD(f.created_by_dist_code::text, 3, '0') || f.app_serial::text
                     ELSE f.tmp_application_id::text
                 END                   AS application_id,
                 fm.member_name        AS hof_name,
@@ -294,6 +295,7 @@ class AYApplicationSearch extends Component
                 ON fm.family_id = f.id
                AND fm.is_hof = true
                AND fm.is_deleted = false
+               AND fm.next_level_role_id > 10
             WHERE f.is_deleted = false
               AND f.lgd_district_code = :district_id
               AND f.next_level_role_id > 10
@@ -329,6 +331,7 @@ class AYApplicationSearch extends Component
                       AND fm2.lgd_district_code = :district_id2
                       AND fm2.mobile_no = :mobile_no
                       AND fm2.is_deleted = false
+                      AND fm2.next_level_role_id > 10
                 )";
                 $params['district_id2'] = $districtId;
                 $params['mobile_no']    = $value;
@@ -341,12 +344,22 @@ class AYApplicationSearch extends Component
                       AND fm2.lgd_district_code = :district_id2
                       AND fm2.aadhaar_no = :aadhaar_no
                       AND fm2.is_deleted = false
+                      AND fm2.next_level_role_id > 10
                 )";
                 $params['district_id2'] = $districtId;
                 $params['aadhaar_no']   = $value;
                 break;
         }
         $baseSql .= ' ORDER BY f.created_at DESC';
+
+        // $rawSql = $baseSql;
+        // uksort($params, fn($a, $b) => strlen($b) - strlen($a));
+        // foreach ($params as $key => $val) {
+        //     $formattedVal = is_numeric($val) ? $val : "'" . addslashes((string)$val) . "'";
+        //     $rawSql = str_replace(':' . $key, $formattedVal, $rawSql);
+        // }
+        // dd($rawSql);
+
         $rows = DB::connection($this->conn)->select($baseSql, $params);
         return array_map(fn($r) => (array) $r, $rows);
     }
@@ -467,6 +480,50 @@ class AYApplicationSearch extends Component
             $this->showFinalConfirmModal = false;
             return;
         }
+
+        /*
+        // Collect all changes to print/dd at once for multiple members
+        $debugData = [];
+        foreach ($this->pendingMemberEdits as $memberId => $data) {
+            $lgdDistrictCode = (int) $data['lgd_district_code'];
+            $connReadName = ZoneDB::getReadConnection($lgdDistrictCode);
+            $member = DB::connection($connReadName)->table('dbt_apy.family_members')
+                ->where('id', $memberId)
+                ->where('lgd_district_code', $lgdDistrictCode)
+                ->first();
+
+            if ($member) {
+                $dbDob = $member->date_of_birth ? date('Y-m-d', strtotime($member->date_of_birth)) : null;
+                $newDob = $data['date_of_birth'] ? date('Y-m-d', strtotime($data['date_of_birth'])) : null;
+                $dbAy = filter_var($member->applying_for_annapurna_bhandar, FILTER_VALIDATE_BOOLEAN);
+                $newAy = filter_var($data['applying_for_annapurna_bhandar'], FILTER_VALIDATE_BOOLEAN);
+
+                $genderChanged = ($member->gender !== $data['gender']);
+                $dobChanged = ($dbDob !== $newDob);
+                $ayChanged = ($dbAy !== $newAy);
+
+                if ($genderChanged || $dobChanged || $ayChanged) {
+                    $debugData[] = [
+                        'member_id' => $memberId,
+                        'member_name' => $member->member_name ?? 'Unknown',
+                        'old' => [
+                            'gender' => $member->gender,
+                            'date_of_birth' => $member->date_of_birth,
+                            'applying_for_annapurna_bhandar' => $member->applying_for_annapurna_bhandar,
+                        ],
+                        'new' => [
+                            'gender' => $data['gender'],
+                            'date_of_birth' => $data['date_of_birth'],
+                            'applying_for_annapurna_bhandar' => $data['applying_for_annapurna_bhandar'],
+                        ],
+                        'remarks' => $data['remarks'] ?? null,
+                    ];
+                }
+            }
+        }
+        dd($debugData);
+        */
+
         try {
             $updatedCount = 0;
             // Group edits by database write connection
@@ -528,9 +585,7 @@ class AYApplicationSearch extends Component
                             ->get()
                             ->keyBy('id');
                     }
-
                     $auditLogs = [];
-
                     foreach ($edits as $edit) {
                         $memberId = $edit['member_id'];
                         $lgdDistrictCode = $edit['lgd_district_code'];
@@ -569,8 +624,8 @@ class AYApplicationSearch extends Component
 
                         // Update family member details on the WRITE connection
                         $affected = $connWrite->table('dbt_apy.family_members')
-                            ->where('id', $memberId)
                             ->where('lgd_district_code', $lgdDistrictCode)
+                            ->where('id', $memberId)
                             ->update([
                                 'gender' => $data['gender'],
                                 'date_of_birth' => $data['date_of_birth'],

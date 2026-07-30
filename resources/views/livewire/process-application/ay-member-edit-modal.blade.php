@@ -62,7 +62,7 @@
                             <select x-model="gender" wire:model="gender"
                                 class="w-full text-xs font-semibold rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:ring-violet-500 focus:border-violet-500 shadow-sm py-2 cursor-pointer">
                                 @foreach(config('constants.gender') as $key => $value)
-                                    <option value="{{ $value }}">{{ $value }}</option>
+                                    <option value="{{ $key }}">{{ $value }}</option>
                                 @endforeach
                             </select>
                             @error('gender') <span class="text-[11px] text-red-500 font-semibold mt-0.5 block">{{ $message }}</span> @enderror
@@ -196,9 +196,13 @@
                             class="px-4 py-2 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 transition cursor-pointer">
                             Go Back & Edit
                         </button>
-                        <button type="button" wire:click="confirmAndProceed"
-                            class="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-amber-600 to-red-600 hover:from-amber-700 hover:to-red-700 shadow-md transition flex items-center gap-1.5 cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        <button type="button" wire:click="confirmAndProceed" wire:loading.attr="disabled"
+                            class="px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider text-white bg-gradient-to-r from-amber-600 to-red-600 hover:from-amber-700 hover:to-red-700 shadow-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-75">
+                            <svg wire:loading.remove.delay.none wire:target="confirmAndProceed" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            <svg wire:loading.delay.none wire:target="confirmAndProceed" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
                             Yes, Confirm & Proceed
                         </button>
                     </div>

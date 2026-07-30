@@ -104,7 +104,12 @@ class AYMemberEditModal extends Component
             }
 
             $this->memberName = $member->member_name ?? 'Member';
-            $this->gender = $member->gender ?? 'F';
+            $rawGender = strtoupper(trim((string) ($member->gender ?? 'F')));
+            $this->gender = match ($rawGender) {
+                'F', 'FEMALE' => 'F',
+                'M', 'MALE'   => 'M',
+                default       => 'Others',
+            };
             $this->date_of_birth = ! empty($member->date_of_birth) ? date('Y-m-d', strtotime($member->date_of_birth)) : '';
             $this->applying_for_annapurna_bhandar = ! empty($member->applying_for_annapurna_bhandar) ? '1' : '0';
             $this->memberAadhaar = $member->aadhaar_no ?? null;
