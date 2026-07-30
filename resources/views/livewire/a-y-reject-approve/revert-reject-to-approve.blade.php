@@ -100,11 +100,13 @@
                 <h3 class="font-bold text-orange-800 dark:text-orange-400">
                     <i class="fas fa-users mr-2"></i> Family Members
                 </h3>
-                @if($applicantData)
-                <span class="text-sm font-semibold text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm border border-gray-200">
-                    App ID: {{ str_pad($applicantData->created_by_dist_code, 3, '0', STR_PAD_LEFT) }}{{ $applicantData->app_serial }}
-                </span>
-                @endif
+                <div class="flex items-center gap-3">
+                    @if($applicantData)
+                    <span class="text-sm font-semibold text-gray-600 bg-white px-3 py-1 rounded-full shadow-sm border border-gray-200">
+                        App ID: {{ str_pad($applicantData->created_by_dist_code, 3, '0', STR_PAD_LEFT) }}{{ $applicantData->app_serial }}
+                    </span>
+                    @endif
+                </div>
             </div>
 
             <div class="overflow-x-auto w-full">
@@ -140,20 +142,38 @@
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 @if (in_array($member->next_level_role_id, [-100, -101, -102, -103]))
-                                @if(App\Helpers\WorkFlowPermissionHelper::canAyModifyStatus())
-                                <button type="button"
-                                    wire:click="openModal('{{ $member->id }}')"
-                                    wire:loading.attr="disabled"
-                                    wire:target="openModal('{{ $member->id }}')"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-orange-500 border border-orange-600 rounded-lg hover:bg-orange-600 transition shadow-sm disabled:opacity-75 disabled:cursor-not-allowed">
-                                    <i class="fas fa-edit" wire:loading.class="fa-spinner fa-spin" wire:loading.class.remove="fa-edit" wire:target="openModal('{{ $member->id }}')"></i>
-                                    Modify Status
-                                </button>
-                                @else
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-md shadow-sm">
-                                    <i class="fas fa-lock"></i> No Permission
-                                </span>
-                                @endif
+                                    @php
+                                        $isMemberHof = $member->is_hof || strcasecmp(trim($member->relation_with_head_of_family ?? ''), 'self') === 0;
+                                        $hofExists = false;
+                                        foreach ($familyMembers as $m) {
+                                            $mIsHof = $m->is_hof || strcasecmp(trim($m->relation_with_head_of_family ?? ''), 'self') === 0;
+                                            if ($mIsHof) {
+                                                $hofExists = true;
+                                                break;
+                                            }
+                                        }
+                                        $showButton = !$isWholeFamilyRejected || ($hofExists ? $isMemberHof : $loop->first);
+                                    @endphp
+                                    @if ($showButton)
+                                        @if(App\Helpers\WorkFlowPermissionHelper::canAyModifyStatus())
+                                        <button type="button"
+                                            wire:click="openModal('{{ $member->id }}')"
+                                            wire:loading.attr="disabled"
+                                            wire:target="openModal('{{ $member->id }}')"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-orange-500 border border-orange-600 rounded-lg hover:bg-orange-600 transition shadow-sm disabled:opacity-75 disabled:cursor-not-allowed">
+                                            <i class="fas fa-edit" wire:loading.class="fa-spinner fa-spin" wire:loading.class.remove="fa-edit" wire:target="openModal('{{ $member->id }}')"></i>
+                                            Modify Status
+                                        </button>
+                                        @else
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-md shadow-sm">
+                                            <i class="fas fa-lock"></i> No Permission
+                                        </span>
+                                        @endif
+                                    @else
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 rounded-md shadow-sm">
+                                        <i class="fas fa-users"></i> Under Family Action
+                                    </span>
+                                    @endif
                                 @else
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-blue-600 bg-blue-50 border border-blue-200 rounded-md shadow-sm">
                                     <i class="fas fa-info-circle"></i> No Action Needed

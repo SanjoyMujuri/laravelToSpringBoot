@@ -2,46 +2,45 @@
 
 namespace App\Exports;
 
-use Illuminate\Support\LazyCollection;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 class AssemblyWiseEnquiryExport implements WithMultipleSheets
 {
-    protected $summaryData;
     protected $records;
-    protected $assemblyName;
     protected $districtName;
-    protected $assemblyNo;
-    protected $generatedAt;
+    protected $blockName;
+    protected $gpWardName;
+    protected $assemblyName;
 
+    /**
+     * @param iterable $records       Accepts Collection or LazyCollection (DB::cursor)
+     * @param string   $districtName  Resolved district name
+     * @param string   $blockName     Resolved block/municipality name
+     * @param string   $gpWardName    Resolved GP/ward name
+     * @param string   $assemblyName  Resolved assembly name
+     */
     public function __construct(
-        object $summaryData,
-        iterable $records,  // Accepts Collection or LazyCollection (DB::cursor)
-        string $assemblyName,
-        string $districtName,
-        string $assemblyNo,
-        string $generatedAt
+        iterable $records,
+        string $districtName  = 'ALL',
+        string $blockName     = 'ALL',
+        string $gpWardName    = 'ALL',
+        string $assemblyName  = 'ALL'
     ) {
-        $this->summaryData  = $summaryData;
         $this->records      = $records;
-        $this->assemblyName = $assemblyName;
         $this->districtName = $districtName;
-        $this->assemblyNo   = $assemblyNo;
-        $this->generatedAt  = $generatedAt;
+        $this->blockName    = $blockName;
+        $this->gpWardName   = $gpWardName;
+        $this->assemblyName = $assemblyName;
     }
 
     public function sheets(): array
     {
         return [
-            new AssemblyWiseEnquirySummarySheet(
-                $this->summaryData,
-                $this->assemblyName,
-                $this->districtName,
-                $this->assemblyNo,
-                $this->generatedAt
-            ),
             new AssemblyWiseEnquiryDataSheet(
                 $this->records,
+                $this->districtName,
+                $this->blockName,
+                $this->gpWardName,
                 $this->assemblyName
             ),
         ];

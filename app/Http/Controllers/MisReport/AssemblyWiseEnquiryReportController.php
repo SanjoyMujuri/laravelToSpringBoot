@@ -18,6 +18,11 @@ class AssemblyWiseEnquiryReportController extends Controller
         return view('mis-report.assembly-wise-enquiry-report');
     }
 
+    public function indexNew(Request $request)
+    {
+        return view('mis-report.assembly-wise-enquiry-report-new');
+    }
+
     // ─────────────────────────────────────────────────────────────
     // EXCEL EXPORT  (2-sheet: Summary + Data)
     // Uses the JOIN-based query with computed beneficiary_status
@@ -27,6 +32,8 @@ class AssemblyWiseEnquiryReportController extends Controller
     {
         $districtId = $request->query('district_id');
         $assemblyId = $request->query('assembly_id');
+        $blockurban = $request->query('blockurban');
+        $gpWard     = $request->query('gp_ward');
 
         if (str_contains((string) $assemblyId, '|')) {
             [$dId, $aNo]  = explode('|', (string) $assemblyId);
@@ -34,8 +41,8 @@ class AssemblyWiseEnquiryReportController extends Controller
             $assemblyId   = $aNo;
         }
 
-        if (empty($assemblyId)) {
-            abort(400, 'Please select an Assembly first.');
+        if (empty($assemblyId) && empty($districtId) && empty($blockurban) && empty($gpWard)) {
+            abort(400, 'Please select at least one filter parameter first.');
         }
 
         try {
@@ -44,17 +51,57 @@ class AssemblyWiseEnquiryReportController extends Controller
 
             $assembliesMap = $this->getLocationMap('assemblies.js');
             $districtsMap  = $this->getLocationMap('districts.js');
+            $blocksMap     = $this->getLocationMap('blocks.js') + $this->getLocationMap('ulbs.js');
+            $gpsMap        = $this->getLocationMap('gps.js') + $this->getLocationMap('ulb_wards.js');
 
-            $selectedAsmName = $assembliesMap[$assemblyId]
-                ?? $assembliesMap[(int) $assemblyId]
-                ?? $assemblyId;
+            $selectedAsmName = 'ALL';
+            if (!empty($assemblyId)) {
+                $selectedAsmName = $assembliesMap[$assemblyId]
+                    ?? $assembliesMap[(int) $assemblyId]
+                    ?? $assemblyId;
+            }
 
-            $districtName = $districtsMap[$districtId] ?? (string) $districtId;
+            $districtName = !empty($districtId) ? ($districtsMap[$districtId] ?? (string) $districtId) : 'ALL';
+            $blockName    = !empty($blockurban) ? ($blocksMap[$blockurban] ?? (string) $blockurban) : 'ALL';
+            $gpWardName   = !empty($gpWard) ? ($gpsMap[$gpWard] ?? (string) $gpWard) : 'ALL';
+
+            // Convert names to uppercase
+            $selectedAsmName = strtoupper($selectedAsmName);
+            $districtName    = strtoupper($districtName);
+            $blockName       = strtoupper($blockName);
+            $gpWardName      = strtoupper($gpWardName);
 
             // ── Summary totals for Sheet 1 ──
-            $summaryTotals = $this->getSummaryTotals($assemblyId);
+            $summaryTotals = $this->getSummaryTotals($assemblyId, $districtId, $blockurban, $gpWard);
 
             // ── Full data with JOIN query for Sheet 2 ──
+            $params = [];
+            $whereClauses = [];
+
+            if (!empty($assemblyId)) {
+                $whereClauses[] = "fm.assembly_constituency_no = ?";
+                $params[] = (string) $assemblyId;
+            } else {
+                $whereClauses[] = "fm.assembly_constituency_no <> '' AND fm.assembly_constituency_no IS NOT NULL";
+            }
+
+            if (!empty($districtId)) {
+                $whereClauses[] = "fm.lgd_district_code = ?";
+                $params[] = (int) $districtId;
+            }
+
+            if (!empty($blockurban)) {
+                $whereClauses[] = "fm.lgd_block_mc_code = ?";
+                $params[] = (int) $blockurban;
+            }
+
+            if (!empty($gpWard)) {
+                $whereClauses[] = "fm.lgd_gp_ward_code = ?";
+                $params[] = (int) $gpWard;
+            }
+
+            $whereSql = implode(' AND ', $whereClauses);
+
             $sql = <<<SQL
 SELECT
     (fm.lgd_district_code::text || fm.app_serial::text)    AS app_serial,
@@ -82,7 +129,7 @@ SELECT
         WHEN fm.next_level_role_id >= 20 AND fm.next_level_role_id < 30              THEN 'Verified - Approval Pending'
         WHEN fm.next_level_role_id = 30                                               THEN 'Approved'
     END AS applicatation_status
-FROM cross_check.ac_wise_beneficiary_details_consolidate fm
+FROM cross_check.ac_wise_beneficiary_details_consolidate_new fm
 JOIN public.districts d
     ON fm.lgd_district_code = d.lgd_code::numeric
 JOIN (
@@ -97,11 +144,9 @@ JOIN (
     SELECT lgd_code::int, name FROM public.wards
 ) p
     ON fm.lgd_gp_ward_code = p.lgd_code::int
-JOIN cross_check.mas_assemblies ma
+LEFT JOIN cross_check.mas_assemblies ma
     ON fm.assembly_constituency_no = ma.id::text
-WHERE fm.assembly_constituency_no <> ''
-  AND fm.assembly_constituency_no IS NOT NULL
-  AND fm.assembly_constituency_no = ?
+WHERE {$whereSql}
 ORDER BY d.name, b.name, p.name, fm.app_serial
 SQL;
 
@@ -109,12 +154,12 @@ SQL;
             // loading all 1-1.5 lakh records into a PHP array at once.
             // Empty check reuses the already-fetched summary count (no extra query).
             if (!$summaryTotals || $summaryTotals->total_records == 0) {
-                abort(404, 'No records found for the selected assembly.');
+                abort(404, 'No records found for the selected filters.');
             }
 
-            $records = DB::connection('psql_conRead')->cursor($sql, [$assemblyId]);
+            $records = DB::connection('psql_conRead')->cursor($sql, $params);
 
-            $fileName = 'AC_Report_' . $assemblyId . '.xlsx';
+            $fileName = 'AC_Report_' . ($assemblyId ?: ($blockurban ?: ($gpWard ?: $districtId))) . '.xlsx';
 
             return Excel::download(
                 new AssemblyWiseEnquiryExport(
@@ -123,7 +168,9 @@ SQL;
                     $selectedAsmName,
                     $districtName,
                     (string) $assemblyId,
-                    date('d-M-Y h:i:s A')
+                    date('d-M-Y h:i:s A'),
+                    $blockName,
+                    $gpWardName
                 ),
                 $fileName
             );
@@ -526,10 +573,10 @@ SQL;
     //           jks count (jks_id not null and != '0000000000000'),
     //           under enquiry, rejected (next_level_role_id < 0)
     // ─────────────────────────────────────────────────────────────
-    private function getSummaryTotals($assemblyId)
+    private function getSummaryTotals($assemblyId, $districtId = null, $blockurban = null, $gpWard = null)
     {
-        return DB::connection('psql_conRead')
-            ->table('cross_check.ac_wise_beneficiary_details_consolidate')
+        $query = DB::connection('psql_conRead')
+            ->table('cross_check.ac_wise_beneficiary_details_consolidate_new')
             ->select([
                 DB::raw('COUNT(*) as total_records'),
                 DB::raw("COUNT(CASE WHEN july_payment = true OR july_payment::text = '1' OR july_payment::text = 'true' THEN 1 END) as total_july_payment"),
@@ -538,9 +585,22 @@ SQL;
                 DB::raw("COUNT(CASE WHEN trim(coalesce(jks_id, '')) = '0000000000000' THEN 1 END) as total_pae_marking"),
                 DB::raw("COUNT(CASE WHEN jks_id IS NOT NULL AND trim(jks_id) <> '' AND trim(jks_id) <> '0000000000000' THEN 1 END) as total_jks"),
                 DB::raw("COUNT(CASE WHEN next_level_role_id < 0 THEN 1 END) as total_rejected"),
-            ])
-            ->where('assembly_constituency_no', (string) $assemblyId)
-            ->first();
+            ]);
+
+        if (!empty($assemblyId)) {
+            $query->where('assembly_constituency_no', (string) $assemblyId);
+        }
+        if (!empty($districtId)) {
+            $query->where('lgd_district_code', (int) $districtId);
+        }
+        if (!empty($blockurban)) {
+            $query->where('lgd_block_mc_code', (int) $blockurban);
+        }
+        if (!empty($gpWard)) {
+            $query->where('lgd_gp_ward_code', (int) $gpWard);
+        }
+
+        return $query->first();
     }
 
     private function getLocationMap($filename)

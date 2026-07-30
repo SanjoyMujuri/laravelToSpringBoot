@@ -524,6 +524,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('assembly-wise-enquiry-report', $schemeId);
     }
+    public static function canAssemblyWiseEnquiryReportNew($schemeId = null): bool
+    {
+        return self::hasPermission('assembly-wise-enquiry-report-new', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

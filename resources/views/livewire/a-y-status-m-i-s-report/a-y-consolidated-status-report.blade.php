@@ -93,6 +93,14 @@
                             <th
                                 class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
                                 <div class="flex flex-col items-center gap-1">
+                                    Total Verification Pending<br><span class="font-normal opacity-90 text-[11px]">(No.
+                                        Members)</span>
+                                </div>
+                            </th>
+
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
+                                <div class="flex flex-col items-center gap-1">
                                     Total Verification Done<br><span class="font-normal opacity-90 text-[11px]">(No.
                                         Members)</span>
                                 </div>
@@ -103,6 +111,13 @@
                                 <div class="flex flex-col items-center gap-1">
                                     Total Further Verification Required<br><span
                                         class="font-normal opacity-90 text-[11px]">(No.
+                                        Members)</span>
+                                </div>
+                            </th>
+                            <th
+                                class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-teal-700 text-white border-teal-800">
+                                <div class="flex flex-col items-center gap-1">
+                                    Total Approval Pending<br><span class="font-normal opacity-90 text-[11px]">(No.
                                         Members)</span>
                                 </div>
                             </th>
@@ -153,11 +168,19 @@
                                 </td>
 
                                 <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
+                                    {{ number_format($row['total_verification_pending'] ?? 0) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_verification_done']) }}
                                 </td>
 
                                 <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
                                     {{ number_format($row['total_verification_required']) }}
+                                </td>
+
+                                <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
+                                    {{ number_format($row['total_approval_pending'] ?? 0) }}
                                 </td>
 
                                 <td class="px-3 py-2 text-right text-sm font-semibold border border-gray-200 text-teal-800">
@@ -194,12 +217,18 @@
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_enquiry_done']) }}
                                 </td>
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
+                                    {{ number_format($totals['total_verification_pending'] ?? 0) }}
+                                </td>
 
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_verification_done']) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_verification_required']) }}
+                                </td>
+                                <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
+                                    {{ number_format($totals['total_approval_pending'] ?? 0) }}
                                 </td>
                                 <td class="px-3 py-2.5 text-right text-sm font-extrabold border border-teal-200 text-teal-900">
                                     {{ number_format($totals['total_approved']) }}

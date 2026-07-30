@@ -199,7 +199,8 @@ class TrackApplicantStatus extends Component
                     'fm.lgd_gp_ward_code',
                 ])
                 ->where('fm.is_deleted', false)
-                ->where('f.is_deleted', false);
+                ->where('f.is_deleted', false)
+                ->where('fm.next_level_role_id', '<>', '0');
 
             if ($this->selected_district) {
                 $query->where('fm.lgd_district_code', (int) $this->selected_district)
@@ -239,7 +240,8 @@ class TrackApplicantStatus extends Component
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
                 ])
-                ->where('fm.is_deleted', false);
+                ->where('fm.is_deleted', false)
+                ->where('fm.next_level_role_id', '<>', '0');
 
             if ($this->selected_district) {
                 $query->where('fm.lgd_district_code', (int) $this->selected_district);
