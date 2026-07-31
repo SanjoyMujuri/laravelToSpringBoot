@@ -158,9 +158,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             }
 
             $family = $query->where(function ($query) use ($appId) {
-                    $query->where('tmp_application_id', $appId)
-                        ->orWhere('id', $appId);
-                })
+                $query->where('tmp_application_id', $appId)
+                    ->orWhere('id', $appId);
+            })
                 ->first();
 
             if (! $family) {
@@ -1152,6 +1152,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     {
         try {
             $this->saveDraft();
+
+            $districtCode = $this->resolvedDistrictCode
+                ?? ($this->formData['district_id'] ?? null)
+                ?? $this->createdByDistCode;
+
             $familyIdBefore = $this->familyId;
             $formDataBefore = $this->formData;
             $membersBefore = $this->members;
@@ -1160,9 +1165,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $oldMembersForAudit = [];
             if ($familyIdBefore) {
                 $oldFamilyForAudit = DB::connection($this->conn)->table('dbt_apy.families')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtCode)
                     ->where('id', $familyIdBefore)
                     ->select([
+                        'id',
                         'tmp_application_id',
                         'lgd_district_code',
                         'created_by_dist_code',
@@ -1175,7 +1181,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     ->first();
 
                 $oldMembersForAudit = DB::connection($this->conn)->table('dbt_apy.family_members')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtCode)
                     ->where('family_id', $familyIdBefore)
                     ->where('is_deleted', false)
                     ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
@@ -1184,13 +1190,17 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             parent::save();
 
+            if ($this->errorMessage) {
+                return;
+            }
+
             $familyId = $familyIdBefore ?: $this->familyId;
             if ($familyId) {
                 $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
 
                 if (session('annapurna_is_enquiry_editing')) {
                     DB::connection($this->conn)->table('dbt_apy.families')
-                        ->where('lgd_district_code', $this->createdByDistCode)
+                        ->where('lgd_district_code', $districtCode)
                         ->where('id', $familyId)
                         ->update([
                             'application_status' => 'ENQUIRY_PROCESSED',
@@ -1200,7 +1210,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ]);
 
                     DB::connection($this->conn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $this->createdByDistCode)
+                        ->where('lgd_district_code', $districtCode)
                         ->where('family_id', $familyId)
                         ->update([
                             'application_status' => 'ENQUIRY_PROCESSED',
@@ -1214,7 +1224,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                     if ($family) {
                         $old_data = $family;
-                        $districtCode = $family->lgd_district_code ?? $this->createdByDistCode;
+                        $districtCode = $family->lgd_district_code ?? $districtCode;
 
                         // Force update status to SUBMITTED and role to 10 if it was reverted
                         DB::connection($this->conn)->table('dbt_apy.families')
@@ -1258,11 +1268,11 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                                 'created_by_dist_code' => $family->created_by_dist_code ?? null,
                                 'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
                                 'create_mode' => $family->create_mode ?? null,
-                                'op_type' => 'SUBMITTED',
+                                'op_type' => 'DRAFT_TO_SUBMITTED',
                                 'user_id' => Auth::id(),
                                 'new_data' => json_encode($memberUpdate),
                                 'old_data' => json_encode($memberOldData),
-                                'remarks' => json_encode(['remark' => 'Application edited by Enquiry Officer']),
+                                'remarks' => json_encode(['remark' => 'Draft Application Re-submitted']),
                                 'ip_address' => request()->ip(),
                                 'app_serial' => $family->app_serial ?? null,
                                 'family_serial' => $affectedMember->family_serial ?? null,
