@@ -1221,10 +1221,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ->where('lgd_district_code', $districtCode)
                         ->where('id', $familyId)
                         ->where('next_level_role_id', 0)
-                        ->where(function ($q) {
-                            $q->where('application_status', 'REVERTED')
-                                ->orWhere('application_status', 'DRAFT');
-                        })
                         ->update([
                             'application_status' => 'SUBMITTED',
                             'next_level_role_id' => 10,
@@ -1236,10 +1232,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ->where('lgd_district_code', $districtCode)
                         ->where('family_id', $familyId)
                         ->where('next_level_role_id', 0)
-                        ->where(function ($q) {
-                            $q->where('application_status', 'REVERTED')
-                                ->orWhere('application_status', 'DRAFT');
-                        })
                         ->update([
                             'application_status' => 'SUBMITTED',
                             'next_level_role_id' => 10,
