@@ -1008,7 +1008,7 @@ class DraftApplicationsList extends Component
               ON fm2.aadhaar_no = fm1.aadhaar_no
              AND fm2.is_deleted = false
              AND fm2.next_level_role_id <> 0
-             AND fm2.create_mode IN ('o','c')
+             AND (fm2.create_mode = 'o' OR fm2.create_mode = 'O' OR fm2.create_mode = 'c' OR fm2.create_mode = 'C')
             WHERE fm1.family_id = f.id
               AND fm1.is_deleted = false
               AND fm1.aadhaar_no IS NOT NULL
