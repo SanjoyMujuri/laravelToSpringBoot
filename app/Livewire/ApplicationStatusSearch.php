@@ -3,7 +3,9 @@
 namespace App\Livewire;
 
 use Livewire\Component;
+use Livewire\Attributes\Layout;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Models\User;
 use App\Facades\ZoneDB;
 
@@ -51,8 +53,8 @@ class ApplicationStatusSearch extends Component
     public function rules()
     {
         return [
-            'searchValue' => $this->searchType === 'aadhaar' 
-                ? 'required|digits:12' 
+            'searchValue' => $this->searchType === 'aadhaar'
+                ? 'required|digits:12'
                 : ($this->searchType === 'phone' ? 'required|digits:10' : 'required|numeric'),
             'searchType' => 'required|in:aadhaar,phone,app_id',
             'selectedDistrict' => 'required|integer|in:' . implode(',', array_column($this->districts, 'id')),
@@ -64,7 +66,7 @@ class ApplicationStatusSearch extends Component
         $startTime = microtime(true);
         $this->validate();
         $this->searched = true;
-        
+
         $activeZones = [];
         if ($this->selectedDistrict) {
             try {
@@ -79,11 +81,11 @@ class ApplicationStatusSearch extends Component
         $allResults = collect();
 
         // Helper to apply OR conditions instead of whereIn
-        $applyOrConditions = function($query, $column, $values) {
+        $applyOrConditions = function ($query, $column, $values) {
             if (empty($values)) {
                 return $query->whereRaw('1=0');
             }
-            return $query->where(function($q) use ($column, $values) {
+            return $query->where(function ($q) use ($column, $values) {
                 foreach ($values as $val) {
                     $q->orWhere($column, $val);
                 }
@@ -93,17 +95,17 @@ class ApplicationStatusSearch extends Component
         foreach ($activeZones as $zone) {
             $connName = config("zone_database.zones.{$zone}.zone_read");
             if (!$connName) continue;
-            
+
             try {
                 if ($this->searchType === 'app_id') {
                     $searchSerial = $this->searchValue;
                     if (strlen($searchSerial) > 3) {
                         $searchSerial = substr($searchSerial, 3);
                     }
-                    
+
                     $matches = DB::connection($connName)->table('dbt_apy.families')
                         ->select(['id as family_id', 'lgd_district_code', 'created_by_dist_code'])
-                        ->where(function($q) use ($searchSerial) {
+                        ->where(function ($q) use ($searchSerial) {
                             if (is_numeric($searchSerial)) {
                                 $q->where('app_serial', (int)$searchSerial);
                             } else {
@@ -111,22 +113,22 @@ class ApplicationStatusSearch extends Component
                             }
                         })
                         ->where('lgd_district_code', (int) $this->selectedDistrict)
-                        ->where(function($q) {
+                        ->where(function ($q) {
                             $q->where('is_deleted', false)
-                              ->orWhereNull('is_deleted');
+                                ->orWhereNull('is_deleted');
                         })
                         ->get();
                 } else {
                     $searchField = $this->searchType === 'aadhaar' ? 'aadhaar_no' : 'mobile_no';
-                    
+
                     // Step 1: Find matching family IDs and district codes based ONLY on indexed search field
                     $matches = DB::connection($connName)->table('dbt_apy.family_members')
                         ->select(['family_id', 'lgd_district_code', 'created_by_dist_code'])
                         ->where($searchField, $this->searchValue)
                         ->where('lgd_district_code', (int) $this->selectedDistrict)
-                        ->where(function($q) {
+                        ->where(function ($q) {
                             $q->where('is_deleted', false)
-                              ->orWhereNull('is_deleted');
+                                ->orWhereNull('is_deleted');
                         })
                         ->get();
                 }
@@ -206,13 +208,13 @@ class ApplicationStatusSearch extends Component
                         $membersQuery->where('created_by_dist_code', $createdByDistCode);
                     }
                     $members = $membersQuery
-                        ->where(function($q) {
+                        ->where(function ($q) {
                             $q->where('is_deleted', false)
-                              ->orWhereNull('is_deleted');
+                                ->orWhereNull('is_deleted');
                         })
-                        ->where(function($q) {
+                        ->where(function ($q) {
                             $q->whereRaw("UPPER(create_mode) = 'O'")
-                              ->orWhereRaw("UPPER(create_mode) = 'C'");
+                                ->orWhereRaw("UPPER(create_mode) = 'C'");
                         })
                         ->get();
                 } else {
@@ -269,13 +271,13 @@ class ApplicationStatusSearch extends Component
                     $membersQuery = $applyOrConditions($membersQuery, 'lgd_district_code', $matchingDistrictCodes);
                     $membersQuery = $applyOrConditions($membersQuery, 'created_by_dist_code', $matchingCreatedByDistrictCodes);
                     $members = $membersQuery
-                        ->where(function($q) {
+                        ->where(function ($q) {
                             $q->where('is_deleted', false)
-                              ->orWhereNull('is_deleted');
+                                ->orWhereNull('is_deleted');
                         })
-                        ->where(function($q) {
+                        ->where(function ($q) {
                             $q->whereRaw("UPPER(create_mode) = 'O'")
-                              ->orWhereRaw("UPPER(create_mode) = 'C'");
+                                ->orWhereRaw("UPPER(create_mode) = 'C'");
                         })
                         ->get();
                 }
@@ -318,9 +320,9 @@ class ApplicationStatusSearch extends Component
                     $member->f_app_serial = $family->app_serial ?? null;
 
                     // Filter logs for this specific member (where family_id matches, and member_id matches member->id)
-                    $member->logs = $logs->filter(function($log) use ($member) {
+                    $member->logs = $logs->filter(function ($log) use ($member) {
                         return $log->family_id == $member->family_id &&
-                               (!empty($log->member_id) && $log->member_id == $member->id);
+                            (!empty($log->member_id) && $log->member_id == $member->id);
                     })->values()->toArray();
 
                     $allResults->push($member);
@@ -331,10 +333,10 @@ class ApplicationStatusSearch extends Component
                     break;
                 }
             } catch (\Exception $e) {
-                \Log::error("ApplicationStatusSearch error fetching details in conn {$connName}: " . $e->getMessage());
+                Log::error("ApplicationStatusSearch error fetching details in conn {$connName}: " . $e->getMessage());
             }
         }
-        
+
         if ($allResults->isEmpty()) {
             $this->results = [];
             return;
@@ -351,7 +353,7 @@ class ApplicationStatusSearch extends Component
             ->values()
             ->toArray();
         $blockCodes = $results->pluck('lgd_block_mc_code')->filter()->unique()->values()->toArray();
-        
+
         $userIds = collect();
         foreach ($results as $res) {
             if ($res->created_by) $userIds->push($res->created_by);
@@ -437,7 +439,7 @@ class ApplicationStatusSearch extends Component
         }
 
         $mapped = [];
-        foreach($results as $index => $res) {
+        foreach ($results as $index => $res) {
             $districtName = !empty($res->lgd_district_code) ? ($districtMap[$res->lgd_district_code] ?? 'Unknown') : 'Unknown';
             $blockName = !empty($res->lgd_block_mc_code) ? ($blockMap[$res->lgd_block_mc_code] ?? 'Unknown') : 'Unknown';
 
@@ -451,7 +453,7 @@ class ApplicationStatusSearch extends Component
                 $source = 'Office';
             }
 
-            $getUserInfo = function($userId) use ($userInfoMap) {
+            $getUserInfo = function ($userId) use ($userInfoMap) {
                 if (!$userId) return null;
                 return $userInfoMap[$userId] ?? "User ID: " . $userId;
             };
@@ -531,6 +533,21 @@ class ApplicationStatusSearch extends Component
                     'actor' => 'Office',
                     'icon' => 'revert'
                 ],
+                'REVERTED_R_A' => [
+                    'title' => 'Application Reverted',
+                    'actor' => 'Office',
+                    'icon' => 'revert'
+                ],
+                'APPROVE_FROM_REJECT' => [
+                    'title' => 'Application Approved (from Rejection)',
+                    'actor' => 'Office',
+                    'icon' => 'approve'
+                ],
+                'REJECT_TO_ENQUIRY' => [
+                    'title' => 'Sent for Enquiry (from Rejection)',
+                    'actor' => 'Office',
+                    'icon' => 'enquiry'
+                ],
                 'ENQUIRY_REJECTED' => [
                     'title' => 'Enquiry Rejected',
                     'actor' => 'Office',
@@ -603,7 +620,7 @@ class ApplicationStatusSearch extends Component
                         $map = $opTypeMap[$op];
 
                         $logLocation = "Block/Municipality: $blockName, District: $districtName";
-                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A', 'REJECT_RECOMENDED', 'HELDUP_A'])) {
+                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A', 'REVERTED_R_A', 'REJECT_RECOMENDED', 'HELDUP_A', 'APPROVE_FROM_REJECT', 'REJECT_TO_ENQUIRY'])) {
                             $logLocation = "District: $districtName";
                         } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY', 'RECOMEND_FOR_REJECT', 'HELDUP_V', 'MEMBER_EDITED'])) {
                             $logLocation = "Block/Municipality: $blockName";
@@ -745,7 +762,7 @@ class ApplicationStatusSearch extends Component
         $this->results = $mapped;
         $this->searchTime = round(microtime(true) - $startTime, 4);
     }
-    
+
     public function clearSearch()
     {
         $this->searchValue = '';
@@ -755,9 +772,10 @@ class ApplicationStatusSearch extends Component
         $this->searchTime = null;
         $this->resetErrorBag();
     }
-    
+
+    #[Layout('components.layouts.app')]
     public function render()
     {
-        return view('livewire.application-status-search')->layout('components.layouts.app');
+        return view('livewire.application-status-search');
     }
 }
