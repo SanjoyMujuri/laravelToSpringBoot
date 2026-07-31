@@ -103,6 +103,33 @@ class DraftApplicationsList extends Component
         $this->resetPage();
     }
 
+    public function doSearch($value = '')
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            $this->search = '';
+            $this->resetPage();
+            $this->dispatch('hideloader');
+            return;
+        }
+
+        if (is_numeric($value)) {
+            $len = strlen($value);
+            if ($len === 9 || $len === 10 || $len === 12) {
+                $this->search = $value;
+                $this->resetPage();
+            }
+        } else {
+            if (strlen($value) >= 3) {
+                $this->search = $value;
+                $this->resetPage();
+            }
+        }
+
+        $this->dispatch('hideloader');
+    }
+
     public function editDraft($familyId, $districtId)
     {
         try {
