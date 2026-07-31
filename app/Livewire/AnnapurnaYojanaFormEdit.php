@@ -11,8 +11,23 @@ use Illuminate\Support\Str;
 
 class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 {
+    public $resolvedDistrictCode = null;
+
     public function boot()
     {
+        // 1. Initialize operator's district code from session if not set
+        if (! $this->createdByDistCode) {
+            $selectLgd = session('lgd_session');
+            if ($selectLgd && isset($selectLgd['district_id'])) {
+                try {
+                    $this->createdByDistCode = (int) Crypt::decryptString($selectLgd['district_id']);
+                } catch (\Exception $e) {
+                    $this->createdByDistCode = (int) $selectLgd['district_id'];
+                }
+            }
+        }
+
+        // 2. Resolve target district ID for database connection
         $districtId = null;
 
         $dIdParam = request()->query('d_id') ?? request()->query('dist_code') ?? request()->query('district_code') ?? request()->query('distCode');
@@ -24,33 +39,24 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             }
         }
 
+        // Fallback checks: Session -> Component Form Data -> Operator Session
         if (! $districtId) {
             $districtId = session('annapurna_form_data.district_id')
                 ?? ($this->formData['district_id'] ?? null)
                 ?? ($this->createdByDistCode ?? null);
         }
 
+        // 3. Establish active write connection
         if ($districtId) {
+            $this->resolvedDistrictCode = (int) $districtId;
             $this->conn = ZoneDB::getWriteConnection((int) $districtId);
         } else {
-            $this->conn = ZoneDB::getWriteConnection(0);
+            $this->conn = ZoneDB::getWriteConnection();
         }
     }
 
     public function mount($schemeId = 21, $schemeName = 'Annapurna Yojana', $grievanceId = null)
     {
-        $dIdParam = request()->query('d_id') ?? request()->query('dist_code') ?? request()->query('district_code') ?? request()->query('distCode');
-        if ($dIdParam) {
-            try {
-                $distCode = (int) Crypt::decryptString($dIdParam);
-                $this->conn = ZoneDB::getWriteConnection($distCode);
-            } catch (\Exception $e) {
-                if (is_numeric($dIdParam)) {
-                    $this->conn = ZoneDB::getWriteConnection((int) $dIdParam);
-                }
-            }
-        }
-
         // Check if the request contains app_id query parameter
         $appIdParam = request()->query('app_id');
         $hasAppId = ! empty($appIdParam);
@@ -111,19 +117,15 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             if (! empty($backupUploadedDocuments)) {
                 $this->uploadedDocuments = $backupUploadedDocuments;
             }
-
             if (! empty($this->formData['district_id'])) {
                 $this->conn = ZoneDB::getWriteConnection((int) $this->formData['district_id']);
             }
-
             // 4. Pre-load dropdown data (Blocks, Police Stations, GPs) based on loaded address
             $this->loadBlocks();
             $this->loadPoliceStations();
             $this->loadGps();
-
             // Calculate adult literacy counts based on loaded data
             $this->calculateAdultLiteracyCounts();
-
             // 5. Restore the session variables that parent::mount() cleared so they remain available for steps
             session([
                 'annapurna_form_data' => $this->formData,
@@ -134,10 +136,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'annapurna_is_draft_editing' => true,
             ]);
 
-            Log::info('AnnapurnaYojanaFormEdit: Restored draft session data successfully.', [
-                'familyId' => $this->familyId,
-                'appId' => $this->appId,
-            ]);
+            // Log::info('AnnapurnaYojanaFormEdit: Restored draft session data successfully.', [
+            //     'familyId' => $this->familyId,
+            //     'appId' => $this->appId,
+            // ]);
         } else {
             // Fallback: Fetch draft data directly from database tables
             parent::mount($schemeId, $schemeName, $grievanceId);
@@ -150,19 +152,29 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     protected function loadDraftFromDatabase($appId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where(function ($query) use ($appId) {
+            $query = DB::connection($this->conn)->table('dbt_apy.families');
+            if ($this->resolvedDistrictCode) {
+                $query->where('lgd_district_code', $this->resolvedDistrictCode);
+            }
+
+            $family = $query->where(function ($query) use ($appId) {
                     $query->where('tmp_application_id', $appId)
                         ->orWhere('id', $appId);
                 })
                 ->first();
 
-            if ($family->lgd_district_code) {
-                $this->conn = ZoneDB::getWriteConnection((int) $family->lgd_district_code);
+            if (! $family) {
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => 'Draft family not found.',
+                ]);
+                return;
             }
-
+            $districtId = $family->lgd_district_code ?? $family->created_by_dist_code ?? $this->createdByDistCode;
+            if ($districtId) {
+                $this->conn = ZoneDB::getWriteConnection((int) $districtId);
+            }
             $familyId = $family->id;
-
             $formData = [
                 // HOF Details
                 'hof_name' => '',
@@ -180,7 +192,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'hof_physical_disability' => '',
                 'hof_physical_disability_percentage' => '',
                 'hof_physical_disability_cert_no' => '',
-
                 // Address details
                 'state' => 'West Bengal',
                 'district_id' => $family->lgd_district_code,
@@ -192,7 +203,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'village_town' => '',
                 'house_no' => '',
                 'pincode' => '',
-
                 // HOF Bank & EPIC details
                 'hof_bank_name' => '',
                 'hof_acc_no' => '',
@@ -245,7 +255,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // HOF Other Credit Cards (KCC, Student CC, etc.)
                 'hof_kcc_cards' => [
-                    ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
+                    ['type' => '', 'id_no' => ''],
                 ],
 
                 // HOF SIR status
@@ -277,12 +287,12 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $formData['village_town'] = $addressData['village_town'];
             $formData['house_no'] = $addressData['house_no'];
             $formData['pincode'] = $addressData['pincode'];
-
             // Load HOF details
             $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $districtId)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
-                ->where('is_deleted', 0)
+                ->where('is_deleted', false)
                 ->first();
 
             if ($hof) {
@@ -334,7 +344,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     }
                     $formData['vehicles'] = $vehicles;
                 }
-
                 $formData['has_health_insurance'] = ($hof->has_health_insurance && ! empty($hof->health_insurance_type)) ? 'Yes' : 'No';
                 $formData['health_insurance_type'] = $hof->health_insurance_type ?: '';
                 $formData['health_insurance_sum_assured'] = $hof->health_insurance_sum_assured;
@@ -362,7 +371,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // HOF employment nature
                 $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
                     ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
@@ -398,9 +407,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // HOF Govt schemes / DBT
                 $hofSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
+                    ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($hofSchemes->count() > 0) {
@@ -419,9 +428,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // HOF Credit cards and Certificates
                 $hofOtherIds = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $hof->id)
-                    ->where('is_deleted', 0)
+                    ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($hofOtherIds->count() > 0) {
@@ -443,8 +452,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                             $cards[] = [
                                 'type' => $cardType,
                                 'id_no' => $kcc->id_no ?? '',
-                                'date' => $kcc->issue_date,
-                                'issuing_authority' => $kcc->issuing_authority ?? '',
                             ];
                         }
                     }
@@ -456,10 +463,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             // Query and load members details
             $dbMembers = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
-                ->where('is_deleted', 0)
+                ->where('is_deleted', false)
                 ->orderBy('id', 'asc')
                 ->get();
 
@@ -522,7 +529,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     'sir_status' => $dbm->sir2026tribunal_status ?: 'Not Applicable',
                     'sir_case_details' => $dbm->sir2026case_details,
                     'kcc_cards' => [
-                        ['type' => '', 'id_no' => '', 'date' => '', 'issuing_authority' => ''],
+                        ['type' => '', 'id_no' => ''],
                     ],
 
                     // Section G
@@ -535,7 +542,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 // Member employment nature
                 $mStructure['employment_nature'] = [];
                 $mEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
                     ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'government_sector', 'private_sector', 'formal_self_employed', 'part_time', 'informal_self_employed', 'migrant_labourer', 'unemployed', 'others')
@@ -571,9 +578,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // Member Govt schemes / DBT
                 $mSchemes = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
+                    ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'scheme_name', 'opt_out')
                     ->get();
                 if ($mSchemes->count() > 0) {
@@ -592,9 +599,9 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 // Member KCC Cards
                 $mKccs = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
-                    ->where('lgd_district_code', $this->createdByDistCode)
+                    ->where('lgd_district_code', $districtId)
                     ->where('family_member_id', $dbm->id)
-                    ->where('is_deleted', 0)
+                    ->where('is_deleted', false)
                     ->select('id', 'family_member_id', 'id_type', 'id_no')
                     ->get();
                 if ($mKccs->count() > 0) {
@@ -609,8 +616,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         $mCards[] = [
                             'type' => $cardType,
                             'id_no' => $mKcc->id_no ?? '',
-                            'date' => $mKcc->issue_date,
-                            'issuing_authority' => $mKcc->issuing_authority ?? '',
                         ];
                     }
                     $mStructure['kcc_cards'] = $mCards;
@@ -620,10 +625,13 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             }
 
             // Query and load uploaded documents
-            $allMembersIds = array_merge([$hof->id], $dbMembers->pluck('id')->toArray());
+            $allMembersIds = $dbMembers->pluck('id')->toArray();
+            if ($hof) {
+                array_unshift($allMembersIds, $hof->id);
+            }
             $dbDocs = DB::connection($this->conn)->table('dbt_apy.family_member_documents')
                 ->select('doc_type_id', 'family_member_id', 'response_id')
-                ->where('lgd_district_code', $this->createdByDistCode)
+                ->where('lgd_district_code', $districtId)
                 ->where(function ($q) use ($allMembersIds) {
                     $first = true;
                     foreach ($allMembersIds as $mId) {
@@ -635,7 +643,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         }
                     }
                 })
-                ->where('is_deleted', 0)
+                ->where('is_deleted', false)
                 ->get();
 
             $uploadedDocuments = [];
@@ -645,7 +653,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     || ($doc->doc_type_id == 114 && ($formData['category'] ?? '') !== 'PVTG')
                     || ($doc->doc_type_id == 114 && isset($uploadedDocuments['114_hof'])));
 
-                if ($doc->family_member_id === $hof->id) {
+                if ($hof && $doc->family_member_id === $hof->id) {
                     if ($isKccDoc) {
                         $cardType = $this->getCardTypeForDocTypeId($doc->doc_type_id);
                         $foundIndex = -1;
@@ -724,7 +732,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 'annapurna_is_draft_editing' => true,
             ]);
         } catch (\Exception $e) {
-            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: ' . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Failed to load draft: ' . $e->getMessage(),
+            ]);
         }
     }
 
@@ -953,7 +964,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
-                ->where('is_deleted', 0)
+                ->where('is_deleted', false)
                 ->first();
 
             if ($hofMember) {
@@ -983,7 +994,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_id', $familyId)
                 ->where('is_hof', false)
-                ->where('is_deleted', 0)
+                ->where('is_deleted', false)
                 ->pluck('id')
                 ->toArray();
 
@@ -1102,7 +1113,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             ]);
         } catch (\Exception $e) {
             DB::connection($this->conn)->rollBack();
-            Log::error('saveDraft failed inside AnnapurnaYojanaFormEdit: ' . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Failed to save draft: ' . $e->getMessage(),
+            ]);
             throw $e;
         }
     }
@@ -1137,13 +1151,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
     public function save()
     {
         $this->saveDraft();
-
         $this->preprocessBeforeSave();
-
         $familyIdBefore = $this->familyId;
         $formDataBefore = $this->formData;
         $membersBefore = $this->members;
-
         // Fetch old data for audit BEFORE parent updates it
         $oldFamilyForAudit = null;
         $oldMembersForAudit = [];
@@ -1179,6 +1190,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
             if (session('annapurna_is_enquiry_editing')) {
                 DB::connection($this->conn)->table('dbt_apy.families')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('id', $familyId)
                     ->update([
                         'application_status' => 'ENQUIRY_PROCESSED',
@@ -1188,6 +1200,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     ]);
 
                 DB::connection($this->conn)->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $this->createdByDistCode)
                     ->where('family_id', $familyId)
                     ->update([
                         'application_status' => 'ENQUIRY_PROCESSED',
@@ -1201,12 +1214,16 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
                 if ($family) {
                     $old_data = $family;
+                    $districtCode = $family->lgd_district_code ?? $this->createdByDistCode;
 
                     // Force update status to SUBMITTED and role to 10 if it was reverted
                     DB::connection($this->conn)->table('dbt_apy.families')
+                        ->where('lgd_district_code', $districtCode)
                         ->where('id', $familyId)
+                        ->where('next_level_role_id', 0)
                         ->where(function ($q) {
-                            $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                            $q->where('application_status', 'REVERTED')
+                                ->orWhere('application_status', 'DRAFT');
                         })
                         ->update([
                             'application_status' => 'SUBMITTED',
@@ -1216,9 +1233,12 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ]);
 
                     DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $districtCode)
                         ->where('family_id', $familyId)
+                        ->where('next_level_role_id', 0)
                         ->where(function ($q) {
-                            $q->where('application_status', 'REVERTED')->orWhere('application_status', 'DRAFT');
+                            $q->where('application_status', 'REVERTED')
+                                ->orWhere('application_status', 'DRAFT');
                         })
                         ->update([
                             'application_status' => 'SUBMITTED',
@@ -1282,9 +1302,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         // 1. Save HOF credit cards
         $hof = DB::connection($this->conn)->table('dbt_apy.family_members')
+            ->where('lgd_district_code', $lgdDistrictCode)
             ->where('family_id', $familyId)
             ->where('is_hof', true)
-            ->where('is_deleted', 0)
+            ->where('is_deleted', false)
             ->select('id')
             ->first();
 
@@ -1301,9 +1322,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $memberId = $member['id'] ?? null;
                 if (! $memberId && ! empty($member['aadhaar'])) {
                     $dbMember = DB::connection($this->conn)->table('dbt_apy.family_members')
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('family_id', $familyId)
                         ->where('aadhaar_no', $member['aadhaar'])
-                        ->where('is_deleted', 0)
+                        ->where('is_deleted', false)
                         ->first();
                     if ($dbMember) {
                         $memberId = $dbMember->id;
@@ -1333,6 +1355,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         }
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+            ->where('lgd_district_code', $lgdDistrictCode)
             ->where('family_member_id', $memberId)
             ->get()
             ->keyBy('id_type');
@@ -1344,6 +1367,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         if (! empty($toDelete)) {
             DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where('family_member_id', $memberId)
                 ->where(function ($q) use ($toDelete) {
                     $first = true;
@@ -1379,6 +1403,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     || (int) $record->lgd_district_code !== (int) $lgdDistrictCode
                 ) {
                     DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+                        ->where('lgd_district_code', $lgdDistrictCode)
                         ->where('id', $record->id)
                         ->update([
                             'issue_date' => $issueDate,
@@ -1428,6 +1453,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $certTypes = ['Caste Certificate', 'EWS Certificate', 'PVTG Certificate'];
 
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
+            ->where('lgd_district_code', $lgdDistrictCode)
             ->where('family_member_id', $hofMemberId)
             ->where(function ($q) use ($certTypes) {
                 $first = true;
@@ -1440,7 +1466,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                     }
                 }
             })
-            ->where('is_deleted', 0)
+            ->where('is_deleted', false)
             ->get(['id', 'id_type', 'id_no', 'lgd_district_code']);
 
         $idsToDelete = [];
@@ -1483,6 +1509,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if (!empty($idsToDelete)) {
             DB::connection($this->conn)
                 ->table('dbt_apy.member_other_ids')
+                ->where('lgd_district_code', $lgdDistrictCode)
                 ->where(function ($q) use ($idsToDelete) {
                     $first = true;
                     foreach ($idsToDelete as $id) {
@@ -1555,6 +1582,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $numIlliterate = isset($this->formData['num_illiterate_adults']) && $this->formData['num_illiterate_adults'] !== '' ? (int) $this->formData['num_illiterate_adults'] : null;
 
             DB::connection($this->conn)->table('dbt_apy.families')
+                ->where('lgd_district_code', $this->formData['district_id'] ?? $this->createdByDistCode)
                 ->where('id', $this->familyId)
                 ->update([
                     'no_of_literate_adults' => $numLiterate,
@@ -1642,25 +1670,20 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
         $query = DB::connection($this->conn)->table('dbt_apy.family_members')
             ->where('aadhaar_no', $aadhaar)
-            ->where('is_deleted', 0);
+            ->where('is_deleted', false);
         if ($this->familyId) {
             $query->where('family_id', '!=', $this->familyId);
         }
-
         $record = $query->first();
-
         if (! $record) {
             return true;
         }
-
         $dbName = $record->member_name ?? '';
         if (empty($dbName)) {
             return true;
         }
-
         $normalizedInputName = strtolower(preg_replace('/\s+/', ' ', trim($name)));
         $normalizedDbName = strtolower(preg_replace('/\s+/', ' ', trim($dbName)));
-
         return $normalizedInputName === $normalizedDbName;
     }
 
@@ -1684,9 +1707,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             $this->aadhaarDuplicateMessage = '';
             return true;
         }
-
         $result = \App\Helpers\AadhaarHelper::checkRevertedDuplicateGlobally($aadhaar);
-
         if (! $result['status']) {
             if ($this->familyId) {
                 $existsInCurrentFamily = false;
@@ -1696,17 +1717,16 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ->where('lgd_district_code', $this->createdByDistCode)
                         ->whereIn('id', $result['duplicate_ids'])
                         ->where('family_id', $this->familyId)
-                        ->where('is_deleted', 0)
+                        ->where('is_deleted', false)
                         ->exists();
                 }
-
                 if (!$existsInCurrentFamily) {
                     // Fallback: Check if this Aadhaar is already registered to this specific family
                     $existsInCurrentFamily = DB::connection($this->conn)->table('dbt_apy.family_members')
                         ->where('lgd_district_code', $this->createdByDistCode)
                         ->where('aadhaar_no', $aadhaar)
                         ->where('family_id', $this->familyId)
-                        ->where('is_deleted', 0)
+                        ->where('is_deleted', false)
                         ->exists();
                 }
 
@@ -1739,12 +1759,6 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
     public function render()
     {
-        Log::info('AnnapurnaYojanaFormEdit rendering', [
-            'district_id' => $this->formData['district_id'] ?? null,
-            'activeSection' => $this->activeSection,
-            'isDraft' => $this->familyId ? true : false,
-        ]);
-
         return view('livewire.annapurna-yojana-form');
     }
 
