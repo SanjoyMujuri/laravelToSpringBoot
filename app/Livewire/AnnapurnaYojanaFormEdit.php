@@ -1150,142 +1150,151 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
 
     public function save()
     {
-        $this->saveDraft();
-        $this->preprocessBeforeSave();
-        $familyIdBefore = $this->familyId;
-        $formDataBefore = $this->formData;
-        $membersBefore = $this->members;
-        // Fetch old data for audit BEFORE parent updates it
-        $oldFamilyForAudit = null;
-        $oldMembersForAudit = [];
-        if ($familyIdBefore) {
-            $oldFamilyForAudit = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where('lgd_district_code', $this->createdByDistCode)
-                ->where('id', $familyIdBefore)
-                ->select([
-                    'tmp_application_id',
-                    'lgd_district_code',
-                    'created_by_dist_code',
-                    'created_by_local_body_code',
-                    'app_serial',
-                    'next_level_role_id',
-                    'application_status',
-                    'create_mode'
-                ])
-                ->first();
-
-            $oldMembersForAudit = DB::connection($this->conn)->table('dbt_apy.family_members')
-                ->where('lgd_district_code', $this->createdByDistCode)
-                ->where('family_id', $familyIdBefore)
-                ->where('is_deleted', false)
-                ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
-                ->get();
-        }
-
-        parent::save();
-
-        $familyId = $familyIdBefore ?: $this->familyId;
-        if ($familyId) {
-            $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
-
-            if (session('annapurna_is_enquiry_editing')) {
-                DB::connection($this->conn)->table('dbt_apy.families')
+        try {
+            $this->saveDraft();
+            $familyIdBefore = $this->familyId;
+            $formDataBefore = $this->formData;
+            $membersBefore = $this->members;
+            // Fetch old data for audit BEFORE parent updates it
+            $oldFamilyForAudit = null;
+            $oldMembersForAudit = [];
+            if ($familyIdBefore) {
+                $oldFamilyForAudit = DB::connection($this->conn)->table('dbt_apy.families')
                     ->where('lgd_district_code', $this->createdByDistCode)
-                    ->where('id', $familyId)
-                    ->update([
-                        'application_status' => 'ENQUIRY_PROCESSED',
-                        'next_level_role_id' => 15,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id()
-                    ]);
+                    ->where('id', $familyIdBefore)
+                    ->select([
+                        'tmp_application_id',
+                        'lgd_district_code',
+                        'created_by_dist_code',
+                        'created_by_local_body_code',
+                        'app_serial',
+                        'next_level_role_id',
+                        'application_status',
+                        'create_mode'
+                    ])
+                    ->first();
 
-                DB::connection($this->conn)->table('dbt_apy.family_members')
+                $oldMembersForAudit = DB::connection($this->conn)->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $this->createdByDistCode)
-                    ->where('family_id', $familyId)
-                    ->update([
-                        'application_status' => 'ENQUIRY_PROCESSED',
-                        'next_level_role_id' => 15,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id()
-                    ]);
-            } else {
-                $family = $oldFamilyForAudit;
-                $affectedMembers = $oldMembersForAudit;
+                    ->where('family_id', $familyIdBefore)
+                    ->where('is_deleted', false)
+                    ->select(['id', 'family_serial', 'lgd_district_code', 'next_level_role_id', 'application_status'])
+                    ->get();
+            }
 
-                if ($family) {
-                    $old_data = $family;
-                    $districtCode = $family->lgd_district_code ?? $this->createdByDistCode;
+            parent::save();
 
-                    // Force update status to SUBMITTED and role to 10 if it was reverted
+            $familyId = $familyIdBefore ?: $this->familyId;
+            if ($familyId) {
+                $this->saveMemberOtherIdsEditModeWithData($familyId, $formDataBefore, $membersBefore);
+
+                if (session('annapurna_is_enquiry_editing')) {
                     DB::connection($this->conn)->table('dbt_apy.families')
-                        ->where('lgd_district_code', $districtCode)
+                        ->where('lgd_district_code', $this->createdByDistCode)
                         ->where('id', $familyId)
-                        ->where('next_level_role_id', 0)
                         ->update([
-                            'application_status' => 'SUBMITTED',
-                            'next_level_role_id' => 10,
+                            'application_status' => 'ENQUIRY_PROCESSED',
+                            'next_level_role_id' => 15,
                             'updated_at' => now(),
                             'updated_by' => Auth::id()
                         ]);
 
                     DB::connection($this->conn)->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $districtCode)
+                        ->where('lgd_district_code', $this->createdByDistCode)
                         ->where('family_id', $familyId)
-                        ->where('next_level_role_id', 0)
                         ->update([
-                            'application_status' => 'SUBMITTED',
-                            'next_level_role_id' => 10,
+                            'application_status' => 'ENQUIRY_PROCESSED',
+                            'next_level_role_id' => 15,
                             'updated_at' => now(),
                             'updated_by' => Auth::id()
                         ]);
+                } else {
+                    $family = $oldFamilyForAudit;
+                    $affectedMembers = $oldMembersForAudit;
+
+                    if ($family) {
+                        $old_data = $family;
+                        $districtCode = $family->lgd_district_code ?? $this->createdByDistCode;
+
+                        // Force update status to SUBMITTED and role to 10 if it was reverted
+                        DB::connection($this->conn)->table('dbt_apy.families')
+                            ->where('lgd_district_code', $districtCode)
+                            ->where('id', $familyId)
+                            ->where('next_level_role_id', 0)
+                            ->update([
+                                'application_status' => 'SUBMITTED',
+                                'next_level_role_id' => 10,
+                                'updated_at' => now(),
+                                'updated_by' => Auth::id()
+                            ]);
+
+                        DB::connection($this->conn)->table('dbt_apy.family_members')
+                            ->where('lgd_district_code', $districtCode)
+                            ->where('family_id', $familyId)
+                            ->where('next_level_role_id', 0)
+                            ->update([
+                                'application_status' => 'SUBMITTED',
+                                'next_level_role_id' => 10,
+                                'updated_at' => now(),
+                                'updated_by' => Auth::id()
+                            ]);
 
 
-                    $memberUpdate = [
-                        'application_status' => 'SUBMITTED',
-                        'next_level_role_id' => 10,
-                        'updated_at' => now(),
-                        'updated_by' => Auth::id(),
-                        'ip_address' => request()->ip(),
-                    ];
-
-                    $insertData = [];
-                    foreach ($affectedMembers as $affectedMember) {
-                        $memberOldData = $affectedMember;
-
-                        $insertData[] = [
-                            'tmp_application_id' => $family->tmp_application_id ?? null,
-                            'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
-                            'created_by_dist_code' => $family->created_by_dist_code ?? null,
-                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                            'create_mode' => $family->create_mode ?? null,
-                            'op_type' => 'SUBMITTED',
-                            'user_id' => Auth::id(),
-                            'new_data' => json_encode($memberUpdate),
-                            'old_data' => json_encode($memberOldData),
-                            'remarks' => json_encode(['remark' => 'Application edited by Enquiry Officer']),
-                            'ip_address' => request()->ip(),
-                            'app_serial' => $family->app_serial ?? null,
-                            'family_serial' => $affectedMember->family_serial ?? null,
-                            'family_id' => $familyId,
-                            'member_id' => $affectedMember->id,
-                            'created_at' => now(),
+                        $memberUpdate = [
+                            'application_status' => 'SUBMITTED',
+                            'next_level_role_id' => 10,
                             'updated_at' => now(),
                             'updated_by' => Auth::id(),
-                            'reject_revert_cause_id' => null,
+                            'ip_address' => request()->ip(),
                         ];
-                    }
-                    if (! empty($insertData)) {
-                        DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+
+                        $insertData = [];
+                        foreach ($affectedMembers as $affectedMember) {
+                            $memberOldData = $affectedMember;
+
+                            $insertData[] = [
+                                'tmp_application_id' => $family->tmp_application_id ?? null,
+                                'lgd_district_code' => $affectedMember->lgd_district_code ?? $family->lgd_district_code ?? null,
+                                'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                                'create_mode' => $family->create_mode ?? null,
+                                'op_type' => 'SUBMITTED',
+                                'user_id' => Auth::id(),
+                                'new_data' => json_encode($memberUpdate),
+                                'old_data' => json_encode($memberOldData),
+                                'remarks' => json_encode(['remark' => 'Application edited by Enquiry Officer']),
+                                'ip_address' => request()->ip(),
+                                'app_serial' => $family->app_serial ?? null,
+                                'family_serial' => $affectedMember->family_serial ?? null,
+                                'family_id' => $familyId,
+                                'member_id' => $affectedMember->id,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                                'updated_by' => Auth::id(),
+                                'reject_revert_cause_id' => null,
+                            ];
+                        }
+                        if (! empty($insertData)) {
+                            DB::connection($this->conn)->table('dbt_apy.accept_reject_info')->insert($insertData);
+                        }
                     }
                 }
             }
-        }
-        $this->updateLiteracyCountsInDb();
+            $this->updateLiteracyCountsInDb();
 
-        $this->dispatch('toastr', [
-            'type' => 'success',
-            'message' => 'Application updated successfully.'
-        ]);
+            $this->dispatch('toastr', [
+                'type' => 'success',
+                'message' => 'Application updated successfully.'
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            $this->dispatch('hideLoader');
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Save Error: ' . $e->getMessage()
+            ]);
+        }
     }
 
     protected function saveMemberOtherIdsEditModeWithData($familyId, array $formData, array $members)
