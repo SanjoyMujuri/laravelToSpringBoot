@@ -938,39 +938,47 @@ class DraftApplicationsList extends Component
 
     public function render()
     {
+        $bindings = [];
         $whereCon = '';
 
         $hasComponentFilters = $this->filterDistrict || $this->filterSubdivision || $this->filterBlockUrban || $this->filterGpWard;
 
         if ($hasComponentFilters) {
             if ($this->filterDistrict) {
-                $whereCon .= ' and f.created_by_dist_code = ' . (int)$this->filterDistrict;
+                $whereCon .= ' and f.created_by_dist_code = ?';
+                $bindings[] = (int) $this->filterDistrict;
             }
             if ($this->filterSubdivision) {
-                $whereCon .= ' and f.created_by_local_body_code = ' . (int)$this->filterSubdivision;
+                $whereCon .= ' and f.created_by_local_body_code = ?';
+                $bindings[] = (int) $this->filterSubdivision;
             }
             if ($this->filterBlockUrban) {
-                $whereCon .= ' and f.lgd_block_mc_code = ' . (int)$this->filterBlockUrban;
+                $whereCon .= ' and f.lgd_block_mc_code = ?';
+                $bindings[] = (int) $this->filterBlockUrban;
             }
             if ($this->filterGpWard) {
-                $whereCon .= ' and f.lgd_gp_ward_code = ' . (int)$this->filterGpWard;
+                $whereCon .= ' and f.lgd_gp_ward_code = ?';
+                $bindings[] = (int) $this->filterGpWard;
             }
         } else {
             // Apply LGD Location session filter
             $selectLgd = session('lgd_session');
             if (! empty($selectLgd['district_id'])) {
                 $districtId = (int) Crypt::decryptString($selectLgd['district_id']);
-                $whereCon .= ' and f.created_by_dist_code = ' . $districtId;
+                $whereCon .= ' and f.created_by_dist_code = ?';
+                $bindings[] = $districtId;
             }
 
             if (! empty($selectLgd['block_id'])) {
                 $blockId = (int) Crypt::decryptString($selectLgd['block_id']);
-                $whereCon .= ' and f.created_by_local_body_code = ' . $blockId;
+                $whereCon .= ' and f.created_by_local_body_code = ?';
+                $bindings[] = $blockId;
             }
 
             if (! empty($selectLgd['subdivision_id'])) {
                 $subdivId = (int) Crypt::decryptString($selectLgd['subdivision_id']);
-                $whereCon .= ' and f.created_by_local_body_code = ' . $subdivId;
+                $whereCon .= ' and f.created_by_local_body_code = ?';
+                $bindings[] = $subdivId;
             }
         }
 
@@ -980,30 +988,47 @@ class DraftApplicationsList extends Component
             $length = strlen($searchValue);
 
             if ($length === 10 && is_numeric($searchValue)) {
-                $whereCon .= " and fm.mobile_no = '" . addslashes($searchValue) . "'";
+                $whereCon .= ' and fm.mobile_no = ?';
+                $bindings[] = $searchValue;
             } elseif ($length === 12 && is_numeric($searchValue)) {
-                $whereCon .= " and trim(fm.aadhaar_no) = '" . addslashes(trim($searchValue)) . "'";
+                $whereCon .= ' and trim(fm.aadhaar_no) = ?';
+                $bindings[] = trim($searchValue);
             } else {
                 $searchTerm = strtolower($searchValue);
-                $whereCon .= " and LOWER(fm.member_name) LIKE '%" . addslashes($searchTerm) . "%'";
-            }
-        }
-
-        if (! empty($this->createMode)) {
-            $mode = strtolower(trim($this->createMode));
-            if ($mode === 'o') {
-                $whereCon .= " and LOWER(f.create_mode) = 'o'";
+                $whereCon .= ' and LOWER(fm.member_name) LIKE ?';
+                $bindings[] = '%' . $searchTerm . '%';
             }
         }
 
         // Filter out applications where any family member has an Aadhaar number with next_level_role_id <> 0 and create_mode IN ('o', 'c')
-        $whereCon .= " and NOT EXISTS (SELECT 1 FROM dbt_apy.family_members fm1 WHERE fm1.family_id = f.id AND fm1.is_deleted = false AND fm1.aadhaar_no IS NOT NULL AND fm1.aadhaar_no <> '' AND EXISTS (SELECT 1 FROM dbt_apy.family_members fm2 WHERE fm2.aadhaar_no = fm1.aadhaar_no AND fm2.is_deleted = false AND fm2.next_level_role_id <> 0 AND (LOWER(fm2.create_mode) = 'o' OR LOWER(fm2.create_mode) = 'c')))";
+        $whereCon .= " and NOT EXISTS (
+            SELECT 1
+            FROM dbt_apy.family_members fm1
+            JOIN dbt_apy.family_members fm2
+              ON fm2.aadhaar_no = fm1.aadhaar_no
+             AND fm2.is_deleted = false
+             AND fm2.next_level_role_id <> 0
+             AND fm2.create_mode IN ('o','c')
+            WHERE fm1.family_id = f.id
+              AND fm1.is_deleted = false
+              AND fm1.aadhaar_no IS NOT NULL
+              AND fm1.aadhaar_no <> ''
+        )";
 
-        $baseSql = "SELECT f.id as family_id, f.created_by_dist_code, f.tmp_application_id as application_id, f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.create_mode = 'o' and f.next_level_role_id = 0 " . $whereCon;
+        $from = "
+            FROM dbt_apy.families f
+            INNER JOIN dbt_apy.family_members fm
+               ON fm.family_id = f.id
+              AND fm.is_hof = true
+              AND fm.is_deleted = false
+            WHERE f.create_mode = 'o'
+              AND f.next_level_role_id = 0
+              $whereCon
+        ";
 
         // Count for pagination
-        $countSql = "SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false and f.create_mode = 'o' and f.next_level_role_id = 0 " . $whereCon;
-        $totalResult = DB::connection($this->conn)->select($countSql);
+        $countSql = "SELECT COUNT(1) as total " . $from;
+        $totalResult = DB::connection($this->conn)->select($countSql, $bindings);
         $total = $totalResult[0]->total ?? 0;
 
         // Paginated results
@@ -1011,8 +1036,25 @@ class DraftApplicationsList extends Component
         $perPage = $this->perPage;
         $offset = ($page - 1) * $perPage;
 
-        $sql = $baseSql . " ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
-        $items = DB::connection($this->conn)->select($sql);
+        $sql = "
+            SELECT f.id as family_id, 
+                   f.created_by_dist_code, 
+                   f.tmp_application_id as application_id, 
+                   f.created_at, 
+                   f.updated_at, 
+                   f.lgd_district_code, 
+                   f.lgd_block_mc_code, 
+                   f.lgd_gp_ward_code, 
+                   fm.member_name as hof_name, 
+                   fm.mobile_no as contact_no, 
+                   fm.aadhaar_no as hof_aadhaar 
+            $from 
+            ORDER BY f.created_at ASC 
+            LIMIT ? OFFSET ?
+        ";
+
+        $paginatedBindings = array_merge($bindings, [(int) $perPage, (int) $offset]);
+        $items = DB::connection($this->conn)->select($sql, $paginatedBindings);
 
         $drafts = new LengthAwarePaginator(
             $items,
