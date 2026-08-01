@@ -186,7 +186,17 @@ class AYApplicationSearch extends Component
         $valueRules = match ($this->searchType) {
             'aadhaar_no'     => 'required|digits:12',
             'mobile_no'      => 'required|digits:10',
-            'application_id' => 'required|string|min:4|max:20',
+            'application_id' => [
+                'required',
+                'digits:12',
+                function ($attribute, $value, $fail) {
+                    $districtId = $this->effectiveDistrictId();
+                    $prefix = (int) substr($value, 0, 3);
+                    if ($prefix !== $districtId) {
+                        $fail('The Application ID does not match the selected district.');
+                    }
+                }
+            ],
             default          => 'required|string|min:1',
         };
         return [
@@ -339,13 +349,11 @@ class AYApplicationSearch extends Component
                 $numericVal = preg_replace('/[^0-9]/', '', $value);
                 if (strlen($numericVal) > 3 && (int) substr($numericVal, 0, 3) === $districtId) {
                     $serial = (int) substr($numericVal, 3);
-                    $baseSql .= ' AND f.app_serial = :app_serial';
-                    $params['app_serial'] = $serial;
                 } else {
-                    $serial = (int) $numericVal;
-                    $baseSql .= ' AND f.app_serial = :app_serial';
-                    $params['app_serial'] = $serial;
+                    $serial = -1;
                 }
+                $baseSql .= ' AND f.app_serial = :app_serial';
+                $params['app_serial'] = $serial;
                 break;
 
             case 'mobile_no':
