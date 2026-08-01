@@ -93,6 +93,12 @@ class RecomendRejectApprovedBeneficiary extends Component
                 $this->hasSearched = false;
                 return;
             }
+        } elseif ($this->searchType === 'app_id') {
+            if (strlen($value) !== 12) {
+                $this->addError('search_value', 'Application ID must be exactly 12 characters.');
+                $this->hasSearched = false;
+                return;
+            }
         }
 
         $this->hasSearched = true;
@@ -257,19 +263,34 @@ class RecomendRejectApprovedBeneficiary extends Component
                     $query->where('fm.epic_no', $val);
                 }
 
-                $rawResults = $query->orderBy('fm.member_name', 'asc')
-                    ->paginate($this->perPage);
+                // Use count(1) manually to avoid PostgreSQL integer overflow
+                // that occurs when Laravel's built-in paginate() runs count(*)
+                // and the database infers an integer type for large app_serial values.
+                $total = (clone $query)->selectRaw('count(1) as agg')->value('agg');
 
-                // Decorate with computed fields
-                $rawResults->getCollection()->transform(function ($res) {
-                    $res->full_app_id = str_pad($res->created_by_dist_code, 3, '0', STR_PAD_LEFT) . $res->app_serial;
-                    $res->masked_aadhaar = $res->aadhaar_no
-                        ? 'XXXX - XXXX - ' . substr(trim($res->aadhaar_no), -4)
-                        : '—';
-                    return $res;
-                });
+                $currentPage = $this->getPage();
+                $offset      = ($currentPage - 1) * $this->perPage;
 
-                $members = $rawResults;
+                $items = (clone $query)
+                    ->orderBy('fm.member_name', 'asc')
+                    ->offset($offset)
+                    ->limit($this->perPage)
+                    ->get()
+                    ->transform(function ($res) {
+                        $res->full_app_id = str_pad($res->created_by_dist_code, 3, '0', STR_PAD_LEFT) . $res->app_serial;
+                        $res->masked_aadhaar = $res->aadhaar_no
+                            ? 'XXXX - XXXX - ' . substr(trim($res->aadhaar_no), -4)
+                            : '—';
+                        return $res;
+                    });
+
+                $members = new LengthAwarePaginator(
+                    $items,
+                    (int) $total,
+                    $this->perPage,
+                    $currentPage,
+                    ['path' => request()->url(), 'query' => request()->query()]
+                );
             } catch (\Exception $e) {
                 Log::error('RecomendRejectApprovedBeneficiary render error: ' . $e->getMessage());
             }

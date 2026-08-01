@@ -74,9 +74,10 @@
                         Search Value <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" wire:model="searchValue"
-                        @if($searchType==='aadhaar' ) maxlength="12" @elseif($searchType==='mobile' ) maxlength="10" @endif
+                        @if($searchType==='aadhaar') maxlength="12" @elseif($searchType==='mobile') maxlength="10" @elseif($searchType==='app_id') maxlength="12" @endif
                         class="w-full text-sm p-3 border border-amber-200 rounded-xl focus:ring-2 focus:ring-orange-400 focus:border-orange-400 bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                        placeholder="Enter {{ $searchType === 'aadhaar' ? '12-digit Aadhaar Number' : ($searchType === 'mobile' ? '10-digit Mobile Number' : ($searchType === 'app_id' ? 'Application ID' : 'Member ID')) }}">
+                        placeholder="Enter {{ $searchType === 'aadhaar' ? '12-digit Aadhaar Number' : ($searchType === 'mobile' ? '10-digit Mobile Number' : ($searchType === 'app_id' ? '12-character Application ID' : ($searchType === 'epic_no' ? 'EPIC No' : 'Member ID'))) }}"
+>
                     @error('search_value') <span class="text-xs font-bold text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
