@@ -125,17 +125,17 @@ class TrackApplicantStatus extends Component
                 return false;
             }
         } elseif ($type === 'epic_no') {
-            $val = strtoupper(preg_replace('/\s+/', '', $value));
+            $val = strtoupper(trim($value));
             if (empty($val)) {
                 $this->addError('search_value', 'Please enter EPIC Number.');
                 return false;
             }
-            if (strlen($val) < 5 || strlen($val) > 25) {
-                $this->addError('search_value', 'EPIC Number must be between 5 and 25 characters.');
+            if (! preg_match('/^[A-Z0-9]+$/i', $val)) {
+                $this->addError('search_value', 'EPIC Number must be alphanumeric (letters and numbers only).');
                 return false;
             }
-            if (! preg_match('/^[A-Z0-9\/\-]+$/i', $val)) {
-                $this->addError('search_value', 'EPIC Number contains invalid characters.');
+            if (strlen($val) < 5 || strlen($val) > 20) {
+                $this->addError('search_value', 'EPIC Number must be between 5 and 20 characters.');
                 return false;
             }
         }

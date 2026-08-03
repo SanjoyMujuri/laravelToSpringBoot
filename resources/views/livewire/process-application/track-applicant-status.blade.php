@@ -85,14 +85,14 @@
                             maxlength="10"
                             oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
                             @elseif($search_type==='epic_no' )
-                            maxlength="25"
-                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.toUpperCase().replace(/[^A-Z0-9\/\-]/g, '')"
+                            maxlength="20"
+                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
                             @elseif($search_type==='application_id' )
                             maxlength="12"
                             oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
                             @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : ($search_type === 'epic_no' ? 'EPIC No (e.g. WBG0145612 or WB/01/001/000001)' : 'Application ID')) }}">
+                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : ($search_type === 'epic_no' ? 'EPIC No (e.g. WBG0145612)' : 'Application ID')) }}">
                         <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
