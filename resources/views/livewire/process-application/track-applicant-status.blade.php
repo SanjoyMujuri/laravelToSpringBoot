@@ -374,6 +374,17 @@
                 } else if (type === 'mobile_no' && val.length !== 10) {
                     if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
                     hasError = true;
+                } else if (type === 'epic_no') {
+                    if (!/[A-Za-z]/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must contain letter prefix (e.g. WBG0145612).';
+                        hasError = true;
+                    } else if (!/[0-9]/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must contain numbers (e.g. WBG0145612).';
+                        hasError = true;
+                    } else if (val.length < 8 || val.length > 20) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must be between 8 and 20 characters.';
+                        hasError = true;
+                    }
                 } else if (type === 'application_id' && val.length !== 12) {
                     if (errorValue) errorValue.innerText = 'Application ID must be 12 digits.';
                     hasError = true;
