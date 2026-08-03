@@ -186,10 +186,10 @@ class AyApplicantListReport extends Component
         $rules = [];
         $messages = [];
 
-        if ($visibleDistrict) {
-            $rules['district_id'] = 'required';
-            $messages['district_id.required'] = 'The District field is required.';
-        }
+        // District is always required for all roles (including Verifier and Approver)
+        $rules['district_id'] = 'required';
+        $messages['district_id.required'] = 'The District field is required.';
+
         if ($visibleRuralUrban) {
             $rules['rural_urban'] = 'required';
             $messages['rural_urban.required'] = 'The Rural / Urban field is required.';
@@ -198,14 +198,14 @@ class AyApplicantListReport extends Component
             $rules['subdivision_id'] = 'required';
             $messages['subdivision_id.required'] = 'The Subdivision field is required.';
         }
-        if ($visibleBlock) {
-            $rules['blockurban'] = 'required';
-            $messages['blockurban.required'] = match (true) {
-                $ruralUrbanVal == 1 => 'The Municipality field is required.',
-                $ruralUrbanVal == 2 => 'The Block field is required.',
-                default => 'The Block / Municipality field is required.',
-            };
-        }
+
+        // Block/Municipality is always required for all roles (including Verifier and Approver)
+        $rules['blockurban'] = 'required';
+        $messages['blockurban.required'] = match (true) {
+            $ruralUrbanVal == 1 => 'The Municipality field is required.',
+            $ruralUrbanVal == 2 => 'The Block field is required.',
+            default => 'The Block / Municipality field is required.',
+        };
 
         if (!empty($rules)) {
             $validator = \Illuminate\Support\Facades\Validator::make($filters, $rules, $messages);
