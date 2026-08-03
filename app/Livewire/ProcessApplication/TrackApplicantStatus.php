@@ -125,7 +125,7 @@ class TrackApplicantStatus extends Component
                 return false;
             }
         } elseif ($type === 'epic_no') {
-            $val = trim($value);
+            $val = strtoupper(preg_replace('/\s+/', '', $value));
             if (empty($val)) {
                 $this->addError('search_value', 'Please enter EPIC Number.');
                 return false;
@@ -268,10 +268,11 @@ class TrackApplicantStatus extends Component
                 $query->where('fm.mobile_no', $value);
             } elseif ($type === 'epic_no') {
                 $cleanInput = strtoupper(trim($value));
-                $noSlashInput = str_replace(['/', '-'], '', $cleanInput);
+                $rawSearch = preg_replace('/[^A-Z0-9]/', '', $cleanInput);
+
                 $query->whereRaw(
-                    "(UPPER(fm.epic_no) = ? OR REPLACE(REPLACE(UPPER(fm.epic_no), '/', ''), '-', '') = ?)",
-                    [$cleanInput, $noSlashInput]
+                    "(UPPER(TRIM(fm.epic_no)) = ? OR REGEXP_REPLACE(UPPER(TRIM(fm.epic_no)), '[^A-Z0-9]', '', 'g') = ?)",
+                    [$cleanInput, $rawSearch]
                 );
             }
 
