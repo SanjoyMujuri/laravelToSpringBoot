@@ -85,10 +85,10 @@
                             type="text"
                             id="searchValue"
                             wire:model="searchValue"
-                            :maxlength="$wire.searchType === 'aadhaar_no' ? 12 : ($wire.searchType === 'mobile_no' ? 10 : 20)"
-                            :inputmode="$wire.searchType === 'application_id' ? 'text' : 'numeric'"
-                            :placeholder="$wire.searchType === 'application_id' ? 'Enter Application ID' : ($wire.searchType === 'mobile_no' ? 'Enter 10-digit Mobile Number' : 'Enter 12-digit Aadhaar Number')"
-                            @input="let errVal = document.getElementById('error-value'); if(errVal) errVal.innerText = ''; if($wire.searchType !== 'application_id') $el.value = $el.value.replace(/[^0-9]/g, '')"
+                            :maxlength="$wire.searchType === 'aadhaar_no' ? 12 : ($wire.searchType === 'mobile_no' ? 10 : 12)"
+                            inputmode="numeric"
+                            :placeholder="$wire.searchType === 'application_id' ? 'Enter 12-digit Application ID' : ($wire.searchType === 'mobile_no' ? 'Enter 10-digit Mobile Number' : 'Enter 12-digit Aadhaar Number')"
+                            @input="let errVal = document.getElementById('error-value'); if(errVal) errVal.innerText = ''; $el.value = $el.value.replace(/[^0-9]/g, '')"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
                         <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
                         @error('searchValue') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
@@ -521,9 +521,18 @@
                 } else if (type === 'mobile_no' && val.length !== 10) {
                     if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
                     hasError = true;
-                } else if (type === 'application_id' && val.length < 4) {
-                    if (errorValue) errorValue.innerText = 'Application ID must be at least 4 characters.';
-                    hasError = true;
+                } else if (type === 'application_id') {
+                    if (val.length !== 12 || !/^\d+$/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'Application ID must be a 12-digit number.';
+                        hasError = true;
+                    } else {
+                        let prefix = parseInt(val.substring(0, 3), 10);
+                        let distCode = parseInt(dist, 10);
+                        if (prefix !== distCode) {
+                            if (errorValue) errorValue.innerText = 'The Application ID does not match the selected district.';
+                            hasError = true;
+                        }
+                    }
                 }
             }
 
