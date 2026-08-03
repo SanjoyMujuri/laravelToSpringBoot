@@ -209,6 +209,19 @@ class AyApplicantListReport extends Component
             default => 'The Block / Municipality field is required.',
         };
 
+        // If all meaningful filter fields are empty, the user hit Reset — silently clear and return.
+        $hasAnyFilter = !empty($filters['district_id'])
+            || !empty($filters['rural_urban'])
+            || !empty($filters['subdivision_id'])
+            || !empty($filters['blockurban'])
+            || !empty($filters['gp_ward']);
+
+        if (!$hasAnyFilter) {
+            $this->showReport = false;
+            $this->totalRecords = 0;
+            return;
+        }
+
         if (!empty($rules)) {
             $validator = \Illuminate\Support\Facades\Validator::make($filters, $rules, $messages);
             if ($validator->fails()) {
