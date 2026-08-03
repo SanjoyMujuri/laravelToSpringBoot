@@ -124,6 +124,20 @@ class TrackApplicantStatus extends Component
                 $this->addError('search_value', 'Mobile Number must be a 10-digit number.');
                 return false;
             }
+        } elseif ($type === 'epic_no') {
+            $val = trim($value);
+            if (empty($val)) {
+                $this->addError('search_value', 'Please enter EPIC Number.');
+                return false;
+            }
+            if (strlen($val) < 5 || strlen($val) > 25) {
+                $this->addError('search_value', 'EPIC Number must be between 5 and 25 characters.');
+                return false;
+            }
+            if (! preg_match('/^[A-Z0-9\/\-]+$/i', $val)) {
+                $this->addError('search_value', 'EPIC Number contains invalid characters.');
+                return false;
+            }
         }
 
         return true;
@@ -220,7 +234,7 @@ class TrackApplicantStatus extends Component
             }
             return $formatted;
         } else {
-            // Search directly in family_members when searching by aadhaar_no or mobile_no
+            // Search directly in family_members when searching by aadhaar_no, mobile_no, or epic_no
             $query = DB::connection($connection)
                 ->table('dbt_apy.family_members as fm')
                 ->select([
@@ -228,6 +242,7 @@ class TrackApplicantStatus extends Component
                     'fm.member_name',
                     'fm.mobile_no',
                     'fm.aadhaar_no',
+                    'fm.epic_no',
                     'fm.created_by_dist_code',
                     'fm.lgd_district_code',
                     'fm.detail_status',
@@ -251,6 +266,13 @@ class TrackApplicantStatus extends Component
                 $query->where('fm.aadhaar_no', $value);
             } elseif ($type === 'mobile_no') {
                 $query->where('fm.mobile_no', $value);
+            } elseif ($type === 'epic_no') {
+                $cleanInput = strtoupper(trim($value));
+                $noSlashInput = str_replace(['/', '-'], '', $cleanInput);
+                $query->whereRaw(
+                    "(UPPER(fm.epic_no) = ? OR REPLACE(REPLACE(UPPER(fm.epic_no), '/', ''), '-', '') = ?)",
+                    [$cleanInput, $noSlashInput]
+                );
             }
 
             $results = $query->get();
