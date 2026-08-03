@@ -48,7 +48,9 @@ class AyApplicantListReport extends Component
         $this->applySessionLgd();
         $this->filterDistrictId = $this->district_id;
 
-        if ($this->district_id || $this->blockurban || $this->subdivision_id || $this->gp_ward) {
+        // Only auto-load if Block/Municipality is already set (e.g. Verifier with session-locked block).
+        // Approver must explicitly select a Block/Municipality before data appears.
+        if (!empty($this->blockurban)) {
             $this->fetchReportData();
         }
     }
@@ -225,7 +227,8 @@ class AyApplicantListReport extends Component
 
         $this->filterDistrictId = $this->district_id;
 
-        if ($this->district_id || $this->blockurban || $this->subdivision_id || $this->gp_ward) {
+        // Block/Municipality is mandatory before showing any data.
+        if (!empty($this->blockurban)) {
             $this->fetchReportData();
         } else {
             $this->showReport = false;
@@ -248,7 +251,8 @@ class AyApplicantListReport extends Component
 
         $this->filterDistrictId = $this->district_id;
 
-        if ($this->district_id || $this->blockurban || $this->subdivision_id || $this->gp_ward) {
+        // Block/Municipality is mandatory before showing any data.
+        if (!empty($this->blockurban)) {
             $this->fetchReportData();
         } else {
             $this->showReport = false;
@@ -648,7 +652,7 @@ class AyApplicantListReport extends Component
     {
         $records = collect();
 
-        if ($this->showReport && (!empty($this->district_id) || !empty($this->blockurban) || !empty($this->subdivision_id) || !empty($this->gp_ward))) {
+        if ($this->showReport && !empty($this->blockurban)) {
             $this->ensureMapsLoaded();
 
             try {
