@@ -342,7 +342,7 @@ class ApplicationStatusSearch extends Component
             return;
         }
 
-        $results = $allResults->sortBy('family_id');
+        $results = $allResults->sortBy('family_id')->values();
 
         // Gather all unique codes/IDs for bulk pre-fetching (avoids queries in foreach loop)
         $districtCodes = $results->pluck('lgd_district_code')
