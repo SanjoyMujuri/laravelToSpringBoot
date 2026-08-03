@@ -174,6 +174,14 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 $query->where('tmp_application_id', $appId)
                     ->orWhere('id', $appId);
             })
+                ->select([
+                    'id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'application_status',
+                    'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address',
+                    'has_digital_ration_card', 'ration_card_household_id', 'no_of_illiterate_adults',
+                    'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb',
+                    'next_level_role_id', 'created_by_dist_code', 'created_by_local_body_code',
+                    'app_serial', 'create_mode', 'lifting_monthly_ration'
+                ])
                 ->first();
 
             if (! $family) {
@@ -306,6 +314,20 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', false)
+                ->select([
+                    'id', 'member_name', 'aadhaar_no', 'mobile_no', 'date_of_birth', 'gender',
+                    'digital_ration_card_no', 'digital_ration_card_type', 'has_digital_ration_card',
+                    'social_category', 'religion', 'is_disabled', 'disability_percentage', 'disability_cert_no',
+                    'bank_name', 'bank_account_no', 'ifsc_code', 'epic_no', 'assembly_constituency_no', 'part_no',
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no',
+                    'sir2026tribunal_status', 'sir2026case_details', 'has_four_wheeler', 'vehicle_count',
+                    'vehicle_registration_no', 'vehicle_model', 'has_health_insurance', 'health_insurance_type',
+                    'health_insurance_sum_assured', 'health_insurance_annual_premium', 'insurance_no',
+                    'literacy_status', 'highest_educational_qualifications', 'pays_income_or_professional_tax',
+                    'has_pan_card', 'pan_no', 'pan_name', 'holds_constitutional_post', 'constitutional_post_member_no',
+                    'is_registered_gst', 'gstin', 'is_govt_pensioner', 'govt_pensioner_member_no',
+                    'applying_for_annapurna_bhandar', 'has_three_pucca_rooms', 'owns_land', 'landholding_size_decimals'
+                ])
                 ->first();
 
             if ($hof) {
@@ -481,6 +503,19 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->where('is_hof', false)
                 ->where('is_deleted', false)
                 ->orderBy('id', 'asc')
+                ->select([
+                    'id', 'member_name', 'date_of_birth', 'gender', 'relation_with_head_of_family',
+                    'aadhaar_no', 'religion', 'mobile_no', 'applying_for_annapurna_bhandar', 'epic_no',
+                    'assembly_constituency_no', 'part_no', 'is_disabled', 'disability_percentage', 'disability_cert_no',
+                    'is_child', 'school_grade', 'school_name', 'school_type', 'school_type_other',
+                    'vaccination_card_id', 'vaccination_status', 'vaccination_skip_reason_or_date',
+                    'has_digital_ration_card', 'digital_ration_card_no', 'digital_ration_card_type',
+                    'lifting_monthly_ration', 'has_health_insurance', 'health_insurance_type',
+                    'health_insurance_annual_premium', 'health_insurance_sum_assured', 'insurance_no',
+                    'has_pan_card', 'pan_name', 'pan_no', 'literacy_status', 'highest_educational_qualifications',
+                    'caa_application_status', 'caa_application_no', 'caa_certificate_no',
+                    'sir2026tribunal_status', 'sir2026case_details'
+                ])
                 ->get();
 
             $members = [];
@@ -978,6 +1013,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                 ->where('family_id', $familyId)
                 ->where('is_hof', true)
                 ->where('is_deleted', false)
+                ->select('id')
                 ->first();
 
             if ($hofMember) {
@@ -1397,6 +1433,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
                         ->where('family_id', $familyId)
                         ->where('aadhaar_no', $member['aadhaar'])
                         ->where('is_deleted', false)
+                        ->select('id')
                         ->first();
                     if ($dbMember) {
                         $memberId = $dbMember->id;
@@ -1428,6 +1465,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         $existing = DB::connection($this->conn)->table('dbt_apy.member_other_ids')
             ->where('lgd_district_code', $lgdDistrictCode)
             ->where('family_member_id', $memberId)
+            ->select('id', 'id_type', 'id_no', 'issue_date', 'issuing_authority', 'is_deleted', 'lgd_district_code')
             ->get()
             ->keyBy('id_type');
 
@@ -1745,7 +1783,7 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
         if ($this->familyId) {
             $query->where('family_id', '!=', $this->familyId);
         }
-        $record = $query->first();
+        $record = $query->select('member_name')->first();
         if (! $record) {
             return true;
         }

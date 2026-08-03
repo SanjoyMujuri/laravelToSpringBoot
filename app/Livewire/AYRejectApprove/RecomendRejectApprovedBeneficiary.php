@@ -93,6 +93,12 @@ class RecomendRejectApprovedBeneficiary extends Component
                 $this->hasSearched = false;
                 return;
             }
+        } elseif ($this->searchType === 'app_id') {
+            if (strlen($value) !== 12) {
+                $this->addError('search_value', 'Application ID must be exactly 12 characters.');
+                $this->hasSearched = false;
+                return;
+            }
         }
 
         $this->hasSearched = true;
