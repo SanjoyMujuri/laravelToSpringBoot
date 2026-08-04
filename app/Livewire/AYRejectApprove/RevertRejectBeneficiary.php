@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Illuminate\Support\Facades\Route;
 
 class RevertRejectBeneficiary extends Component
 {
@@ -43,6 +44,8 @@ class RevertRejectBeneficiary extends Component
 
     public string $connRead = '';
     public string $connWrite = '';
+    public string $routeName = '';
+    public string $next_level_role_id = '';
 
     protected $queryString = [
         'page' => ['except' => 1],
@@ -66,6 +69,14 @@ class RevertRejectBeneficiary extends Component
 
         $this->connRead = ZoneDB::getReadConnection($this->district_id);
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+
+        $this->routeName = Route::currentRouteName();
+
+        if ($this->routeName == 'ay-revert-exception-beneficiary') {
+            $this->next_level_role_id = '[13,15,18]';
+        } else {
+            $this->next_level_role_id = '<0';
+        }
     }
 
 
@@ -514,7 +525,13 @@ class RevertRejectBeneficiary extends Component
                     ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
                     ->where('f.lgd_district_code', $this->district_id)
                     ->where('fm.lgd_district_code', $this->district_id)
-                    ->where('fm.next_level_role_id', '<', 0)
+                    ->where(function ($q) {
+                        if ($this->next_level_role_id === '[13,15,18]') {
+                            $q->whereIn('fm.next_level_role_id', [13, 15, 18]);
+                        } else {
+                            $q->whereRaw('fm.next_level_role_id < 0');
+                        }
+                    })
                     ->where('fm.is_deleted', false)
                     ->where('f.is_deleted', false);
 
