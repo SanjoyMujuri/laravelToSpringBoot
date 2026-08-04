@@ -86,7 +86,7 @@ class GpWardWiseEnquiryQueueReport extends Component
         try {
             $connection = ZoneDB::getReadConnection($this->district_id);
             $countSql = "
-                SELECT COUNT(*) as total FROM (
+                SELECT COUNT(1) as total FROM (
                     SELECT f.id
                     FROM dbt_apy.families f
                     JOIN LATERAL (
