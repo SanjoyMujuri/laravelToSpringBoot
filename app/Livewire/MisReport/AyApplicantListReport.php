@@ -323,8 +323,9 @@ class AyApplicantListReport extends Component
             ->table('dbt_apy.families as f')
             ->join('dbt_apy.family_members as fm', function ($join) {
                 $join->on('f.id', '=', 'fm.family_id')
-                     ->on('f.lgd_district_code', '=', 'fm.lgd_district_code');
+                    ->on('f.lgd_district_code', '=', 'fm.lgd_district_code');
             })
+            ->where('fm.next_level_role_id', '<>', '0')
             ->where('fm.is_deleted', false)
             ->where('fm.applying_for_annapurna_bhandar', true);
 
