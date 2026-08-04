@@ -20,6 +20,8 @@ class FilterLgdMaster extends Component
     public $show_date_range = 0;
     public $date_type = null;
     public $filter_date = null;
+    public $min_date = '2026-06-05';
+    public $max_date = null;
     /** Optional session key passed by parent pages to persist/restore the chosen LGD filter. */
     public $session_key = null;
     public $visible = [
@@ -33,13 +35,15 @@ class FilterLgdMaster extends Component
         'resetChildFilters' => 'resetFilters',
     ];
 
-    public function mount($button_show = null, $entry_by_filter = false, $session_key = null, $show_date_range = 0)
+    public function mount($button_show = null, $entry_by_filter = false, $session_key = null, $show_date_range = 0, $min_date = '2026-06-05', $max_date = null)
     {
         $select_lgd = session('lgd_session');
         $this->button_show    = $button_show;
         $this->entry_by_filter = $entry_by_filter;
         $this->session_key    = $session_key;
         $this->show_date_range = $show_date_range;
+        $this->min_date       = $min_date ?? '2026-06-05';
+        $this->max_date       = $max_date ?? date('Y-m-d', strtotime('-1 day'));
 
         $login_type = null;
         if (!empty($select_lgd['office_type_id'])) {
@@ -255,8 +259,67 @@ class FilterLgdMaster extends Component
         // ]);
     }
 
+    public function updatedFilterDate($value)
+    {
+        if (!empty($value)) {
+            $parts = explode('-', $value);
+            if (isset($parts[0]) && strlen($parts[0]) > 4) {
+                $parts[0] = substr($parts[0], 0, 4);
+                $this->filter_date = implode('-', $parts);
+            }
+        }
+    }
+
     public function applyFilters()
     {
+        $this->resetErrorBag();
+
+        if (!empty($this->filter_date) && empty($this->date_type)) {
+            $msg = 'Please select Date Condition (After Date or Before Date).';
+            $this->addError('date_type', $msg);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+            $this->dispatch('hideLoader');
+            return;
+        }
+
+        if (!empty($this->date_type) && empty($this->filter_date)) {
+            $msg = 'Please select a valid Date.';
+            $this->addError('filter_date', $msg);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+            $this->dispatch('hideLoader');
+            return;
+        }
+
+        if (!empty($this->filter_date)) {
+            $minDate = $this->min_date ?? '2026-06-05';
+            $maxDate = $this->max_date ?? date('Y-m-d', strtotime('-1 day'));
+
+            $timestamp = strtotime($this->filter_date);
+            if ($timestamp === false || strlen((string)$this->filter_date) > 10) {
+                $msg = 'Invalid date format. Please select a valid date.';
+                $this->addError('filter_date', $msg);
+                $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+                $this->dispatch('hideLoader');
+                return;
+            }
+
+            if ($this->filter_date < $minDate) {
+                $msg = 'Date cannot be before ' . date('d-m-Y', strtotime($minDate)) . '.';
+                $this->addError('filter_date', $msg);
+                $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+                $this->dispatch('hideLoader');
+                return;
+            }
+
+            if ($this->filter_date > $maxDate) {
+                $msg = 'Date cannot be today or in the future. Maximum allowed date is ' . date('d-m-Y', strtotime($maxDate)) . '.';
+                $this->addError('filter_date', $msg);
+                $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+                $this->dispatch('hideLoader');
+                return;
+            }
+        }
+
         $this->dispatch('filtersApplied', [
             'district_id'    => $this->selectedDistrict,
             'rural_urban'    => $this->selectedRuralurban,
@@ -273,7 +336,7 @@ class FilterLgdMaster extends Component
 
     public function resetFilters()
     {
-        // dd('ok');
+        $this->resetErrorBag();
         $this->selectedDistrict = null;
         $this->selectedRuralurban = null;
         $this->selectedSubdivision = null;
