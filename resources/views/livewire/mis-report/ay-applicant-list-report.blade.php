@@ -6,7 +6,7 @@
     </div>
 
     {{-- LGD Master Location Filter Component --}}
-    <livewire:filter-lgd-master :button_show="1" />
+    <livewire:filter-lgd-master :button_show="1" :show_date_range="1" />
 
     @if ($showReport)
         {{-- Report Action Cards --}}

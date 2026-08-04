@@ -66,6 +66,16 @@
                 <option value="Citizen">Citizen</option>
             </x-form.select>
         @endif
+
+        @if ($show_date_range == 1 || $show_date_range === true || $show_date_range == '1')
+            <x-form.select name="date_type" label="Date Condition" wire:model="date_type">
+                <option value="">--Select Condition--</option>
+                <option value="after">After Date</option>
+                <option value="before">Before Date</option>
+            </x-form.select>
+
+            <x-form.input type="date" name="filter_date" label="Select Date (Optional)" wire:model="filter_date" />
+        @endif
         
         @if ($button_show == 1)
             <div class="flex items-center mt-6 gap-3">

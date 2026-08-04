@@ -17,6 +17,9 @@ class FilterLgdMaster extends Component
     public $button_show;
     public $entry_by_filter = false;
     public $entry_by = 'All';
+    public $show_date_range = 0;
+    public $date_type = null;
+    public $filter_date = null;
     /** Optional session key passed by parent pages to persist/restore the chosen LGD filter. */
     public $session_key = null;
     public $visible = [
@@ -30,12 +33,13 @@ class FilterLgdMaster extends Component
         'resetChildFilters' => 'resetFilters',
     ];
 
-    public function mount($button_show = null, $entry_by_filter = false, $session_key = null)
+    public function mount($button_show = null, $entry_by_filter = false, $session_key = null, $show_date_range = 0)
     {
         $select_lgd = session('lgd_session');
         $this->button_show    = $button_show;
         $this->entry_by_filter = $entry_by_filter;
         $this->session_key    = $session_key;
+        $this->show_date_range = $show_date_range;
 
         $login_type = null;
         if (!empty($select_lgd['office_type_id'])) {
@@ -260,6 +264,8 @@ class FilterLgdMaster extends Component
             'blockurban'     => $this->selectedBlockurban,
             'gp_ward'        => $this->selectedGpWard,
             'entry_by'       => $this->entry_by,
+            'date_type'      => $this->date_type,
+            'filter_date'    => $this->filter_date,
         ]);
         
         $this->dispatch('hideLoader');
@@ -273,6 +279,8 @@ class FilterLgdMaster extends Component
         $this->selectedSubdivision = null;
         $this->selectedBlockurban = null;
         $this->selectedGpWard = null;
+        $this->date_type = null;
+        $this->filter_date = null;
         $this->blocks = [];
         $this->urbanbodys = [];
         $this->subdivisions = [];
@@ -348,6 +356,8 @@ class FilterLgdMaster extends Component
             'blockurban'     => $this->selectedBlockurban  ?? null,
             'gp_ward'        => null,
             'entry_by'       => 'All',
+            'date_type'      => null,
+            'filter_date'    => null,
             'is_reset'       => true,
         ]);
     }

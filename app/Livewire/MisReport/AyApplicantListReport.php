@@ -22,6 +22,8 @@ class AyApplicantListReport extends Component
     public $subdivision_id = null;
     public $blockurban = null;
     public $gp_ward = null;
+    public $date_type = null;
+    public $filter_date = null;
 
     // -- Session-locked district & selected filter district --
     public $sessionDistrictId = null;
@@ -214,7 +216,8 @@ class AyApplicantListReport extends Component
             || !empty($filters['rural_urban'])
             || !empty($filters['subdivision_id'])
             || !empty($filters['blockurban'])
-            || !empty($filters['gp_ward']);
+            || !empty($filters['gp_ward'])
+            || !empty($filters['filter_date']);
 
         if (!$hasAnyFilter) {
             $this->showReport = false;
@@ -237,6 +240,8 @@ class AyApplicantListReport extends Component
         $this->subdivision_id = !empty($filters['subdivision_id']) ? (int) $filters['subdivision_id'] : null;
         $this->blockurban = !empty($filters['blockurban']) ? (int) $filters['blockurban'] : null;
         $this->gp_ward = !empty($filters['gp_ward']) ? (int) $filters['gp_ward'] : null;
+        $this->date_type = !empty($filters['date_type']) ? $filters['date_type'] : null;
+        $this->filter_date = !empty($filters['filter_date']) ? $filters['filter_date'] : null;
 
         $this->filterDistrictId = $this->district_id;
 
@@ -259,6 +264,8 @@ class AyApplicantListReport extends Component
         $this->subdivision_id = null;
         $this->blockurban = null;
         $this->gp_ward = null;
+        $this->date_type = null;
+        $this->filter_date = null;
 
         $this->applySessionLgd();
 
@@ -328,6 +335,14 @@ class AyApplicantListReport extends Component
             ->where('fm.next_level_role_id', '<>', '0')
             ->where('fm.is_deleted', false)
             ->where('fm.applying_for_annapurna_bhandar', true);
+
+        if (!empty($this->filter_date) && !empty($this->date_type)) {
+            if ($this->date_type === 'before') {
+                $query->whereDate('f.created_at', '<=', $this->filter_date);
+            } elseif ($this->date_type === 'after') {
+                $query->whereDate('f.created_at', '>=', $this->filter_date);
+            }
+        }
 
         if (!empty($this->gp_ward)) {
             $query->where('f.lgd_gp_ward_code', (int) $this->gp_ward);
