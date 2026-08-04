@@ -43,7 +43,7 @@ class FilterLgdMaster extends Component
         $this->session_key    = $session_key;
         $this->show_date_range = $show_date_range;
         $this->min_date       = $min_date ?? '2026-06-05';
-        $this->max_date       = $max_date ?? date('Y-m-d', strtotime('-1 day'));
+        $this->max_date       = $max_date ?? date('Y-m-d');
 
         $login_type = null;
         if (!empty($select_lgd['office_type_id'])) {
@@ -292,7 +292,7 @@ class FilterLgdMaster extends Component
 
         if (!empty($this->filter_date)) {
             $minDate = $this->min_date ?? '2026-06-05';
-            $maxDate = $this->max_date ?? date('Y-m-d', strtotime('-1 day'));
+            $maxDate = $this->max_date ?? date('Y-m-d');
 
             $timestamp = strtotime($this->filter_date);
             if ($timestamp === false || strlen((string)$this->filter_date) > 10) {
@@ -312,7 +312,7 @@ class FilterLgdMaster extends Component
             }
 
             if ($this->filter_date > $maxDate) {
-                $msg = 'Date cannot be today or in the future. Maximum allowed date is ' . date('d-m-Y', strtotime($maxDate)) . '.';
+                $msg = 'Date cannot be a future date. Maximum allowed date is ' . date('d-m-Y', strtotime($maxDate)) . '.';
                 $this->addError('filter_date', $msg);
                 $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
                 $this->dispatch('hideLoader');

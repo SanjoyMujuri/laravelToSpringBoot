@@ -74,7 +74,7 @@
                 <option value="before">Before Date</option>
             </x-form.select>
 
-            <x-form.input type="date" name="filter_date" label="Select Date (Optional)" wire:model.blur="filter_date" min="{{ $min_date }}" max="{{ $max_date }}" oninput="if(this.value.length > 10) this.value = this.value.slice(0, 10);" />
+            <x-form.input type="date" name="filter_date" label="Select Date (Optional)" wire:model="filter_date" min="{{ $min_date }}" max="{{ $max_date }}" onkeydown="return false;" onclick="this.showPicker ? this.showPicker() : null" />
         @endif
         
         @if ($button_show == 1)
