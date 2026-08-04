@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AadhaarCheckerController;
 use App\Http\Controllers\AnnapurnaMISController;
+use App\Http\Controllers\AnnapurnaYojanaApproverController;
 use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
@@ -292,6 +293,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/heldup-family', 'heldupFamily')->name('annapurna-yojana.heldup-family');
         Route::post('annapurna-yojana-verification/confirm-verification', 'confirmVerification')->name('annapurna-yojana.confirm-verification');
         Route::post('annapurna-yojana-verification/recommend-enquiry', 'recommendForEnquiry')->name('annapurna-yojana.recommend-enquiry');
+    });
+
+    Route::controller(AnnapurnaYojanaApproverController::class)->group(function () {
+        Route::get('annapurna-yojana-temporary-hold-up', 'approverIndex')->name('annapurna-yojana-temporary-hold-up');
     });
 
     Route::get('annapurna-yojana-verification/local-revert-documents', \App\Livewire\ProcessApplication\LocalRevertDocumentsList::class)->name('annapurna-yojana.local-revert-documents');
