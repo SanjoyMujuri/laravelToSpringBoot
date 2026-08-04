@@ -42,6 +42,36 @@ class SubmittedApplicationsList extends Component
 
     protected $conn;
 
+    protected function getReadConnections(): array
+    {
+        if ($this->filterDistrict) {
+            try {
+                return [ZoneDB::getReadConnection((int) $this->filterDistrict)];
+            } catch (\Exception $e) {
+                return [config('zone_database.zones.' . config('zone_database.default_zone', 'zone1') . '.zone_read', 'pgsql')];
+            }
+        }
+
+        $connections = [];
+        try {
+            $activeZones = ZoneDB::activeZones();
+            foreach ($activeZones as $zone) {
+                $connName = config("zone_database.zones.{$zone}.zone_read");
+                if ($connName && !in_array($connName, $connections)) {
+                    $connections[] = $connName;
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error('Error resolving active zone connections: ' . $e->getMessage());
+        }
+
+        if (empty($connections)) {
+            $connections[] = ZoneDB::getReadConnection();
+        }
+
+        return $connections;
+    }
+
     #[On('filtersApplied')]
     public function filtersApplied(array $filters): void
     {
@@ -54,7 +84,7 @@ class SubmittedApplicationsList extends Component
 
         try {
             if ($this->filterDistrict) {
-                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+                $this->conn = ZoneDB::getReadConnection((int) $this->filterDistrict);
             } else {
                 $this->conn = ZoneDB::getReadConnection();
             }
@@ -72,7 +102,30 @@ class SubmittedApplicationsList extends Component
             $this->familyMembers = [];
         } else {
             $this->expandedFamilyId = $familyId;
-            $query = DB::connection($this->conn)
+
+            $conn = null;
+            if (!empty($lgdDistrictCode)) {
+                try {
+                    $conn = ZoneDB::getReadConnection((int) $lgdDistrictCode);
+                } catch (\Exception $e) {
+                }
+            }
+
+            if (!$conn) {
+                $connections = $this->getReadConnections();
+                foreach ($connections as $c) {
+                    if (DB::connection($c)->table('dbt_apy.family_members')->where('family_id', $familyId)->exists()) {
+                        $conn = $c;
+                        break;
+                    }
+                }
+            }
+
+            if (!$conn) {
+                $conn = $this->conn;
+            }
+
+            $query = DB::connection($conn)
                 ->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
                 ->where('is_deleted', false)
@@ -92,7 +145,7 @@ class SubmittedApplicationsList extends Component
     {
         try {
             if ($this->filterDistrict) {
-                $this->conn = ZoneDB::getReadConnection($this->filterDistrict);
+                $this->conn = ZoneDB::getReadConnection((int) $this->filterDistrict);
             } else {
                 $this->conn = ZoneDB::getReadConnection();
             }
@@ -248,18 +301,45 @@ class SubmittedApplicationsList extends Component
             f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar, f.create_mode 
             from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id > 0 " . $whereCon;
 
-        // Count for pagination
+        $connections = $this->getReadConnections();
+
+        // Count for pagination across active connection(s)
         $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id > 0 ' . $whereCon;
-        $totalResult = DB::connection($this->conn)->select($countSql);
-        $total = $totalResult[0]->total ?? 0;
+
+        $total = 0;
+        foreach ($connections as $connection) {
+            try {
+                $totalResult = DB::connection($connection)->select($countSql);
+                $total += ($totalResult[0]->total ?? 0);
+            } catch (\Exception $e) {
+                Log::error("Error getting count from connection {$connection}: " . $e->getMessage());
+            }
+        }
 
         // Paginated results
         $page = method_exists($this, 'getPage') ? $this->getPage() : ($this->page ?? 1);
-        $perPage = $this->perPage;
+        $perPage = (int) $this->perPage;
         $offset = ($page - 1) * $perPage;
 
-        $sql = $baseSql . " ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
-        $items = DB::connection($this->conn)->select($sql);
+        if (count($connections) === 1) {
+            $sql = $baseSql . " ORDER BY f.created_at ASC LIMIT $perPage OFFSET $offset";
+            $items = DB::connection($connections[0])->select($sql);
+        } else {
+            $fetchLimit = $offset + $perPage;
+            $sql = $baseSql . " ORDER BY f.created_at ASC LIMIT $fetchLimit";
+            $allItems = collect();
+            foreach ($connections as $connection) {
+                try {
+                    $results = DB::connection($connection)->select($sql);
+                    $allItems = $allItems->concat($results);
+                } catch (\Exception $e) {
+                    Log::error("Error fetching items from connection {$connection}: " . $e->getMessage());
+                }
+            }
+            $items = $allItems->sortBy(function ($item) {
+                return $item->created_at ?? '';
+            })->slice($offset, $perPage)->values()->all();
+        }
 
         $submissions = new LengthAwarePaginator(
             $items,
@@ -271,19 +351,30 @@ class SubmittedApplicationsList extends Component
 
         return view('livewire.process-application.submitted-applications-list', [
             'submissions' => $submissions,
-            // 'conn' => $this->conn,
         ]);
     }
+
     public function downloadApplication($familyId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')->where('id', $familyId)->where('is_deleted', false)->first();
+            $conn = null;
+            $family = null;
+            $connections = $this->getReadConnections();
+            foreach ($connections as $c) {
+                $f = DB::connection($c)->table('dbt_apy.families')->where('id', $familyId)->where('is_deleted', false)->first();
+                if ($f) {
+                    $conn = $c;
+                    $family = $f;
+                    break;
+                }
+            }
+
             if (!$family) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
                 return;
             }
 
-            $members = DB::connection($this->conn)->table('dbt_apy.family_members')
+            $members = DB::connection($conn)->table('dbt_apy.family_members')
                 ->where('lgd_district_code', $family->lgd_district_code)
                 ->where('family_id', $familyId)
                 ->where('is_deleted', false)
@@ -345,11 +436,11 @@ class SubmittedApplicationsList extends Component
             $formData['gpward'] = $family->lgd_gp_ward_code ?? null;
 
             if ($hof) {
-                $hofData = $this->mapHofData($hof, $family);
+                $hofData = $this->mapHofData($hof, $family, $conn);
                 $formData = array_merge($formData, $hofData);
             }
 
-            $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code ?? null);
+            $mappedMembers = $this->mapMembersData($otherMembers, $family->lgd_district_code ?? null, $conn);
 
             // Format Application ID
             $appSerialDisplay = $family->tmp_application_id ?? 'N/A';
@@ -398,8 +489,9 @@ class SubmittedApplicationsList extends Component
         return \App\Helpers\PdfReceiptHelper::parseAddress($addressStr);
     }
 
-    private function mapHofData($hof, $family)
+    private function mapHofData($hof, $family, $conn = null)
     {
+        $conn = $conn ?? $this->conn;
         $blankToNull = function ($val) {
             return ($val === '' || $val === null) ? null : $val;
         };
@@ -444,7 +536,7 @@ class SubmittedApplicationsList extends Component
             'hof_dbt_benefits' => 'No',
         ];
 
-        $hofEmp = DB::connection($this->conn)->table('dbt_apy.member_employment_natures')
+        $hofEmp = DB::connection($conn)->table('dbt_apy.member_employment_natures')
             ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', false)
@@ -482,7 +574,7 @@ class SubmittedApplicationsList extends Component
             $data['hof_employment_nature'] = implode(', ', $natures);
         }
 
-        $hofSchemesRaw = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes')
+        $hofSchemesRaw = DB::connection($conn)->table('dbt_apy.member_govt_schemes')
             ->where('lgd_district_code', $family->lgd_district_code)
             ->where('family_member_id', $hof->id)
             ->where('is_deleted', 0)
@@ -520,15 +612,16 @@ class SubmittedApplicationsList extends Component
         return $data;
     }
 
-    private function mapMembersData($otherMembers, $districtCode = null)
+    private function mapMembersData($otherMembers, $districtCode = null, $conn = null)
     {
+        $conn = $conn ?? $this->conn;
         $memberIds = collect($otherMembers)->pluck('id')->toArray();
 
         $allMemberEmp = collect();
         $allMemberSchemes = collect();
 
         if (!empty($memberIds)) {
-            $empQuery = DB::connection($this->conn)->table('dbt_apy.member_employment_natures');
+            $empQuery = DB::connection($conn)->table('dbt_apy.member_employment_natures');
             if ($districtCode) {
                 $empQuery->where('lgd_district_code', $districtCode);
             }
@@ -558,7 +651,7 @@ class SubmittedApplicationsList extends Component
                 ->get()
                 ->keyBy('family_member_id');
 
-            $schemesQuery = DB::connection($this->conn)->table('dbt_apy.member_govt_schemes');
+            $schemesQuery = DB::connection($conn)->table('dbt_apy.member_govt_schemes');
             if ($districtCode) {
                 $schemesQuery->where('lgd_district_code', $districtCode);
             }
@@ -672,10 +765,18 @@ class SubmittedApplicationsList extends Component
     public function edit($familyId)
     {
         try {
-            $family = DB::connection($this->conn)->table('dbt_apy.families')
-                ->where('id', $familyId)
-                ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'lifting_monthly_ration', 'next_level_role_id')
-                ->first();
+            $connections = $this->getReadConnections();
+            $family = null;
+            foreach ($connections as $c) {
+                $f = DB::connection($c)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->select('id', 'tmp_application_id', 'total_family_members', 'is_agreed', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'address', 'no_of_illiterate_adults', 'no_of_literate_adults', 'total_annual_family_income', 'area_type', 'ulb', 'lifting_monthly_ration', 'next_level_role_id')
+                    ->first();
+                if ($f) {
+                    $family = $f;
+                    break;
+                }
+            }
 
             if (!$family || $family->next_level_role_id != 10) {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
