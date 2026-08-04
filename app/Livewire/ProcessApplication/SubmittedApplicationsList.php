@@ -298,13 +298,17 @@ class SubmittedApplicationsList extends Component
 
         $baseSql = "SELECT f.id as family_id, 
             CASE WHEN f.app_serial IS NOT NULL THEN CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text) ELSE f.tmp_application_id::text END as application_id, 
-            f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, fm.member_name as hof_name, fm.mobile_no as contact_no, fm.aadhaar_no as hof_aadhaar, f.create_mode 
-            from dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id > 0 " . $whereCon;
+            f.created_at, f.updated_at, f.lgd_district_code, f.lgd_block_mc_code, f.lgd_gp_ward_code, 
+            (SELECT fm.member_name FROM dbt_apy.family_members fm WHERE fm.family_id = f.id AND fm.is_hof = true AND fm.is_deleted = false LIMIT 1) as hof_name,
+            (SELECT fm.mobile_no FROM dbt_apy.family_members fm WHERE fm.family_id = f.id AND fm.is_hof = true AND fm.is_deleted = false LIMIT 1) as contact_no,
+            (SELECT fm.aadhaar_no FROM dbt_apy.family_members fm WHERE fm.family_id = f.id AND fm.is_hof = true AND fm.is_deleted = false LIMIT 1) as hof_aadhaar,
+            f.create_mode 
+            from dbt_apy.families as f where f.is_deleted = false and f.next_level_role_id <> 0 " . $whereCon;
 
         $connections = $this->getReadConnections();
 
         // Count for pagination across active connection(s)
-        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f inner join dbt_apy.family_members as fm on fm.family_id = f.id where fm.is_hof = true and fm.is_deleted = false  and f.next_level_role_id > 0 ' . $whereCon;
+        $countSql = 'SELECT COUNT(1) as total FROM dbt_apy.families as f WHERE f.is_deleted = false AND f.next_level_role_id <> 0 ' . $whereCon;
 
         $total = 0;
         foreach ($connections as $connection) {
