@@ -297,6 +297,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::controller(AnnapurnaYojanaApproverController::class)->group(function () {
         Route::get('annapurna-yojana-temporary-hold-up', 'approverIndex')->name('annapurna-yojana-temporary-hold-up');
+        Route::post('annapurna-yojana-temporary-hold-up/action', 'AYTempHoldApprover')->name('annapurna-yojana.temp-hold-approver');
     });
 
     Route::get('annapurna-yojana-verification/local-revert-documents', \App\Livewire\ProcessApplication\LocalRevertDocumentsList::class)->name('annapurna-yojana.local-revert-documents');

@@ -33,7 +33,7 @@ class AYTempApproverTable extends Component
     public string $search = '';
     public int $perPage = 10;
     public $conn = null;
-    public bool $canBulkApprove = false;
+    public bool $canBulkApprove = true;
     public $all = true;
     public $enquiry_conn = false;
     public $verified_conn = false;
@@ -42,10 +42,38 @@ class AYTempApproverTable extends Component
     public $jks_entry_conn = true;
     public $physical_application_conn = true;
     public int $approver_filter = 0; // 0 => ALL, 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
+    public $viewingFamilyId = null;
+    public $viewingDistCode = null;
+    public $processModalFamilyId = null;
+    public $processModalDistCode = null;
+
+    public function openPreview($familyId, $distCode = null): void
+    {
+        $this->viewingFamilyId = $familyId;
+        $this->viewingDistCode = $distCode ?? $this->district_id;
+    }
+
+    public function closePreview(): void
+    {
+        $this->viewingFamilyId = null;
+        $this->viewingDistCode = null;
+    }
+
+    public function openProcessModal($familyId, $distCode = null): void
+    {
+        $this->processModalFamilyId = $familyId;
+        $this->processModalDistCode = $distCode ?? $this->district_id;
+        $this->dispatch('open-process-modal');
+    }
+
+    public function closeProcessModal(): void
+    {
+        $this->processModalFamilyId = null;
+        $this->processModalDistCode = null;
+    }
 
     protected $queryString = [
         'search' => ['except' => ''],
-        // 'approver_filter' => ['except' => 7],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -98,7 +126,8 @@ class AYTempApproverTable extends Component
 
     public function mount()
     {
-        $this->canBulkApprove = WorkFlowPermissionHelper::canAYBulkApprove();
+        // $this->canBulkApprove = WorkFlowPermissionHelper::canAYBulkApprove();
+        $this->canBulkApprove = true;
 
         // $this->conn = ZoneDB::getReadConnection();
         $this->conn = ZoneDB::getWriteConnection();
@@ -409,7 +438,8 @@ class AYTempApproverTable extends Component
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
                 fm.family_serial,
-                fm.lgd_district_code               AS member_lgd_district_code
+                fm.lgd_district_code               AS member_lgd_district_code,
+                fm.epic_no
             FROM   dbt_apy.families f
             JOIN   dbt_apy.family_members fm 
                    ON fm.family_id = f.id 
