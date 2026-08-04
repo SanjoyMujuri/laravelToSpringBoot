@@ -48,7 +48,9 @@ class AyApplicantListReport extends Component
         $this->applySessionLgd();
         $this->filterDistrictId = $this->district_id;
 
-        if ($this->district_id || $this->blockurban || $this->subdivision_id || $this->gp_ward) {
+        // Only auto-load if Block/Municipality is already set (e.g. Verifier with session-locked block).
+        // Approver must explicitly select a Block/Municipality before data appears.
+        if (!empty($this->blockurban)) {
             $this->fetchReportData();
         }
     }
@@ -186,10 +188,10 @@ class AyApplicantListReport extends Component
         $rules = [];
         $messages = [];
 
-        if ($visibleDistrict) {
-            $rules['district_id'] = 'required';
-            $messages['district_id.required'] = 'The District field is required.';
-        }
+        // District is always required for all roles (including Verifier and Approver)
+        $rules['district_id'] = 'required';
+        $messages['district_id.required'] = 'The District field is required.';
+
         if ($visibleRuralUrban) {
             $rules['rural_urban'] = 'required';
             $messages['rural_urban.required'] = 'The Rural / Urban field is required.';
@@ -198,13 +200,26 @@ class AyApplicantListReport extends Component
             $rules['subdivision_id'] = 'required';
             $messages['subdivision_id.required'] = 'The Subdivision field is required.';
         }
-        if ($visibleBlock) {
-            $rules['blockurban'] = 'required';
-            $messages['blockurban.required'] = match (true) {
-                $ruralUrbanVal == 1 => 'The Municipality field is required.',
-                $ruralUrbanVal == 2 => 'The Block field is required.',
-                default => 'The Block / Municipality field is required.',
-            };
+
+        // Block/Municipality is always required for all roles (including Verifier and Approver)
+        $rules['blockurban'] = 'required';
+        $messages['blockurban.required'] = match (true) {
+            $ruralUrbanVal == 1 => 'The Municipality field is required.',
+            $ruralUrbanVal == 2 => 'The Block field is required.',
+            default => 'The Block / Municipality field is required.',
+        };
+
+        // If all meaningful filter fields are empty, the user hit Reset — silently clear and return.
+        $hasAnyFilter = !empty($filters['district_id'])
+            || !empty($filters['rural_urban'])
+            || !empty($filters['subdivision_id'])
+            || !empty($filters['blockurban'])
+            || !empty($filters['gp_ward']);
+
+        if (!$hasAnyFilter) {
+            $this->showReport = false;
+            $this->totalRecords = 0;
+            return;
         }
 
         if (!empty($rules)) {
@@ -225,7 +240,8 @@ class AyApplicantListReport extends Component
 
         $this->filterDistrictId = $this->district_id;
 
-        if ($this->district_id || $this->blockurban || $this->subdivision_id || $this->gp_ward) {
+        // Block/Municipality is mandatory before showing any data.
+        if (!empty($this->blockurban)) {
             $this->fetchReportData();
         } else {
             $this->showReport = false;
@@ -248,7 +264,8 @@ class AyApplicantListReport extends Component
 
         $this->filterDistrictId = $this->district_id;
 
-        if ($this->district_id || $this->blockurban || $this->subdivision_id || $this->gp_ward) {
+        // Block/Municipality is mandatory before showing any data.
+        if (!empty($this->blockurban)) {
             $this->fetchReportData();
         } else {
             $this->showReport = false;
@@ -648,7 +665,7 @@ class AyApplicantListReport extends Component
     {
         $records = collect();
 
-        if ($this->showReport && (!empty($this->district_id) || !empty($this->blockurban) || !empty($this->subdivision_id) || !empty($this->gp_ward))) {
+        if ($this->showReport && !empty($this->blockurban)) {
             $this->ensureMapsLoaded();
 
             try {

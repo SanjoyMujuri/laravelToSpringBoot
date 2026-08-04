@@ -124,6 +124,28 @@ class TrackApplicantStatus extends Component
                 $this->addError('search_value', 'Mobile Number must be a 10-digit number.');
                 return false;
             }
+        } elseif ($type === 'epic_no') {
+            $val = strtoupper(trim($value));
+            if (empty($val)) {
+                $this->addError('search_value', 'Please enter EPIC Number.');
+                return false;
+            }
+            if (! preg_match('/[A-Z]/i', $val)) {
+                $this->addError('search_value', 'EPIC Number must contain letter prefix (e.g. WBG0145612).');
+                return false;
+            }
+            if (! preg_match('/[0-9]/', $val)) {
+                $this->addError('search_value', 'EPIC Number must contain numbers (e.g. WBG0145612).');
+                return false;
+            }
+            if (! preg_match('/^[A-Z0-9]+$/i', $val)) {
+                $this->addError('search_value', 'EPIC Number must be alphanumeric without special characters.');
+                return false;
+            }
+            if (strlen($val) < 8 || strlen($val) > 20) {
+                $this->addError('search_value', 'EPIC Number must be between 8 and 20 characters.');
+                return false;
+            }
         }
 
         return true;
@@ -220,7 +242,7 @@ class TrackApplicantStatus extends Component
             }
             return $formatted;
         } else {
-            // Search directly in family_members when searching by aadhaar_no or mobile_no
+            // Search directly in family_members when searching by aadhaar_no, mobile_no, or epic_no
             $query = DB::connection($connection)
                 ->table('dbt_apy.family_members as fm')
                 ->select([
@@ -228,6 +250,7 @@ class TrackApplicantStatus extends Component
                     'fm.member_name',
                     'fm.mobile_no',
                     'fm.aadhaar_no',
+                    'fm.epic_no',
                     'fm.created_by_dist_code',
                     'fm.lgd_district_code',
                     'fm.detail_status',
@@ -251,6 +274,14 @@ class TrackApplicantStatus extends Component
                 $query->where('fm.aadhaar_no', $value);
             } elseif ($type === 'mobile_no') {
                 $query->where('fm.mobile_no', $value);
+            } elseif ($type === 'epic_no') {
+                $cleanInput = strtoupper(trim($value));
+                $rawSearch = preg_replace('/[^A-Z0-9]/', '', $cleanInput);
+
+                $query->whereRaw(
+                    "(UPPER(TRIM(fm.epic_no)) = ? OR REGEXP_REPLACE(UPPER(TRIM(fm.epic_no)), '[^A-Z0-9]', '', 'g') = ?)",
+                    [$cleanInput, $rawSearch]
+                );
             }
 
             $results = $query->get();

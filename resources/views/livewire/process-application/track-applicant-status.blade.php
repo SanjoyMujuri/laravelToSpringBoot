@@ -60,6 +60,7 @@
                             <option value="aadhaar_no">Aadhaar Number</option>
                             <option value="mobile_no">Mobile Number</option>
                             <option value="application_id">Application ID</option>
+                             <option value="epic_no">EPIC No</option>
                         </select>
                     </div>
 
@@ -70,6 +71,8 @@
                             Aadhaar Number <span class="text-red-500">*</span>
                             @elseif($search_type === 'mobile_no')
                             Mobile Number <span class="text-red-500">*</span>
+                            @elseif($search_type === 'epic_no')
+                            EPIC No <span class="text-red-500">*</span>
                             @else
                             Application ID <span class="text-red-500">*</span>
                             @endif
@@ -81,12 +84,15 @@
                             @elseif($search_type==='mobile_no' )
                             maxlength="10"
                             oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
+                            @elseif($search_type==='epic_no' )
+                            maxlength="20"
+                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
                             @elseif($search_type==='application_id' )
                             maxlength="12"
                             oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
                             @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
+                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : ($search_type === 'epic_no' ? 'EPIC No (e.g. WBG0145612)' : 'Application ID')) }}">
                         <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
@@ -368,6 +374,17 @@
                 } else if (type === 'mobile_no' && val.length !== 10) {
                     if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
                     hasError = true;
+                } else if (type === 'epic_no') {
+                    if (!/[A-Za-z]/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must contain letter prefix (e.g. WBG0145612).';
+                        hasError = true;
+                    } else if (!/[0-9]/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must contain numbers (e.g. WBG0145612).';
+                        hasError = true;
+                    } else if (val.length < 8 || val.length > 20) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must be between 8 and 20 characters.';
+                        hasError = true;
+                    }
                 } else if (type === 'application_id' && val.length !== 12) {
                     if (errorValue) errorValue.innerText = 'Application ID must be 12 digits.';
                     hasError = true;
