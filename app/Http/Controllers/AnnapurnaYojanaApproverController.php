@@ -186,8 +186,8 @@ class AnnapurnaYojanaApproverController extends Controller
         }
 
         $processed = 0;
+        $processedDetails = [];
 
-        // dd($memberOps);
         DB::connection($this->connWrite)->beginTransaction();
 
         try {
@@ -216,16 +216,18 @@ class AnnapurnaYojanaApproverController extends Controller
                 if ($operation === 'temporary_hold_up') {
                     $memberUpdate = [
                         'next_level_role_id' => 25,
-                        'application_status' => 'HOLD-' . $types['type_filter'],
+                        'application_status' => 'HOLD-' . $types['type_name'],
                     ];
-                    $opType = 'HOLD-' . $types['type_filter'];
+                    $opType = 'HOLD-' . $types['type_name'];
+                    $opLabel = 'HOLD-UP';
                     $remarks = !empty($memberRemarks) ? $memberRemarks : 'Temporary Hold Up Processed';
                 } elseif ($operation === 'reject_member') {
                     $memberUpdate = [
                         'next_level_role_id' => -103,
-                        'application_status' => 'REJECTED_HOLD-' . $types['type_filter'],
+                        'application_status' => 'REJECTED_HOLD-A',
                     ];
                     $opType = 'REJECTED_HOLD_A';
+                    $opLabel = 'Rejected';
                     $remarks = $memberRemarks;
                 } else {
                     throw new \Exception("Invalid operation type specified for member ID {$memberId}.");
@@ -264,6 +266,10 @@ class AnnapurnaYojanaApproverController extends Controller
 
                 if ($isLogSaved && $is_saved) {
                     $processed++;
+                    $mSerial = !empty($family_data['member']['family_serial'])
+                        ? $this->distCode . $family_data['member']['family_serial']
+                        : $memberId;
+                    $processedDetails[] = "{$opLabel} {$mSerial}";
                 } else {
                     throw new \Exception("Database update failed for member ID {$memberId}.");
                 }
@@ -271,7 +277,8 @@ class AnnapurnaYojanaApproverController extends Controller
 
             if ($processed > 0 && $processed === count($memberOps)) {
                 DB::connection($this->connWrite)->commit();
-                return redirect()->back()->with('success', "Operation(s) applied to {$processed} member(s) successfully.");
+                $detailsStr = implode(', ', $processedDetails);
+                return redirect()->back()->with('success', "Operation(s) applied to {$processed} member(s) successfully. {$detailsStr}");
             } else {
                 DB::connection($this->connWrite)->rollBack();
                 return redirect()->back()->with('error', "Operation failed for selected member(s). Please try again.");
@@ -313,6 +320,7 @@ class AnnapurnaYojanaApproverController extends Controller
         if ($operation === 'reject_member') {
             $nextLevelRoleId = -103;
             $opType = 'REJECTED_HOLD-' . ($types['type_filter'] ?? 1);
+            $opLabel = 'Rejected';
             $defaultRemarks = 'Bulk Reject Member Processed';
 
             $remarksInput = trim($request->input('remarks', ''));
@@ -322,6 +330,7 @@ class AnnapurnaYojanaApproverController extends Controller
         } else {
             $nextLevelRoleId = 25;
             $opType = 'HOLD-' . ($types['type_filter'] ?? 1);
+            $opLabel = 'HOLD-UP';
             $defaultRemarks = 'Bulk Hold Temporary Processed';
         }
 
@@ -338,6 +347,7 @@ class AnnapurnaYojanaApproverController extends Controller
         $successCount = 0;
         $failCount = 0;
         $errors = [];
+        $processedDetails = [];
 
         DB::connection($this->connWrite)->beginTransaction();
 
@@ -367,6 +377,8 @@ class AnnapurnaYojanaApproverController extends Controller
 
                 if ($is_saved) {
                     $successCount++;
+                    $mSerial = !empty($familySerial) ? $this->distCode . $familySerial : $memberId;
+                    $processedDetails[] = "{$opLabel} {$mSerial}";
                 } else {
                     $failCount++;
                     $errors[] = "Member {$memberId}: ay_app_holdup_member returned 0.";
@@ -379,7 +391,8 @@ class AnnapurnaYojanaApproverController extends Controller
 
         if ($successCount === count($pairs)) {
             DB::connection($this->connWrite)->commit();
-            return back()->with('success', "Bulk Action applied to {$successCount} member(s) successfully.");
+            $detailsStr = implode(', ', $processedDetails);
+            return back()->with('success', "Operation(s) applied to {$successCount} member(s) successfully. {$detailsStr}");
         }
 
         DB::connection($this->connWrite)->rollBack();
