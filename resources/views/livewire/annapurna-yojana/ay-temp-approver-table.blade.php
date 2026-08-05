@@ -307,8 +307,8 @@
                             </span>
                             <input wire:model="search" wire:keydown.enter="$refresh" type="text"
                                 placeholder="App ID / HoF Name / Mobile No" class="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-lg
-                                                   focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500
-                                                   dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+                                                               focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500
+                                                               dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                         </div>
                         <button wire:click="$refresh"
                             class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 border border-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm dark:bg-emerald-500 dark:hover:bg-emerald-600">
@@ -321,7 +321,7 @@
                     @if ($search)
                         <button wire:click="resetFilters"
                             class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
-                                                                                               text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
+                                                                                                                       text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M6 18L18 6M6 6l12 12" />
@@ -394,7 +394,7 @@
                     @if($is_asha)
                             <button wire:click="$set('approver_filter', 1)"
                                 class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                            {{ $approver_filter == 1
+                                                                                {{ $approver_filter == 1
                         ? 'border-purple-600 text-purple-700 bg-purple-50/60 dark:text-purple-400 dark:bg-purple-950/20'
                         : 'border-transparent text-gray-500 hover:text-purple-600 hover:bg-purple-50/30 dark:hover:bg-gray-700' }}">
                                 <i class="fas fa-user-nurse mr-1.5 text-[10px]"></i>
@@ -406,7 +406,7 @@
 
             {{-- Loading bar --}}
             <div wire:loading.delay class="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500
-                                   animate-pulse rounded-t-2xl">
+                                               animate-pulse rounded-t-2xl">
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
@@ -573,7 +573,7 @@
                                 <td class="px-4 py-3 text-center align-top">
                                     @if($firstMember->area_type)
                                                     <span class="px-2 py-0.5 text-[10px] font-bold rounded
-                                                                                                                                                                                                                                                                                                                                {{ strtoupper($firstMember->area_type) === 'RURAL'
+                                                                                                                                                                                                                                                                                                                                                                                                        {{ strtoupper($firstMember->area_type) === 'RURAL'
                                         ? 'bg-emerald-100 text-emerald-700'
                                         : 'bg-sky-100 text-sky-700' }}">
                                                         {{ ucfirst(strtolower($firstMember->area_type)) }}
@@ -589,8 +589,8 @@
                                             wire:click="openPreview('{{ $firstMember->family_id }}', {{ $firstMember->family_lgd_district_code ?? $district_id }})"
                                             title="View Application Details" wire:loading.attr="disabled"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
-                                                                               rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
-                                                                               dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
+                                                                                                       rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
+                                                                                                       dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -604,8 +604,8 @@
                                             wire:click="openProcessModal('{{ $firstMember->family_id }}', {{ $firstMember->family_lgd_district_code ?? $district_id }})"
                                             title="Process Action" wire:loading.attr="disabled"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
-                                                                               rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50
-                                                                               dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950/20 transition-colors">
+                                                                                                       rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50
+                                                                                                       dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950/20 transition-colors">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -622,7 +622,7 @@
                                         <svg class="w-12 h-12 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
                                                 d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
-                                                                                                           M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                                                                                                                   M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                         </svg>
                                         <p class="text-sm font-semibold text-gray-500">No applications found</p>
                                         <p class="text-xs text-gray-400">Try adjusting your search or filter criteria</p>
@@ -635,14 +635,15 @@
             </div>
 
             {{-- ── Footer: per-page + pagination ──────────────────────────────── --}}
-            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3
-                                    border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30">
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 px-4 py-3
+                                                border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30">
 
                 <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                     <label for="approverPerPage" class="font-medium">Rows per page:</label>
                     <select id="approverPerPage" wire:model.live="perPage" class="border border-gray-200 rounded-md px-2 py-1 text-xs
-                                           dark:bg-gray-700 dark:border-gray-600 dark:text-white
-                                           focus:ring-2 focus:ring-violet-500">
+                                                       dark:bg-gray-700 dark:border-gray-600 dark:text-white
+                                                       focus:ring-2 focus:ring-violet-500">
                         @foreach ([10, 15, 25, 50, 100] as $n)
                             <option value="{{ $n }}">{{ $n }}</option>
                         @endforeach
@@ -774,8 +775,10 @@
                     <div>
                         <label for="bulkApproveRemarks"
                             class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
-                            Remarks <span x-show="bulkOperation === 'reject_member'" class="text-red-500">* (Min 15 chars)</span>
-                            <span x-show="bulkOperation !== 'reject_member'" class="text-gray-400 font-normal">(Optional)</span>
+                            Remarks <span x-show="bulkOperation === 'reject_member'" class="text-red-500">* (Min 15
+                                chars)</span>
+                            <span x-show="bulkOperation !== 'reject_member'"
+                                class="text-gray-400 font-normal">(Optional)</span>
                         </label>
                         <textarea id="bulkApproveRemarks" x-model="remarks" rows="3"
                             placeholder="Enter remarks for Bulk Action"
@@ -784,7 +787,8 @@
                             maxlength="1000"></textarea>
                         <template x-if="bulkOperation === 'reject_member'">
                             <div class="mt-1 flex items-center justify-between text-[10px]">
-                                <span :class="(remarks || '').trim().length >= 15 ? 'text-emerald-600 font-semibold' : 'text-red-600 font-bold'">
+                                <span
+                                    :class="(remarks || '').trim().length >= 15 ? 'text-emerald-600 font-semibold' : 'text-red-600 font-bold'">
                                     <span x-show="(remarks || '').trim().length < 15">Min 15 chars required *</span>
                                     <span x-show="(remarks || '').trim().length >= 15">✓ Valid remarks</span>
                                 </span>
@@ -796,7 +800,8 @@
 
                 {{-- Modal Footer with hidden form --}}
                 <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30">
-                    <form id="bulkApproveForm" method="POST" action="{{ route('annapurna-yojana.bulk-approve-list') }}">
+                    <form id="bulkApproveForm" method="POST"
+                        action="{{ route('annapurna-yojana.bulk-holdup-approve-list') }}">
                         @csrf
                         {{-- Alpine injects hidden inputs dynamically from selected[] --}}
                         <template x-for="item in selected" :key="item.key">
@@ -817,7 +822,8 @@
                                 class="px-4 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600">
                                 Cancel
                             </button>
-                            <button type="button" @click="submitBulkApprove()" :disabled="isSubmitting || !isBulkConfirmEnabled"
+                            <button type="button" @click="submitBulkApprove()"
+                                :disabled="isSubmitting || !isBulkConfirmEnabled"
                                 class="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg hover:from-emerald-700 hover:to-teal-700 shadow-sm transition disabled:opacity-75 disabled:cursor-not-allowed">
                                 <span x-show="!isSubmitting">
                                     <svg class="w-3.5 h-3.5 inline mr-1" fill="none" stroke="currentColor"
@@ -959,7 +965,8 @@
                                 }
                                 $memberMetaJson = json_encode($memberMeta);
                             @endphp
-                            <div x-init="processMemberMeta = {{ $memberMetaJson }}" class="border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden shadow-sm">
+                            <div x-init="processMemberMeta = {{ $memberMetaJson }}"
+                                class="border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden shadow-sm">
                                 <table class="w-full text-xs">
                                     <thead class="bg-violet-50 dark:bg-gray-700">
                                         <tr>
@@ -977,9 +984,11 @@
                                                 Name</th>
                                             <th class="px-3 py-2.5 text-left font-semibold text-violet-700 dark:text-gray-300">
                                                 Aadhaar / EPIC</th>
-                                            <th class="px-3 py-2.5 text-left font-semibold text-violet-700 dark:text-gray-300 w-44">
+                                            <th
+                                                class="px-3 py-2.5 text-left font-semibold text-violet-700 dark:text-gray-300 w-44">
                                                 Operation <span class="text-red-500">*</span></th>
-                                            <th class="px-3 py-2.5 text-left font-semibold text-violet-700 dark:text-gray-300 w-64">
+                                            <th
+                                                class="px-3 py-2.5 text-left font-semibold text-violet-700 dark:text-gray-300 w-64">
                                                 Remarks</th>
                                         </tr>
                                     </thead>
@@ -1004,9 +1013,11 @@
                                                         class="font-mono font-bold text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded border border-violet-100">{{ $emLabel }}</span>
                                                 </td>
                                                 <td class="px-3 py-3 align-top font-medium text-gray-700 dark:text-gray-200">
-                                                    {{ $em->member_name }}</td>
+                                                    {{ $em->member_name }}
+                                                </td>
                                                 <td class="px-3 py-3 align-top">
-                                                    <div class="font-mono text-gray-600 dark:text-gray-300">{{ $aadhaarMasked }}</div>
+                                                    <div class="font-mono text-gray-600 dark:text-gray-300">{{ $aadhaarMasked }}
+                                                    </div>
                                                     <div class="font-mono text-[10px] text-gray-400">EPIC: {{ $epicNo }}</div>
                                                 </td>
                                                 <td class="px-3 py-3 align-top">
@@ -1020,8 +1031,7 @@
                                                     </select>
                                                 </td>
                                                 <td class="px-3 py-3 align-top">
-                                                    <input type="text"
-                                                        :value="processMemberRemarks['{{ $emId }}'] || ''"
+                                                    <input type="text" :value="processMemberRemarks['{{ $emId }}'] || ''"
                                                         @input="setMemberRemarks('{{ $emId }}', $event.target.value)"
                                                         placeholder="Enter remarks..."
                                                         class="w-full px-2 py-1.5 text-xs border rounded-lg focus:ring-2 focus:ring-violet-500 dark:bg-gray-700 dark:text-white transition"
@@ -1030,11 +1040,15 @@
                                                     {{-- Live Validation Message for Reject Member --}}
                                                     <template x-if="processMemberOperations['{{ $emId }}'] === 'reject_member'">
                                                         <div class="mt-1 flex items-center justify-between text-[10px]">
-                                                            <span :class="isMemberRemarksValid('{{ $emId }}') ? 'text-emerald-600 font-semibold' : 'text-red-600 font-bold'">
-                                                                <span x-show="!isMemberRemarksValid('{{ $emId }}')">Min 15 chars required *</span>
-                                                                <span x-show="isMemberRemarksValid('{{ $emId }}')">✓ Valid remarks</span>
+                                                            <span
+                                                                :class="isMemberRemarksValid('{{ $emId }}') ? 'text-emerald-600 font-semibold' : 'text-red-600 font-bold'">
+                                                                <span x-show="!isMemberRemarksValid('{{ $emId }}')">Min 15 chars
+                                                                    required *</span>
+                                                                <span x-show="isMemberRemarksValid('{{ $emId }}')">✓ Valid
+                                                                    remarks</span>
                                                             </span>
-                                                            <span class="text-gray-400 font-mono" x-text="(processMemberRemarks['{{ $emId }}'] || '').trim().length + '/15'"></span>
+                                                            <span class="text-gray-400 font-mono"
+                                                                x-text="(processMemberRemarks['{{ $emId }}'] || '').trim().length + '/15'"></span>
                                                         </div>
                                                     </template>
                                                 </td>
@@ -1116,16 +1130,21 @@
                     </svg>
                     <div class="text-xs text-amber-700 w-full min-w-0">
                         <p class="font-bold mb-1">Are you sure?</p>
-                        <p>You are about to process actions on <strong x-text="Object.keys(activeProcessMemberOps).length"></strong> member(s):</p>
+                        <p>You are about to process actions on <strong
+                                x-text="Object.keys(activeProcessMemberOps).length"></strong> member(s):</p>
                         <ul class="mt-3 space-y-2 text-[11px] w-full">
                             <template x-for="(op, mid) in activeProcessMemberOps" :key="mid">
-                                <li class="bg-amber-100/70 p-3 rounded-xl border border-amber-200 shadow-sm space-y-1.5 w-full">
+                                <li
+                                    class="bg-amber-100/70 p-3 rounded-xl border border-amber-200 shadow-sm space-y-1.5 w-full">
                                     {{-- Top Row: Member ID, App ID, Operation Badge --}}
-                                    <div class="flex items-center justify-between gap-2 border-b border-amber-200/60 pb-1.5">
+                                    <div
+                                        class="flex items-center justify-between gap-2 border-b border-amber-200/60 pb-1.5">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="font-mono text-xs font-bold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded-md border border-amber-300/60"
+                                            <span
+                                                class="font-mono text-xs font-bold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded-md border border-amber-300/60"
                                                 x-text="'Member ID: ' + (processMemberMeta[mid]?.memberLabel || mid)"></span>
-                                            <span class="font-mono text-xs text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200"
+                                            <span
+                                                class="font-mono text-xs text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200"
                                                 x-text="'App ID: ' + (processMemberMeta[mid]?.appSerial || '—')"></span>
                                         </div>
                                         <span x-text="formatOpName(op)"
@@ -1139,8 +1158,10 @@
                                     </div>
                                     {{-- Remarks --}}
                                     <template x-if="processMemberRemarks[mid]">
-                                        <div class="text-xs text-amber-800 italic bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200/50">
-                                            <span class="font-semibold text-amber-900 not-italic">Remarks:</span> "<span x-text="processMemberRemarks[mid]"></span>"
+                                        <div
+                                            class="text-xs text-amber-800 italic bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200/50">
+                                            <span class="font-semibold text-amber-900 not-italic">Remarks:</span> "<span
+                                                x-text="processMemberRemarks[mid]"></span>"
                                         </div>
                                     </template>
                                 </li>

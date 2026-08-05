@@ -322,7 +322,6 @@ class AnnapurnaYojanaApproverController extends Controller
             $opType = 'REJECTED_HOLD_A';
             $opLabel = 'Rejected';
             $defaultRemarks = 'SG - Bulk Reject Member Processed';
-
             $remarksInput = trim($request->input('remarks', ''));
             if (empty($remarksInput) || mb_strlen($remarksInput) < 15) {
                 return back()->with('error', 'Remarks of minimum 15 characters is required for bulk rejecting members.');
@@ -350,78 +349,81 @@ class AnnapurnaYojanaApproverController extends Controller
         $failCount = 0;
         $errors = [];
         $processedDetails = [];
-        // dd($pairs);
-        DB::connection($this->connWrite)->beginTransaction();
-
-        foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
-            try {
-                $remarks = $request->input('remarks') ?: $defaultRemarks;
 
 
-                dd("SELECT dbt_apy.ay_app_holdup_member(?,?,?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
-                    $memberId,
-                    $familyId,
-                    $remarks,
-                    $this->distCode,
-                    Auth::id(),
-                    $this->distCode,
-                    NULL,
-                    $request->ip(),
-                    NULL,
-                    $this->distCode,
-                    !empty($appSerial) ? (int) $appSerial : NULL,
-                    !empty($familySerial) ? (int) $familySerial : NULL,
-                    $opType,
-                    $nextLevelRoleId,
-                ]);
+        try {
+            DB::connection($this->connWrite)->beginTransaction();
+            foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
+                try {
+                    $remarks = $request->input('remarks') ?: $defaultRemarks;
+                    $result = DB::connection($this->connWrite)
+                        ->selectOne("SELECT dbt_apy.ay_app_holdup_member(
+                            ?::uuid,
+                            ?::uuid,
+                            ?::text,
+                            ?::integer,
+                            ?::integer,
+                            ?::smallint,
+                            ?::integer,
+                            ?::text,
+                            ?::uuid,
+                            ?::integer,
+                            ?::integer,
+                            ?::integer,
+                            ?::text,
+                            ?::integer
+                        ) AS result", [
+                            $memberId,
+                            $familyId,
+                            $remarks,
+                            (int) $this->distCode,
+                            (int) Auth::id(),
+                            (int) $this->distCode,
+                            NULL,
+                            $request->ip(),
+                            NULL,
+                            (int) $this->distCode,
+                            !empty($appSerial) ? (int) $appSerial : NULL,
+                            !empty($familySerial) ? (int) $familySerial : NULL,
+                            $opType,
+                            (int) $nextLevelRoleId,
+                        ]);
 
-                $result = DB::connection($this->connWrite)
-                    ->selectOne("SELECT dbt_apy.ay_app_holdup_member(?,?,?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
-                        $memberId,
-                        $familyId,
-                        $remarks,
-                        $this->distCode,
-                        Auth::id(),
-                        $this->distCode,
-                        NULL,
-                        $request->ip(),
-                        NULL,
-                        $this->distCode,
-                        !empty($appSerial) ? (int) $appSerial : NULL,
-                        !empty($familySerial) ? (int) $familySerial : NULL,
-                        $opType,
-                        $nextLevelRoleId,
-                    ]);
+                    $is_saved = (bool) ($result->result ?? false);
 
-                $is_saved = (bool) ($result->result ?? false);
-
-                if ($is_saved) {
-                    $successCount++;
-                    $mSerial = !empty($familySerial) ? $this->distCode . $familySerial : $memberId;
-                    $processedDetails[] = "{$opLabel} {$mSerial}";
-                } else {
+                    if ($is_saved) {
+                        $successCount++;
+                        $mSerial = !empty($familySerial) ? $this->distCode . $familySerial : $memberId;
+                        $processedDetails[] = "{$opLabel} {$mSerial}";
+                    } else {
+                        $failCount++;
+                        $errors[] = "Member {$memberId}: ay_app_holdup_member returned 0.";
+                    }
+                } catch (\Exception $e) {
                     $failCount++;
-                    $errors[] = "Member {$memberId}: ay_app_holdup_member returned 0.";
+                    $errors[] = "Member {$memberId}: " . $e->getMessage();
                 }
-            } catch (\Exception $e) {
-                $failCount++;
-                $errors[] = "Member {$memberId}: " . $e->getMessage();
             }
-        }
 
-        if ($successCount === count($pairs)) {
-            DB::connection($this->connWrite)->commit();
-            $detailsStr = implode(', ', $processedDetails);
-            return back()->with('success', "Operation(s) applied to {$successCount} member(s) successfully. {$detailsStr}");
-        }
+            if ($successCount === count($pairs)) {
+                DB::connection($this->connWrite)->commit();
+                $detailsStr = implode(', ', $processedDetails);
+                return back()->with('success', "Operation(s) applied to {$successCount} member(s) successfully. {$detailsStr}");
+            }
 
-        DB::connection($this->connWrite)->rollBack();
-        $msg = "Bulk action failed and was rolled back. Processed {$successCount}/" . count($pairs) . ".";
-        if (!empty($errors)) {
-            $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
-        }
+            DB::connection($this->connWrite)->rollBack();
+            $msg = "Bulk action failed and was rolled back. Processed {$successCount}/" . count($pairs) . ".";
+            if (!empty($errors)) {
+                $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
+            }
 
-        return back()->with('error', $msg);
+            return back()->with('error', $msg);
+
+        } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollBack();
+            Log::error('AYTempHoldApproverBulk Error: ' . $e->getMessage());
+            return back()->with('error', 'Bulk action failed: ' . $e->getMessage());
+        }
     }
 
 
