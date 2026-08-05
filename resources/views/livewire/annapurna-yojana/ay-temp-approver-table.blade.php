@@ -269,7 +269,7 @@
 
     @if ($viewingFamilyId)
         {{-- ── Application Details View ─────────────────────────────────────── --}}
-        <div
+        <div wire:key="details-wrapper-{{ $viewingFamilyId }}"
             class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-emerald-100 dark:border-gray-700 overflow-hidden">
             <div
                 class="px-5 py-3 border-b border-emerald-100 dark:border-gray-700 bg-emerald-50/40 dark:bg-gray-900/30 flex items-center justify-between">
@@ -284,7 +284,10 @@
                     :isApprover="true" :wire:key="'app-details-'.$viewingFamilyId" />
             </div>
         </div>
-    @else
+    @endif
+
+    {{-- ── Main List Container (Hidden when viewing details to preserve Livewire DOM state) ── --}}
+    <div wire:key="main-table-wrapper" class="{{ $viewingFamilyId ? 'hidden' : 'block' }} space-y-4">
         {{-- ── Filters ─────────────────────────────────────────────────────────── --}}
         <div
             class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-3">
@@ -840,7 +843,6 @@
                 </div>
             </div>
         </div>
-    @endif
 
     {{-- ============================================================
     PROCESS ACTION MODAL
@@ -903,7 +905,7 @@
                         <p class="text-[10px] uppercase font-bold text-violet-500 tracking-wide mb-3">Family Details</p>
                         <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
                             <div>
-                                <span class="text-gray-500 font-medium">Family ID:</span>
+                                <span class="text-gray-500 font-medium">Application ID:</span>
                                 <span class="ml-1 font-mono font-bold text-violet-700">{{ $pmFamilyLabel }}</span>
                             </div>
                             <div>
@@ -965,7 +967,7 @@
                                 }
                                 $memberMetaJson = json_encode($memberMeta);
                             @endphp
-                            <div x-init="processMemberMeta = {{ $memberMetaJson }}"
+                            <div x-effect="processMemberMeta = {{ $memberMetaJson }}"
                                 class="border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden shadow-sm">
                                 <table class="w-full text-xs">
                                     <thead class="bg-violet-50 dark:bg-gray-700">
@@ -1205,4 +1207,5 @@
         </div>
     </div>
 
+    </div>
 </div>
