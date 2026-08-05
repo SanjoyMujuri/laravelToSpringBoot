@@ -10,44 +10,42 @@
             </p>
         </div>
     @else
-        <div class="w-full space-y-6 pb-12"
-            @member-edit-modal-opened.window="loadingEdit = null"
-            x-data="{
-                    activeMemberTab: {},
-                    aadhaarVisible: {},
-                    loadingEdit: null,
-                    viewDocModal: false,
-                    docUrlToView: '',
-                    docTypeToView: '',
-                    isLoadingDoc: false,
-                    openDocViewer(url) {
-                        this.isLoadingDoc = true;
-                        this.viewDocModal = true;
-                        this.docTypeToView = '';
-                        fetch(url)
-                            .then(res => {
-                                const contentType = res.headers.get('Content-Type') || '';
-                                this.docTypeToView = contentType.toLowerCase();
-                                return res.blob();
-                            })
-                            .then(blob => {
-                                this.docUrlToView = URL.createObjectURL(blob);
-                                this.isLoadingDoc = false;
-                            })
-                            .catch(err => {
-                                console.error('Error fetching document:', err);
-                                alert('Failed to load document.');
-                                this.closeDocViewer();
-                            });
-                    },
-                    closeDocViewer() {
-                        this.viewDocModal = false;
-                        if (this.docUrlToView) {
-                            URL.revokeObjectURL(this.docUrlToView);
-                            this.docUrlToView = '';
+        <div class="w-full space-y-6 pb-12" @member-edit-modal-opened.window="loadingEdit = null" x-data="{
+                        activeMemberTab: {},
+                        aadhaarVisible: {},
+                        loadingEdit: null,
+                        viewDocModal: false,
+                        docUrlToView: '',
+                        docTypeToView: '',
+                        isLoadingDoc: false,
+                        openDocViewer(url) {
+                            this.isLoadingDoc = true;
+                            this.viewDocModal = true;
+                            this.docTypeToView = '';
+                            fetch(url)
+                                .then(res => {
+                                    const contentType = res.headers.get('Content-Type') || '';
+                                    this.docTypeToView = contentType.toLowerCase();
+                                    return res.blob();
+                                })
+                                .then(blob => {
+                                    this.docUrlToView = URL.createObjectURL(blob);
+                                    this.isLoadingDoc = false;
+                                })
+                                .catch(err => {
+                                    console.error('Error fetching document:', err);
+                                    alert('Failed to load document.');
+                                    this.closeDocViewer();
+                                });
+                        },
+                        closeDocViewer() {
+                            this.viewDocModal = false;
+                            if (this.docUrlToView) {
+                                URL.revokeObjectURL(this.docUrlToView);
+                                this.docUrlToView = '';
+                            }
                         }
-                    }
-                }">
+                    }">
             {{-- ── WORKFLOW STATUS CARD (COMPACT) ── --}}
             <div
                 class="bg-white dark:bg-gray-900 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl p-4 relative overflow-hidden">
@@ -189,8 +187,8 @@
                             <span class="text-[11px] text-gray-500 uppercase font-bold tracking-wider">Enquiry Attachment:</span>
                             <button type="button" @click.prevent="openDocViewer('{{ $enquiryAttachmentUrl }}')"
                                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold
-                                                              bg-violet-50 text-violet-700 border border-violet-200
-                                                              hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
+                                                                          bg-violet-50 text-violet-700 border border-violet-200
+                                                                          hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
                                 <i class="fas fa-file-alt text-[10px]"></i>
                                 View Attachment
                                 <i class="fas fa-external-link-alt text-[10px] ml-0.5 opacity-70"></i>
@@ -284,7 +282,7 @@
 
                     <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden"
                         x-init="activeMemberTab['{{ $m->memberIdKey }}'] = 'family_identity';
-                                            aadhaarVisible['{{ $m->memberIdKey }}'] = false">
+                                                    aadhaarVisible['{{ $m->memberIdKey }}'] = false">
 
                         {{-- Profile Summary Header --}}
                         <div
@@ -384,9 +382,13 @@
                                             :disabled="loadingEdit === '{{ $m->id }}'"
                                             class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition cursor-pointer ml-2 disabled:opacity-75">
                                             <i x-show="loadingEdit !== '{{ $m->id }}'" class="fas fa-edit text-xs"></i>
-                                            <svg x-show="loadingEdit === '{{ $m->id }}'" class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            <svg x-show="loadingEdit === '{{ $m->id }}'" class="animate-spin h-3.5 w-3.5 text-white"
+                                                fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                    stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor"
+                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                                </path>
                                             </svg>
                                             <span>Edit</span>
                                         </button>
@@ -442,8 +444,8 @@
                             @foreach ($memberTabs as $tabKey => $tabLabel)
                                 <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
                                     :class="activeMemberTab['{{ $m->memberIdKey }}'] === '{{ $tabKey }}' ?
-                                                                        'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
-                                                                        'border-transparent hover:text-gray-700 hover:border-gray-300'" class="px-4 py-3 transition duration-150">
+                                                                                    'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
+                                                                                    'border-transparent hover:text-gray-700 hover:border-gray-300'" class="px-4 py-3 transition duration-150">
                                     {{ $tabLabel }}
                                 </button>
                             @endforeach
@@ -1312,6 +1314,6 @@
                     </div>
                 </div>
             </div>
-            </div>
+        </div>
     @endif
-    </div>
+</div>
