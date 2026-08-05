@@ -258,19 +258,33 @@ return [
         */
 
         // ── Zone 1 ───────────────────────────────────────────────────
+        // 'zone1_read' => [
+        //     'driver' => 'pgsql',
+        //     'host' => env('DB_ZONE1_READ_HOST', '127.0.0.1'),
+        //     'port' => env('DB_ZONE1_READ_PORT', env('DB_ZONE1_PORT', '5432')),
+        //     'database' => env('DB_ZONE1_READ_DATABASE', env('DB_ZONE1_DATABASE', 'annapurna_zone1')),
+        //     'username' => env('DB_ZONE1_READ_USERNAME', env('DB_ZONE1_USERNAME', 'postgres')),
+        //     'password' => env('DB_ZONE1_READ_PASSWORD', env('DB_ZONE1_PASSWORD', '')),
+        //     'charset' => 'utf8',
+        //     'prefix' => '',
+        //     'prefix_indexes' => true,
+        //     'search_path' => 'public',
+        //     'sslmode' => 'prefer',
+        //     'application_name' => 'Annapurna-Laravel-Web-z1-r',
+        // ],
         'zone1_read' => [
             'driver' => 'pgsql',
-            'host' => env('DB_ZONE1_READ_HOST', '127.0.0.1'),
-            'port' => env('DB_ZONE1_READ_PORT', env('DB_ZONE1_PORT', '5432')),
-            'database' => env('DB_ZONE1_READ_DATABASE', env('DB_ZONE1_DATABASE', 'annapurna_zone1')),
-            'username' => env('DB_ZONE1_READ_USERNAME', env('DB_ZONE1_USERNAME', 'postgres')),
-            'password' => env('DB_ZONE1_READ_PASSWORD', env('DB_ZONE1_PASSWORD', '')),
+            'host' => env('DB_ZONE1_WRITE_HOST', '127.0.0.1'),
+            'port' => env('DB_ZONE1_WRITE_PORT', env('DB_ZONE1_PORT', '5432')),
+            'database' => env('DB_ZONE1_WRITE_DATABASE', env('DB_ZONE1_DATABASE', 'annapurna_zone1')),
+            'username' => env('DB_ZONE1_WRITE_USERNAME', env('DB_ZONE1_USERNAME', 'postgres')),
+            'password' => env('DB_ZONE1_WRITE_PASSWORD', env('DB_ZONE1_PASSWORD', '')),
             'charset' => 'utf8',
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
-            'application_name' => 'Annapurna-Laravel-Web-z1-r',
+            'application_name' => 'Annapurna-Laravel-Web-z1-w',
         ],
 
         'zone1_write' => [
