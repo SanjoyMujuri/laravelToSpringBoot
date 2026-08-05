@@ -60,10 +60,11 @@ class DocumentTestController extends Controller
         try {
             $districts = \App\Models\District::orderBy('name', 'asc')->get();
         } catch (\Throwable $e) {
-            Log::warning("Main DB connection failed, using mock districts: " . $e->getMessage());
-            $districts = collect([
-                (object)['id' => 318, 'name' => 'MEDINIPUR WEST', 'lgd_code' => 318],
-                (object)['id' => 319, 'name' => 'KOLKATA', 'lgd_code' => 319],
+            $errorMsg = "Main DB connection failed: " . $e->getMessage();
+            session()->flash('error', $errorMsg);
+            session()->flash('toastr', [
+                'type'    => 'error',
+                'message' => $errorMsg,
             ]);
         }
 
@@ -85,7 +86,12 @@ class DocumentTestController extends Controller
                 try {
                     $conn = \App\Facades\ZoneDB::getReadConnection($selectedDistrict->id);
                 } catch (\Throwable $e) {
-                    Log::warning("Could not resolve zone connection for district ID: {$districtId}. Error: " . $e->getMessage());
+                    $errorMsg = "Could not resolve zone connection for district ID: {$districtId}. Error: " . $e->getMessage();
+                    session()->flash('error', $errorMsg);
+                    session()->flash('toastr', [
+                        'type'    => 'error',
+                        'message' => $errorMsg,
+                    ]);
                 }
             }
         }
@@ -171,7 +177,8 @@ class DocumentTestController extends Controller
                     }
                 }
             } catch (\Throwable $e) {
-                Log::warning("Zone DB connection failed, using mock data: " . $e->getMessage());
+                session()->flash('error', $e->getMessage());
+                // Log::warning("Zone DB connection failed, using mock data: " . $e->getMessage());
                 $conn = null;
             }
         }
@@ -221,10 +228,11 @@ class DocumentTestController extends Controller
                 'http_code' => $response->status(),
             ], 404);
         } catch (\Throwable $e) {
-            Log::error('DocumentTestController::viewDocument failed', [
-                'response_id' => $responseId,
-                'error'       => $e->getMessage(),
-            ]);
+            session()->flash('error', $e->getMessage());
+            // Log::error('DocumentTestController::viewDocument failed', [
+            //     'response_id' => $responseId,
+            //     'error'       => $e->getMessage(),
+            // ]);
 
             return response()->json([
                 'error'   => 'Failed to fetch document.',
@@ -256,7 +264,8 @@ class DocumentTestController extends Controller
         try {
             $selectedDistrict = \App\Models\District::find($districtId);
         } catch (\Throwable $e) {
-            Log::error("Failed to fetch district ID {$districtId}: " . $e->getMessage());
+            session()->flash('error', $e->getMessage());
+            // Log::error("Failed to fetch district ID {$districtId}: " . $e->getMessage());
         }
 
         if (!$selectedDistrict) {
@@ -270,7 +279,8 @@ class DocumentTestController extends Controller
         try {
             $conn = \App\Facades\ZoneDB::getWriteConnection($selectedDistrict->id);
         } catch (\Throwable $e) {
-            Log::error("Could not resolve write connection for district ID: {$districtId}. Error: " . $e->getMessage());
+            
+            // Log::error("Could not resolve write connection for district ID: {$districtId}. Error: " . $e->getMessage());
             return back()->with('error', 'Failed to resolve database connection for writing.');
         }
 
@@ -284,7 +294,7 @@ class DocumentTestController extends Controller
                 ->select('id', 'create_mode', 'created_by')
                 ->first();
         } catch (\Throwable $e) {
-            Log::error("Failed to query family member. Error: " . $e->getMessage());
+            // Log::error("Failed to query family member. Error: " . $e->getMessage());
             return back()->with('error', 'Failed to read family member details from database.');
         }
 
@@ -304,7 +314,7 @@ class DocumentTestController extends Controller
                 throw new \Exception("Upload succeeded but documentId was missing in response.");
             }
         } catch (\Throwable $e) {
-            Log::error("Document service upload failed: " . $e->getMessage());
+            // Log::error("Document service upload failed: " . $e->getMessage());
             return back()->with('error', 'Document service upload failed: ' . $e->getMessage());
         }
 
@@ -351,7 +361,7 @@ class DocumentTestController extends Controller
             DB::connection($conn)->commit();
         } catch (\Throwable $e) {
             DB::connection($conn)->rollBack();
-            Log::error("Database transaction failed for document upload: " . $e->getMessage());
+            // Log::error("Database transaction failed for document upload: " . $e->getMessage());
             return back()->with('error', 'Database operation failed: ' . $e->getMessage());
         }
 

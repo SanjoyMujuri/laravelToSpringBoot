@@ -18,7 +18,7 @@ class SetPermissionTeamId
      */
     public function handle(Request $request, Closure $next): Response
     {
-        \Illuminate\Support\Facades\Log::info('LIVEWIRE PAYLOAD', $request->all());
+        // \Illuminate\Support\Facades\Log::info('LIVEWIRE PAYLOAD', $request->all());
         if (Auth::check()) {
             $schemeId = session('scheme_id');
 
