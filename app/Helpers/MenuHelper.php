@@ -457,6 +457,12 @@ class MenuHelper
                 'permission' => 'canAyRevertRejectBeneficiary',
             ],
             [
+                'label' => 'AY Non Application',
+                'icon' => $icons['child_chart'],
+                'route' => 'ay-revert-exception-beneficiary',
+                'permission' => 'canAyRevertExceptionBeneficiary',
+            ],
+            [
                 'label' => 'AY Status Consolidated MIS',
                 'key' => 'AYStatusConsolidatedMIS',
                 'icon' => $icons['report_chart'],
