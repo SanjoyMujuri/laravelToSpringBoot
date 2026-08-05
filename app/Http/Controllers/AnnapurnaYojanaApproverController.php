@@ -292,9 +292,9 @@ class AnnapurnaYojanaApproverController extends Controller
 
     public function AYTempHoldApproverBulk(Request $request)
     {
-        if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
-            return back()->with('error', 'You do not have permission to bulk approve applications.');
-        }
+        // if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
+        //     return back()->with('error', 'You do not have permission to bulk approve applications.');
+        // }
 
         $validator = Validator::make($request->all(), [
             'family_id' => 'required|array',
@@ -327,11 +327,13 @@ class AnnapurnaYojanaApproverController extends Controller
             if (empty($remarksInput) || mb_strlen($remarksInput) < 15) {
                 return back()->with('error', 'Remarks of minimum 15 characters is required for bulk rejecting members.');
             }
-        } else {
+        } else if ($operation === 'temporary_hold_up') {
             $nextLevelRoleId = 25;
             $opType = 'HOLD_' . ($types['type_name']);
             $opLabel = 'HOLD-UP';
-            $defaultRemarks = 'SG - Bulk  ' . $opLabel . ' Processed';
+            $defaultRemarks = 'SG - Bulk ' . $opLabel . ' Processed';
+        } else {
+            return back()->with('error', 'Something Went Wrong...');
         }
 
         $familyIds = $request->input('family_id');
@@ -348,12 +350,30 @@ class AnnapurnaYojanaApproverController extends Controller
         $failCount = 0;
         $errors = [];
         $processedDetails = [];
-
+        // dd($pairs);
         DB::connection($this->connWrite)->beginTransaction();
 
         foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
             try {
                 $remarks = $request->input('remarks') ?: $defaultRemarks;
+
+
+                dd("SELECT dbt_apy.ay_app_holdup_member(?,?,?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
+                    $memberId,
+                    $familyId,
+                    $remarks,
+                    $this->distCode,
+                    Auth::id(),
+                    $this->distCode,
+                    NULL,
+                    $request->ip(),
+                    NULL,
+                    $this->distCode,
+                    !empty($appSerial) ? (int) $appSerial : NULL,
+                    !empty($familySerial) ? (int) $familySerial : NULL,
+                    $opType,
+                    $nextLevelRoleId,
+                ]);
 
                 $result = DB::connection($this->connWrite)
                     ->selectOne("SELECT dbt_apy.ay_app_holdup_member(?,?,?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
@@ -363,7 +383,7 @@ class AnnapurnaYojanaApproverController extends Controller
                         $this->distCode,
                         Auth::id(),
                         $this->distCode,
-                        $this->localBodyCode,
+                        NULL,
                         $request->ip(),
                         NULL,
                         $this->distCode,
