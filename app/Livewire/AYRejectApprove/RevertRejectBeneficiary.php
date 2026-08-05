@@ -72,10 +72,8 @@ class RevertRejectBeneficiary extends Component
         $this->routeName = Route::currentRouteName();
 
         if ($this->routeName == 'ay-revert-exception-beneficiary') {
-            $this->next_level_role_id = '[13,15,18]';
             $this->application_status = 'REVERTED_NAAY_V';
         } else {
-            $this->next_level_role_id = '<0';
             $this->application_status = 'REVERTED_R_A';
         }
     }
@@ -520,7 +518,6 @@ class RevertRejectBeneficiary extends Component
         if ($this->hasSearched) {
             try {
                 $connection = $this->connRead;
-
                 $query = DB::connection($connection)
                     ->table('dbt_apy.family_members as fm')
                     ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
@@ -528,18 +525,17 @@ class RevertRejectBeneficiary extends Component
                     ->where('fm.lgd_district_code', $this->district_id)
                     ->where(function ($q) {
                         if ($this->routeName == 'ay-revert-exception-beneficiary') {
-                            $q->where('created_by_local_body_code', $this->localBodyCode);
+                            $q->where('f.created_by_local_body_code', $this->localBodyCode);
+                            $q->where('fm.created_by_local_body_code', $this->localBodyCode);
                             $q->whereIn('fm.next_level_role_id', [13, 15, 18]);
                         } else {
                             $q->whereRaw('fm.next_level_role_id < 0');
                         }
                     })
-                    ->where('fm.is_deleted', false)
-                    ->where('f.is_deleted', false);
-
+                    ->where('f.is_deleted', false)
+                    ->where('fm.is_deleted', false);
                 $type = $this->search_type;
                 $value = trim($this->search_value);
-
                 if ($type === 'aadhaar_no') {
                     $query->where('fm.aadhaar_no', $value);
                 } elseif ($type === 'mobile_no') {
