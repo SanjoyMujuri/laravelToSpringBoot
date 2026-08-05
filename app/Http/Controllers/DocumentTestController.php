@@ -60,13 +60,12 @@ class DocumentTestController extends Controller
         try {
             $districts = \App\Models\District::orderBy('name', 'asc')->get();
         } catch (\Throwable $e) {
-            // Log::warning("Main DB connection failed, using mock districts: " . $e->getMessage());
-            // $districts = collect([
-            //     (object)['id' => 318, 'name' => 'MEDINIPUR WEST', 'lgd_code' => 318],
-            //     (object)['id' => 319, 'name' => 'KOLKATA', 'lgd_code' => 319],
-            // ]);
-            session()->flash('error', $e->getMessage());
-            
+            $errorMsg = "Main DB connection failed: " . $e->getMessage();
+            session()->flash('error', $errorMsg);
+            session()->flash('toastr', [
+                'type'    => 'error',
+                'message' => $errorMsg,
+            ]);
         }
 
         $lgdDistrictCode = null;
@@ -87,8 +86,12 @@ class DocumentTestController extends Controller
                 try {
                     $conn = \App\Facades\ZoneDB::getReadConnection($selectedDistrict->id);
                 } catch (\Throwable $e) {
-                    session()->flash('error', $e->getMessage());
-                    // Log::warning("Could not resolve zone connection for district ID: {$districtId}. Error: " . $e->getMessage());
+                    $errorMsg = "Could not resolve zone connection for district ID: {$districtId}. Error: " . $e->getMessage();
+                    session()->flash('error', $errorMsg);
+                    session()->flash('toastr', [
+                        'type'    => 'error',
+                        'message' => $errorMsg,
+                    ]);
                 }
             }
         }
