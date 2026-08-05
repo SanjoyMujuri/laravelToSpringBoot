@@ -34,14 +34,8 @@ class AYTempApproverTable extends Component
     public int $perPage = 10;
     public $conn = null;
     public bool $canBulkApprove = true;
-    public $all = true;
-    public $enquiry_conn = false;
-    public $verified_conn = false;
-    public $july_lot_conn = true;
-    public $paid_on_june_conn = false;
-    public $jks_entry_conn = true;
-    public $physical_application_conn = true;
-    public int $approver_filter = 0; // 0 => ALL, 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
+    public $is_asha = true;
+    public int $approver_filter = 1; // 1 => Asha Worker
     public $viewingFamilyId = null;
     public $viewingDistCode = null;
     public $processModalFamilyId = null;
@@ -164,7 +158,7 @@ class AYTempApproverTable extends Component
     public function resetFilters(): void
     {
         $this->search = '';
-        $this->approver_filter = 0;
+        $this->approver_filter = 1;
 
         // ── Clear persisted LGD filter and restore login defaults ─────────────
         session()->forget('apy_approver_lgd_filter');
@@ -257,52 +251,15 @@ class AYTempApproverTable extends Component
         }
 
         if ($this->district_id) {
-            $this->all = true;
-            $this->enquiry_conn = true;
-            $this->verified_conn = true;
-            $this->july_lot_conn = true;
-            $this->paid_on_june_conn = true;
-            $this->jks_entry_conn = true;
-            $this->physical_application_conn = true;
+            $this->is_asha = true;
         }
 
-        if ($this->approver_filter == 1 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquiry  = TRUE OR fm.under_enquiry  = TRUE)';
-        } elseif ($this->approver_filter == 2 && $this->verified_conn) {
-            if ($this->enquiry_conn) {
-                $conditions[] = '(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)';
-            }
-        }
-
-        if ($this->approver_filter == 0 && $this->all) {
-            // Tab: ALL — base query
+        if ($this->approver_filter == 1 && $this->is_asha) {
+            // Tab: Asha Worker — base query with govt_asha = TRUE
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 30';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-        } elseif ($this->approver_filter == 7 && $this->july_lot_conn) {
-            // Tab: Paid on July — specific role conditions + paid flag
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 30';
-            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = 'fm.july_payment = true';
-        } elseif ($this->approver_filter == 3 && $this->paid_on_june_conn) {
-            // Tab: Paid on June — specific role conditions + paid flag
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 30';
-            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = 'fm.lb_data_paid_apy = true';
-        } elseif ($this->approver_filter == 5 && $this->jks_entry_conn) {
-            // Tab 3: JKS Entry
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 30';
-            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id <> '0000000000000')";
-        } elseif ($this->approver_filter == 6 && $this->physical_application_conn) {
-            // Tab 4: Physical Application -Earlier
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 30';
-            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id = '0000000000000')";
+            $conditions[] = 'fm.govt_asha = TRUE';
         } else {
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 30';
@@ -393,7 +350,7 @@ class AYTempApproverTable extends Component
                 $page,
                 ['path' => request()->url(), 'query' => request()->query()]
             );
-            return view('livewire.annapurna-yojana.approver-index-table', [
+            return view('livewire.annapurna-yojana.ay-temp-approver-table', [
                 'families' => collect(),
                 'paginator' => $paginator,
             ]);

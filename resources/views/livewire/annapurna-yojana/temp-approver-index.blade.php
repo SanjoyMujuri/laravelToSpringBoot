@@ -6,10 +6,10 @@
             style="background: linear-gradient(135deg, #022c22 0%, #064e3b 50%, #0f766e 100%);">
             <div>
                 <h1 class="text-lg font-bold text-white tracking-wide">
-                    {{ config('jblbConf.headLine') }} — Temporary Hold-up Approval
+                    {{ config('jblbConf.headLine') }} — Probable List for further Enquiry
                 </h1>
                 <p class="text-emerald-200 text-xs mt-0.5">
-                    Review and approve temporary hold-up {{ config('jblbConf.headLine') }} applications
+                    Review probable list {{ config('jblbConf.headLine') }} applications for further enquiry
                 </p>
             </div>
             <svg class="w-10 h-10 text-white opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -69,210 +69,6 @@ class AnnapurnaYojanaApproverController extends Controller
         return view('livewire.annapurna-yojana.temp-approver-index');
     }
 
-    public function AYTempHoldApprover(Request $request)
-    {
-        $validated = $request->validate([
-            'lgd_district_code' => 'required|integer',
-            'family_id' => 'required|uuid',
-            'member_ids_json' => 'required|string',
-            'operation' => 'required|in:temporary_hold_up',
-        ]);
-
-        // Decode and validate member IDs array
-        $memberIds = json_decode($validated['member_ids_json'], true);
-        if (!is_array($memberIds) || empty($memberIds)) {
-            return redirect()->back()->with('error', 'No members selected. Please select at least one member.');
-        }
-
-        // Validate each ID is a valid UUID
-        foreach ($memberIds as $mid) {
-            if (!Str::isUuid($mid)) {
-                return redirect()->back()->with('error', 'Invalid member ID format detected.');
-            }
-        }
-
-        $distCode = (int) $validated['lgd_district_code'];
-        $familyId = $validated['family_id'];
-        $operation = $validated['operation'];
-        $remarks = $request->input('remarks', 'Temporary Hold Up Processed');
-        $processed = 0;
-        $skipped = 0;
-
-        foreach ($memberIds as $memberId) {
-            $family_data = $this->snapshotFamilyData($familyId, $memberId);
-
-            if (empty($family_data['family']) || empty($family_data['member'])) {
-                $skipped++;
-                continue;
-            }
-
-            $isStateValid = GlobalUpdateCheckHelper::checkingExistingStateMembers(
-                $this->connRead,
-                $familyId,
-                $memberId,
-                [30],
-                $this->distCode,
-                null
-            );
-
-            if (!$isStateValid) {
-                $skipped++;
-                continue;
-            }
-
-            if ($operation === 'temporary_hold_up') {
-                $memberUpdate = [
-                    'next_level_role_id' => 25,
-                ];
-
-                DB::connection($this->connWrite)->beginTransaction();
-
-                try {
-                    // Update member
-                    $is_saved = DB::connection($this->connWrite)
-                        ->table('dbt_apy.family_members')
-                        ->where('lgd_district_code', $this->distCode)
-                        ->where('created_by_dist_code', $this->distCode)
-                        ->where('is_deleted', false)
-                        ->where('id', $memberId)
-                        ->where('family_id', $familyId)
-                        ->update($memberUpdate);
-
-                    $isLogSaved = DB::connection($this->connWrite)
-                        ->table('dbt_apy.accept_reject_info')
-                        ->insert([
-                            [
-                                'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
-                                'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? $this->distCode,
-                                'created_by_dist_code' => $this->distCode,
-                                'created_by_local_body_code' => $this->localBodyCode,
-                                'op_type' => 'HELDUP_A',
-                                'user_id' => Auth::id(),
-                                'remarks' => $remarks,
-                                'ip_address' => $request->ip(),
-                                'app_serial' => $family_data['family']['app_serial'] ?? null,
-                                'family_serial' => $family_data['member']['family_serial'] ?? null,
-                                'family_id' => $familyId,
-                                'member_id' => $memberId,
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ]
-                        ]);
-
-                    if ($isLogSaved && $is_saved) {
-                        $processed++;
-                    } else {
-                        $skipped++;
-                    }
-
-
-                    if ($processed == count($memberIds)) {
-                        DB::connection($this->connWrite)->commit();
-                        $msg = "Operation applied to {$processed} member(s) successfully.";
-                        if ($skipped > 0) {
-                            $msg .= " {$skipped} member(s) were skipped (not eligible or failed).";
-                        }
-                        return redirect()->back()->with('success', $msg);
-                    } else {
-                        DB::connection($this->connWrite)->rollBack();
-                        return redirect()->back()->with('error', "Operation failed for some members. Please try again.");
-                    }
-                } catch (\Exception $e) {
-                    DB::connection($this->connWrite)->rollBack();
-                    Log::error('AYTempHoldApprover Member Error: ' . $e->getMessage());
-                    return redirect()->back()->with('error', "Operation failed. Please try again.");
-                }
-            }
-        }
-    }
-
-    public function AYTempHoldApproverBulk(Request $request)
-    {
-        if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
-            return back()->with('error', 'You do not have permission to bulk approve applications.');
-        }
-
-        $validator = Validator::make($request->all(), [
-            'family_id' => 'required|array',
-            'family_id.*' => 'string|uuid',
-            'member_id' => 'required|array',
-            'member_id.*' => 'string|uuid',
-            'app_serial' => 'required|array',
-            'app_serial.*' => 'nullable|string',
-            'family_serial' => 'required|array',
-            'family_serial.*' => 'nullable|string',
-        ]);
-
-        if ($validator->fails()) {
-            return back()->with('error', 'Invalid selection: ' . $validator->errors()->first());
-        }
-
-        $familyIds = $request->input('family_id');
-        $memberIds = $request->input('member_id');
-        $appSerials = $request->input('app_serial', []);
-        $familySerials = $request->input('family_serial', []);
-
-        if (count($familyIds) !== count($memberIds)) {
-            return back()->with('error', 'Mismatched family and member selections.');
-        }
-
-        // [$distCode, $localBodyCode] = $this->resolveLgdCodes();
-
-        $pairs = array_map(null, $familyIds, $memberIds, $appSerials, $familySerials);
-        $successCount = 0;
-        $failCount = 0;
-        $errors = [];
-
-        DB::connection($this->connWrite)->beginTransaction();
-
-        foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
-            try {
-                $remarks = $request->input('remarks') ?: 'Bulk Hold Temporary - SG';
-
-                $result = DB::connection($this->connWrite)
-                    ->selectOne("SELECT dbt_apy.ay_approve_member(?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
-                        $memberId,
-                        $familyId,
-                        $remarks,
-                        $this->distCode,
-                        Auth::id(),
-                        $this->distCode,
-                        NULL,
-                        $request->ip(),
-                        NULL,
-                        $this->distCode,
-                        $appSerial,
-                        $familySerial,
-                    ]);
-
-                $is_saved = (bool) ($result->result ?? false);
-
-                if ($is_saved) {
-                    $successCount++;
-                } else {
-                    $failCount++;
-                    $errors[] = "Member {$memberId}: approve_member returned 0.";
-                }
-            } catch (\Exception $e) {
-                $failCount++;
-                $errors[] = "Member {$memberId}: " . $e->getMessage();
-            }
-        }
-
-        if ($successCount === count($pairs)) {
-            DB::connection($this->connWrite)->commit();
-            return back()->with('success', "Bulk Approved {$successCount} member(s) successfully.");
-        }
-
-        DB::connection($this->connWrite)->rollBack();
-        $msg = "Bulk update failed and was rolled back. Approved {$successCount}/" . count($pairs) . ".";
-        if (!empty($errors)) {
-            $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
-        }
-
-        return back()->with('error', $msg);
-    }
-
     // ── Private Helpers ───────────────────────────────────────────────────────
 
     /**
@@ -312,6 +108,304 @@ class AnnapurnaYojanaApproverController extends Controller
         return [
             'family' => (array) $family,
             'member' => (array) ($member ?? []),
+        ];
+    }
+
+
+    public function AYTempHoldApprover(Request $request)
+    {
+        // dd($request->all());
+        $validated = $request->validate([
+            'lgd_district_code' => 'required|integer',
+            'family_id' => 'required|uuid',
+            'member_ids_json' => 'nullable|string',
+            'member_operations_json' => 'nullable|string',
+            'member_remarks_json' => 'nullable|string',
+            'operation' => 'nullable|string',
+            'approver_filter' => 'nullable|integer',
+            'tab_value' => 'nullable|integer',
+        ]);
+
+        $approverFilter = $request->input('approver_filter', $request->input('tab_value', 1));
+        $distCode = (int) $validated['lgd_district_code'];
+        $familyId = $validated['family_id'];
+
+        $types = $this->getType($approverFilter);
+
+        if ($types['type_filter'] == 0) {
+            return redirect()->back()->with('error', 'No data found based on the selected filter.');
+        }
+
+        $memberOps = [];
+
+        if (!empty($request->input('member_operations_json'))) {
+            $decodedOps = json_decode($request->input('member_operations_json'), true);
+            if (is_array($decodedOps)) {
+                $memberOps = $decodedOps;
+            }
+        }
+
+        // Fallback: single operation applied to array of member_ids
+        if (empty($memberOps) && !empty($request->input('member_ids_json')) && !empty($request->input('operation'))) {
+            $decodedIds = json_decode($request->input('member_ids_json'), true);
+            $op = $request->input('operation');
+            if (is_array($decodedIds)) {
+                foreach ($decodedIds as $id) {
+                    $memberOps[$id] = $op;
+                }
+            }
+        }
+
+        if (empty($memberOps)) {
+            return redirect()->back()->with('error', 'No member operations specified. Please select an operation for at least one member.');
+        }
+
+        // Parse per-member remarks map { member_id => remarks }
+        $memberRemarksMap = [];
+        if (!empty($request->input('member_remarks_json'))) {
+            $decodedRemarks = json_decode($request->input('member_remarks_json'), true);
+            if (is_array($decodedRemarks)) {
+                $memberRemarksMap = $decodedRemarks;
+            }
+        }
+
+        // Validate member IDs, operations, and remarks rules
+        foreach ($memberOps as $mid => $op) {
+            if (!Str::isUuid($mid)) {
+                return redirect()->back()->with('error', 'Invalid member ID format detected.');
+            }
+            if (!in_array($op, ['temporary_hold_up', 'reject_member'])) {
+                return redirect()->back()->with('error', 'Invalid operation specified for member.');
+            }
+            if ($op === 'reject_member') {
+                $rem = trim($memberRemarksMap[$mid] ?? $request->input('remarks', ''));
+                if (empty($rem) || mb_strlen($rem) < 15) {
+                    return redirect()->back()->with('error', 'Remarks of minimum 15 characters is required for rejecting a member.');
+                }
+            }
+        }
+
+        $processed = 0;
+
+        // dd($memberOps);
+        DB::connection($this->connWrite)->beginTransaction();
+
+        try {
+            foreach ($memberOps as $memberId => $operation) {
+                $family_data = $this->snapshotFamilyData($familyId, $memberId);
+
+                if (empty($family_data['family']) || empty($family_data['member'])) {
+                    throw new \Exception("Data not found for member ID {$memberId}.");
+                }
+
+                $isStateValid = GlobalUpdateCheckHelper::checkingExistingStateMembers(
+                    $this->connRead,
+                    $familyId,
+                    $memberId,
+                    [30],
+                    $this->distCode,
+                    null
+                );
+
+                if (!$isStateValid) {
+                    throw new \Exception("Member ID {$memberId} is not in a valid state for processing.");
+                }
+
+                $memberRemarks = trim($memberRemarksMap[$memberId] ?? $request->input('remarks', ''));
+
+                if ($operation === 'temporary_hold_up') {
+                    $memberUpdate = [
+                        'next_level_role_id' => 25,
+                        'application_status' => 'HOLD-' . $types['type_filter'],
+                    ];
+                    $opType = 'HOLD-' . $types['type_filter'];
+                    $remarks = !empty($memberRemarks) ? $memberRemarks : 'Temporary Hold Up Processed';
+                } elseif ($operation === 'reject_member') {
+                    $memberUpdate = [
+                        'next_level_role_id' => -103,
+                        'application_status' => 'REJECTED_HOLD-' . $types['type_filter'],
+                    ];
+                    $opType = 'REJECTED_HOLD_A';
+                    $remarks = $memberRemarks;
+                } else {
+                    throw new \Exception("Invalid operation type specified for member ID {$memberId}.");
+                }
+
+                // Update member
+                $is_saved = DB::connection($this->connWrite)
+                    ->table('dbt_apy.family_members')
+                    ->where('lgd_district_code', $this->distCode)
+                    ->where('created_by_dist_code', $this->distCode)
+                    ->where('is_deleted', false)
+                    ->where('id', $memberId)
+                    ->where('family_id', $familyId)
+                    ->update($memberUpdate);
+
+                $isLogSaved = DB::connection($this->connWrite)
+                    ->table('dbt_apy.accept_reject_info')
+                    ->insert([
+                        [
+                            'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
+                            'lgd_district_code' => $family_data['member']['lgd_district_code'] ?? $this->distCode,
+                            'created_by_dist_code' => $this->distCode,
+                            'created_by_local_body_code' => $this->localBodyCode,
+                            'op_type' => $opType,
+                            'user_id' => Auth::id(),
+                            'remarks' => $remarks,
+                            'ip_address' => $request->ip(),
+                            'app_serial' => $family_data['family']['app_serial'] ?? null,
+                            'family_serial' => $family_data['member']['family_serial'] ?? null,
+                            'family_id' => $familyId,
+                            'member_id' => $memberId,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]
+                    ]);
+
+                if ($isLogSaved && $is_saved) {
+                    $processed++;
+                } else {
+                    throw new \Exception("Database update failed for member ID {$memberId}.");
+                }
+            }
+
+            if ($processed > 0 && $processed === count($memberOps)) {
+                DB::connection($this->connWrite)->commit();
+                return redirect()->back()->with('success', "Operation(s) applied to {$processed} member(s) successfully.");
+            } else {
+                DB::connection($this->connWrite)->rollBack();
+                return redirect()->back()->with('error', "Operation failed for selected member(s). Please try again.");
+            }
+        } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollBack();
+            Log::error('AYTempHoldApprover Member Error: ' . $e->getMessage());
+            return redirect()->back()->with('error', "Operation failed: " . $e->getMessage());
+        }
+    }
+
+    public function AYTempHoldApproverBulk(Request $request)
+    {
+        if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
+            return back()->with('error', 'You do not have permission to bulk approve applications.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'family_id' => 'required|array',
+            'family_id.*' => 'string|uuid',
+            'member_id' => 'required|array',
+            'member_id.*' => 'string|uuid',
+            'app_serial' => 'required|array',
+            'app_serial.*' => 'nullable|string',
+            'family_serial' => 'required|array',
+            'family_serial.*' => 'nullable|string',
+            'approver_filter' => 'nullable|integer',
+            'tab_value' => 'nullable|integer',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->with('error', 'Invalid selection: ' . $validator->errors()->first());
+        }
+
+        $approverFilter = (int) $request->input('approver_filter', $request->input('tab_value', 1));
+        $types = self::getType($approverFilter);
+        $operation = $request->input('operation', 'temporary_hold_up');
+
+        if ($operation === 'reject_member') {
+            $nextLevelRoleId = -103;
+            $opType = 'REJECTED_HOLD-' . ($types['type_filter'] ?? 1);
+            $defaultRemarks = 'Bulk Reject Member Processed';
+
+            $remarksInput = trim($request->input('remarks', ''));
+            if (empty($remarksInput) || mb_strlen($remarksInput) < 15) {
+                return back()->with('error', 'Remarks of minimum 15 characters is required for bulk rejecting members.');
+            }
+        } else {
+            $nextLevelRoleId = 25;
+            $opType = 'HOLD-' . ($types['type_filter'] ?? 1);
+            $defaultRemarks = 'Bulk Hold Temporary Processed';
+        }
+
+        $familyIds = $request->input('family_id');
+        $memberIds = $request->input('member_id');
+        $appSerials = $request->input('app_serial', []);
+        $familySerials = $request->input('family_serial', []);
+
+        if (count($familyIds) !== count($memberIds)) {
+            return back()->with('error', 'Mismatched family and member selections.');
+        }
+
+        $pairs = array_map(null, $familyIds, $memberIds, $appSerials, $familySerials);
+        $successCount = 0;
+        $failCount = 0;
+        $errors = [];
+
+        DB::connection($this->connWrite)->beginTransaction();
+
+        foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
+            try {
+                $remarks = $request->input('remarks') ?: $defaultRemarks;
+
+                $result = DB::connection($this->connWrite)
+                    ->selectOne("SELECT dbt_apy.ay_app_holdup_member(?,?,?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
+                        $memberId,
+                        $familyId,
+                        $remarks,
+                        $this->distCode,
+                        Auth::id(),
+                        $this->distCode,
+                        $this->localBodyCode,
+                        $request->ip(),
+                        NULL,
+                        $this->distCode,
+                        !empty($appSerial) ? (int) $appSerial : NULL,
+                        !empty($familySerial) ? (int) $familySerial : NULL,
+                        $opType,
+                        $nextLevelRoleId,
+                    ]);
+
+                $is_saved = (bool) ($result->result ?? false);
+
+                if ($is_saved) {
+                    $successCount++;
+                } else {
+                    $failCount++;
+                    $errors[] = "Member {$memberId}: ay_app_holdup_member returned 0.";
+                }
+            } catch (\Exception $e) {
+                $failCount++;
+                $errors[] = "Member {$memberId}: " . $e->getMessage();
+            }
+        }
+
+        if ($successCount === count($pairs)) {
+            DB::connection($this->connWrite)->commit();
+            return back()->with('success', "Bulk Action applied to {$successCount} member(s) successfully.");
+        }
+
+        DB::connection($this->connWrite)->rollBack();
+        $msg = "Bulk action failed and was rolled back. Processed {$successCount}/" . count($pairs) . ".";
+        if (!empty($errors)) {
+            $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
+        }
+
+        return back()->with('error', $msg);
+    }
+
+
+
+
+
+    public static function getType(int $filterType = 0)
+    {
+        $holdMaster = config('hold_master.filter_types', []);
+
+        if (isset($holdMaster[$filterType])) {
+            return $holdMaster[$filterType];
+        }
+
+        return [
+            'type_name' => '',
+            'type_filter' => 0,
         ];
     }
 }
