@@ -757,7 +757,7 @@
                         </label>
                         <select x-model="bulkOperation"
                             class="w-full border border-gray-200 dark:border-gray-600 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:bg-gray-700 dark:text-white transition">
-                            <option value="temporary_hold_up">Temporary Hold Up</option>
+                            <option value="temporary_hold_up">Hold Up Member</option>
                             <option value="reject_member">Reject Member</option>
                         </select>
                     </div>
@@ -996,7 +996,7 @@
                                                         class="w-full px-2 py-1.5 text-xs border rounded-lg focus:ring-2 focus:ring-violet-500 dark:bg-gray-700 dark:text-white transition"
                                                         :class="processMemberOperations['{{ $emId }}'] === 'reject_member' ? 'border-red-300 text-red-700 bg-red-50/50' : 'border-gray-200 dark:border-gray-600'">
                                                         <option value="">— Select —</option>
-                                                        <option value="temporary_hold_up">Temporary Hold Up</option>
+                                                        <option value="temporary_hold_up">Hold Up Member</option>
                                                         <option value="reject_member">Reject Member</option>
                                                     </select>
                                                 </td>
