@@ -110,7 +110,8 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
         try {
             $decryptedAppId = Crypt::decryptString($appIdParam);
         } catch (\Exception $e) {
-            Log::error('Failed to decrypt app_id: '.$e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error('Failed to decrypt app_id: '.$e->getMessage());
         }
 
         // We only restore from session if the session has data AND it belongs to this app
@@ -163,10 +164,10 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 'annapurna_is_enquiry_editing' => true,
             ]);
 
-            Log::info('AnnapurnaYojanaFormEdit: Restored draft session data successfully.', [
-                'familyId' => $this->familyId,
-                'appId' => $this->appId,
-            ]);
+            // Log::info('AnnapurnaYojanaFormEdit: Restored draft session data successfully.', [
+            //     'familyId' => $this->familyId,
+            //     'appId' => $this->appId,
+            // ]);
         } else {
             // Fallback: Session was forgotten, or doesn't match, or is empty but ?app_id exists in URL
             if ($decryptedAppId) {
@@ -798,7 +799,8 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
                 'annapurna_is_enquiry_editing' => true,
             ]);
         } catch (\Exception $e) {
-            Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: '.$e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error('Fallback load draft failed inside AnnapurnaYojanaFormEdit: '.$e->getMessage());
         }
     }
 
@@ -1339,11 +1341,11 @@ class AnnapurnaYojanaEnquiryFormEdit extends AnnapurnaYojanaForm
 
     public function render()
     {
-        Log::info('AnnapurnaYojanaEnquiryFormEdit rendering', [
-            'district_id' => $this->formData['district_id'] ?? null,
-            'activeSection' => $this->activeSection,
-            'isDraft' => $this->familyId ? true : false,
-        ]);
+        // Log::info('AnnapurnaYojanaEnquiryFormEdit rendering', [
+        //     'district_id' => $this->formData['district_id'] ?? null,
+        //     'activeSection' => $this->activeSection,
+        //     'isDraft' => $this->familyId ? true : false,
+        // ]);
 
         return view('livewire.annapurna-yojana-enquiry-form-edit');
     }

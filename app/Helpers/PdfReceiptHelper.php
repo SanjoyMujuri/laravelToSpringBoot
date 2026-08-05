@@ -314,7 +314,12 @@ class PdfReceiptHelper
                     'created_at',
                 ])->first();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('[families] ' . $e->getMessage());
+            $msg = '[families] ' . $e->getMessage();
+            session()->flash('toastr', [
+                'type' => 'error',
+                'message' => $msg,
+            ]);
+            
         }
 
         if (!$family) {
@@ -376,7 +381,11 @@ class PdfReceiptHelper
                     'vaccination_status'
                 ])->get();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('[family_members] ' . $e->getMessage());
+            $msg = '[family_members] ' . $e->getMessage();
+            session()->flash('toastr', [
+                'type' => 'error',
+                'message' => $msg,
+            ]);
             return null;
         }
 
@@ -416,7 +425,11 @@ class PdfReceiptHelper
                     $docsMap[$doc->family_member_id][$doc->doc_type_id] = $doc->response_id;
                 }
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('[family_member_documents] ' . $e->getMessage());
+                $msg = '[family_member_documents] ' . $e->getMessage();
+                session()->flash('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
             }
 
             // Fetch employment natures
@@ -430,7 +443,11 @@ class PdfReceiptHelper
                     $employmentMap[$emp->family_member_id] = $emp;
                 }
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('[member_employment_natures] ' . $e->getMessage());
+                $msg = '[member_employment_natures] ' . $e->getMessage();
+                session()->flash('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
             }
 
             // Fetch government schemes
@@ -444,7 +461,11 @@ class PdfReceiptHelper
                     $schemesMap[$scheme->family_member_id][] = $scheme;
                 }
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('[member_govt_schemes] ' . $e->getMessage());
+                $msg = '[member_govt_schemes] ' . $e->getMessage();
+                session()->flash('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
             }
         }
 

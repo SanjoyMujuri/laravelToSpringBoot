@@ -114,7 +114,10 @@ class AYMisBlockSubdivision extends Component
 
             $zoneData = DB::connection($connName)->select($sql, [(int) $this->selectedDistrictCode]);
         } catch (\Exception $e) {
-            Log::error("AYMisBlockSubdivision: Failed to fetch families from zone connection: " . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type'    => 'error',
+                'message' => "AYMisBlockSubdivision: Failed to fetch families from zone connection: " . $e->getMessage(),
+            ]);
         }
 
         $apyZoneData = [];
@@ -135,7 +138,10 @@ class AYMisBlockSubdivision extends Component
                 $apyZoneData = DB::connection($connName)->select($apySql, [(int) $this->selectedDistrictCode]);
             }
         } catch (\Exception $e) {
-            Log::error("AYMisBlockSubdivision: Failed to fetch applied apy from zone connection: " . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type'    => 'error',
+                'message' => "AYMisBlockSubdivision: Failed to fetch applied apy from zone connection: " . $e->getMessage(),
+            ]);
         }
 
         // 2. Process zone query data into a lookup dictionary

@@ -148,14 +148,14 @@
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 hover:border-amber-300 transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
                                     <i class="fas fa-eye"></i> View Form
                                 </button>
-                                @if (\App\Helpers\WorkFlowPermissionHelper::canAyRevertRejectBeneficiary())
-                                <button type="button"
-                                    wire:click="openRevertModal('{{ $member->family_id }}', '{{ $member->lgd_district_code ?? '' }}', '{{ $member->full_app_id }}')"
-                                    wire:loading.attr="disabled"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-500 border border-indigo-600 rounded-lg hover:bg-indigo-600 transition shadow-sm disabled:opacity-60">
-                                    <i class="fas fa-undo-alt"></i> Revert to EO
-                                </button>
-                                @endif
+                                @if ((isset($member->next_level_role_id) && ((int)$member->next_level_role_id < 0 || in_array((int)$member->next_level_role_id, [13, 15, 18]))))
+                                    <button type="button"
+                                        wire:click="openRevertModal('{{ $member->family_id }}', '{{ $member->lgd_district_code ?? '' }}', '{{ $member->full_app_id }}')"
+                                        wire:loading.attr="disabled"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-indigo-500 border border-indigo-600 rounded-lg hover:bg-indigo-600 transition shadow-sm disabled:opacity-60">
+                                        <i class="fas fa-undo-alt"></i> Revert to EO
+                                    </button>
+                                    @endif
                             </div>
                         </td>
                     </tr>
@@ -213,7 +213,7 @@
                         <p class="text-sm text-gray-700 dark:text-gray-300">
                             This will revert the <strong class="text-indigo-700 dark:text-indigo-400">entire application</strong>
                             @if ($revertAppId)
-                                <span class="font-mono text-indigo-600">({{ $revertAppId }})</span>
+                            <span class="font-mono text-indigo-600">({{ $revertAppId }})</span>
                             @endif
                             back to the <strong class="text-indigo-700 dark:text-indigo-400">Enquiry Officer</strong> for re-processing.
                         </p>

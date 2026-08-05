@@ -1391,10 +1391,10 @@ class AnnapurnaYojanaFormEdit extends AnnapurnaYojanaForm
             ]);
             session()->flash('success', 'Application updated successfully.');
         } catch (\Exception $e) {
-            Log::error('Error updating application in AnnapurnaYojanaFormEdit: ' . $e->getMessage(), [
-                'exception' => $e,
-                'familyId' => $this->familyId ?? null,
-            ]);
+            // Log::error('Error updating application in AnnapurnaYojanaFormEdit: ' . $e->getMessage(), [
+            //     'exception' => $e,
+            //     'familyId' => $this->familyId ?? null,
+            // ]);
 
             $this->dispatch('toastr', [
                 'type' => 'error',

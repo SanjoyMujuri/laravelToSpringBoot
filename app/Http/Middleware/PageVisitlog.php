@@ -116,7 +116,7 @@ class PageVisitlog
                     app()->instance('livewire_action_log_id', (string) $createdActionLogs[0]->id);
                 }
             } catch (\Exception $e) {
-                Log::error('Livewire action log (pre-request) failed: ' . $e->getMessage());
+                // Log::error('Livewire action log (pre-request) failed: ' . $e->getMessage());
             }
 
             $response = $next($request);
@@ -163,7 +163,7 @@ class PageVisitlog
                     ]);
                 }
             } catch (\Exception $e) {
-                Log::error('Livewire action log (post-request) failed: ' . $e->getMessage());
+                // Log::error('Livewire action log (post-request) failed: ' . $e->getMessage());
             }
 
             return $response;

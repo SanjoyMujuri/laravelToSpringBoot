@@ -366,7 +366,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-reject-revert-approved-beneficiary', 'approverIndex')->middleware('permission.redirect:canAyRejectRevertApprovedBeneficiary')->name('ay-reject-revert-approved-beneficiary');
         Route::get('/ay-reject-recomended-beneficiary', 'approverRejectIndex')->middleware('permission.redirect:canAyRejectRecommendedBeneficiary')->name('ay-reject-recomended-beneficiary');
         Route::get('/ay-revert-reject-beneficiary', 'revertRejectIndex')->middleware('permission.redirect:canAyRevertRejectBeneficiary')->name('ay-revert-reject-beneficiary');
-        Route::get('/ay-revert-exception-beneficiary', 'revertRejectIndex')->name('ay-revert-exception-beneficiary');
+        Route::get('/ay-revert-exception-beneficiary', 'revertRejectIndex')->middleware('permission.redirect:canAyRevertExceptionBeneficiary')->name('ay-revert-exception-beneficiary');
     });
     Route::get('/jks-pae-marking', [JksPaeMarkingController::class, 'index'])->middleware('permission.redirect:canJksPaeMarking')->name('jks-pae-marking');
 
