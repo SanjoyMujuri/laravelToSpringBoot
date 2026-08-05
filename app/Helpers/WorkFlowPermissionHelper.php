@@ -544,6 +544,14 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-revert-exception-beneficiary', $schemeId);
     }
+    public static function canAnnapurnaYojanaTemporaryHoldUp($schemeId = null): bool
+    {
+        return self::hasPermission('annapurna-yojana-temporary-hold-up', $schemeId);
+    }
+    public static function canAnnapurnaYojanaTemporaryHoldUpBulkAction($schemeId = null): bool
+    {
+        return self::hasPermission('annapurna-yojana-temporary-hold-up/bulk-action', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

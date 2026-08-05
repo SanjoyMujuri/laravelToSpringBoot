@@ -173,6 +173,12 @@ class MenuHelper
                         'icon' => $icons['child_check'],
                     ],
                     [
+                        'label' => 'Probable Hold-Up Applications',
+                        'route' => 'annapurna-yojana-temporary-hold-up',
+                        'permission' => 'canAnnapurnaYojanaTemporaryHoldUp',
+                        'icon' => $icons['child_check'],
+                    ],
+                    [
                         'label' => 'Verifier In Lot',
                         'route' => 'ay-lot-generation',
                         'permission' => 'canCreateVerifyLot',

@@ -292,9 +292,9 @@ class AnnapurnaYojanaApproverController extends Controller
 
     public function AYTempHoldApproverBulk(Request $request)
     {
-        // if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
-        //     return back()->with('error', 'You do not have permission to bulk approve applications.');
-        // }
+        if (!WorkFlowPermissionHelper::canAnnapurnaYojanaTemporaryHoldUpBulkAction()) {
+            return back()->with('error', 'You do not have permission to perform bulk actions.');
+        }
 
         $validator = Validator::make($request->all(), [
             'family_id' => 'required|array',

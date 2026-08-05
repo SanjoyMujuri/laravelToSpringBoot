@@ -120,10 +120,8 @@ class AYTempApproverTable extends Component
 
     public function mount()
     {
-        // $this->canBulkApprove = WorkFlowPermissionHelper::canAYBulkApprove();
-        $this->canBulkApprove = true;
+        $this->canBulkApprove = WorkFlowPermissionHelper::canAnnapurnaYojanaTemporaryHoldUpBulkAction();
 
-        // $this->conn = ZoneDB::getReadConnection();
         $this->conn = ZoneDB::getReadConnection();
 
         // ── Restore persisted LGD filter (set when user changed the filter) ──
