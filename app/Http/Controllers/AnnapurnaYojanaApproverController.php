@@ -223,7 +223,7 @@ class AnnapurnaYojanaApproverController extends Controller
                     $remarks = !empty($memberRemarks) ? $memberRemarks : 'Temporary Hold Up Processed';
                 } elseif ($operation === 'reject_member') {
                     $memberUpdate = [
-                        'next_level_role_id' => -103,
+                        'next_level_role_id' => -104,
                         'application_status' => 'REJECTED_HOLD_A',
                     ];
                     $opType = 'REJECTED_HOLD_A';
@@ -318,10 +318,10 @@ class AnnapurnaYojanaApproverController extends Controller
         $operation = $request->input('operation', 'temporary_hold_up');
 
         if ($operation === 'reject_member') {
-            $nextLevelRoleId = -103;
+            $nextLevelRoleId = -104;
             $opType = 'REJECTED_HOLD_A';
             $opLabel = 'Rejected';
-            $defaultRemarks = 'Bulk Reject Member Processed';
+            $defaultRemarks = 'SG - Bulk Reject Member Processed';
 
             $remarksInput = trim($request->input('remarks', ''));
             if (empty($remarksInput) || mb_strlen($remarksInput) < 15) {
@@ -331,7 +331,7 @@ class AnnapurnaYojanaApproverController extends Controller
             $nextLevelRoleId = 25;
             $opType = 'HOLD_' . ($types['type_name']);
             $opLabel = 'HOLD-UP';
-            $defaultRemarks = 'Bulk Hold Temporary Processed';
+            $defaultRemarks = 'SG - Bulk  ' . $opLabel . ' Processed';
         }
 
         $familyIds = $request->input('family_id');
