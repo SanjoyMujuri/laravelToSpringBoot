@@ -540,6 +540,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-applicant-list-report', $schemeId);
     }
+    public static function canAyRevertExceptionBeneficiary($schemeId = null): bool
+    {
+        return self::hasPermission('ay-revert-exception-beneficiary', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

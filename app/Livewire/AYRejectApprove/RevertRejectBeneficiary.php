@@ -46,6 +46,7 @@ class RevertRejectBeneficiary extends Component
     public string $connWrite = '';
     public string $routeName = '';
     public string $next_level_role_id = '';
+    public $application_status = '';
 
     protected $queryString = [
         'page' => ['except' => 1],
@@ -74,8 +75,10 @@ class RevertRejectBeneficiary extends Component
 
         if ($this->routeName == 'ay-revert-exception-beneficiary') {
             $this->next_level_role_id = '[13,15,18]';
+            $this->application_status = 'REVERTED_NAAY_V';
         } else {
             $this->next_level_role_id = '<0';
+            $this->application_status = 'REVERTED_R_A';
         }
     }
 
@@ -137,20 +140,26 @@ class RevertRejectBeneficiary extends Component
         $this->revertAppId = $appId;
 
         // Find Head of Family (HOF) member ID for this family
-        $hofId = DB::connection($this->connRead)
+        $hofQuery = DB::connection($this->connRead)
             ->table('dbt_apy.family_members')
             ->where('family_id', $familyId)
             ->where('lgd_district_code', $this->district_id)
-            ->where('is_deleted', false)
-            ->where('is_hof', true)
+            ->where('is_deleted', false);
+        if ($this->routeName == 'ay-revert-exception-beneficiary') {
+            $hofQuery->where('created_by_local_body_code', $this->localBodyCode);
+        }
+        $hofId = $hofQuery->where('is_hof', true)
             ->value('id');
 
         if (!$hofId) {
-            $hofId = DB::connection($this->connRead)
+            $fallbackQuery = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members')
                 ->where('family_id', $familyId)
-                ->where('lgd_district_code', $this->district_id)
-                ->where('is_deleted', false)
+                ->where('lgd_district_code', $this->district_id);
+            if ($this->routeName == 'ay-revert-exception-beneficiary') {
+                $fallbackQuery->where('created_by_local_body_code', $this->localBodyCode);
+            }
+            $hofId = $fallbackQuery->where('is_deleted', false)
                 ->orderBy('id', 'asc')
                 ->value('id');
         }
@@ -278,7 +287,7 @@ class RevertRejectBeneficiary extends Component
                 ->where('lgd_district_code', $lgdDistCode)
                 ->update([
                     'next_level_role_id' => $revertRoleId,
-                    'application_status' => 'REVERTED_R_A',
+                    'application_status' => $this->application_status,
                 ]);
 
             if ($affectedFamilies === 0) {
@@ -292,7 +301,7 @@ class RevertRejectBeneficiary extends Component
                 ->where('is_deleted', false)
                 ->update([
                     'next_level_role_id' => $revertRoleId,
-                    'application_status' => 'REVERTED_R_A',
+                    'application_status' => $this->application_status,
                 ]);
             if ($affectedMembers === 0) {
                 throw new \Exception("The update query matched 0 rows. No family member records were updated in database.");
@@ -316,7 +325,7 @@ class RevertRejectBeneficiary extends Component
                     'family_id'                  => $familyId,
                     'member_id'                  => $memberId,
                     'tmp_application_id'         => $family->tmp_application_id ?? null,
-                    'op_type'                    => 'REVERTED_R_A',
+                    'op_type'                    => $this->application_status,
                     'user_id'                    => $userId,
                     'remarks'                    => $remarks,
                     'app_serial'                 => $family->app_serial ?? null,
@@ -342,9 +351,9 @@ class RevertRejectBeneficiary extends Component
                     ->table('dbt_apy.family_member_documents')
                     ->where('family_member_id', $this->revertHofId)
                     ->where('doc_type_id', 1240)
-                    ->where('is_deleted', 0)
+                    ->where('is_deleted', false)
                     ->update([
-                        'is_deleted' => 1,
+                        'is_deleted' => true,
                         'updated_at' => now(),
                     ]);
 
@@ -356,7 +365,7 @@ class RevertRejectBeneficiary extends Component
                         'lgd_district_code' => $lgdDistCode,
                         'doc_type_id'        => 1240,
                         'response_id'       => $apiDocId,
-                        'is_deleted'        => 0,
+                        'is_deleted'        => false,
                         'created_at'        => now(),
                         'updated_at'        => now(),
                         'created_by'        => Auth::id() ?? 1,
@@ -524,14 +533,17 @@ class RevertRejectBeneficiary extends Component
                     ->table('dbt_apy.family_members as fm')
                     ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
                     ->where('f.lgd_district_code', $this->district_id)
-                    ->where('fm.lgd_district_code', $this->district_id)
-                    ->where(function ($q) {
-                        if ($this->next_level_role_id === '[13,15,18]') {
-                            $q->whereIn('fm.next_level_role_id', [13, 15, 18]);
-                        } else {
-                            $q->whereRaw('fm.next_level_role_id < 0');
-                        }
-                    })
+                    ->where('fm.lgd_district_code', $this->district_id);
+                if ($this->routeName == 'ay-revert-exception-beneficiary') {
+                    $query->where('created_by_local_body_code', $this->localBodyCode);
+                }
+                $query->where(function ($q) {
+                    if ($this->next_level_role_id === '[13,15,18]') {
+                        $q->whereIn('fm.next_level_role_id', [13, 15, 18]);
+                    } else {
+                        $q->whereRaw('fm.next_level_role_id < 0');
+                    }
+                })
                     ->where('fm.is_deleted', false)
                     ->where('f.is_deleted', false);
 
@@ -582,8 +594,11 @@ class RevertRejectBeneficiary extends Component
                     $hofMembers = DB::connection($connection)
                         ->table('dbt_apy.family_members')
                         ->whereIn('family_id', $familyIds)
-                        ->where('lgd_district_code', $this->district_id)
-                        ->where('is_deleted', false)
+                        ->where('lgd_district_code', $this->district_id);
+                    if ($this->routeName == 'ay-revert-exception-beneficiary') {
+                        $hofMembers->where('created_by_local_body_code', $this->localBodyCode);
+                    }
+                    $hofMembers->where('is_deleted', false)
                         ->select('id', 'family_id', 'is_hof')
                         ->orderBy('is_hof', 'desc')
                         ->orderBy('id', 'asc')
