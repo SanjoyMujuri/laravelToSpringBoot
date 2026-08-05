@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Illuminate\Support\Facades\Route;
 
 class RevertRejectBeneficiary extends Component
 {
@@ -47,7 +48,9 @@ class RevertRejectBeneficiary extends Component
     protected $queryString = [
         'page' => ['except' => 1],
     ];
-
+    public string $routeName = '';
+    public string $next_level_role_id = '';
+    public $application_status = '';
     public function mount()
     {
         $select_lgd = session('lgd_session');
@@ -66,6 +69,15 @@ class RevertRejectBeneficiary extends Component
 
         $this->connRead = ZoneDB::getReadConnection($this->district_id);
         $this->connWrite = ZoneDB::getWriteConnection($this->district_id);
+        $this->routeName = Route::currentRouteName();
+
+        if ($this->routeName == 'ay-revert-exception-beneficiary') {
+            $this->next_level_role_id = '[13,15,18]';
+            $this->application_status = 'REVERTED_NAAY_V';
+        } else {
+            $this->next_level_role_id = '<0';
+            $this->application_status = 'REVERTED_R_A';
+        }
     }
 
 
@@ -267,7 +279,7 @@ class RevertRejectBeneficiary extends Component
                 ->where('lgd_district_code', $lgdDistCode)
                 ->update([
                     'next_level_role_id' => $revertRoleId,
-                    'application_status' => 'REVERTED_R_A',
+                    'application_status' => $this->application_status,
                 ]);
 
             if ($affectedFamilies === 0) {
@@ -281,7 +293,7 @@ class RevertRejectBeneficiary extends Component
                 ->where('is_deleted', false)
                 ->update([
                     'next_level_role_id' => $revertRoleId,
-                    'application_status' => 'REVERTED_R_A',
+                    'application_status' => $this->application_status,
                 ]);
             if ($affectedMembers === 0) {
                 throw new \Exception("The update query matched 0 rows. No family member records were updated in database.");
@@ -305,7 +317,7 @@ class RevertRejectBeneficiary extends Component
                     'family_id'                  => $familyId,
                     'member_id'                  => $memberId,
                     'tmp_application_id'         => $family->tmp_application_id ?? null,
-                    'op_type'                    => 'REVERTED_R_A',
+                    'op_type'                    => $this->application_status,
                     'user_id'                    => $userId,
                     'remarks'                    => $remarks,
                     'app_serial'                 => $family->app_serial ?? null,
@@ -331,9 +343,9 @@ class RevertRejectBeneficiary extends Component
                     ->table('dbt_apy.family_member_documents')
                     ->where('family_member_id', $this->revertHofId)
                     ->where('doc_type_id', 1240)
-                    ->where('is_deleted', 0)
+                    ->where('is_deleted', false)
                     ->update([
-                        'is_deleted' => 1,
+                        'is_deleted' => true,
                         'updated_at' => now(),
                     ]);
 
@@ -345,7 +357,7 @@ class RevertRejectBeneficiary extends Component
                         'lgd_district_code' => $lgdDistCode,
                         'doc_type_id'        => 1240,
                         'response_id'       => $apiDocId,
-                        'is_deleted'        => 0,
+                        'is_deleted'        => false,
                         'created_at'        => now(),
                         'updated_at'        => now(),
                         'created_by'        => Auth::id() ?? 1,
@@ -514,7 +526,14 @@ class RevertRejectBeneficiary extends Component
                     ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
                     ->where('f.lgd_district_code', $this->district_id)
                     ->where('fm.lgd_district_code', $this->district_id)
-                    ->where('fm.next_level_role_id', '<', 0)
+                    ->where(function ($q) {
+                        if ($this->routeName == 'ay-revert-exception-beneficiary') {
+                            $q->where('created_by_local_body_code', $this->localBodyCode);
+                            $q->whereIn('fm.next_level_role_id', [13, 15, 18]);
+                        } else {
+                            $q->whereRaw('fm.next_level_role_id < 0');
+                        }
+                    })
                     ->where('fm.is_deleted', false)
                     ->where('f.is_deleted', false);
 
