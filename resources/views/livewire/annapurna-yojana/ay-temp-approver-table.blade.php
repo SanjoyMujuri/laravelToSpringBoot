@@ -50,8 +50,15 @@
         processSelectedMemberIds: [],
         processMemberOperations: {},
         processMemberRemarks: {},
+        processMemberMeta: {},
         showConfirmModal: false,
         isProcessSubmitting: false,
+
+        formatOpName(op) {
+            if (op === 'temporary_hold_up') return 'HOLD-UP';
+            if (op === 'reject_member') return 'REJECTED';
+            return (op || '').replace(/_/g, ' ').toUpperCase();
+        },
 
         get activeProcessMemberOps() {
             const result = {};
@@ -169,6 +176,7 @@
             this.processSelectedMemberIds = [];
             this.processMemberOperations = {};
             this.processMemberRemarks = {};
+            this.processMemberMeta = {};
             this.isProcessSubmitting = false;
         },
 
@@ -939,8 +947,19 @@
                             @php
                                 $allMemberIds = $pmEligibleMembers->pluck('member_id')->map(fn($id) => (string) $id)->values()->toArray();
                                 $allMemberIdsJson = json_encode($allMemberIds);
+
+                                $memberMeta = [];
+                                foreach ($pmEligibleMembers as $em) {
+                                    $emId = (string) $em->member_id;
+                                    $memberMeta[$emId] = [
+                                        'memberLabel' => $pmDist . ($em->family_serial ?? ''),
+                                        'appSerial' => $pmDist . ($pmFirst?->app_serial ?? ''),
+                                        'memberName' => $em->member_name ?? '',
+                                    ];
+                                }
+                                $memberMetaJson = json_encode($memberMeta);
                             @endphp
-                            <div class="border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden shadow-sm">
+                            <div x-init="processMemberMeta = {{ $memberMetaJson }}" class="border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden shadow-sm">
                                 <table class="w-full text-xs">
                                     <thead class="bg-violet-50 dark:bg-gray-700">
                                         <tr>
@@ -1095,18 +1114,34 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                     </svg>
-                    <div class="text-xs text-amber-700">
+                    <div class="text-xs text-amber-700 w-full min-w-0">
                         <p class="font-bold mb-1">Are you sure?</p>
                         <p>You are about to process actions on <strong x-text="Object.keys(activeProcessMemberOps).length"></strong> member(s):</p>
-                        <ul class="mt-2 space-y-1.5 text-[11px]">
+                        <ul class="mt-3 space-y-2 text-[11px] w-full">
                             <template x-for="(op, mid) in activeProcessMemberOps" :key="mid">
-                                <li class="bg-amber-100/60 p-2 rounded-lg border border-amber-200">
-                                    <div class="font-semibold text-amber-900 flex justify-between">
-                                        <span>Member ID: <span x-text="mid" class="font-mono"></span></span>
-                                        <span x-text="op.replace(/_/g, ' ').toUpperCase()" class="font-bold"></span>
+                                <li class="bg-amber-100/70 p-3 rounded-xl border border-amber-200 shadow-sm space-y-1.5 w-full">
+                                    {{-- Top Row: Member ID, App ID, Operation Badge --}}
+                                    <div class="flex items-center justify-between gap-2 border-b border-amber-200/60 pb-1.5">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="font-mono text-xs font-bold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded-md border border-amber-300/60"
+                                                x-text="'Member ID: ' + (processMemberMeta[mid]?.memberLabel || mid)"></span>
+                                            <span class="font-mono text-xs text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200"
+                                                x-text="'App ID: ' + (processMemberMeta[mid]?.appSerial || '—')"></span>
+                                        </div>
+                                        <span x-text="formatOpName(op)"
+                                            class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider shrink-0"
+                                            :class="op === 'reject_member' ? 'bg-red-100 text-red-700 border border-red-200' : 'bg-amber-200 text-amber-900 border border-amber-300'"></span>
                                     </div>
+                                    {{-- Member Name --}}
+                                    <div class="text-xs font-semibold text-amber-950 flex items-center gap-1.5">
+                                        <span class="text-amber-700 font-medium">Member:</span>
+                                        <span x-text="processMemberMeta[mid]?.memberName || '—'"></span>
+                                    </div>
+                                    {{-- Remarks --}}
                                     <template x-if="processMemberRemarks[mid]">
-                                        <div class="text-[10px] text-amber-800 italic mt-0.5">Remarks: "<span x-text="processMemberRemarks[mid]"></span>"</div>
+                                        <div class="text-xs text-amber-800 italic bg-amber-50/80 px-2.5 py-1 rounded-lg border border-amber-200/50">
+                                            <span class="font-semibold text-amber-900 not-italic">Remarks:</span> "<span x-text="processMemberRemarks[mid]"></span>"
+                                        </div>
                                     </template>
                                 </li>
                             </template>
