@@ -554,6 +554,7 @@ class RevertRejectBeneficiary extends Component
                     'f.lgd_district_code',
                     'f.address',
                     'fm.epic_no',
+                    'fm.next_level_role_id',
                 ])->orderBy('fm.member_name', 'asc')
                     ->paginate($this->perPage);
 
