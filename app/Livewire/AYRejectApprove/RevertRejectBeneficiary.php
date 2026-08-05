@@ -533,14 +533,17 @@ class RevertRejectBeneficiary extends Component
                     ->table('dbt_apy.family_members as fm')
                     ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
                     ->where('f.lgd_district_code', $this->district_id)
-                    ->where('fm.lgd_district_code', $this->district_id)
-                    ->where(function ($q) {
-                        if ($this->next_level_role_id === '[13,15,18]') {
-                            $q->whereIn('fm.next_level_role_id', [13, 15, 18]);
-                        } else {
-                            $q->whereRaw('fm.next_level_role_id < 0');
-                        }
-                    })
+                    ->where('fm.lgd_district_code', $this->district_id);
+                if ($this->routeName == 'ay-revert-exception-beneficiary') {
+                    $query->where('created_by_local_body_code', $this->localBodyCode);
+                }
+                $query->where(function ($q) {
+                    if ($this->next_level_role_id === '[13,15,18]') {
+                        $q->whereIn('fm.next_level_role_id', [13, 15, 18]);
+                    } else {
+                        $q->whereRaw('fm.next_level_role_id < 0');
+                    }
+                })
                     ->where('fm.is_deleted', false)
                     ->where('f.is_deleted', false);
 
@@ -591,8 +594,11 @@ class RevertRejectBeneficiary extends Component
                     $hofMembers = DB::connection($connection)
                         ->table('dbt_apy.family_members')
                         ->whereIn('family_id', $familyIds)
-                        ->where('lgd_district_code', $this->district_id)
-                        ->where('is_deleted', false)
+                        ->where('lgd_district_code', $this->district_id);
+                    if ($this->routeName == 'ay-revert-exception-beneficiary') {
+                        $hofMembers->where('created_by_local_body_code', $this->localBodyCode);
+                    }
+                    $hofMembers->where('is_deleted', false)
                         ->select('id', 'family_id', 'is_hof')
                         ->orderBy('is_hof', 'desc')
                         ->orderBy('id', 'asc')
