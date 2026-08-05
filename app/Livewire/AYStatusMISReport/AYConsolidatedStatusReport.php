@@ -226,14 +226,12 @@ class AYConsolidatedStatusReport extends Component
         array $bindings = []
     ): array {
         $fmSql = $this->buildMembersSql($groupCol, $extraWhere);
-
         // Run query (across connections for state, single for district-scoped)
         if (count($connections) > 1) {
             $fmRows = $this->runAcrossConnections($fmSql, $bindings, $connections);
         } else {
             $fmRows = $this->runOnConnection($connections[0], $fmSql, $bindings);
         }
-
         $stats = [];
         foreach ($fmRows as $row) {
             $code = (int) $row->group_code;
