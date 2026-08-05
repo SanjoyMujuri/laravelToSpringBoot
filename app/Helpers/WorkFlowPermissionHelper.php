@@ -550,7 +550,7 @@ class WorkFlowPermissionHelper
     }
     public static function canAnnapurnaYojanaTemporaryHoldUpBulkAction($schemeId = null): bool
     {
-        return self::hasPermission('annapurna-yojana-temporary-hold-up/bulk-action', $schemeId);
+        return self::hasPermission('annapurna-yojana-temporary-hold-up-bulk-action', $schemeId);
     }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
