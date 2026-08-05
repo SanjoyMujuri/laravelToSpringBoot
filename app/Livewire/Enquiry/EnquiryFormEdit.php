@@ -94,10 +94,10 @@ class EnquiryFormEdit extends AnnapurnaYojanaForm
             // 5. Restore the session variables that parent::mount() cleared so they remain available for steps
             $this->storeSessionData();
 
-            Log::info('AnnapurnaYojanaFormEdit: Restored draft session data successfully.', [
-                'familyId' => $this->familyId,
-                'appId' => $this->appId,
-            ]);
+            // Log::info('AnnapurnaYojanaFormEdit: Restored draft session data successfully.', [
+            //     'familyId' => $this->familyId,
+            //     'appId' => $this->appId,
+            // ]);
         } else {
             // Fallback: Session was forgotten, or doesn't match, or is empty but ?app_id exists in URL
             if ($decryptedAppId) {

@@ -161,26 +161,20 @@ SQL;
             if (!$summaryTotals || $summaryTotals->total_records == 0) {
                 abort(404, 'No records found for the selected filters.');
             }
-
             $records = DB::connection('psql_conRead')->cursor($sql, $params);
-
             $fileName = 'AC_Report_' . ($assemblyId ?: ($blockurban ?: ($gpWard ?: $districtId))) . '.xlsx';
-
             return Excel::download(
                 new AssemblyWiseEnquiryExport(
-                    $summaryTotals,
                     $records,
-                    $selectedAsmName,
                     $districtName,
-                    (string) $assemblyId,
-                    date('d-M-Y h:i:s A'),
                     $blockName,
-                    $gpWardName
+                    $gpWardName,
+                    $selectedAsmName
                 ),
                 $fileName
             );
         } catch (\Exception $e) {
-            Log::error('Assembly wise Excel export error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            // Log::error('Assembly wise Excel export error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
             abort(500, 'Failed to export Excel. ' . $e->getMessage());
         }
     }
@@ -294,7 +288,7 @@ SQL;
 
             return $pdf->download($fileName);
         } catch (\Exception $e) {
-            Log::error('Assembly wise PDF export error: ' . $e->getMessage());
+            // Log::error('Assembly wise PDF export error: ' . $e->getMessage());
             abort(500, 'Failed to export PDF. ' . $e->getMessage());
         }
     }

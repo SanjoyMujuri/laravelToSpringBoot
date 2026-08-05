@@ -152,7 +152,8 @@ class AnnapurnaYojanaMIS extends Component
             try {
                 return [ZoneDB::getReadConnection((int) $this->district_id)];
             } catch (\Exception $e) {
-                Log::error('AnnapurnaYojanaMIS: ZoneDB connection failed: ' . $e->getMessage());
+                 $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+                // Log::error('AnnapurnaYojanaMIS: ZoneDB connection failed: ' . $e->getMessage());
             }
         }
 
@@ -236,7 +237,8 @@ class AnnapurnaYojanaMIS extends Component
                     $results = array_merge($results, $rows);
                 }
             } catch (\Exception $e) {
-                Log::error("AnnapurnaYojanaMIS [{$conn}]: " . $e->getMessage());
+                 $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+                // Log::error("AnnapurnaYojanaMIS [{$conn}]: " . $e->getMessage());
             }
         }
         return $results;
@@ -433,7 +435,8 @@ class AnnapurnaYojanaMIS extends Component
             $rawRows = DB::connection($conn)->select($sql, [$districtId]);
             $apyRows = DB::connection($conn)->select($apySql, [$districtId]);
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS BlockSubdivision: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS BlockSubdivision: " . $e->getMessage());
         }
 
         $stats = $this->buildStats($rawRows, 'group_code');
@@ -500,7 +503,8 @@ class AnnapurnaYojanaMIS extends Component
             $rawRows = DB::connection($conn)->select($sql, [$districtId]);
             $apyRows = DB::connection($conn)->select($apySql, [$districtId]);
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS Block: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS Block: " . $e->getMessage());
         }
 
         $stats = $this->buildStats($rawRows, 'group_code');
@@ -555,7 +559,8 @@ class AnnapurnaYojanaMIS extends Component
             $rawRows = DB::connection($conn)->select($sql, [$districtId]);
             $apyRows = DB::connection($conn)->select($apySql, [$districtId]);
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS Subdivision: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS Subdivision: " . $e->getMessage());
         }
 
         $stats = $this->buildStats($rawRows, 'group_code');
@@ -611,7 +616,8 @@ class AnnapurnaYojanaMIS extends Component
             $rawRows = DB::connection($conn)->select($sql, [$districtId]);
             $apyRows = DB::connection($conn)->select($apySql, [$districtId]);
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS Municipality: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS Municipality: " . $e->getMessage());
         }
 
         $stats = $this->buildStats($rawRows, 'group_code');
@@ -625,7 +631,8 @@ class AnnapurnaYojanaMIS extends Component
                 [$subdivisionId]
             );
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS Municipality locations: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS Municipality locations: " . $e->getMessage());
         }
 
         return $this->mergeStats($locations, $stats);
@@ -673,7 +680,8 @@ class AnnapurnaYojanaMIS extends Component
             $rawRows = DB::connection($conn)->select($sql, [$districtId]);
             $apyRows = DB::connection($conn)->select($apySql, [$districtId]);
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS GP: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS GP: " . $e->getMessage());
         }
 
         $stats = $this->buildStats($rawRows, 'group_code');
@@ -687,7 +695,8 @@ class AnnapurnaYojanaMIS extends Component
                 [$blockId]
             );
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS GP locations: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS GP locations: " . $e->getMessage());
         }
 
         return $this->mergeStats($locations, $stats);
@@ -735,7 +744,8 @@ class AnnapurnaYojanaMIS extends Component
             $rawRows = DB::connection($conn)->select($sql, [$districtId]);
             $apyRows = DB::connection($conn)->select($apySql, [$districtId]);
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS Ward: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS Ward: " . $e->getMessage());
         }
 
         $stats = $this->buildStats($rawRows, 'group_code');
@@ -749,7 +759,8 @@ class AnnapurnaYojanaMIS extends Component
                 [$municipalityId]
             );
         } catch (\Exception $e) {
-            Log::error("AnnapurnaYojanaMIS Ward locations: " . $e->getMessage());
+             $this->dispatch('toastr', ['type' => 'error', 'message' => $e->getMessage()]);
+            // Log::error("AnnapurnaYojanaMIS Ward locations: " . $e->getMessage());
         }
 
         return $this->mergeStats($locations, $stats);
