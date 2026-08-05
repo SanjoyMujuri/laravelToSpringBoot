@@ -224,7 +224,7 @@ class AnnapurnaYojanaApproverController extends Controller
                 } elseif ($operation === 'reject_member') {
                     $memberUpdate = [
                         'next_level_role_id' => -103,
-                        'application_status' => 'REJECTED_HOLD-A',
+                        'application_status' => 'REJECTED_HOLD_A',
                     ];
                     $opType = 'REJECTED_HOLD_A';
                     $opLabel = 'Rejected';
