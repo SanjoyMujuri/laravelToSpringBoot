@@ -35,6 +35,9 @@ class AYTempApproverTable extends Component
     public $conn = null;
     public bool $canBulkApprove = true;
     public $is_asha = true;
+    public $three_room_urb = true;
+    public $oth_madrassah = true;
+    public $land_mu_corp = true;
     public int $approver_filter = 1; // 1 => Asha Worker
     public $viewingFamilyId = null;
     public $viewingDistCode = null;
@@ -188,12 +191,18 @@ class AYTempApproverTable extends Component
     {
         [$where, $bindings] = $this->buildWhere();
 
+        // Resolve current tab's human-readable name from config
+        $holdMaster = config('hold_master.filter_types', []);
+        $tabName = $holdMaster[$this->approver_filter]['type_tab_name'] ?? '';
+
         try {
             return app(\App\Services\ApplicationExportService::class)->exportData(
                 $where,
                 $bindings,
                 $this->district_id,
-                '_AY_Approver_Data'
+                '_AY_Approver_Data',
+                [],
+                $tabName
             );
         } catch (\Exception $e) {
             session()->flash('error', $e->getMessage());
@@ -250,14 +259,35 @@ class AYTempApproverTable extends Component
 
         if ($this->district_id) {
             $this->is_asha = true;
+            $this->three_room_urb = true;
+            $this->oth_madrassah = true;
+            $this->land_mu_corp = true;
         }
 
         if ($this->approver_filter == 1 && $this->is_asha) {
-            // Tab: Asha Worker — base query with govt_asha = TRUE
+            // Tab 1: Asha Worker — base query with govt_asha = TRUE
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 30';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
             $conditions[] = 'fm.govt_asha = TRUE';
+        } elseif ($this->approver_filter == 2 && $this->three_room_urb) {
+            // Tab 2: >3 Rooms in ULB — three_room_urb = true
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 30';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = 'fm.three_room_urb = TRUE';
+        } elseif ($this->approver_filter == 3 && $this->oth_madrassah) {
+            // Tab 3: Child Studying in Other Madrassah / Unrecognized Inst. — oth_madrassah = true
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 30';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = 'fm.oth_madrassah = TRUE';
+        } elseif ($this->approver_filter == 4 && $this->land_mu_corp) {
+            // Tab 4: >50 Dec. Land Holding (Crop.) — land_mu_corp = true
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 30';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = 'fm.land_mu_corp = TRUE';
         } else {
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 30';

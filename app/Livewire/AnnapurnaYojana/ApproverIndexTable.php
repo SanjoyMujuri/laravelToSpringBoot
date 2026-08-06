@@ -172,7 +172,10 @@ class ApproverIndexTable extends Component
                 $where,
                 $bindings,
                 $this->district_id,
-                '_AY_Approver_Data'
+                '_AY_Approver_Data',
+                [],       // use default headings
+                '',       // no tab name
+                false     // exclude Tab/Criteria column
             );
         } catch (\Exception $e) {
             session()->flash('error', $e->getMessage());

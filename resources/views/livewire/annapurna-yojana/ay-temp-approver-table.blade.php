@@ -27,6 +27,10 @@
         }
         return $parts ? implode(' / ', $parts) : '—';
     };
+
+    /** Get tab names dynamically from config/hold_master.php */
+    $holdMasterFilters = config('hold_master.filter_types', []);
+    $currentTabName = $holdMasterFilters[(int) $approver_filter]['type_tab_name'] ?? '';
 @endphp
 
 <div class="w-full space-y-4" wire:loading.class="opacity-60" x-data="{
@@ -100,10 +104,13 @@
             return true;
         },
 
-        setMemberOperation(id, op) {
+        setMemberOperation(id, op, memberLabel, appSerial, memberName) {
             this.processMemberOperations[id] = op;
             if (op && !this.processSelectedMemberIds.includes(id)) {
                 this.processSelectedMemberIds.push(id);
+            }
+            if (memberLabel) {
+                this.processMemberMeta[id] = { memberLabel: memberLabel, appSerial: appSerial, memberName: memberName };
             }
         },
 
@@ -111,7 +118,7 @@
             this.processMemberRemarks[id] = text;
         },
 
-        toggleProcessMember(id) {
+        toggleProcessMember(id, memberLabel, appSerial, memberName) {
             const idx = this.processSelectedMemberIds.indexOf(id);
             if (idx !== -1) {
                 this.processSelectedMemberIds.splice(idx, 1);
@@ -119,6 +126,9 @@
                 delete this.processMemberRemarks[id];
             } else {
                 this.processSelectedMemberIds.push(id);
+                if (memberLabel) {
+                    this.processMemberMeta[id] = { memberLabel: memberLabel, appSerial: appSerial, memberName: memberName };
+                }
             }
         },
 
@@ -126,7 +136,7 @@
             return this.processSelectedMemberIds.includes(id);
         },
 
-        toggleAllProcessMembers(ids) {
+        toggleAllProcessMembers(ids, metaMap) {
             const self = this;
             const allChecked = ids.every(function(id) { return self.processSelectedMemberIds.includes(id); });
             if (allChecked) {
@@ -138,6 +148,9 @@
             } else {
                 ids.forEach(function(id) {
                     if (!self.processSelectedMemberIds.includes(id)) self.processSelectedMemberIds.push(id);
+                    if (metaMap && metaMap[id]) {
+                        self.processMemberMeta[id] = metaMap[id];
+                    }
                 });
             }
         },
@@ -176,7 +189,6 @@
             this.processSelectedMemberIds = [];
             this.processMemberOperations = {};
             this.processMemberRemarks = {};
-            this.processMemberMeta = {};
             this.isProcessSubmitting = false;
         },
 
@@ -325,7 +337,7 @@
                     @if ($search)
                         <button wire:click="resetFilters"
                             class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium
-                                                                                                                           text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
+                                                                                                                                   text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M6 18L18 6M6 6l12 12" />
@@ -400,11 +412,47 @@
                     @if($is_asha)
                                     <button wire:click="$set('approver_filter', 1)"
                                         class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                                                                                {{ $approver_filter == 1
+                                                                {{ $approver_filter == 1
                         ? 'border-purple-600 text-purple-700 bg-purple-50/60 dark:text-purple-400 dark:bg-purple-950/20'
                         : 'border-transparent text-gray-500 hover:text-purple-600 hover:bg-purple-50/30 dark:hover:bg-gray-700' }}">
                                         <i class="fas fa-user-nurse mr-1.5 text-[10px]"></i>
-                                        Asha Worker
+                                        {{ $holdMasterFilters[1]['type_tab_name'] ?? 'ASHA Workers' }}
+                                    </button>
+                    @endif
+
+                    {{-- >3 rooms in ULB Tab --}}
+                    @if($three_room_urb)
+                                    <button wire:click="$set('approver_filter', 2)"
+                                        class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                                                                {{ $approver_filter == 2
+                        ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
+                        : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
+                                        <i class="fas fa-building mr-1.5 text-[10px]"></i>
+                                        {{ $holdMasterFilters[2]['type_tab_name'] ?? '>3 Rooms in ULB' }}
+                                    </button>
+                    @endif
+
+                    {{-- Child Studying in Other Madrassah Tab --}}
+                    @if($oth_madrassah)
+                                    <button wire:click="$set('approver_filter', 3)"
+                                        class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                                                                {{ $approver_filter == 3
+                        ? 'border-amber-600 text-amber-700 bg-amber-50/60 dark:text-amber-400 dark:bg-amber-950/20'
+                        : 'border-transparent text-gray-500 hover:text-amber-600 hover:bg-amber-50/30 dark:hover:bg-gray-700' }}">
+                                        <i class="fas fa-school mr-1.5 text-[10px]"></i>
+                                        {{ $holdMasterFilters[3]['type_tab_name'] ?? 'Child Studying in Unrecognized Inst.' }}
+                                    </button>
+                    @endif
+
+                    {{-- >50 Dec. Land Holding (Crop.) Tab --}}
+                    @if($land_mu_corp)
+                                    <button wire:click="$set('approver_filter', 4)"
+                                        class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
+                                                                {{ $approver_filter == 4
+                        ? 'border-blue-600 text-blue-700 bg-blue-50/60 dark:text-blue-400 dark:bg-blue-950/20'
+                        : 'border-transparent text-gray-500 hover:text-blue-600 hover:bg-blue-50/30 dark:hover:bg-gray-700' }}">
+                                        <i class="fas fa-landmark mr-1.5 text-[10px]"></i>
+                                        {{ $holdMasterFilters[4]['type_tab_name'] ?? '>50 Dec. Land Holding (Crop.)' }}
                                     </button>
                     @endif
                 </div>
@@ -418,12 +466,10 @@
                 <table class="min-w-full text-sm">
                     @php
                         $headerColor = match ((int) $approver_filter) {
-                            1 => '#6d28d9', // violet-700
-                            3 => '#b45309', // amber-700
-                            5 => '#1d4ed8', // blue-700
-                            6 => '#be185d', // pink-700
-                            2 => '#047857', // emerald-700
-                            7 => '#4338ca', // indigo-700
+                            1 => '#6d28d9', // violet-700  — Tab 1: Asha Worker (purple)
+                            2 => '#047857', // emerald-700 — Tab 2: >3 Rooms in ULB (emerald)
+                            3 => '#b45309', // amber-700   — Tab 3: Child Studying (amber)
+                            4 => '#1d4ed8', // blue-700    — Tab 4: >50 Dec. Land Holding (blue)
                             default => '#047857',
                         };
                     @endphp
@@ -580,7 +626,7 @@
                                 <td class="px-4 py-3 text-center align-top">
                                     @if($firstMember->area_type)
                                                             <span class="px-2 py-0.5 text-[10px] font-bold rounded
-                                                                                                                                                                                                                                                                                                                                                                                                                                    {{ strtoupper($firstMember->area_type) === 'RURAL'
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            {{ strtoupper($firstMember->area_type) === 'RURAL'
                                         ? 'bg-emerald-100 text-emerald-700'
                                         : 'bg-sky-100 text-sky-700' }}">
                                                                 {{ ucfirst(strtolower($firstMember->area_type)) }}
@@ -596,8 +642,8 @@
                                             wire:click="openPreview('{{ $firstMember->family_id }}', {{ $firstMember->family_lgd_district_code ?? $district_id }})"
                                             title="View Application Details" wire:loading.attr="disabled"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
-                                                                                                           rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
-                                                                                                           dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
+                                                                                                                   rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50
+                                                                                                                   dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/20 transition-colors">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -611,8 +657,8 @@
                                             wire:click="openProcessModal('{{ $firstMember->family_id }}', {{ $firstMember->family_lgd_district_code ?? $district_id }})"
                                             title="Process Action" wire:loading.attr="disabled"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold
-                                                                                                           rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50
-                                                                                                           dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950/20 transition-colors">
+                                                                                                                   rounded-lg border border-violet-300 text-violet-700 hover:bg-violet-50
+                                                                                                                   dark:border-violet-700 dark:text-violet-400 dark:hover:bg-violet-950/20 transition-colors">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                     d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -630,7 +676,7 @@
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
                                                 d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
-                                                                                                                                       M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                                                                                                                               M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                                         </svg>
                                         <p class="text-sm font-semibold text-gray-500">No applications found</p>
                                         <p class="text-xs text-gray-400">Try adjusting your search or filter criteria</p>
@@ -698,7 +744,15 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-white font-bold text-sm">Bulk Action Confirmation</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-white font-bold text-sm">Bulk Action Confirmation</h3>
+                                @if($currentTabName)
+                                    <span
+                                        class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-white/25 text-white rounded-full border border-white/40 shadow-xs">
+                                        {{ $currentTabName }}
+                                    </span>
+                                @endif
+                            </div>
                             <p class="text-emerald-100 text-xs" x-text="'Processing ' + selected.length + ' member(s)'">
                             </p>
                         </div>
@@ -887,7 +941,15 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-white font-bold text-sm">Process Action</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-white font-bold text-sm">Process Action</h3>
+                                @if($currentTabName)
+                                    <span
+                                        class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-white/25 text-white rounded-full border border-white/40 shadow-xs">
+                                        {{ $currentTabName }}
+                                    </span>
+                                @endif
+                            </div>
                             <p class="text-violet-100 text-xs">Select operation and member to proceed</p>
                         </div>
                     </div>
@@ -932,6 +994,11 @@
                                     <span class="text-gray-500 font-medium">District:</span>
                                     <span
                                         class="ml-1 text-gray-700 dark:text-gray-300">{{ $pmFirst?->district ?? '—' }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500 font-medium">Tab / Criteria:</span>
+                                    <span
+                                        class="ml-1 font-semibold text-violet-700 dark:text-violet-300">{{ $currentTabName ?: '—' }}</span>
                                 </div>
                                 <div>
                                     <span class="text-gray-500 font-medium">Area:</span>
@@ -983,7 +1050,7 @@
                                     }
                                     $memberMetaJson = json_encode($memberMeta);
                                 @endphp
-                                <div x-effect="processMemberMeta = {{ $memberMetaJson }}"
+                                <div x-init="Object.assign(processMemberMeta, {{ $memberMetaJson }})"
                                     class="border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden shadow-sm">
                                     <table class="w-full text-xs">
                                         <thead class="bg-violet-50 dark:bg-gray-700">
@@ -994,7 +1061,7 @@
                                                         class="w-3.5 h-3.5 rounded accent-violet-600 cursor-pointer"
                                                         title="Select / Deselect All"
                                                         :checked="Boolean({{ $allMemberIdsJson }}.length) && {{ $allMemberIdsJson }}.every(function(id){ return processSelectedMemberIds.includes(id); })"
-                                                        @click="toggleAllProcessMembers({{ $allMemberIdsJson }})" />
+                                                        @click="toggleAllProcessMembers({{ $allMemberIdsJson }}, {{ $memberMetaJson }})" />
                                                 </th>
                                                 <th
                                                     class="px-3 py-2.5 text-left font-semibold text-violet-700 dark:text-gray-300">
@@ -1022,11 +1089,12 @@
                                                     $epicNo = $em->epic_no ?? '—';
                                                 @endphp
                                                 <tr class="hover:bg-violet-50/40 dark:hover:bg-gray-700 transition-colors"
-                                                    :class="isProcessMemberChecked('{{ $emId }}') ? 'bg-violet-50/60 dark:bg-violet-950/20' : ''">
+                                                    :class="isProcessMemberChecked('{{ $emId }}') ? 'bg-violet-50/60 dark:bg-violet-950/20' : ''"
+                                                    x-init="processMemberMeta['{{ $emId }}'] = { memberLabel: '{{ $emLabel }}', appSerial: '{{ $pmFamilyLabel }}', memberName: {{ json_encode($em->member_name ?? '') }} }">
                                                     <td class="px-3 py-3 text-center align-top">
                                                         <input type="checkbox" value="{{ $emId }}"
                                                             :checked="isProcessMemberChecked('{{ $emId }}')"
-                                                            @change="toggleProcessMember('{{ $emId }}')"
+                                                            @change="toggleProcessMember('{{ $emId }}', '{{ $emLabel }}', '{{ $pmFamilyLabel }}', {{ json_encode($em->member_name ?? '') }})"
                                                             class="w-3.5 h-3.5 rounded accent-violet-600 cursor-pointer mt-1" />
                                                     </td>
                                                     <td class="px-3 py-3 align-top">
@@ -1043,7 +1111,7 @@
                                                     </td>
                                                     <td class="px-3 py-3 align-top">
                                                         <select :value="processMemberOperations['{{ $emId }}'] || ''"
-                                                            @change="setMemberOperation('{{ $emId }}', $event.target.value)"
+                                                            @change="setMemberOperation('{{ $emId }}', $event.target.value, '{{ $emLabel }}', '{{ $pmFamilyLabel }}', {{ json_encode($em->member_name ?? '') }})"
                                                             class="w-full px-2 py-1.5 text-xs border rounded-lg focus:ring-2 focus:ring-violet-500 dark:bg-gray-700 dark:text-white transition"
                                                             :class="processMemberOperations['{{ $emId }}'] === 'reject_member' ? 'border-red-300 text-red-700 bg-red-50/50' : 'border-gray-200 dark:border-gray-600'">
                                                             <option value="">— Select —</option>
@@ -1132,7 +1200,15 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-white font-bold text-sm">Confirm Action</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-white font-bold text-sm">Confirm Action</h3>
+                                @if($currentTabName)
+                                    <span
+                                        class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-white/25 text-white rounded-full border border-white/40 shadow-xs">
+                                        {{ $currentTabName }}
+                                    </span>
+                                @endif
+                            </div>
                             <p class="text-amber-100 text-xs">This action requires your confirmation</p>
                         </div>
                     </div>
