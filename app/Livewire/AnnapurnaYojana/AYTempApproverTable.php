@@ -396,6 +396,8 @@ class AYTempApproverTable extends Component
         }
         $memberBindings = array_merge($memberBindings, $familyIds);
 
+        $holdupCondition = $this->getHoldupCondition();
+
         $membersSql = "
             SELECT
                 f.id                               AS family_id,
@@ -431,6 +433,7 @@ class AYTempApproverTable extends Component
                   AND fm.lgd_district_code = f.lgd_district_code 
                   AND fm.applying_for_annapurna_bhandar = true 
                   AND fm.next_level_role_id = 30
+    {$holdupCondition}
             LEFT JOIN dbt_apy.family_members hof 
                    ON hof.family_id = f.id 
                   AND hof.lgd_district_code = f.lgd_district_code 
@@ -528,5 +531,20 @@ class AYTempApproverTable extends Component
                 $row->ward = $wards[$gpCode] ?? null;
             }
         }
+    }
+
+    private function getHoldupCondition(): string
+    {
+        if ($this->approver_filter == 1 && $this->is_asha) {
+            return 'AND fm.govt_asha = TRUE';
+        } elseif ($this->approver_filter == 2 && $this->three_room_urb) {
+            return 'AND fm.three_room_urb = TRUE';
+        } elseif ($this->approver_filter == 3 && $this->oth_madrassah) {
+            return 'AND fm.oth_madrassah = TRUE';
+        } elseif ($this->approver_filter == 4 && $this->land_mu_corp) {
+            return 'AND fm.land_mu_corp = TRUE';
+        }
+
+        return '';
     }
 }
