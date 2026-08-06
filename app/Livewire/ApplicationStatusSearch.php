@@ -563,6 +563,31 @@ class ApplicationStatusSearch extends Component
                     'actor' => 'Office (Verifier)',
                     'icon' => 'heldup'
                 ],
+                'HOLD_GOVT_ASHA' => [
+                    'title' => 'Application Held Up (ASHA Workers)',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'heldup'
+                ],
+                'HOLD_THREE_ROOM_URB' => [
+                    'title' => 'Application Held Up (>3 Rooms in ULB)',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'heldup'
+                ],
+                'HOLD_CHD_OTH_MADRASA' => [
+                    'title' => 'Application Held Up (Child Studying in Unrecognized Inst.)',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'heldup'
+                ],
+                'HOLD_50_DEC_CROP' => [
+                    'title' => 'Application Held Up (>50 Dec. Land Holding)',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'heldup'
+                ],
+                'REJECTED_HOLD_A' => [
+                    'title' => 'Application Rejected (Hold List)',
+                    'actor' => 'Office (Approver)',
+                    'icon' => 'reject'
+                ],
                 'RECOMEND_FOR_REJECT' => [
                     'title' => 'Recommended for Rejection',
                     'actor' => 'Office (Verifier)',
@@ -620,7 +645,7 @@ class ApplicationStatusSearch extends Component
                         $map = $opTypeMap[$op];
 
                         $logLocation = "Block/Municipality: $blockName, District: $districtName";
-                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A', 'REVERTED_R_A', 'REJECT_RECOMENDED', 'HELDUP_A', 'APPROVE_FROM_REJECT', 'REJECT_TO_ENQUIRY'])) {
+                        if (in_array($op, ['APPROVE', 'APPROVED', 'REJECT', 'REJECT_FAMILY', 'REJECTED_A', 'REVERTED_A', 'REVERTED_R_A', 'REJECT_RECOMENDED', 'HELDUP_A', 'APPROVE_FROM_REJECT', 'REJECT_TO_ENQUIRY', 'HOLD_GOVT_ASHA', 'HOLD_THREE_ROOM_URB', 'HOLD_CHD_OTH_MADRASA', 'HOLD_50_DEC_CROP', 'REJECTED_HOLD_A'])) {
                             $logLocation = "District: $districtName";
                         } elseif (in_array($op, ['VERIFY', 'ACCEPT_FAMILY', 'REVERT', 'REVERT_FAMILY', 'RECOMMEND_ENQUIRY', 'RECOMEND_FOR_REJECT', 'HELDUP_V', 'MEMBER_EDITED'])) {
                             $logLocation = "Block/Municipality: $blockName";
