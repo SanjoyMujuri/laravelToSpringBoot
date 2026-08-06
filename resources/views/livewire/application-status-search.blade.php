@@ -207,10 +207,10 @@
                                     </div>
                                     <div class="flex-shrink-0 self-start md:self-center mt-2 md:mt-0">
                                         <span class="inline-flex items-center px-4 py-2 sm:px-5 sm:py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-md tracking-wider uppercase
-                                                        {{ strtolower($res['status']) == 'approved' ? 'bg-emerald-400 text-emerald-950 border-2 border-emerald-300' : 
-                                                           (str_contains(strtolower($res['status']), 'reject') ? 'bg-rose-500 text-white border-2 border-rose-400' : 
-                                                           (strtolower($res['status']) == 'verified' ? 'bg-sky-400 text-sky-950 border-2 border-sky-300' : 'bg-amber-300 text-amber-950 border-2 border-amber-200')) }}">
-                                            <span class="animate-pulse w-2.5 h-2.5 rounded-full mr-2 {{ strtolower($res['status']) == 'approved' ? 'bg-emerald-950' : (str_contains(strtolower($res['status']), 'reject') ? 'bg-white' : 'bg-amber-950') }}"></span>
+                                                        {{ strtolower($res['status']) == 'approved' ? 'bg-green-400 text-green-900 border-2 border-green-300' : 
+                                                           (str_contains(strtolower($res['status']), 'reject') ? 'bg-red-500 text-white border-2 border-red-400' : 
+                                                           'bg-yellow-300 text-yellow-900 border-2 border-yellow-200') }}">
+                                            <span class="animate-pulse w-2.5 h-2.5 rounded-full mr-2 {{ strtolower($res['status']) == 'approved' ? 'bg-green-900' : (str_contains(strtolower($res['status']), 'reject') ? 'bg-white' : 'bg-yellow-900') }}"></span>
                                             {{ $res['status'] }}
                                         </span>
                                     </div>
