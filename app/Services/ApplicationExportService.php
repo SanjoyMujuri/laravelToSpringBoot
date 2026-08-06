@@ -56,7 +56,7 @@ class ApplicationExportService
                 fm.epic_no,
                 COALESCE(hof.member_name, fm.member_name) as hof_name
             FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id
+            JOIN   dbt_apy.family_members fm ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
             LEFT JOIN dbt_apy.family_members hof ON hof.family_id = f.id AND hof.is_hof = true AND hof.is_deleted = false
             WHERE  {$where}
               AND fm.is_deleted = false
@@ -95,15 +95,15 @@ class ApplicationExportService
                 }
 
                 if ($areaType === 'RURAL') {
-                    if ($blockCode && isset($blocks[$blockCode]))
-                        $parts[] = 'Block: ' . $blocks[$blockCode];
-                    if ($gpCode && isset($gps[$gpCode]))
-                        $parts[] = 'GP: ' . $gps[$gpCode];
+                    $blockName = ($blockCode && isset($blocks[$blockCode])) ? $blocks[$blockCode] : '';
+                    $gpWardName = ($gpCode && isset($gps[$gpCode])) ? $gps[$gpCode] : '';
+                    if ($blockName) $parts[] = 'Block: ' . $blockName;
+                    if ($gpWardName) $parts[] = 'GP: ' . $gpWardName;
                 } else {
-                    if ($blockCode && isset($ulbs[$blockCode]))
-                        $parts[] = 'ULB: ' . $ulbs[$blockCode];
-                    if ($gpCode && isset($wards[$gpCode]))
-                        $parts[] = 'Ward: ' . $wards[$gpCode];
+                    $blockName = ($blockCode && isset($ulbs[$blockCode])) ? $ulbs[$blockCode] : '';
+                    $gpWardName = ($gpCode && isset($wards[$gpCode])) ? $wards[$gpCode] : '';
+                    if ($blockName) $parts[] = 'ULB: ' . $blockName;
+                    if ($gpWardName) $parts[] = 'Ward: ' . $gpWardName;
                 }
                 $address = $parts ? implode(' / ', $parts) : '';
                 $entryMode = strtoupper($row->create_mode ?? '') === 'C' ? 'Citizen' : 'Office';
@@ -122,6 +122,8 @@ class ApplicationExportService
                     $maskedAadhaar,
                     $row->epic_no ?? '',
                     $row->mobile_no ?? '',
+                    $blockName,
+                    $gpWardName,
                     $address,
                     $entryMode,
                 ];
@@ -144,6 +146,8 @@ class ApplicationExportService
             'Aadhaar No',
             'Epic',
             'Mobile',
+            'Block/Municipality',
+            'GP/Ward',
             'Address',
             'Entry Mode',
         ];
