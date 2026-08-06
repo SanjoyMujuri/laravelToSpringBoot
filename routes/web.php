@@ -24,6 +24,7 @@ use App\Http\Controllers\Formcontroller;
 use App\Http\Controllers\MasterTabCreationController;
 use App\Http\Controllers\MisReport\AYMisDistrictController;
 use App\Http\Controllers\MisReport\CreatedUsersMisController;
+use App\Http\Controllers\MisReport\ProbableHoldUpApplicationsController;
 use App\Http\Controllers\OfficeMastersController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PrivacyController;
@@ -330,6 +331,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-consolidated-enquiry-mis', 'consolidatedEnquiryMisReportIndex')->middleware('permission.redirect:canAyConsolidatedEnquiryMis')->name('ay-consolidated-enquiry-mis');
         Route::get('paid-on-3june-status-mis', 'digitalizationStatusIndex')->middleware('permission.redirect:canPaidOn3juneStatusMis')->name('paid-on-3june-status-mis');
     });
+
+    Route::get('/probable-holdup-applications', [ProbableHoldUpApplicationsController::class, 'index'])->middleware('permission.redirect:canProbableHoldUpApplications')->name('probable-holdup-applications');
 
     Route::get('gp-ward-wise-enquiry-queue-report', [GpWardWiseEnquiryQueueReportController::class, 'index'])->middleware('permission.redirect:canGpWardWiseEnquiryQueueReport')->name('gp-ward-wise-enquiry-queue-report');
     Route::get('assembly-wise-enquiry-report', [AssemblyWiseEnquiryReportController::class, 'index'])->middleware('permission.redirect:canAssemblyWiseEnquiryReport')->name('assembly-wise-enquiry-report');

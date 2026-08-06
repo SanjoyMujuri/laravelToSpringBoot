@@ -518,7 +518,7 @@ class WorkFlowPermissionHelper
     }
     public static function canAnyConsolidationSumarizedMISMenu($schemeId = null): bool
     {
-        return self::hasPermission('view-consolidation-summarized-mis-menu', $schemeId);
+        return self::hasPermission('view-consolidation-summarized-mis-menu', $schemeId) || self::canConsolidationSumarizedStatusMisReport($schemeId) || self::canProbableHoldUpApplications($schemeId);
     }
     public static function canAssemblyWiseEnquiryReport($schemeId = null): bool
     {
@@ -555,6 +555,10 @@ class WorkFlowPermissionHelper
     public static function canAnnapurnaYojanaPrioritizeApplication($schemeId = null): bool
     {
         return self::hasPermission('annapurna-yojana-prioritize-application', $schemeId);
+    }
+    public static function canProbableHoldUpApplications($schemeId = null): bool
+    {
+        return self::hasPermission('probable-holdup-applications-report', $schemeId);
     }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
