@@ -529,6 +529,7 @@ class MenuHelper
                         'route' => 'probable-holdup-applications',
                         'permission' => 'canProbableHoldUpApplications',
                         'icon' => $icons['levelcode_icon'],
+                        'level_code' => 909,
                     ],
                 ],
             ],
