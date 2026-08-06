@@ -16,6 +16,7 @@
             @foreach ($reportTabs as $key => $tab)
             <button
                 wire:click="setCategoryTab('{{ $key }}')"
+                x-on:click="$dispatch('showLoader')"
                 class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 flex items-center gap-2 border shadow-sm
                            {{ $activeCategoryTab === $key
                               ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-yellow-500 text-white border-orange-500 shadow-orange-500/25 ring-2 ring-orange-500/30'

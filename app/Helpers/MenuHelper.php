@@ -512,7 +512,7 @@ class MenuHelper
                 ],
             ],
             [
-                'label' => 'Consolidation Sumarized MIS',
+                'label' => 'Sumarized MIS',
                 'key' => 'ConsolidationSumarizedMIS',
                 'icon' => $icons['report_chart'],
                 'permission' => 'canAnyConsolidationSumarizedMISMenu',
