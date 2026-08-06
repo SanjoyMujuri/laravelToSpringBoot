@@ -25,39 +25,56 @@
 
         {{-- Form Section --}}
         <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
-            <form wire:submit.prevent="track" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {{-- Search Type Dropdown --}}
+            <form onsubmit="return validateJksPaeSearchForm(event)" wire:submit.prevent="track" class="space-y-4" x-data>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                    {{-- Column 1: District Dropdown --}}
+                    <div>
+                        <label for="selected_district" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            District <span class="text-red-500">*</span>
+                        </label>
+                        <select id="selected_district"
+                            wire:model.live="selected_district"
+                            @if($is_district_disabled) disabled @endif
+                            onchange="let errDist = document.getElementById('error-district'); if(errDist) errDist.innerText = ''"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed">
+                            <option value="">Select District</option>
+                            @foreach($districts as $dist)
+                                <option value="{{ $dist['lgd_code'] }}">{{ strtoupper($dist['name']) }}</option>
+                            @endforeach
+                        </select>
+                        <span id="error-district" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('selected_district') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
+                    </div>
+
+                    {{-- Column 2: Search By Dropdown --}}
                     <div>
                         <label for="search_type" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
                             Search By <span class="text-red-500">*</span>
                         </label>
                         <select id="search_type" wire:model.live="search_type"
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
+                            onchange="let errVal = document.getElementById('error-value'); if(errVal) errVal.innerText = ''"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer">
                             <option value="aadhaar_no">Aadhaar Number</option>
                             <option value="mobile_no">Mobile Number</option>
                             <option value="application_id">Application ID</option>
                         </select>
+                        @error('search_type') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
 
-                    {{-- Search Value Input --}}
+                    {{-- Column 3: Search Value Input --}}
                     <div>
                         <label for="search_value" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                            @if($search_type === 'aadhaar_no')
-                                Aadhaar Number <span class="text-red-500">*</span>
-                            @elseif($search_type === 'mobile_no')
-                                Mobile Number <span class="text-red-500">*</span>
-                            @else
-                                Application ID <span class="text-red-500">*</span>
-                            @endif
+                            <span x-text="$wire.search_type === 'application_id' ? 'Application ID' : ($wire.search_type === 'mobile_no' ? 'Mobile Number' : 'Aadhaar Number')">Aadhaar Number</span> <span class="text-red-500">*</span>
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
-                            x-data
-                            x-on:input="if ($wire.search_type === 'aadhaar_no' || $wire.search_type === 'mobile_no') { $el.value = $el.value.replace(/[^0-9]/g, '') }"
-                            @if($search_type === 'aadhaar_no') maxlength="12" @elseif($search_type === 'mobile_no') maxlength="10" @endif
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                            placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
-                        @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
+                            :maxlength="$wire.search_type === 'aadhaar_no' ? 12 : ($wire.search_type === 'mobile_no' ? 10 : 12)"
+                            inputmode="numeric"
+                            :placeholder="$wire.search_type === 'application_id' ? 'Enter 12-digit Application ID' : ($wire.search_type === 'mobile_no' ? 'Enter 10-digit Mobile Number' : 'Enter 12-digit Aadhaar Number')"
+                            @input="let errVal = document.getElementById('error-value'); if(errVal) errVal.innerText = ''; $el.value = $el.value.replace(/[^0-9]/g, '')"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
+                        <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
+                        @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
                 </div>
 
@@ -67,7 +84,7 @@
                         class="inline-flex items-center gap-2 px-5 py-2
                                bg-orange-600 hover:bg-orange-700 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
                                shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                               focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 justify-center">
+                               focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 justify-center cursor-pointer">
                         <svg wire:loading wire:target="track" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -82,7 +99,7 @@
                         class="inline-flex items-center gap-2 px-5 py-2
                                bg-gray-500 hover:bg-gray-600 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
                                shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                               focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 justify-center">
+                               focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 justify-center cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                         </svg>
@@ -167,6 +184,10 @@
                                                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800">
                                                                 Physical App Earlier (PAE)
                                                             </span>
+                                                        @elseif($result->jks_id === '9999999999999' || $result->jks_id === '9999999999')
+                                                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800">
+                                                                Prioritized Application
+                                                            </span>
                                                         @else
                                                             <div class="inline-block text-left">
                                                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800">
@@ -187,7 +208,7 @@
                                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                                     <button type="button" wire:click="openMarkModal('{{ $result->family_id }}', '{{ $result->application_id }}', '{{ str_replace("'", "\\'", $result->hof_name) }}', '{{ $result->jks_id }}', '{{ $result->jks_date }}')"
                                                         wire:loading.attr="disabled"
-                                                        class="inline-flex items-center gap-1 px-4 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-lg shadow transition-all duration-200 transform hover:scale-105">
+                                                        class="inline-flex items-center gap-1 px-4 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-lg shadow transition-all duration-200 transform hover:scale-105 cursor-pointer">
                                                         <svg wire:loading wire:target="openMarkModal('{{ $result->family_id }}', '{{ $result->application_id }}', '{{ str_replace("'", "\\'", $result->hof_name) }}', '{{ $result->jks_id }}', '{{ $result->jks_date }}')" class="animate-spin w-3 h-3 text-white" fill="none" viewBox="0 0 24 24">
                                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -229,14 +250,14 @@
     {{-- Mark Dialog Modal --}}
     @if($showModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-            <div class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden transform transition-all">
+            <div class="relative w-full max-w-xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden transform transition-all">
                 {{-- Modal Header --}}
                 <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-orange-600 to-amber-600 flex justify-between items-center text-white">
                     <div>
                         <h3 class="text-base font-bold">Mark Status</h3>
                         <p class="text-orange-100 text-xs mt-0.5">HOF: {{ $selectedFamilyHof }} | ID: {{ $selectedFamilyAppId }}</p>
                     </div>
-                    <button type="button" wire:click="$set('showModal', false)" class="text-orange-100 hover:text-white transition-colors duration-150">
+                    <button type="button" wire:click="$set('showModal', false)" class="text-orange-100 hover:text-white transition-colors duration-150 cursor-pointer">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -248,14 +269,14 @@
                     {{-- Mutually Exclusive Options Selector --}}
                     <div>
                         <span class="block text-xs font-extrabold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">Select Action Type</span>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             {{-- Option 1 --}}
                             <label class="flex flex-col p-3 border-2 rounded-xl cursor-pointer hover:bg-orange-50/10 transition-all select-none {{ $markingType === 'jks' ? 'border-orange-500 bg-orange-50/20 dark:bg-orange-950/10' : 'border-gray-200 dark:border-gray-700' }}">
                                 <div class="flex items-center gap-2">
                                     <input type="radio" wire:model.live="markingType" value="jks" class="text-orange-600 focus:ring-orange-500">
                                     <span class="text-xs font-bold text-gray-900 dark:text-white">1. Mark as JKS</span>
                                 </div>
-                                <span class="text-[10px] text-gray-500 dark:text-gray-400 mt-1 pl-5">Enter Janma Kalyan Scheme ID & date</span>
+                                <span class="text-[10px] text-gray-500 dark:text-gray-400 mt-1 pl-5">Enter JKS ID & date</span>
                             </label>
 
                             {{-- Option 2 --}}
@@ -264,7 +285,16 @@
                                     <input type="radio" wire:model.live="markingType" value="pae" class="text-orange-600 focus:ring-orange-500">
                                     <span class="text-xs font-bold text-gray-900 dark:text-white">2. Physical App Earlier</span>
                                 </div>
-                                <span class="text-[10px] text-gray-500 dark:text-gray-400 mt-1 pl-5">Sets JKS ID to default zeros</span>
+                                <span class="text-[10px] text-gray-500 dark:text-gray-400 mt-1 pl-5">Sets JKS ID to zeros</span>
+                            </label>
+
+                            {{-- Option 3 --}}
+                            <label class="flex flex-col p-3 border-2 rounded-xl cursor-pointer hover:bg-purple-50/10 transition-all select-none {{ $markingType === 'prioritize' ? 'border-purple-500 bg-purple-50/20 dark:bg-purple-950/10' : 'border-gray-200 dark:border-gray-700' }}">
+                                <div class="flex items-center gap-2">
+                                    <input type="radio" wire:model.live="markingType" value="prioritize" class="text-purple-600 focus:ring-purple-500">
+                                    <span class="text-xs font-bold text-gray-900 dark:text-white">3. Prioritize Application</span>
+                                </div>
+                                <span class="text-[10px] text-gray-500 dark:text-gray-400 mt-1 pl-5">Sets JKS ID to nines</span>
                             </label>
                         </div>
                     </div>
@@ -301,7 +331,7 @@
                                     @error('jks_date') <span class="text-red-500 text-xs mt-1 font-semibold">{{ $message }}</span> @enderror
                                 </div>
                             </div>
-                        @else
+                        @elseif($markingType === 'pae')
                             <div class="p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/60 rounded-xl flex items-start gap-2.5">
                                 <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -311,17 +341,27 @@
                                     <p class="mt-1">Selecting this option will automatically mark the JKS ID as <code class="font-mono bg-amber-100/50 px-1 py-0.5 rounded font-bold">0000000000000</code> and JKS Date as today's date upon submission.</p>
                                 </div>
                             </div>
+                        @elseif($markingType === 'prioritize')
+                            <div class="p-3 bg-purple-50 dark:bg-purple-950/20 border border-purple-200/60 dark:border-purple-900/60 rounded-xl flex items-start gap-2.5">
+                                <svg class="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div class="text-[11px] text-purple-800 dark:text-purple-300 font-medium">
+                                    <p class="font-bold uppercase tracking-wider">Prioritize Application Info</p>
+                                    <p class="mt-1">Selecting this option will automatically mark the JKS ID as <code class="font-mono bg-purple-100/50 px-1 py-0.5 rounded font-bold">9999999999999</code> and JKS Date as today's date upon submission.</p>
+                                </div>
+                            </div>
                         @endif
                     </div>
 
                     {{-- Modal Footer --}}
                     <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">
                         <button type="button" wire:click="$set('showModal', false)"
-                            class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 text-sm font-semibold rounded-lg shadow-sm transition-all duration-150">
+                            class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 text-sm font-semibold rounded-lg shadow-sm transition-all duration-150 cursor-pointer">
                             Cancel
                         </button>
                         <button type="submit" wire:loading.attr="disabled"
-                            class="px-5 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-75 text-white text-sm font-bold rounded-lg shadow-sm transition-all duration-150 flex items-center justify-center gap-2">
+                            class="px-5 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-75 text-white text-sm font-bold rounded-lg shadow-sm transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer">
                             <svg wire:loading wire:target="submitMarking" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -333,4 +373,55 @@
             </div>
         </div>
     @endif
+
+    <script>
+        function validateJksPaeSearchForm(event) {
+            let dist = document.getElementById('selected_district').value;
+            let type = document.getElementById('search_type').value;
+            let val = document.getElementById('search_value').value.trim();
+
+            let errorDistrict = document.getElementById('error-district');
+            let errorValue = document.getElementById('error-value');
+
+            if (errorDistrict) errorDistrict.innerText = '';
+            if (errorValue) errorValue.innerText = '';
+
+            let hasError = false;
+            if (!dist) {
+                if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
+                hasError = true;
+            }
+            if (!val) {
+                if (errorValue) errorValue.innerText = 'Please enter a search value.';
+                hasError = true;
+            } else {
+                if (type === 'aadhaar_no' && val.length !== 12) {
+                    if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
+                    hasError = true;
+                } else if (type === 'mobile_no' && val.length !== 10) {
+                    if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
+                    hasError = true;
+                } else if (type === 'application_id') {
+                    if (val.length !== 12 || !/^\d+$/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'Application ID must be a 12-digit number.';
+                        hasError = true;
+                    } else {
+                        let prefix = parseInt(val.substring(0, 3), 10);
+                        let distCode = parseInt(dist, 10);
+                        if (prefix !== distCode) {
+                            if (errorValue) errorValue.innerText = 'The Application ID does not match the selected district.';
+                            hasError = true;
+                        }
+                    }
+                }
+            }
+
+            if (hasError) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return false;
+            }
+            return true;
+        }
+    </script>
 </div>

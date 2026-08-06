@@ -75,6 +75,24 @@ class JksPaeMarking extends Component
         $this->loadLocationMaps();
     }
 
+    public function updatedSearchType(): void
+    {
+        $this->search_value = '';
+        $this->searchResults = null;
+        $this->resetErrorBag();
+    }
+
+    public function updatedSelectedDistrict(): void
+    {
+        $select_lgd = session('lgd_session');
+        if (! empty($select_lgd['district_id'])) {
+            $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
+        }
+        $this->search_value = '';
+        $this->searchResults = null;
+        $this->resetErrorBag();
+    }
+
     public function track(): void
     {
         $this->resetErrorBag();
@@ -83,6 +101,20 @@ class JksPaeMarking extends Component
         $type = $this->search_type;
         $value = trim($this->search_value);
         $district = $this->selected_district;
+
+        $select_lgd = session('lgd_session');
+        if (! empty($select_lgd['district_id'])) {
+            $sessionDistId = (int) Crypt::decryptString($select_lgd['district_id']);
+            if ((int) $district !== $sessionDistId) {
+                $msg = 'You are not authorized to search records for other districts.';
+                $this->addError('selected_district', $msg);
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
+                return;
+            }
+        }
 
         if (empty($district)) {
             $msg = 'Please select a district.';
@@ -136,6 +168,28 @@ class JksPaeMarking extends Component
         } elseif ($type === 'mobile_no') {
             if (! is_numeric($value) || strlen($value) !== 10) {
                 $msg = 'Mobile Number must be a 10-digit number.';
+                $this->addError('search_value', $msg);
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
+                return false;
+            }
+        } elseif ($type === 'application_id') {
+            if (! is_numeric($value) || strlen($value) !== 12) {
+                $msg = 'Application ID must be a 12-digit number.';
+                $this->addError('search_value', $msg);
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => $msg,
+                ]);
+                return false;
+            }
+
+            $districtId = (int) $this->selected_district;
+            $prefix = (int) substr($value, 0, 3);
+            if ($prefix !== $districtId) {
+                $msg = 'The Application ID does not match the selected district.';
                 $this->addError('search_value', $msg);
                 $this->dispatch('toastr', [
                     'type' => 'error',
@@ -224,6 +278,8 @@ class JksPaeMarking extends Component
 
         if ($this->jks_id === '0000000000000') {
             $this->markingType = 'pae';
+        } elseif ($this->jks_id === '9999999999999') {
+            $this->markingType = 'prioritize';
         } else {
             $this->markingType = 'jks';
         }
@@ -234,7 +290,7 @@ class JksPaeMarking extends Component
     public function submitMarking()
     {
         $rules = [
-            'markingType' => 'required|in:jks,pae',
+            'markingType' => 'required|in:jks,pae,prioritize',
         ];
 
         if ($this->markingType === 'jks') {
@@ -247,8 +303,16 @@ class JksPaeMarking extends Component
             'jks_date.required' => 'Please select JKS Date.',
         ]);
 
-        $finalJksId = $this->markingType === 'pae' ? '0000000000000' : trim($this->jks_id);
-        $finalJksDate = $this->markingType === 'pae' ? now()->format('Y-m-d') : $this->jks_date;
+        if ($this->markingType === 'pae') {
+            $finalJksId = '0000000000000';
+            $finalJksDate = now()->format('Y-m-d');
+        } elseif ($this->markingType === 'prioritize') {
+            $finalJksId = '9999999999999';
+            $finalJksDate = now()->format('Y-m-d');
+        } else {
+            $finalJksId = trim($this->jks_id);
+            $finalJksDate = $this->jks_date;
+        }
 
         try {
             $connectionWrite = ZoneDB::getWriteConnection((int) $this->selected_district);
