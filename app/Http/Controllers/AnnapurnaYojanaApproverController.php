@@ -225,6 +225,7 @@ class AnnapurnaYojanaApproverController extends Controller
                     $memberUpdate = [
                         'next_level_role_id' => -104,
                         'application_status' => 'REJECTED_HOLD_A',
+                        'updated_at' => Carbon::now(),
                     ];
                     $opType = 'REJECTED_HOLD_A';
                     $opLabel = 'Rejected';
