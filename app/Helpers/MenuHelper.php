@@ -259,12 +259,6 @@ class MenuHelper
                         'icon' => $icons['levelcode_icon'],
                         'level_code' => 907,
                     ],
-                    [
-                        'label' => 'Probable Hold-Up Applications MIS',
-                        'route' => 'probable-holdup-applications',
-                        'permission' => 'canProbableHoldUpApplications',
-                        'icon' => $icons['levelcode_icon'],
-                    ],
                 ],
             ],
             [
@@ -530,7 +524,12 @@ class MenuHelper
                         'icon' => $icons['levelcode_icon'],
                         'level_code' => 908,
                     ],
-
+                    [
+                        'label' => 'Probable Hold-Up Applications MIS',
+                        'route' => 'probable-holdup-applications',
+                        'permission' => 'canProbableHoldUpApplications',
+                        'icon' => $icons['levelcode_icon'],
+                    ],
                 ],
             ],
             [
