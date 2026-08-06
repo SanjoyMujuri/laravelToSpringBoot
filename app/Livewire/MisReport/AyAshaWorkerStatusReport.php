@@ -40,13 +40,13 @@ class AyAshaWorkerStatusReport extends Component
             'base_where' => 'fm.govt_asha = TRUE',
             'columns' => [
                 [
-                    'key' => 'total_asha_applications',
-                    'label' => 'Total Applications',
+                    'key' => 'total_approved_asha',
+                    'label' => 'Action Pending for ASHA Worker',
                     'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.govt_asha = TRUE)',
-                    'header_bg' => 'bg-blue-900/60 text-blue-100',
-                    'cell_class' => 'text-blue-700 dark:text-blue-300 bg-blue-50/20',
-                    'total_bg' => 'text-blue-900 bg-blue-100/80',
+                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.govt_asha = TRUE)',
+                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
+                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
+                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
                 ],
                 [
                     'key' => 'total_holdup_asha',
@@ -58,15 +58,6 @@ class AyAshaWorkerStatusReport extends Component
                     'total_bg' => 'text-amber-900 bg-amber-200/80',
                 ],
                 [
-                    'key' => 'total_approved_asha',
-                    'label' => 'Approved Asha Worker',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.govt_asha = TRUE)',
-                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
-                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
-                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
-                ],
-                [
                     'key' => 'total_rejected_asha',
                     'label' => 'Rejected Asha Worker',
                     'sub_label' => '',
@@ -75,15 +66,6 @@ class AyAshaWorkerStatusReport extends Component
                     'cell_class' => 'text-rose-700 dark:text-rose-300 bg-rose-50/20',
                     'total_bg' => 'text-rose-900 bg-rose-100/80',
                 ],
-                [
-                    'key' => 'total_all_asha',
-                    'label' => 'Total Asha Records',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id <> 0 AND fm.govt_asha = TRUE)',
-                    'header_bg' => 'bg-gray-900 text-gray-200',
-                    'cell_class' => 'text-gray-800 dark:text-gray-100 bg-gray-50/40 font-black',
-                    'total_bg' => 'text-gray-950 bg-amber-200',
-                ]
             ]
         ],
         'three_room_urb' => [
@@ -92,13 +74,13 @@ class AyAshaWorkerStatusReport extends Component
             'base_where' => 'fm.three_room_urb = true',
             'columns' => [
                 [
-                    'key' => 'total_three_room_urb_applications',
-                    'label' => 'Total >3 Rooms Applications',
+                    'key' => 'total_approved_three_room_urb',
+                    'label' => 'Action Pending for >3 Rooms in ULB',
                     'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.three_room_urb = true)',
-                    'header_bg' => 'bg-blue-900/60 text-blue-100',
-                    'cell_class' => 'text-blue-700 dark:text-blue-300 bg-blue-50/20',
-                    'total_bg' => 'text-blue-900 bg-blue-100/80',
+                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.three_room_urb = true)',
+                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
+                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
+                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
                 ],
                 [
                     'key' => 'total_holdup_three_room_urb',
@@ -110,15 +92,6 @@ class AyAshaWorkerStatusReport extends Component
                     'total_bg' => 'text-amber-900 bg-amber-200/80',
                 ],
                 [
-                    'key' => 'total_approved_three_room_urb',
-                    'label' => 'Approved >3 Rooms',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.three_room_urb = true)',
-                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
-                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
-                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
-                ],
-                [
                     'key' => 'total_rejected_three_room_urb',
                     'label' => 'Rejected >3 Rooms',
                     'sub_label' => '',
@@ -127,15 +100,6 @@ class AyAshaWorkerStatusReport extends Component
                     'cell_class' => 'text-rose-700 dark:text-rose-300 bg-rose-50/20',
                     'total_bg' => 'text-rose-900 bg-rose-100/80',
                 ],
-                [
-                    'key' => 'total_all_three_room_urb',
-                    'label' => 'Total >3 Rooms Records',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id <> 0 AND fm.three_room_urb = true)',
-                    'header_bg' => 'bg-gray-900 text-gray-200',
-                    'cell_class' => 'text-gray-800 dark:text-gray-100 bg-gray-50/40 font-black',
-                    'total_bg' => 'text-gray-950 bg-amber-200',
-                ]
             ]
         ],
         'oth_madrassah' => [
@@ -144,13 +108,13 @@ class AyAshaWorkerStatusReport extends Component
             'base_where' => 'fm.oth_madrassah = true',
             'columns' => [
                 [
-                    'key' => 'total_oth_madrassah_applications',
-                    'label' => 'Total Child Studying in Unrecognised Inst. Applications',
+                    'key' => 'total_approved_oth_madrassah',
+                    'label' => 'Action Pending for Unrecognised Inst.',
                     'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.oth_madrassah = true)',
-                    'header_bg' => 'bg-blue-900/60 text-blue-100',
-                    'cell_class' => 'text-blue-700 dark:text-blue-300 bg-blue-50/20',
-                    'total_bg' => 'text-blue-900 bg-blue-100/80',
+                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.oth_madrassah = true)',
+                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
+                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
+                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
                 ],
                 [
                     'key' => 'total_holdup_oth_madrassah',
@@ -162,15 +126,6 @@ class AyAshaWorkerStatusReport extends Component
                     'total_bg' => 'text-amber-900 bg-amber-200/80',
                 ],
                 [
-                    'key' => 'total_approved_oth_madrassah',
-                    'label' => 'Approved Unrecognised Inst.',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.oth_madrassah = true)',
-                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
-                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
-                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
-                ],
-                [
                     'key' => 'total_rejected_oth_madrassah',
                     'label' => 'Rejected Unrecognised Inst.',
                     'sub_label' => '',
@@ -179,15 +134,6 @@ class AyAshaWorkerStatusReport extends Component
                     'cell_class' => 'text-rose-700 dark:text-rose-300 bg-rose-50/20',
                     'total_bg' => 'text-rose-900 bg-rose-100/80',
                 ],
-                [
-                    'key' => 'total_all_oth_madrassah',
-                    'label' => 'Total Unrecognised Inst. Records',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id <> 0 AND fm.oth_madrassah = true)',
-                    'header_bg' => 'bg-gray-900 text-gray-200',
-                    'cell_class' => 'text-gray-800 dark:text-gray-100 bg-gray-50/40 font-black',
-                    'total_bg' => 'text-gray-950 bg-amber-200',
-                ]
             ]
         ],
         'land_mu_corp' => [
@@ -196,13 +142,13 @@ class AyAshaWorkerStatusReport extends Component
             'base_where' => 'fm.land_mu_corp = true',
             'columns' => [
                 [
-                    'key' => 'total_land_mu_corp_applications',
-                    'label' => 'Total Holding >50 Dec. Land Applications',
+                    'key' => 'total_approved_land_mu_corp',
+                    'label' => 'Action Pending for >50 Dec. Land',
                     'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id > 10 AND fm.land_mu_corp = true)',
-                    'header_bg' => 'bg-blue-900/60 text-blue-100',
-                    'cell_class' => 'text-blue-700 dark:text-blue-300 bg-blue-50/20',
-                    'total_bg' => 'text-blue-900 bg-blue-100/80',
+                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.land_mu_corp = true)',
+                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
+                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
+                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
                 ],
                 [
                     'key' => 'total_holdup_land_mu_corp',
@@ -214,15 +160,6 @@ class AyAshaWorkerStatusReport extends Component
                     'total_bg' => 'text-amber-900 bg-amber-200/80',
                 ],
                 [
-                    'key' => 'total_approved_land_mu_corp',
-                    'label' => 'Approved >50 Dec. Land',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND fm.land_mu_corp = true)',
-                    'header_bg' => 'bg-emerald-900/60 text-emerald-100',
-                    'cell_class' => 'text-emerald-700 dark:text-emerald-300 bg-emerald-50/20',
-                    'total_bg' => 'text-emerald-900 bg-emerald-100/80',
-                ],
-                [
                     'key' => 'total_rejected_land_mu_corp',
                     'label' => 'Rejected >50 Dec. Land',
                     'sub_label' => '',
@@ -231,15 +168,6 @@ class AyAshaWorkerStatusReport extends Component
                     'cell_class' => 'text-rose-700 dark:text-rose-300 bg-rose-50/20',
                     'total_bg' => 'text-rose-900 bg-rose-100/80',
                 ],
-                [
-                    'key' => 'total_all_land_mu_corp',
-                    'label' => 'Total >50 Dec. Land Records',
-                    'sub_label' => '',
-                    'sql' => 'COUNT(1) FILTER (WHERE fm.next_level_role_id <> 0 AND fm.land_mu_corp = true)',
-                    'header_bg' => 'bg-gray-900 text-gray-200',
-                    'cell_class' => 'text-gray-800 dark:text-gray-100 bg-gray-50/40 font-black',
-                    'total_bg' => 'text-gray-950 bg-amber-200',
-                ]
             ]
         ],
     ];

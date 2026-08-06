@@ -24,9 +24,17 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
                 <span>{{ $tab['name'] }}</span>
-                @if (isset($totals[$tab['columns'][count($tab['columns'])-1]['key']]))
-                <span class="ml-1 text-xs px-2.5 py-0.5 rounded-full font-black {{ $activeCategoryTab === $key ? 'bg-white/25 text-white' : 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300' }}">
-                    {{ number_format($totals[$tab['columns'][count($tab['columns'])-1]['key']]) }}
+                @php
+                    $tabSum = 0;
+                    if ($activeCategoryTab === $key) {
+                        foreach ($tab['columns'] as $col) {
+                            $tabSum += ($totals[$col['key']] ?? 0);
+                        }
+                    }
+                @endphp
+                @if ($activeCategoryTab === $key && $tabSum > 0)
+                <span class="ml-1 text-xs px-2.5 py-0.5 rounded-full font-black bg-white/25 text-white">
+                    {{ number_format($tabSum) }}
                 </span>
                 @endif
             </button>
