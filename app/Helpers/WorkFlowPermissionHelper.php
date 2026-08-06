@@ -552,6 +552,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('annapurna-yojana-temporary-hold-up-bulk-action', $schemeId);
     }
+    public static function canAnnapurnaYojanaPrioritizeApplication($schemeId = null): bool
+    {
+        return self::hasPermission('annapurna-yojana-prioritize-application', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
