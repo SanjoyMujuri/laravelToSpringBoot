@@ -1,9 +1,4 @@
-<div class="w-full space-y-6" wire:loading.class="opacity-60">
-
-    {{-- Top loading indicator bar --}}
-    <div wire:loading.flex wire:target="filtersApplied,loadReport,setCategoryTab"
-        class="h-1.5 w-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500 animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
-    </div>
+<div class="w-full space-y-6">
 
     @livewire('loader')
 
@@ -16,6 +11,7 @@
             @foreach ($reportTabs as $key => $tab)
             <button
                 wire:click="setCategoryTab('{{ $key }}')"
+                x-on:click="window.dispatchEvent(new CustomEvent('showloader'))"
                 class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 flex items-center gap-2 border shadow-sm
                            {{ $activeCategoryTab === $key
                               ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-yellow-500 text-white border-orange-500 shadow-orange-500/25 ring-2 ring-orange-500/30'
@@ -25,12 +21,12 @@
                 </svg>
                 <span>{{ $tab['name'] }}</span>
                 @php
-                    $tabSum = 0;
-                    if ($activeCategoryTab === $key) {
-                        foreach ($tab['columns'] as $col) {
-                            $tabSum += ($totals[$col['key']] ?? 0);
-                        }
-                    }
+                $tabSum = 0;
+                if ($activeCategoryTab === $key) {
+                foreach ($tab['columns'] as $col) {
+                $tabSum += ($totals[$col['key']] ?? 0);
+                }
+                }
                 @endphp
                 @if ($activeCategoryTab === $key && $tabSum > 0)
                 <span class="ml-1 text-xs px-2.5 py-0.5 rounded-full font-black bg-white/25 text-white">

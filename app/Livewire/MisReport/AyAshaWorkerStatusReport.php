@@ -181,10 +181,6 @@ class AyAshaWorkerStatusReport extends Component
     public ?string $reportHeading = null;
     public ?string $reportGeneratedAt = null;
 
-    protected $queryString = [
-        'activeCategoryTab' => ['except' => 'asha'],
-    ];
-
     public function mount(): void
     {
         ini_set('max_execution_time', 600);
@@ -217,8 +213,13 @@ class AyAshaWorkerStatusReport extends Component
     public function setCategoryTab(string $tab): void
     {
         if (array_key_exists($tab, $this->reportTabs)) {
-            $this->activeCategoryTab = $tab;
-            $this->loadReport();
+            $this->dispatch('showLoader');
+            try {
+                $this->activeCategoryTab = $tab;
+                $this->loadReport();
+            } finally {
+                $this->dispatch('hideLoader');
+            }
         }
     }
 
