@@ -187,12 +187,22 @@ class AyApplicantListReport extends Component
         $ruralUrbanVal = !empty($filters['rural_urban']) ? (int) $filters['rural_urban'] : null;
         $visibleSubdivision = ($ruralUrbanVal == 1 && $visibleRuralUrban);
 
+        // Fallback district_id from session if missing in $filters (e.g. for Verifier/Approver/District users)
+        if (empty($filters['district_id'])) {
+            if (!empty($this->sessionDistrictId)) {
+                $filters['district_id'] = $this->sessionDistrictId;
+            } elseif (!empty($this->district_id)) {
+                $filters['district_id'] = $this->district_id;
+            }
+        }
+
         $rules = [];
         $messages = [];
 
-        // District is always required for all roles (including Verifier and Approver)
-        $rules['district_id'] = 'required';
-        $messages['district_id.required'] = 'The District field is required.';
+        if ($visibleDistrict) {
+            $rules['district_id'] = 'required';
+            $messages['district_id.required'] = 'The District field is required.';
+        }
 
         if ($visibleRuralUrban) {
             $rules['rural_urban'] = 'required';
