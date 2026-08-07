@@ -30,6 +30,8 @@
     rejectMemberMaster: {{ json_encode($rejectMember ?? true) }},
     revertMemberMaster: {{ json_encode($revertMember ?? true) }},
     approveMemberMaster: {{ json_encode($ApproveMember ?? true) }},
+    heldUpMemberMaster: {{ json_encode($HeldUpMember ?? true) }},
+    heldUpSingleMemberMaster: {{ json_encode($HeldUpSingleMember ?? true) }},
     actionMemberEligibleForVerify: false,
     eligibleMembers: {{ json_encode($eligibleMembersMap) }},
     eligibleMemberIds: {{ json_encode(array_keys($eligibleMembersMap)) }},
@@ -168,6 +170,9 @@
                 this.remarksRequired = false;
             } else if (val === 'HeldUp') {
                 this.actionUrl = '{{ route('annapurna-yojana.heldup') }}';
+                this.remarksRequired = true;
+            } else if (val === 'HeldUpSingle') {
+                this.actionUrl = '{{ route('annapurna-yojana.heldup-single') }}';
                 this.remarksRequired = true;
             } else if (val === 'Revert') {
                 this.actionUrl = '{{ route('annapurna-yojana.revert') }}';
@@ -355,8 +360,8 @@
                 <span class="text-[11px] text-gray-500 uppercase font-bold tracking-wider">Enquiry Attachment:</span>
                 <button type="button" @click.prevent="openDocViewer('{{ $enquiryAttachmentUrl }}')"
                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold
-                                                  bg-violet-50 text-violet-700 border border-violet-200
-                                                  hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
+                                                      bg-violet-50 text-violet-700 border border-violet-200
+                                                      hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
                     <i class="fas fa-file-alt text-[10px]"></i>
                     View Attachment
                     <i class="fas fa-external-link-alt text-[10px] ml-0.5 opacity-70"></i>
@@ -612,7 +617,7 @@
 
             <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden"
                 x-init="activeMemberTab['{{ $m->memberIdKey }}'] = 'family_identity';
-                                            aadhaarVisible['{{ $m->memberIdKey }}'] = false">
+                                                aadhaarVisible['{{ $m->memberIdKey }}'] = false">
 
                 {{-- Profile Summary Header --}}
                 <div
@@ -652,13 +657,13 @@
                                         <span
                                             class="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded border animate-pulse"
                                             :class="memberDecisions['{{ $m->id }}'].op_type === 'Verify' ?
-                                                                                                        'bg-blue-50 text-blue-700 border-blue-200' :
-                                                                                                        (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ?
-                                                                                                            'bg-orange-50 text-orange-700 border-orange-200' :
-                                                                                                            'bg-red-50 text-red-700 border-red-200')">
+                                                                                                                'bg-blue-50 text-blue-700 border-blue-200' :
+                                                                                                                (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ?
+                                                                                                                    'bg-orange-50 text-orange-700 border-orange-200' :
+                                                                                                                    'bg-red-50 text-red-700 border-red-200')">
                                             <span
                                                 x-text="memberDecisions['{{ $m->id }}'].op_type === 'Verify' ? 'To be Verified' :
-                                                                                                              (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ? 'To be Reverted' : 'To be Rejected')"></span>
+                                                                                                                      (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ? 'To be Reverted' : 'To be Rejected')"></span>
                                             (Draft)
                                         </span>
                                     </template>
@@ -801,8 +806,9 @@
                     @foreach ($memberTabs as $tabKey => $tabLabel)
                         <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
                             :class="activeMemberTab['{{ $m->memberIdKey }}'] === '{{ $tabKey }}' ?
-                                                                                        'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
-                                                                                        'border-transparent hover:text-gray-700 hover:border-gray-300'" class="px-4 py-3 transition duration-150">
+                                                                                                'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
+                                                                                                'border-transparent hover:text-gray-700 hover:border-gray-300'"
+                            class="px-4 py-3 transition duration-150">
                             {{ $tabLabel }}
                         </button>
                     @endforeach
@@ -1958,8 +1964,8 @@
                                 {{-- Held-Up Family --}}
                                 <button @click="showHeldUpFamilyModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                           bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
-                                                                                           hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
+                                                                                                       bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
+                                                                                                       hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
                                     <i class="fas fa-pause-circle text-base"></i>
                                     Further verification required
                                 </button>
@@ -1969,8 +1975,8 @@
                                 {{-- Accept --}}
                                 <button @click="showAcceptModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                           bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
-                                                                                           hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
+                                                                                                       bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
+                                                                                                       hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
                                     <i class="fas fa-check-circle text-base"></i>
                                     Accept the Application
                                 </button>
@@ -1980,8 +1986,8 @@
                                 {{-- Revert (only for Office create_mode O/o) --}}
                                 <button @click="showRevertFamilyModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                                                   bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl
-                                                                                                                   hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/20 transition">
+                                                                                                                               bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl
+                                                                                                                               hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/20 transition">
                                     <i class="fas fa-undo text-base"></i>
                                     Revert the Application
                                 </button>
@@ -1991,8 +1997,8 @@
                                 {{-- Reject --}}
                                 <button @click="showRejectFamilyModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                           bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
-                                                                                           hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
+                                                                                                       bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
+                                                                                                       hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
                                     <i class="fas fa-times-circle text-base"></i>
                                     Reject the Application
                                 </button>
@@ -2007,8 +2013,8 @@
                                         </span>
                                         <button type="button" @click="tryConfirmVerification()"
                                             :class="Object.keys(memberDecisions).length === eligibleMemberIds.length ?
-                                                                                                                                                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 text-white cursor-pointer' :
-                                                                                                                                                            'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-60'"
+                                                                                                                                                                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 text-white cursor-pointer' :
+                                                                                                                                                                            'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-60'"
                                             class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold rounded-xl transition">
                                             <i class="fas fa-check-double text-base"></i>
                                             Confirm Verification
@@ -2407,7 +2413,8 @@
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                 <option value="">-- Select Process Action --</option>
                                 @if ($verifyMember ?? true)
-                                    <option value="Verify" x-show="actionMemberEligibleForVerify && verifyMemberMaster">Verify Member</option>
+                                    <option value="Verify" x-show="actionMemberEligibleForVerify && verifyMemberMaster">
+                                        Verify Member</option>
                                 @endif
                                 @if ($rejectMember ?? true)
                                     <option value="Reject" x-show="rejectMemberMaster">Reject Member</option>
@@ -2430,7 +2437,14 @@
                                 @if ($ApproveMember ?? true)
                                     <option value="Approve" x-show="approveMemberMaster">Approve Member</option>
                                 @endif
-                                <option value="HeldUp">Further verification required</option>
+                                @if ($HeldUpMember ?? true)
+                                    <option value="HeldUp" x-show="heldUpMemberMaster">Further verification required
+                                    </option>
+                                @endif
+                                @if ($HeldUpSingleMember ?? true)
+                                    <option value="HeldUpSingle" x-show="heldUpSingleMemberMaster">Further verification
+                                        required (Member Only)</option>
+                                @endif
                                 @if ($revertMember ?? true)
                                     <option value="Revert" x-show="revertMemberMaster">Revert Member</option>
                                 @endif
@@ -2514,18 +2528,19 @@
 
                         {{-- Remarks Field --}}
                         <div
-                            x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || actionOpType === 'HeldUp' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
+                            x-show="(actionOpType === 'Verify' || actionOpType === 'Approve') || actionOpType === 'HeldUp' || actionOpType === 'HeldUpSingle' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')">
                             <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
                                 Remarks <span
-                                    x-show="actionOpType === 'HeldUp' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
+                                    x-show="actionOpType === 'HeldUp' || actionOpType === 'HeldUpSingle' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
                                     class="text-rose-500">*</span>
                             </label>
                             <textarea name="remarks" rows="3"
-                                :required="actionOpType === 'HeldUp' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
-                                :minlength="actionOpType === 'HeldUp' ? 15 : null" x-model="remarks"
-                                placeholder="Add remarks explaining your decision..."
+                                :required="actionOpType === 'HeldUp' || actionOpType === 'HeldUpSingle' || (actionOpType === 'Reject' && reject_revert_cause_id === 'RJO') || (actionOpType === 'Revert' && reject_revert_cause_id === 'REO')"
+                                :minlength="(actionOpType === 'HeldUp' || actionOpType === 'HeldUpSingle') ? 15 : null"
+                                x-model="remarks" placeholder="Add remarks explaining your decision..."
                                 class="w-full text-xs p-3 border rounded-xl border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 block shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white"></textarea>
-                            <p x-show="actionOpType === 'HeldUp'" class="text-rose-500 text-xs font-semibold mt-1">Enter
+                            <p x-show="actionOpType === 'HeldUp' || actionOpType === 'HeldUpSingle'"
+                                class="text-rose-500 text-xs font-semibold mt-1">Enter
                                 Valid Remarks. Minimum 15 Characters</p>
                         </div>
 
@@ -2550,6 +2565,17 @@
                             <p class="mt-1">You cannot mark a single member for further verification. The whole
                                 application (with all members) will be marked for further verification.</p>
                         </div>
+
+                        {{-- Info for Approver Held-Up Single --}}
+                        <div x-show="actionRole === 'approver' && actionOpType === 'HeldUpSingle'"
+                            class="bg-fuchsia-50 dark:bg-fuchsia-950/10 border border-fuchsia-200 dark:border-fuchsia-900 rounded-2xl p-4 text-xs text-fuchsia-800 dark:text-fuchsia-300">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <i class="fas fa-info-circle text-fuchsia-500"></i>
+                                Information
+                            </p>
+                            <p class="mt-1">Only this specific member will be marked as pending for further
+                                verification.</p>
+                        </div>
                     </div>
 
                     {{-- Footer --}}
@@ -2564,7 +2590,7 @@
                             class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed"
                             :class="actionOpType === 'Verify' || actionOpType === 'Approve' ?
                             'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-emerald-500/10' :
-                            (actionOpType === 'HeldUp' ?
+                            (actionOpType === 'HeldUp' || actionOpType === 'HeldUpSingle' ?
                                 'bg-gradient-to-r from-fuchsia-500 to-pink-600 hover:from-fuchsia-600 hover:to-pink-700 shadow-fuchsia-500/10' :
                                 (actionOpType === 'Revert' ?
                                     'bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 shadow-orange-500/10' :
@@ -2703,16 +2729,19 @@
                     <template x-if="docUrlToView">
                         <div class="w-full h-full flex items-center justify-center p-2">
                             <template x-if="docTypeToView.includes('image')">
-                                <img :src="docUrlToView" class="max-w-full max-h-full object-contain rounded-xl shadow-sm" alt="Document">
+                                <img :src="docUrlToView"
+                                    class="max-w-full max-h-full object-contain rounded-xl shadow-sm" alt="Document">
                             </template>
                             <template x-if="docTypeToView.includes('pdf')">
                                 <iframe :src="docUrlToView"
                                     class="w-full h-full rounded-xl shadow-sm border border-gray-200 dark:border-gray-700"></iframe>
                             </template>
                             <template x-if="!docTypeToView.includes('image') && !docTypeToView.includes('pdf')">
-                                <div class="text-center bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
+                                <div
+                                    class="text-center bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
                                     <i class="fas fa-file-download text-6xl text-gray-400 mb-4"></i>
-                                    <p class="text-gray-600 dark:text-gray-400 font-medium">Preview not available for this file type.</p>
+                                    <p class="text-gray-600 dark:text-gray-400 font-medium">Preview not available for
+                                        this file type.</p>
                                     <a :href="docUrlToView" download
                                         class="mt-4 inline-block px-6 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition shadow">
                                         Download File

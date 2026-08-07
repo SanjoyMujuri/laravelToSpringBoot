@@ -287,6 +287,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('annapurna-yojana-verification/revert', 'revert')->name('annapurna-yojana.revert');
         Route::post('annapurna-yojana-verification/reject', 'reject')->name('annapurna-yojana.reject');
         Route::post('annapurna-yojana-verification/heldup', 'heldup')->name('annapurna-yojana.heldup');
+        Route::post('annapurna-yojana-verification/heldup-single', 'heldupSingle')->name('annapurna-yojana.heldup-single');
         // Family-level verifier actions
         Route::post('annapurna-yojana-verification/accept-family', 'acceptFamily')->name('annapurna-yojana.accept-family');
         Route::post('annapurna-yojana-verification/reject-family', 'rejectFamily')->name('annapurna-yojana.reject-family');
