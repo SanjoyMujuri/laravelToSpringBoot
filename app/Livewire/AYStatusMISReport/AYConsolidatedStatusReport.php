@@ -160,9 +160,9 @@ class AYConsolidatedStatusReport extends Component
             case 'gp_ward_selected':
                 $this->reportHeading = "{$prefix} — Location Summary";
                 if ($this->rural_urban == 2) {
-                    $this->reportData = $this->getGPReport($this->blockurban, $this->district_id);
+                    $this->reportData = $this->getGPReport($this->blockurban ? (int) $this->blockurban : null, $this->district_id ? (int) $this->district_id : null, (int) $this->gp_ward);
                 } else {
-                    $this->reportData = $this->getWardReport($this->blockurban, $this->district_id);
+                    $this->reportData = $this->getWardReport($this->blockurban ? (int) $this->blockurban : null, $this->district_id ? (int) $this->district_id : null, (int) $this->gp_ward);
                 }
                 break;
         }
@@ -396,23 +396,49 @@ class AYConsolidatedStatusReport extends Component
         return $this->mergeStats($locations, $stats);
     }
 
-    /** Block selected → GP Wise */
-    private function getGPReport(int $blockId, int $districtId): array
+    /** Block / GP selected → GP Wise or single GP */
+    private function getGPReport(?int $blockId, ?int $districtId, ?int $gpWardId = null): array
     {
+        $whereClause = ['fm.lgd_gp_ward_code IS NOT NULL'];
+        $bindings = [];
+
+        if ($districtId) {
+            $whereClause[] = 'fm.lgd_district_code = ?';
+            $bindings[] = $districtId;
+        }
+        if ($blockId) {
+            $whereClause[] = 'fm.lgd_block_mc_code = ?';
+            $bindings[] = $blockId;
+        }
+        if ($gpWardId) {
+            $whereClause[] = 'fm.lgd_gp_ward_code = ?';
+            $bindings[] = $gpWardId;
+        }
+
+        $extraWhere = implode(' AND ', $whereClause);
+
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ? AND fm.lgd_gp_ward_code IS NOT NULL',
-            [$districtId, $blockId]
+            $extraWhere,
+            $bindings
         );
 
         $locations = [];
         try {
-            $locations = DB::connection('psql_mis')->select(
-                'SELECT lgd_code AS location_id, name AS location_name
-                 FROM public.panchayats WHERE block_id = ? ORDER BY name',
-                [$blockId]
-            );
+            if ($gpWardId) {
+                $locations = DB::connection('psql_mis')->select(
+                    'SELECT lgd_code AS location_id, name AS location_name
+                     FROM public.panchayats WHERE lgd_code = ? ORDER BY name',
+                    [$gpWardId]
+                );
+            } elseif ($blockId) {
+                $locations = DB::connection('psql_mis')->select(
+                    'SELECT lgd_code AS location_id, name AS location_name
+                     FROM public.panchayats WHERE block_id = ? ORDER BY name',
+                    [$blockId]
+                );
+            }
         } catch (\Exception $e) {
             Log::error('AYConsolidatedStatusReport GP locations: ' . $e->getMessage());
         }
@@ -420,23 +446,49 @@ class AYConsolidatedStatusReport extends Component
         return $this->mergeStats($locations, $stats);
     }
 
-    /** Municipality selected → Ward Wise */
-    private function getWardReport(int $municipalityId, int $districtId): array
+    /** Municipality / Ward selected → Ward Wise or single Ward */
+    private function getWardReport(?int $municipalityId, ?int $districtId, ?int $gpWardId = null): array
     {
+        $whereClause = ['fm.lgd_gp_ward_code IS NOT NULL'];
+        $bindings = [];
+
+        if ($districtId) {
+            $whereClause[] = 'fm.lgd_district_code = ?';
+            $bindings[] = $districtId;
+        }
+        if ($municipalityId) {
+            $whereClause[] = 'fm.lgd_block_mc_code = ?';
+            $bindings[] = $municipalityId;
+        }
+        if ($gpWardId) {
+            $whereClause[] = 'fm.lgd_gp_ward_code = ?';
+            $bindings[] = $gpWardId;
+        }
+
+        $extraWhere = implode(' AND ', $whereClause);
+
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
             'lgd_gp_ward_code',
-            'fm.lgd_district_code = ? AND fm.lgd_block_mc_code = ? AND fm.lgd_gp_ward_code IS NOT NULL',
-            [$districtId, $municipalityId]
+            $extraWhere,
+            $bindings
         );
 
         $locations = [];
         try {
-            $locations = DB::connection('psql_mis')->select(
-                'SELECT lgd_code AS location_id, name AS location_name
-                 FROM public.wards WHERE municipality_id = ? ORDER BY name',
-                [$municipalityId]
-            );
+            if ($gpWardId) {
+                $locations = DB::connection('psql_mis')->select(
+                    'SELECT lgd_code AS location_id, name AS location_name
+                     FROM public.wards WHERE lgd_code = ? ORDER BY name',
+                    [$gpWardId]
+                );
+            } elseif ($municipalityId) {
+                $locations = DB::connection('psql_mis')->select(
+                    'SELECT lgd_code AS location_id, name AS location_name
+                     FROM public.wards WHERE municipality_id = ? ORDER BY name',
+                    [$municipalityId]
+                );
+            }
         } catch (\Exception $e) {
             Log::error('AYConsolidatedStatusReport Ward locations: ' . $e->getMessage());
         }
