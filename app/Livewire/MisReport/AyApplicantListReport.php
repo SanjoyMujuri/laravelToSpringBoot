@@ -172,6 +172,29 @@ class AyApplicantListReport extends Component
     {
         $this->resetPage();
 
+        // If the user hit Reset, silently clear report state and return
+        if (!empty($filters['is_reset'])) {
+            $this->showReport = false;
+            $this->totalRecords = 0;
+            $this->search = '';
+            $this->district_id = !empty($filters['district_id']) ? (int) $filters['district_id'] : null;
+            $this->rural_urban = !empty($filters['rural_urban']) ? (int) $filters['rural_urban'] : null;
+            $this->subdivision_id = !empty($filters['subdivision_id']) ? (int) $filters['subdivision_id'] : null;
+            $this->blockurban = !empty($filters['blockurban']) ? (int) $filters['blockurban'] : null;
+            $this->gp_ward = null;
+            $this->date_type = null;
+            $this->filter_date = null;
+
+            if (empty($this->district_id)) {
+                $this->applySessionLgd();
+            }
+
+            if (!empty($this->blockurban)) {
+                $this->fetchReportData();
+            }
+            return;
+        }
+
         $select_lgd = session('lgd_session');
         $login_type = null;
         if (!empty($select_lgd['office_type_id'])) {
