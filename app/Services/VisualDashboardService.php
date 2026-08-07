@@ -52,7 +52,7 @@ class VisualDashboardService
         $total = $verified = $approved = $rejected = 0;
 
         foreach ($districtData as $d) {
-            $total    += (int) ($d['total']    ?? 0);
+            $total += (int) ($d['total'] ?? 0);
             $verified += (int) ($d['verified'] ?? 0);
             $approved += (int) ($d['approved'] ?? 0);
             $rejected += (int) ($d['rejected'] ?? 0);
@@ -77,10 +77,10 @@ class VisualDashboardService
                 $code = (string) $d->lgd_code;
                 $districtData[$code] = [
                     'district_name' => strtoupper($d->name),
-                    'total'         => 0,
-                    'verified'      => 0,
-                    'approved'      => 0,
-                    'rejected'      => 0,
+                    'total' => 0,
+                    'verified' => 0,
+                    'approved' => 0,
+                    'rejected' => 0,
                 ];
             }
         } catch (\Exception $e) {
@@ -93,7 +93,7 @@ class VisualDashboardService
             SELECT
                 fm.lgd_district_code AS dist_code,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id != 0)  AS total,
-                COUNT(1) FILTER (WHERE fm.next_level_role_id = 20)  AS verified,
+                COUNT(1) FILTER (WHERE fm.next_level_role_id >= 20)  AS verified,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 30)  AS approved,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id < 0)   AS rejected
             FROM dbt_apy.family_members fm
@@ -109,7 +109,7 @@ class VisualDashboardService
         foreach ($connections as $conn) {
             try {
                 $rows = DB::connection($conn)->select($sql);
-                if (! empty($rows) && is_array($rows)) {
+                if (!empty($rows) && is_array($rows)) {
                     $rowsMerged = array_merge($rowsMerged, $rows);
                 }
             } catch (\Exception $e) {
@@ -120,16 +120,16 @@ class VisualDashboardService
         // 4. Merge query counts into master districtData dictionary
         foreach ($rowsMerged as $row) {
             $code = (string) $row->dist_code;
-            if (! isset($districtData[$code])) {
+            if (!isset($districtData[$code])) {
                 $districtData[$code] = [
                     'district_name' => 'DISTRICT ' . $code,
-                    'total'         => 0,
-                    'verified'      => 0,
-                    'approved'      => 0,
-                    'rejected'      => 0,
+                    'total' => 0,
+                    'verified' => 0,
+                    'approved' => 0,
+                    'rejected' => 0,
                 ];
             }
-            $districtData[$code]['total']    += (int) ($row->total    ?? 0);
+            $districtData[$code]['total'] += (int) ($row->total ?? 0);
             $districtData[$code]['verified'] += (int) ($row->verified ?? 0);
             $districtData[$code]['approved'] += (int) ($row->approved ?? 0);
             $districtData[$code]['rejected'] += (int) ($row->rejected ?? 0);

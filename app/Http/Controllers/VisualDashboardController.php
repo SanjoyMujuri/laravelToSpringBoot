@@ -12,7 +12,8 @@ class VisualDashboardController extends Controller
 {
     public function __construct(
         protected VisualDashboardService $dashboardService
-    ) {}
+    ) {
+    }
 
     /**
      * Display the District Portlet Visual Dashboard page.
