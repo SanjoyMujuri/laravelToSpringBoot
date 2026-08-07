@@ -90,7 +90,10 @@ class FilterLgdMaster extends Component
         if ($login_type === '153') {
             $this->visible['gp_ward_dropdown'] = 1;
             $this->selectedRuralurban = 2;
-            $this->selectedBlockurban = $this->filter_condition['block_id'];
+            if (!empty($this->filter_condition['district_id'])) {
+                $this->selectedDistrict = $this->filter_condition['district_id'];
+            }
+            $this->selectedBlockurban = $this->filter_condition['block_id'] ?? null;
             $this->loadGpOrWard();
         }
         if ($login_type === '154') {
@@ -388,6 +391,9 @@ class FilterLgdMaster extends Component
         if ($login_type === '153') {
             $this->visible['gp_ward_dropdown'] = 1;
             $this->selectedRuralurban = 2;
+            if (!empty($this->filter_condition['district_id'])) {
+                $this->selectedDistrict = $this->filter_condition['district_id'];
+            }
             if (!empty($this->filter_condition['block_id'])) {
                 $this->selectedBlockurban = $this->filter_condition['block_id'];
             }
