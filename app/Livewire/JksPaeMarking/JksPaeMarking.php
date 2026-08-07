@@ -4,6 +4,7 @@ namespace App\Livewire\JksPaeMarking;
 
 use Livewire\Component;
 use App\Facades\ZoneDB;
+use App\Helpers\WorkFlowPermissionHelper;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +20,7 @@ class JksPaeMarking extends Component
     public $districts = [];
     public $session_block_id = null;
     public $session_subdivision_id = null;
+    public bool $canPrioritize = false;
 
     // Search results
     public ?array $searchResults = null;
@@ -47,6 +49,7 @@ class JksPaeMarking extends Component
 
     public function mount()
     {
+        $this->canPrioritize = WorkFlowPermissionHelper::canAnnapurnaYojanaPrioritizeApplication();
         $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
         $this->districts = array_map(function ($d) {
             return [
@@ -306,7 +309,7 @@ class JksPaeMarking extends Component
         if ($this->markingType === 'pae') {
             $finalJksId = '0000000000000';
             $finalJksDate = now()->format('Y-m-d');
-        } elseif ($this->markingType === 'prioritize') {
+        } elseif ($this->markingType === 'prioritize' && $this->canPrioritize) {
             $finalJksId = '9999999999999';
             $finalJksDate = now()->format('Y-m-d');
         } else {

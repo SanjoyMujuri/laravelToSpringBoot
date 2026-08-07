@@ -1,9 +1,4 @@
-<div class="w-full space-y-6" wire:loading.class="opacity-60">
-
-    {{-- Top loading indicator bar --}}
-    <div wire:loading.flex wire:target="filtersApplied,loadReport,setCategoryTab"
-        class="h-1.5 w-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500 animate-pulse rounded-t-2xl fixed top-0 left-0 z-50">
-    </div>
+<div class="w-full space-y-6">
 
     @livewire('loader')
 
@@ -14,29 +9,32 @@
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-3 overflow-x-auto">
         <div class="flex items-center space-x-3">
             @foreach ($reportTabs as $key => $tab)
-                <button
-                    wire:click="setCategoryTab('{{ $key }}')"
-                    class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 flex items-center gap-2 border shadow-sm
+            <button
+                wire:click="setCategoryTab('{{ $key }}')"
+                x-on:click="window.dispatchEvent(new CustomEvent('showloader'))"
+                class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 flex items-center gap-2 border shadow-sm
                            {{ $activeCategoryTab === $key
                               ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-yellow-500 text-white border-orange-500 shadow-orange-500/25 ring-2 ring-orange-500/30'
                               : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:bg-orange-50 hover:border-orange-200' }}">
-                    <svg class="w-4.5 h-4.5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                    <span>{{ $tab['name'] }}</span>
-                    @if (isset($totals[$tab['columns'][count($tab['columns'])-1]['key']]))
-                        <span class="ml-1 text-xs px-2.5 py-0.5 rounded-full font-black {{ $activeCategoryTab === $key ? 'bg-white/25 text-white' : 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300' }}">
-                            {{ number_format($totals[$tab['columns'][count($tab['columns'])-1]['key']]) }}
-                        </span>
-                    @endif
-                </button>
+                <svg class="w-4.5 h-4.5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span>{{ $tab['name'] }}</span>
+                @php
+                $tabSum = 0;
+                if ($activeCategoryTab === $key) {
+                foreach ($tab['columns'] as $col) {
+                $tabSum += ($totals[$col['key']] ?? 0);
+                }
+                }
+                @endphp
+                @if ($activeCategoryTab === $key && $tabSum > 0)
+                <span class="ml-1 text-xs px-2.5 py-0.5 rounded-full font-black bg-white/25 text-white">
+                    {{ number_format($tabSum) }}
+                </span>
+                @endif
+            </button>
             @endforeach
-
-            {{-- Future Tab Extensibility Notice --}}
-            <div class="text-xs text-gray-400 italic px-3.5 py-2 bg-gray-50 dark:bg-gray-800 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                <span>+ Additional Category Tabs will appear here dynamically</span>
-            </div>
         </div>
     </div>
 
@@ -80,12 +78,12 @@
                         <th class="px-3 py-3 text-center border-r border-gray-700 w-12">Sl. No.</th>
                         <th class="px-4 py-3 text-left border-r border-gray-700">{{ $locationLabel }}</th>
                         @foreach ($currentTab['columns'] as $col)
-                            <th class="px-4 py-3 text-center border-r border-gray-700 {{ $col['header_bg'] }}">
-                                {{ $col['label'] }}
-                                @if (!empty($col['sub_label']))
-                                    <br><span class="font-normal opacity-75 text-[10px]">{{ $col['sub_label'] }}</span>
-                                @endif
-                            </th>
+                        <th class="px-4 py-3 text-center border-r border-gray-700 {{ $col['header_bg'] }}">
+                            {{ $col['label'] }}
+                            @if (!empty($col['sub_label']))
+                            <br><span class="font-normal opacity-75 text-[10px]">{{ $col['sub_label'] }}</span>
+                            @endif
+                        </th>
                         @endforeach
                     </tr>
                 </thead>
@@ -100,9 +98,9 @@
                             {{ $row['location_name'] }}
                         </td>
                         @foreach ($currentTab['columns'] as $col)
-                            <td class="px-4 py-2.5 text-center text-xs font-extrabold border-r border-gray-100 {{ $col['cell_class'] }}">
-                                {{ number_format($row[$col['key']] ?? 0) }}
-                            </td>
+                        <td class="px-4 py-2.5 text-center text-xs font-extrabold border-r border-gray-100 {{ $col['cell_class'] }}">
+                            {{ number_format($row[$col['key']] ?? 0) }}
+                        </td>
                         @endforeach
                     </tr>
                     @endforeach
@@ -116,9 +114,9 @@
                             GRAND TOTAL:
                         </td>
                         @foreach ($currentTab['columns'] as $col)
-                            <td class="px-4 py-3 text-center text-sm font-black border-r border-amber-200 {{ $col['total_bg'] }}">
-                                {{ number_format($totals[$col['key']] ?? 0) }}
-                            </td>
+                        <td class="px-4 py-3 text-center text-sm font-black border-r border-amber-200 {{ $col['total_bg'] }}">
+                            {{ number_format($totals[$col['key']] ?? 0) }}
+                        </td>
                         @endforeach
                     </tr>
                 </tfoot>

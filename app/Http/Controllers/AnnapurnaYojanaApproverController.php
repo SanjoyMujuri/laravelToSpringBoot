@@ -225,6 +225,8 @@ class AnnapurnaYojanaApproverController extends Controller
                     $memberUpdate = [
                         'next_level_role_id' => -104,
                         'application_status' => 'REJECTED_HOLD_A',
+                        'updated_at' => Carbon::now(),
+                        'updated_by' => Auth::id(),
                     ];
                     $opType = 'REJECTED_HOLD_A';
                     $opLabel = 'Rejected';
@@ -266,10 +268,19 @@ class AnnapurnaYojanaApproverController extends Controller
 
                 if ($isLogSaved && $is_saved) {
                     $processed++;
+                    $distPad = str_pad($this->distCode, 3, '0', STR_PAD_LEFT);
                     $mSerial = !empty($family_data['member']['family_serial'])
-                        ? $this->distCode . $family_data['member']['family_serial']
+                        ? $distPad . $family_data['member']['family_serial']
                         : $memberId;
-                    $processedDetails[] = "{$opLabel} {$mSerial}";
+                    $aSerial = !empty($family_data['family']['app_serial'])
+                        ? $distPad . $family_data['family']['app_serial']
+                        : null;
+
+                    $detail = "{$opLabel} Member ID: {$mSerial}";
+                    if ($aSerial) {
+                        $detail .= " (App ID: {$aSerial})";
+                    }
+                    $processedDetails[] = $detail;
                 } else {
                     throw new \Exception("Database update failed for member ID {$memberId}.");
                 }
@@ -393,8 +404,15 @@ class AnnapurnaYojanaApproverController extends Controller
 
                     if ($is_saved) {
                         $successCount++;
-                        $mSerial = !empty($familySerial) ? $this->distCode . $familySerial : $memberId;
-                        $processedDetails[] = "{$opLabel} {$mSerial}";
+                        $distPad = str_pad($this->distCode, 3, '0', STR_PAD_LEFT);
+                        $mSerial = !empty($familySerial) ? $distPad . $familySerial : $memberId;
+                        $aSerial = !empty($appSerial) ? $distPad . $appSerial : null;
+
+                        $detail = "{$opLabel} Member ID: {$mSerial}";
+                        if ($aSerial) {
+                            $detail .= " (App ID: {$aSerial})";
+                        }
+                        $processedDetails[] = $detail;
                     } else {
                         $failCount++;
                         $errors[] = "Member {$memberId}: ay_app_holdup_member returned 0.";
