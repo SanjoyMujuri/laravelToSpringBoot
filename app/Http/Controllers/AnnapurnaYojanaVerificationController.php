@@ -264,6 +264,8 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         // Process Member - Approver
         $ApproveMember = true;
+        $HeldUpMember = true;
+        $HeldUpSingleMember = true;
 
         $eligibleMembersMap = collect($members)
             ->filter(function ($m) {
@@ -637,6 +639,8 @@ class AnnapurnaYojanaVerificationController extends Controller
             'rejectMember' => $rejectMember,
             'revertMember' => $revertMember,
             'ApproveMember' => $ApproveMember,
+            'HeldUpMember' => $HeldUpMember,
+            'HeldUpSingleMember' => $HeldUpSingleMember,
             'draftComparison' => $draftComparison,
         ]);
     }
@@ -2562,6 +2566,130 @@ class AnnapurnaYojanaVerificationController extends Controller
 
 
             if ($is_logSaved && $is_saved) {
+                DB::connection($this->connWrite)->commit();
+
+                return redirect()
+                    ->route('annapurna-yojana-approval')
+                    ->with('success', $successMsg);
+            } else {
+                DB::connection($this->connWrite)->rollBack();
+
+                return back()->with('error', 'Failed to heldup member.')->withInput();
+            }
+        } catch (\Exception $e) {
+            DB::connection($this->connWrite)->rollBack();
+
+            return back()->with('error', 'Failed to heldup member: ' . $e->getMessage())->withInput();
+        }
+    }
+
+
+
+
+    public function heldupSingle(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'family_id' => 'required|string',
+            'member_id' => 'required|string',
+            'remarks' => 'required|string|min:15|max:1000',
+            'lgd_district_code' => 'required|string',
+        ], [
+            'remarks.min' => 'Enter Valid Remarks. Minimum 15 Characters',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->with('error', $validator->errors()->first())->withInput();
+        }
+
+        // [$distCode, $localBodyCode] = $this->resolveLgdCodes();
+
+        $familyId = $request->input('family_id');
+        $memberId = $request->input('member_id');
+        $remarks = $request->input('remarks');
+        $family_data = $this->snapshotFamilyData($familyId, $memberId);
+
+        if (empty($family_data['family'])) {
+            return back()->with('error', 'Application not found.');
+        }
+
+        $isStateValid = GlobalUpdateCheckHelper::checkingExistingStateMembers(
+            $this->connRead,
+            $familyId,
+            $memberId,
+            20,
+            $this->distCode,
+            NULL
+        );
+        if (!$isStateValid) {
+            return back()->with('error', 'Application not Availabe to take action.');
+        }
+
+        $lgdDistrictCode = $family_data['family']['lgd_district_code'];
+
+        DB::connection($this->connWrite)->beginTransaction();
+
+        try {
+            $new_data = [
+                'next_level_role_id' => 26,
+                'application_status' => 'HELDUP_M_A',
+                'approval_datetime' => now(),
+                'approval_remarks' => $remarks
+            ];
+            $successRoute = 'annapurna-yojana-verification';
+            $successMsg = 'Member Held-Up. Family ID: ' . ($family_data['family']['app_serial'] ?? '') . ' | Member ID: ' . ($family_data['member']['family_serial'] ?? '');
+
+            // Update all members
+            $is_member = DB::connection($this->connWrite)
+                ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->distCode)
+                ->where('created_by_dist_code', $this->distCode)
+                ->where('is_deleted', false)
+                ->where('family_id', $familyId)
+                ->where('id', $memberId)
+                ->update($new_data);
+
+
+
+
+            $affectedMembersQuery = DB::connection($this->connRead)
+                ->table('dbt_apy.family_members')
+                ->where('lgd_district_code', $this->distCode)
+                ->where('created_by_dist_code', $this->distCode)
+                ->where('family_id', $familyId)
+                ->where('id', $memberId)
+                ->where('is_deleted', false);
+            $affectedMembers = $affectedMembersQuery
+                ->select('id', 'family_serial', 'lgd_district_code')
+                ->get();
+
+            $revertMemberLogRows = [];
+            foreach ($affectedMembers as $affectedMember) {
+                $revertMemberLogRows[] = [
+                    'tmp_application_id' => $family_data['family']['tmp_application_id'] ?? null,
+                    'lgd_district_code' => $affectedMember->lgd_district_code ?? $family_data['family']['lgd_district_code'] ?? null,
+                    'created_by_dist_code' => $this->distCode,
+                    'created_by_local_body_code' => $this->localBodyCode,
+                    'op_type' => 'HELDUP_A',
+                    'user_id' => Auth::id(),
+                    // 'new_data' => json_encode($new_data),
+                    // 'old_data' => json_encode($old_data),
+                    'remarks' => $remarks,
+                    'ip_address' => $request->ip(),
+                    'app_serial' => $family_data['family']['app_serial'] ?? null,
+                    'family_serial' => $affectedMember->family_serial,
+                    'family_id' => $familyId,
+                    'member_id' => $affectedMember->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+
+            $is_logSaved = DB::connection($this->connWrite)
+                ->table('dbt_apy.accept_reject_info')
+                ->insert($revertMemberLogRows);
+
+
+            if ($is_logSaved && $is_member) {
                 DB::connection($this->connWrite)->commit();
 
                 return redirect()

@@ -249,6 +249,8 @@ class ApplicationDetails extends Component
 
         // Process Member - Approver
         $ApproveMember = true;
+        $HeldUpMember = true;
+        $HeldUpSingleMember = true;
 
         $eligibleMembersMap = collect($members)
             ->filter(function ($m) {
@@ -515,6 +517,8 @@ class ApplicationDetails extends Component
             'rejectMember' => $rejectMember,
             'revertMember' => $revertMember,
             'ApproveMember' => $ApproveMember,
+            'HeldUpMember' => $HeldUpMember,
+            'HeldUpSingleMember' => $HeldUpSingleMember,
             'isSearchEditFlow' => $this->isSearchEditFlow,
         ]);
     }
