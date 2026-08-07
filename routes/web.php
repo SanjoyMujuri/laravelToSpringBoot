@@ -39,6 +39,7 @@ use App\Http\Controllers\UsersController;
 use App\Http\Controllers\ValidationManagerController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Controllers\workflowmanagementController;
+use App\Http\Controllers\VisualDashboardController;
 use App\Livewire\CsvSplitter;
 use App\Livewire\DynamicWorkflow\DynamicProcessPage;
 use App\Livewire\DynamicWorkflow\ProcessWorkflow;
@@ -398,6 +399,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Edit Non Applied Annapurna Application Module
     Route::get('/edit-non-applied-annapurna-application', [AYApplicationSearchController::class, 'index'])->middleware('permission.redirect:canEditNonAppliedAnnapurnaApplication')->name('edit-non-applied-annapurna-application');
+
+    // Visual Dashboard
+    Route::controller(VisualDashboardController::class)->group(function () {
+        Route::get('ay-district-protlet', 'districtPorlet')->name('ay-district-protlet');
+        Route::post('ay-district-count', 'getDistrictCounts')->name('ay-district-count');
+        Route::post('map-district-count', 'getDistrictCounts')->name('map.district.count');
+    });
+
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
