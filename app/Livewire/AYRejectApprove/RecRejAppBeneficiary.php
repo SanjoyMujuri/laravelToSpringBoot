@@ -577,7 +577,7 @@ class RecRejAppBeneficiary extends Component
                 ->whereIn('id', $memberIds)
                 ->update([
                     'next_level_role_id' => 26,
-                    'application_status' => 'HELDUP_M_A',
+                    'application_status' => 'HELDUP_A_A',
                     'updated_at'         => now(),
                 ]);
 
