@@ -579,6 +579,7 @@ class RecRejAppBeneficiary extends Component
                     'next_level_role_id' => 26,
                     'application_status' => 'HELDUP_A_A',
                     'updated_at'         => now(),
+                    'updated_by'         => Auth::id(),
                 ]);
 
             // Bulk insert log rows
@@ -602,7 +603,6 @@ class RecRejAppBeneficiary extends Component
                     'created_by_local_body_code' => $m->created_by_local_body_code ?? null,
                     'ip_address'                 => $ip,
                     'created_at'                 => $now,
-                    'updated_at'                 => $now,
                 ];
             }
 
@@ -660,6 +660,7 @@ class RecRejAppBeneficiary extends Component
                     ->where('fm.lgd_district_code', $this->district_id)
                     ->where('fm.next_level_role_id', 30)
                     ->where('fm.is_deleted', false)
+                    ->where('fm.applying_for_annapurna_bhandar', true)
                     ->where('f.is_deleted', false);
 
                 $type = $this->search_type;
