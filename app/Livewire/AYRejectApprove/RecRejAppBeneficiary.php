@@ -87,7 +87,10 @@ class RecRejAppBeneficiary extends Component
         try {
             $query = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members as fm')
-                ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
+                ->join('dbt_apy.families as f', function ($join) {
+                    $join->on('f.id', '=', 'fm.family_id')
+                        ->on('f.lgd_district_code', '=', 'fm.lgd_district_code');
+                })
                 ->where('f.lgd_district_code', $this->district_id)
                 ->where('fm.lgd_district_code', $this->district_id)
                 ->where('fm.next_level_role_id', 30)
@@ -438,20 +441,20 @@ class RecRejAppBeneficiary extends Component
                 session()->flash('error', 'Session District ID is missing.');
                 return false;
             }
-
             DB::connection($this->connWrite)->beginTransaction();
-
             try {
                 // Update specific member to role 26 (HELDUP_M_A)
                 DB::connection($this->connWrite)
                     ->table('dbt_apy.family_members')
                     ->where('lgd_district_code', $lgdDistCode)
+                    ->where('next_level_role_id', 30)
                     ->where('id', $memberId)
                     ->where('family_id', $familyId)
                     ->update([
                         'next_level_role_id' => 26,
                         'application_status' => 'HELDUP_A_A',
                         'updated_at'         => now(),
+                        'updated_by'         => Auth::id(),
                     ]);
 
                 // Get family metadata for log table
@@ -487,7 +490,6 @@ class RecRejAppBeneficiary extends Component
                             'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
                             'ip_address'                 => request()->ip(),
                             'created_at'                 => now(),
-                            'updated_at'                 => now(),
                         ]);
                 } catch (\Exception $logEx) {
                     Log::warning('Log insert failed during member hold up: ' . $logEx->getMessage());
@@ -547,9 +549,13 @@ class RecRejAppBeneficiary extends Component
         try {
             $membersToHold = DB::connection($this->connRead)
                 ->table('dbt_apy.family_members as fm')
-                ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
+                ->join('dbt_apy.families as f', function ($join) {
+                    $join->on('f.id', '=', 'fm.family_id')
+                        ->on('f.lgd_district_code', '=', 'fm.lgd_district_code');
+                })
                 ->where('fm.lgd_district_code', $this->district_id)
                 ->where('f.lgd_district_code', $this->district_id)
+                ->where('fm.next_level_role_id', 30)
                 ->whereIn('fm.id', $this->selectedMembers)
                 ->select([
                     'fm.id as member_id',
@@ -577,8 +583,9 @@ class RecRejAppBeneficiary extends Component
             // Update all selected members to role 26 (HELDUP_M_A)
             DB::connection($this->connWrite)
                 ->table('dbt_apy.family_members')
-                ->whereIn('id', $memberIds)
                 ->where('lgd_district_code', $this->district_id)
+                ->where('next_level_role_id', 30)
+                ->whereIn('id', $memberIds)
                 ->update([
                     'next_level_role_id' => 26,
                     'application_status' => 'HELDUP_M_A',
@@ -619,13 +626,10 @@ class RecRejAppBeneficiary extends Component
                     Log::warning('Log insert failed during bulk hold up: ' . $logEx->getMessage());
                 }
             }
-
             DB::connection($this->connWrite)->commit();
-
             $count = count($memberIds);
             $this->selectedMembers = [];
             $this->selectAll = false;
-
             $this->dispatch('toastr', [
                 'type'    => 'success',
                 'message' => "{$count} beneficiary(ies) successfully held up.",
@@ -642,7 +646,6 @@ class RecRejAppBeneficiary extends Component
             return false;
         }
     }
-
     public function resetRemarksError(): void
     {
         $this->resetErrorBag('remarks');
@@ -660,7 +663,10 @@ class RecRejAppBeneficiary extends Component
 
                 $query = DB::connection($connection)
                     ->table('dbt_apy.family_members as fm')
-                    ->join('dbt_apy.families as f', 'f.id', '=', 'fm.family_id')
+                    ->join('dbt_apy.families as f', function ($join) {
+                        $join->on('f.id', '=', 'fm.family_id')
+                            ->on('f.lgd_district_code', '=', 'fm.lgd_district_code');
+                    })
                     ->where('f.lgd_district_code', $this->district_id)
                     ->where('fm.lgd_district_code', $this->district_id)
                     ->where('fm.next_level_role_id', 30)
