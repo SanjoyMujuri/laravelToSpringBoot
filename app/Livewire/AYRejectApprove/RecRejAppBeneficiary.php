@@ -105,13 +105,7 @@ class RecRejAppBeneficiary extends Component
             } elseif ($type === 'mobile_no') {
                 $query->where('fm.mobile_no', $value);
             } elseif ($type === 'application_id') {
-                if (strlen($value) === 12) {
-                    $distPart = (int) substr($value, 0, 3);
-                    $appSerial = substr($value, 3);
-                } else {
-                    $appSerial = $value;
-                }
-
+                $appSerial = substr($value, 3);
                 if (is_numeric($appSerial)) {
                     $query->where('f.app_serial', (int) $appSerial);
                 } else {
@@ -160,17 +154,12 @@ class RecRejAppBeneficiary extends Component
                 return;
             }
         } elseif ($type === 'application_id') {
-            if (!is_numeric($value)) {
-                $this->addError('search_value', 'Application ID must be numeric.');
+            if (!is_numeric($value) || strlen($value) !== 12) {
+                $this->addError('search_value', 'Application ID must be a 12-digit number.');
                 $this->hasSearched = false;
                 return;
             }
             $userDistCode = str_pad((string) $this->district_id, 3, '0', STR_PAD_LEFT);
-            if (strlen($value) < 3) {
-                $this->addError('search_value', 'Application ID must start with your 3-digit district code (' . $userDistCode . ').');
-                $this->hasSearched = false;
-                return;
-            }
             $firstThree = substr($value, 0, 3);
             if ($firstThree !== $userDistCode) {
                 $this->addError('search_value', 'First 3 digits of Application ID must match your district code (' . $userDistCode . ').');
@@ -681,13 +670,7 @@ class RecRejAppBeneficiary extends Component
                 } elseif ($type === 'mobile_no') {
                     $query->where('fm.mobile_no', $value);
                 } elseif ($type === 'application_id') {
-                    if (strlen($value) === 12) {
-                        $distPart = (int) substr($value, 0, 3);
-                        $appSerial = substr($value, 3);
-                    } else {
-                        $appSerial = $value;
-                    }
-
+                    $appSerial = substr($value, 3);
                     if (is_numeric($appSerial)) {
                         $query->where('f.app_serial', (int) $appSerial);
                     } else {
