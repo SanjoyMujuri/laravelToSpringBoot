@@ -57,7 +57,7 @@
 
         {{-- Search Form --}}
         <div class="p-6 bg-amber-50/30 dark:bg-gray-800/50 border-b border-amber-100 dark:border-gray-700">
-            <form wire:submit.prevent="track" class="flex flex-col md:flex-row gap-4 items-end">
+            <form wire:submit.prevent="track" class="flex flex-col md:flex-row gap-4 items-start">
                 <div class="w-full md:w-1/3">
                     <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wide mb-1">Search By</label>
                     <select wire:model.live="search_type"
@@ -73,13 +73,25 @@
                         Search Value <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" wire:model="search_value"
-                        @if($search_type==='aadhaar_no' ) maxlength="12" @elseif($search_type==='mobile_no' ) maxlength="10" @endif
+                        @if($search_type==='aadhaar_no')
+                            maxlength="12"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        @elseif($search_type==='mobile_no')
+                            maxlength="10"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        @elseif($search_type==='epic_no')
+                            maxlength="20"
+                            oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9\/\-]/g, '')"
+                        @elseif($search_type==='application_id')
+                            maxlength="12"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        @endif
                         class="w-full text-sm p-3 border border-amber-200 rounded-xl focus:ring-2 focus:ring-orange-400 focus:border-orange-400 bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                        placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : 'Application ID') }}">
+                        placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : ($search_type === 'epic_no' ? 'EPIC Number (e.g. WBG0145612)' : 'Application ID')) }}">
                     @error('search_value') <span class="text-xs font-bold text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                <div class="w-full md:w-auto flex-shrink-0 flex gap-2">
+                <div class="w-full md:w-auto flex-shrink-0 flex gap-2 md:pt-[20px]">
                     <button type="submit" wire:loading.attr="disabled"
                         class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-200 hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 disabled:opacity-75 disabled:cursor-not-allowed"
                         style="background: linear-gradient(135deg, #ea580c, #c2410c);">
@@ -103,11 +115,27 @@
 
         {{-- Data Table --}}
         @if ($hasSearched)
+        @if (count($selectedMembers) > 0)
+        <div class="px-6 py-3 bg-amber-100/70 dark:bg-amber-900/30 border-b border-amber-200 dark:border-amber-700 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
+                <i class="fas fa-check-square text-amber-600 text-sm"></i>
+                <span>{{ count($selectedMembers) }} member(s) selected</span>
+            </div>
+            <button type="button"
+                x-on:click="$dispatch('open-bulk-holdup-modal')"
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl transition shadow-md">
+                <i class="fas fa-pause-circle"></i> Hold Up Selected ({{ count($selectedMembers) }})
+            </button>
+        </div>
+        @endif
         <div class="overflow-x-auto w-full">
             <table class="w-full text-sm text-left text-gray-600 dark:text-gray-300">
                 <thead>
                     <tr style="background: linear-gradient(90deg, #9a3412 0%, #c2410c 100%);"
                         class="text-xs text-white uppercase">
+                        <th class="px-4 py-4 w-10 text-center whitespace-nowrap">
+                            <input type="checkbox" wire:model.live="selectAll" title="Select All" class="rounded border-amber-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer">
+                        </th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Application ID</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Member Name</th>
                         <th class="px-6 py-4 font-bold tracking-wider whitespace-nowrap">Mobile No</th>
@@ -121,6 +149,9 @@
                 <tbody class="divide-y divide-amber-50 dark:divide-gray-700 bg-white dark:bg-gray-800">
                     @forelse ($members as $member)
                     <tr wire:key="member-row-{{ $member->member_id }}" class="hover:bg-amber-50/40 dark:hover:bg-amber-950/10 transition-colors duration-150">
+                        <td class="px-4 py-4 text-center whitespace-nowrap">
+                            <input type="checkbox" value="{{ $member->member_id }}" wire:model.live="selectedMembers" class="rounded border-amber-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer">
+                        </td>
                         <td class="px-6 py-4 font-mono font-bold text-orange-700 dark:text-orange-400 whitespace-nowrap">
                             {{ $member->full_app_id }}
                         </td>
@@ -148,6 +179,11 @@
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 hover:border-amber-300 transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
                                     <i class="fas fa-eye"></i> View Form
                                 </button>
+                                <button type="button"
+                                    x-on:click="$dispatch('open-holdup-modal', { memberId: '{{ $member->member_id }}', familyId: '{{ $member->family_id }}', lgdDistCode: '{{ $member->lgd_district_code ?? '' }}', memberName: '{{ addslashes($member->member_name) }}' })"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-amber-500 border border-amber-600 rounded-lg hover:bg-amber-600 transition shadow-sm">
+                                    <i class="fas fa-pause-circle"></i> Hold Up
+                                </button>
                                 @if (\App\Helpers\WorkFlowPermissionHelper::canApproveRejectBeneficiary())
                                 <button type="button"
                                     x-on:click="$dispatch('open-reject-modal', { memberId: '{{ $member->member_id }}', familyId: '{{ $member->family_id }}', lgdDistCode: '{{ $member->lgd_district_code ?? '' }}' })"
@@ -167,7 +203,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-14 text-center">
+                        <td colspan="9" class="px-6 py-14 text-center">
                             <div class="flex flex-col items-center justify-center space-y-3">
                                 <div class="w-14 h-14 flex items-center justify-center rounded-full bg-amber-50 border border-amber-100">
                                     <i class="fas fa-search text-amber-300 text-xl"></i>
@@ -293,6 +329,112 @@
                         style="background: linear-gradient(135deg, #4f46e5, #3730a3);">
                         <span x-show="!isReverting"><i class="fas fa-undo-alt"></i> Confirm Revert</span>
                         <span x-show="isReverting"><i class="fas fa-spinner fa-spin"></i> Reverting...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Hold Up Single Confirmation Modal ────────────────────────────────────── --}}
+    <div wire:ignore.self x-data="{ showHoldUpModal: false, memberIdToHold: null, familyIdToHold: null, lgdDistCodeToHold: null, memberName: '', localRemarks: '', isSubmitting: false }"
+        x-show="showHoldUpModal" x-cloak
+        @open-holdup-modal.window="showHoldUpModal = true; memberIdToHold = $event.detail.memberId; familyIdToHold = $event.detail.familyId; lgdDistCodeToHold = $event.detail.lgdDistCode; memberName = $event.detail.memberName || ''; localRemarks = '';"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+        <div class="relative w-full max-w-md mx-4" @click.away="if(!isSubmitting) showHoldUpModal = false">
+            <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-amber-100">
+                {{-- Modal Header --}}
+                <div class="flex items-center justify-between p-5 border-b border-amber-100 dark:border-gray-700"
+                    style="background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);">
+                    <h3 class="text-base font-black text-white flex items-center gap-2">
+                        <i class="fas fa-pause-circle opacity-90"></i>
+                        Confirm Hold Up
+                    </h3>
+                    <button type="button" @click="showHoldUpModal = false" :disabled="isSubmitting"
+                        class="p-1.5 text-white/70 hover:text-white rounded-full transition disabled:opacity-50">
+                        <i class="fas fa-times text-base"></i>
+                    </button>
+                </div>
+                {{-- Modal Body --}}
+                <div class="p-6 space-y-4">
+                    <p class="text-sm text-gray-700 dark:text-gray-300">
+                        Are you sure you want to put <strong class="text-amber-700 dark:text-amber-400" x-text="memberName || 'this member'"></strong> on <strong class="text-amber-700">Hold Up</strong>?
+                    </p>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">
+                            Remarks <span class="text-rose-600">*</span>
+                        </label>
+                        <textarea x-model="localRemarks" rows="3"
+                            class="w-full text-sm px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 bg-gray-50 dark:bg-gray-800/50 dark:text-gray-200 transition-all placeholder-gray-400"
+                            placeholder="Enter mandatory remarks for holding up beneficiary..."></textarea>
+                        @error('holdup_remarks') <span class="text-xs text-rose-600 font-semibold mt-1 block">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                {{-- Modal Footer --}}
+                <div class="flex items-center justify-end px-5 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800 gap-2">
+                    <button type="button" @click="showHoldUpModal = false" :disabled="isSubmitting"
+                        class="px-5 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition disabled:opacity-50">
+                        Cancel
+                    </button>
+                    <button type="button"
+                        @click="isSubmitting = true; $wire.call('holdUpMember', memberIdToHold, familyIdToHold, lgdDistCodeToHold, localRemarks).then((result) => { isSubmitting = false; if (result) { showHoldUpModal = false; } })"
+                        :disabled="isSubmitting"
+                        class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed"
+                        style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                        <span x-show="!isSubmitting"><i class="fas fa-pause-circle"></i> Confirm Hold Up</span>
+                        <span x-show="isSubmitting"><i class="fas fa-spinner fa-spin"></i> Processing...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ── Hold Up Bulk Confirmation Modal ──────────────────────────────────────── --}}
+    <div wire:ignore.self x-data="{ showBulkHoldUpModal: false, bulkRemarks: '', isSubmitting: false }"
+        x-show="showBulkHoldUpModal" x-cloak
+        @open-bulk-holdup-modal.window="showBulkHoldUpModal = true; bulkRemarks = '';"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm">
+        <div class="relative w-full max-w-md mx-4" @click.away="if(!isSubmitting) showBulkHoldUpModal = false">
+            <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-amber-100">
+                {{-- Modal Header --}}
+                <div class="flex items-center justify-between p-5 border-b border-amber-100 dark:border-gray-700"
+                    style="background: linear-gradient(135deg, #b45309 0%, #d97706 100%);">
+                    <h3 class="text-base font-black text-white flex items-center gap-2">
+                        <i class="fas fa-pause-circle opacity-90"></i>
+                        Confirm Bulk Hold Up
+                    </h3>
+                    <button type="button" @click="showBulkHoldUpModal = false" :disabled="isSubmitting"
+                        class="p-1.5 text-white/70 hover:text-white rounded-full transition disabled:opacity-50">
+                        <i class="fas fa-times text-base"></i>
+                    </button>
+                </div>
+                {{-- Modal Body --}}
+                <div class="p-6 space-y-4">
+                    <div class="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-200">
+                        Are you sure you want to put <strong class="text-amber-700 dark:text-amber-300 font-extrabold">{{ count($selectedMembers) }}</strong> selected beneficiary(ies) on <strong class="text-amber-700 font-extrabold">Hold Up</strong>?
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-1">
+                            Remarks <span class="text-rose-600">*</span>
+                        </label>
+                        <textarea x-model="bulkRemarks" rows="3"
+                            class="w-full text-sm px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 bg-gray-50 dark:bg-gray-800/50 dark:text-gray-200 transition-all placeholder-gray-400"
+                            placeholder="Enter mandatory remarks for holding up selected beneficiaries..."></textarea>
+                        @error('holdup_remarks') <span class="text-xs text-rose-600 font-semibold mt-1 block">{{ $message }}</span> @enderror
+                    </div>
+                </div>
+                {{-- Modal Footer --}}
+                <div class="flex items-center justify-end px-5 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800 gap-2">
+                    <button type="button" @click="showBulkHoldUpModal = false" :disabled="isSubmitting"
+                        class="px-5 py-2 text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition disabled:opacity-50">
+                        Cancel
+                    </button>
+                    <button type="button"
+                        @click="isSubmitting = true; $wire.call('holdUpSelected', bulkRemarks).then((result) => { isSubmitting = false; if (result) { showBulkHoldUpModal = false; } })"
+                        :disabled="isSubmitting"
+                        class="px-6 py-2 text-xs font-bold text-white rounded-xl shadow-md transition flex items-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed"
+                        style="background: linear-gradient(135deg, #d97706, #b45309);">
+                        <span x-show="!isSubmitting"><i class="fas fa-pause-circle"></i> Confirm Bulk Hold Up</span>
+                        <span x-show="isSubmitting"><i class="fas fa-spinner fa-spin"></i> Processing...</span>
                     </button>
                 </div>
             </div>
