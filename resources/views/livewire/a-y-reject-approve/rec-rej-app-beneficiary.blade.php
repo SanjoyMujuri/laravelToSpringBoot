@@ -91,17 +91,20 @@
                     @error('search_value') <span class="text-xs font-bold text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                <div class="w-full md:w-auto flex-shrink-0 flex gap-2 md:pt-[20px]">
-                    <button type="submit" wire:loading.attr="disabled"
-                        class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-200 hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 disabled:opacity-75 disabled:cursor-not-allowed"
-                        style="background: linear-gradient(135deg, #ea580c, #c2410c);">
-                        <span wire:loading.remove wire:target="track"><i class="fas fa-search"></i> Search</span>
-                        <span wire:loading wire:target="track"><i class="fas fa-spinner fa-spin"></i> Searching...</span>
-                    </button>
-                    <button type="button" wire:click="resetSearch" wire:loading.attr="disabled"
-                        class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 hover:border-gray-400 transition-all shadow-sm disabled:opacity-75">
-                        <i class="fas fa-undo text-gray-500"></i> Reset
-                    </button>
+                <div class="w-full md:w-auto flex-shrink-0">
+                    <label class="block text-xs font-bold text-transparent uppercase tracking-wide mb-1 select-none hidden md:block">&nbsp;</label>
+                    <div class="flex gap-2">
+                        <button type="submit" wire:loading.attr="disabled"
+                            class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-white rounded-xl shadow-md transition-all duration-200 hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 disabled:opacity-75 disabled:cursor-not-allowed"
+                            style="background: linear-gradient(135deg, #ea580c, #c2410c);">
+                            <span wire:loading.remove wire:target="track"><i class="fas fa-search"></i> Search</span>
+                            <span wire:loading wire:target="track"><i class="fas fa-spinner fa-spin"></i> Searching...</span>
+                        </button>
+                        <button type="button" wire:click="resetSearch" wire:loading.attr="disabled"
+                            class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-bold text-gray-600 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 hover:border-gray-400 transition-all shadow-sm disabled:opacity-75">
+                            <i class="fas fa-undo text-gray-500"></i> Reset
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
