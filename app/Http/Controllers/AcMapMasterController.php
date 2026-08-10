@@ -11,6 +11,6 @@ class AcMapMasterController extends Controller
      */
     public function index()
     {
-        return view('ac-map-master');
+        return view('ac-map-master.index');
     }
 }
