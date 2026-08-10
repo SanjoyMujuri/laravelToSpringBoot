@@ -305,24 +305,39 @@ class AcMapMasterIndex extends Component
                     return;
                 }
 
-                $gps = !empty($this->selectedGps) ? $this->selectedGps : ($this->gp_ward ? [$this->gp_ward] : []);
-                if (empty($gps)) {
+                $allSelectedGps = !empty($this->selectedGps) ? $this->selectedGps : ($this->gp_ward ? [$this->gp_ward] : []);
+                if (empty($allSelectedGps)) {
                     $this->addError('gp_ward', 'At least one Gram Panchayat is required for Rural mapping.');
                     $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select at least one Gram Panchayat.']);
                     return;
                 }
 
+                // Group selected GPs by their block_id so each block only gets
+                // mapped to its own panchayats — not every GP from all blocks.
+                $gpsByBlock = Panchayat::where(function ($q) use ($allSelectedGps) {
+                        $q->whereIn('lgd_code', $allSelectedGps)
+                          ->orWhereIn('id', $allSelectedGps);
+                    })
+                    ->get()
+                    ->groupBy('block_id')
+                    ->map(fn($group) => $group->pluck('id')->toArray())
+                    ->toArray();
+
                 foreach ($blocks as $bId) {
                     $blockId = (int) $bId;
-                    foreach ($gps as $gpItem) {
-                        $panchayat = Panchayat::where('lgd_code', $gpItem)->orWhere('id', $gpItem)->first();
-                        $panchayatId = $panchayat ? $panchayat->id : (int) $gpItem;
 
+                    // Only use panchayats that actually belong to this block
+                    $blockGps = $gpsByBlock[$blockId] ?? [];
+                    if (empty($blockGps)) {
+                        continue; // skip — no GPs selected for this block
+                    }
+
+                    foreach ($blockGps as $panchayatId) {
                         AcMapMaster::createOrUpdateWithLog([
                             'district_id'  => $districtId,
                             'rural_urban'  => 2,
                             'block_id'     => $blockId,
-                            'panchayat_id' => $panchayatId,
+                            'panchayat_id' => (int) $panchayatId,
                         ], $acId);
                         $savedCount++;
                     }
@@ -343,25 +358,39 @@ class AcMapMasterIndex extends Component
                     return;
                 }
 
-                $wards = !empty($this->selectedWards) ? $this->selectedWards : ($this->gp_ward ? [$this->gp_ward] : []);
-                if (empty($wards)) {
+                $allSelectedWards = !empty($this->selectedWards) ? $this->selectedWards : ($this->gp_ward ? [$this->gp_ward] : []);
+                if (empty($allSelectedWards)) {
                     $this->addError('gp_ward', 'At least one Ward is required for Urban mapping.');
                     $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select at least one Ward.']);
                     return;
                 }
 
+                // Group selected wards by their municipality_id so each municipality
+                // only gets mapped to its own wards — not every ward from all municipalities.
+                $wardsByMunicipality = Ward::whereIn('id', $allSelectedWards)
+                    ->get()
+                    ->groupBy('municipality_id')
+                    ->map(fn($group) => $group->pluck('id')->toArray())
+                    ->toArray();
+
                 foreach ($subdivisions as $subId) {
                     $subDivisionId = (int) $subId;
                     foreach ($municipalities as $muniId) {
                         $municipalityId = (int) $muniId;
-                        foreach ($wards as $wId) {
-                            $wardId = (int) $wId;
+
+                        // Only use wards that actually belong to this municipality
+                        $muniWards = $wardsByMunicipality[$municipalityId] ?? [];
+                        if (empty($muniWards)) {
+                            continue; // skip — no wards selected for this municipality
+                        }
+
+                        foreach ($muniWards as $wardId) {
                             AcMapMaster::createOrUpdateWithLog([
                                 'district_id'     => $districtId,
                                 'rural_urban'     => 1,
                                 'sub_division_id' => $subDivisionId,
                                 'municipality_id' => $municipalityId,
-                                'ward_id'         => $wardId,
+                                'ward_id'         => (int) $wardId,
                             ], $acId);
                             $savedCount++;
                         }
