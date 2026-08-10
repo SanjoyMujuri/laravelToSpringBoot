@@ -68,13 +68,27 @@
         @endif
 
         @if ($show_date_range == 1 || $show_date_range === true || $show_date_range == '1')
-            <x-form.select name="date_type" label="Date Condition" wire:model="date_type">
-                <option value="">--Select Condition--</option>
-                <option value="after">After Date</option>
-                <option value="before">Before Date</option>
-            </x-form.select>
+            <div class="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <x-form.select name="date_type" label="Date Condition" wire:model="date_type">
+                    <option value="">--Select Condition--</option>
+                    <option value="after">After Date</option>
+                    <option value="before">Before Date</option>
+                </x-form.select>
 
-            <x-form.input type="date" name="filter_date" label="Select Date (Optional)" wire:model="filter_date" min="{{ $min_date }}" max="{{ $max_date }}" onkeydown="return false;" onclick="this.showPicker ? this.showPicker() : null" />
+                <x-form.input type="date" name="filter_date" label="Select Date (Optional)" wire:model="filter_date" min="{{ $min_date }}" max="{{ $max_date }}" onkeydown="return false;" onclick="this.showPicker ? this.showPicker() : null" />
+            </div>
+        @endif
+
+        @if ($show_approval_at == 1 || $show_approval_at === true || $show_approval_at == '1')
+            <div class="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <x-form.select name="approval_date_type" label="Approval Date Condition" wire:model="approval_date_type">
+                    <option value="">--Select Condition--</option>
+                    <option value="after">After Date</option>
+                    <option value="before">Before Date</option>
+                </x-form.select>
+
+                <x-form.input type="date" name="approval_filter_date" label="Select Approval Date (Optional)" wire:model="approval_filter_date" min="{{ $min_date }}" max="{{ $max_date }}" onkeydown="return false;" onclick="this.showPicker ? this.showPicker() : null" />
+            </div>
         @endif
         
         @if ($button_show == 1)

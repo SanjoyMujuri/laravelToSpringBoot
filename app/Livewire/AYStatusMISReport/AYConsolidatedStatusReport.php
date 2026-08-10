@@ -21,6 +21,10 @@ class AYConsolidatedStatusReport extends Component
     public $subdivision_id = null;
     public $blockurban = null;
     public $gp_ward = null;
+    public $date_type = null;
+    public $filter_date = null;
+    public $approval_date_type = null;
+    public $approval_filter_date = null;
 
     public string $reportLevel = 'state';
     public array $reportData = [];
@@ -49,6 +53,10 @@ class AYConsolidatedStatusReport extends Component
             $this->subdivision_id = $filters['subdivision_id'] ?? null;
             $this->blockurban = $filters['blockurban'] ?? null;
             $this->gp_ward = $filters['gp_ward'] ?? null;
+            $this->date_type = $filters['date_type'] ?? null;
+            $this->filter_date = $filters['filter_date'] ?? null;
+            $this->approval_date_type = $filters['approval_date_type'] ?? null;
+            $this->approval_filter_date = $filters['approval_filter_date'] ?? null;
 
             $this->applySessionLgd();
             $this->determineLevel();
@@ -62,16 +70,25 @@ class AYConsolidatedStatusReport extends Component
     {
         $select_lgd = session('lgd_session');
 
-        if (!empty($select_lgd['district_id'])) {
-            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+        if (empty($this->district_id) && !empty($select_lgd['district_id'])) {
+            try {
+                $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+            } catch (\Exception $e) {
+            }
         }
-        if (!empty($select_lgd['block_id'])) {
-            $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
-            $this->rural_urban = 2;
+        if (empty($this->blockurban) && !empty($select_lgd['block_id'])) {
+            try {
+                $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
+                $this->rural_urban = 2;
+            } catch (\Exception $e) {
+            }
         }
-        if (!empty($select_lgd['subdivision_id'])) {
-            $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
-            $this->rural_urban = 1;
+        if (empty($this->subdivision_id) && !empty($select_lgd['subdivision_id'])) {
+            try {
+                $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+                $this->rural_urban = 1;
+            } catch (\Exception $e) {
+            }
         }
     }
 
@@ -174,6 +191,22 @@ class AYConsolidatedStatusReport extends Component
     {
         $where = $extraWhere ? "AND {$extraWhere}" : '';
 
+        $dateWhere = '';
+        if (!empty($this->filter_date) && !empty($this->date_type)) {
+            if ($this->date_type === 'before') {
+                $dateWhere .= " AND fm.created_at::date <= '" . addslashes($this->filter_date) . "'";
+            } elseif ($this->date_type === 'after') {
+                $dateWhere .= " AND fm.created_at::date >= '" . addslashes($this->filter_date) . "'";
+            }
+        }
+        if (!empty($this->approval_filter_date) && !empty($this->approval_date_type)) {
+            if ($this->approval_date_type === 'before') {
+                $dateWhere .= " AND fm.approval_datetime::date <= '" . addslashes($this->approval_filter_date) . "' AND fm.next_level_role_id = 30";
+            } elseif ($this->approval_date_type === 'after') {
+                $dateWhere .= " AND fm.approval_datetime::date >= '" . addslashes($this->approval_filter_date) . "' AND fm.next_level_role_id = 30";
+            }
+        }
+
         return "
             SELECT
                 fm.{$groupCol} AS group_code,
@@ -188,7 +221,7 @@ class AYConsolidatedStatusReport extends Component
                 COUNT(1) FILTER (WHERE fm.next_level_role_id = 30) AS total_approved,
                 COUNT(1) FILTER (WHERE fm.next_level_role_id <0) AS total_rejected
             FROM dbt_apy.family_members fm
-            WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where}
+            WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where} {$dateWhere}
             GROUP BY fm.{$groupCol}
         ";
     }
@@ -544,9 +577,18 @@ class AYConsolidatedStatusReport extends Component
 
         $loc = $this->getLocationLabel();
 
+        $criteria = [];
+        if (!empty($this->filter_date) && !empty($this->date_type)) {
+            $criteria[] = "Application Date: " . ucfirst($this->date_type) . " " . $this->filter_date;
+        }
+        if (!empty($this->approval_filter_date) && !empty($this->approval_date_type)) {
+            $criteria[] = "Approval Date: " . ucfirst($this->approval_date_type) . " " . $this->approval_filter_date;
+        }
+        $criteriaText = !empty($criteria) ? implode(' | ', $criteria) : '';
+
         $headings = [
             ['Family Level Data Collection Form — Consolidated Status MIS Report'],
-            [''],
+            [$criteriaText ? "Filter Criteria: {$criteriaText}" : ''],
             [
                 'Sl. No.',
                 $loc,
@@ -556,7 +598,7 @@ class AYConsolidatedStatusReport extends Component
                 'Total Enquiry Done',
                 'Total Verification Pending',
                 'Total Verification Done',
-                'Total Verification Required',
+                'Total Further Verification Required',
                 'Total Approval Pending',
                 'Total Approved',
                 'Total Rejected',

@@ -20,6 +20,9 @@ class FilterLgdMaster extends Component
     public $show_date_range = 0;
     public $date_type = null;
     public $filter_date = null;
+    public $show_approval_at = 0;
+    public $approval_date_type = null;
+    public $approval_filter_date = null;
     public $min_date = '2026-06-05';
     public $max_date = null;
     /** Optional session key passed by parent pages to persist/restore the chosen LGD filter. */
@@ -35,13 +38,20 @@ class FilterLgdMaster extends Component
         'resetChildFilters' => 'resetFilters',
     ];
 
-    public function mount($button_show = null, $entry_by_filter = false, $session_key = null, $show_date_range = 0, $min_date = '2026-06-05', $max_date = null)
+    public function mount($button_show = null, $entry_by_filter = false, $session_key = null, $show_date_range = 0, $min_date = '2026-06-05', $max_date = null, $show_approval_at = 0, $show_approval_date_range = 0)
     {
         $select_lgd = session('lgd_session');
         $this->button_show    = $button_show;
         $this->entry_by_filter = $entry_by_filter;
         $this->session_key    = $session_key;
-        $this->show_date_range = $show_date_range;
+        $has_session_district = !empty($select_lgd['district_id']);
+        if ($has_session_district) {
+            $this->show_date_range = 0;
+            $this->show_approval_at = 0;
+        } else {
+            $this->show_date_range = $show_date_range;
+            $this->show_approval_at = $show_approval_at || $show_approval_date_range;
+        }
         $this->min_date       = $min_date ?? '2026-06-05';
         $this->max_date       = $max_date ?? date('Y-m-d');
 
@@ -57,19 +67,22 @@ class FilterLgdMaster extends Component
         if (!empty($select_lgd['district_id'])) {
             try {
                 $this->filter_condition['district_id'] = Crypt::decryptString($select_lgd['district_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if (!empty($select_lgd['block_id'])) {
             try {
                 $this->filter_condition['block_id'] = Crypt::decryptString($select_lgd['block_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
             try {
                 $this->filter_condition['subdivision_id'] = Crypt::decryptString($select_lgd['subdivision_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if ($login_type === '151' || !in_array($login_type, ['152', '153', '154'])) {
@@ -137,7 +150,6 @@ class FilterLgdMaster extends Component
                 }
             }
         }
-
     }
     public function loadDistrictSubdivisions()
     {
@@ -273,6 +285,17 @@ class FilterLgdMaster extends Component
         }
     }
 
+    public function updatedApprovalFilterDate($value)
+    {
+        if (!empty($value)) {
+            $parts = explode('-', $value);
+            if (isset($parts[0]) && strlen($parts[0]) > 4) {
+                $parts[0] = substr($parts[0], 0, 4);
+                $this->approval_filter_date = implode('-', $parts);
+            }
+        }
+    }
+
     public function applyFilters()
     {
         $this->resetErrorBag();
@@ -323,17 +346,65 @@ class FilterLgdMaster extends Component
             }
         }
 
+        if (!empty($this->approval_filter_date) && empty($this->approval_date_type)) {
+            $msg = 'Please select Approval Date Condition (After Date or Before Date).';
+            $this->addError('approval_date_type', $msg);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+            $this->dispatch('hideLoader');
+            return;
+        }
+
+        if (!empty($this->approval_date_type) && empty($this->approval_filter_date)) {
+            $msg = 'Please select a valid Approval Date.';
+            $this->addError('approval_filter_date', $msg);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+            $this->dispatch('hideLoader');
+            return;
+        }
+
+        if (!empty($this->approval_filter_date)) {
+            $minDate = $this->min_date ?? '2026-06-05';
+            $maxDate = $this->max_date ?? date('Y-m-d');
+
+            $timestamp = strtotime($this->approval_filter_date);
+            if ($timestamp === false || strlen((string)$this->approval_filter_date) > 10) {
+                $msg = 'Invalid approval date format. Please select a valid date.';
+                $this->addError('approval_filter_date', $msg);
+                $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+                $this->dispatch('hideLoader');
+                return;
+            }
+
+            if ($this->approval_filter_date < $minDate) {
+                $msg = 'Approval Date cannot be before ' . date('d-m-Y', strtotime($minDate)) . '.';
+                $this->addError('approval_filter_date', $msg);
+                $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+                $this->dispatch('hideLoader');
+                return;
+            }
+
+            if ($this->approval_filter_date > $maxDate) {
+                $msg = 'Approval Date cannot be a future date. Maximum allowed date is ' . date('d-m-Y', strtotime($maxDate)) . '.';
+                $this->addError('approval_filter_date', $msg);
+                $this->dispatch('toastr', ['type' => 'error', 'message' => $msg]);
+                $this->dispatch('hideLoader');
+                return;
+            }
+        }
+
         $this->dispatch('filtersApplied', [
-            'district_id'    => $this->selectedDistrict,
-            'rural_urban'    => $this->selectedRuralurban,
-            'subdivision_id' => $this->selectedSubdivision,
-            'blockurban'     => $this->selectedBlockurban,
-            'gp_ward'        => $this->selectedGpWard,
-            'entry_by'       => $this->entry_by,
-            'date_type'      => $this->date_type,
-            'filter_date'    => $this->filter_date,
+            'district_id'          => $this->selectedDistrict,
+            'rural_urban'          => $this->selectedRuralurban,
+            'subdivision_id'       => $this->selectedSubdivision,
+            'blockurban'           => $this->selectedBlockurban,
+            'gp_ward'              => $this->selectedGpWard,
+            'entry_by'             => $this->entry_by,
+            'date_type'            => $this->date_type,
+            'filter_date'          => $this->filter_date,
+            'approval_date_type'   => $this->approval_date_type,
+            'approval_filter_date' => $this->approval_filter_date,
         ]);
-        
+
         $this->dispatch('hideLoader');
     }
 
@@ -347,6 +418,8 @@ class FilterLgdMaster extends Component
         $this->selectedGpWard = null;
         $this->date_type = null;
         $this->filter_date = null;
+        $this->approval_date_type = null;
+        $this->approval_filter_date = null;
         $this->blocks = [];
         $this->urbanbodys = [];
         $this->subdivisions = [];
@@ -368,7 +441,8 @@ class FilterLgdMaster extends Component
         if (!empty($select_lgd['office_type_id'])) {
             try {
                 $login_type = Crypt::decryptString($select_lgd['office_type_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if ($login_type === '151' || !in_array($login_type, ['152', '153', '154'])) {
@@ -419,15 +493,17 @@ class FilterLgdMaster extends Component
         // Dispatch with session-restored values so child tables keep the session-based
         // location filter (district / block / subdivision) after a reset.
         $this->dispatch('filtersApplied', [
-            'district_id'    => $this->selectedDistrict    ?? null,
-            'rural_urban'    => $this->selectedRuralurban  ?? null,
-            'subdivision_id' => $this->selectedSubdivision ?? null,
-            'blockurban'     => $this->selectedBlockurban  ?? null,
-            'gp_ward'        => null,
-            'entry_by'       => 'All',
-            'date_type'      => null,
-            'filter_date'    => null,
-            'is_reset'       => true,
+            'district_id'          => $this->selectedDistrict    ?? null,
+            'rural_urban'          => $this->selectedRuralurban  ?? null,
+            'subdivision_id'       => $this->selectedSubdivision ?? null,
+            'blockurban'           => $this->selectedBlockurban  ?? null,
+            'gp_ward'              => null,
+            'entry_by'             => 'All',
+            'date_type'            => null,
+            'filter_date'          => null,
+            'approval_date_type'   => null,
+            'approval_filter_date' => null,
+            'is_reset'             => true,
         ]);
     }
 
