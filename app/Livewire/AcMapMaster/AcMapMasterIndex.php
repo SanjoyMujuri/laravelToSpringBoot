@@ -432,17 +432,6 @@ class AcMapMasterIndex extends Component
         }
     }
 
-    /**
-     * Delete a mapping record
-     */
-    public function deleteMapping($id)
-    {
-        $mapping = AcMapMaster::find($id);
-        if ($mapping) {
-            $mapping->delete();
-            $this->dispatch('toastr', ['type' => 'success', 'message' => 'Mapping deleted successfully.']);
-        }
-    }
 
     public function render()
     {
