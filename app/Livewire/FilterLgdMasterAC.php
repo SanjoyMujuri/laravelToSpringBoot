@@ -324,18 +324,57 @@ class FilterLgdMasterAC extends Component
         $this->gps = [];
         $this->wards = [];
 
-        $this->districts = District::all();
+        $select_lgd = session('lgd_session');
+        $login_type = null;
+        if (!empty($select_lgd['office_type_id'])) {
+            try {
+                $login_type = Crypt::decryptString($select_lgd['office_type_id']);
+            } catch (\Exception $e) {}
+        }
+
+        if ($login_type === '151' || !in_array($login_type, ['152', '153', '154'])) {
+            $this->districts = District::all();
+        }
+        if ($login_type === '152') {
+            if (!empty($this->filter_condition['district_id'])) {
+                $this->selectedDistrict = $this->filter_condition['district_id'];
+            }
+        }
+        if ($login_type === '153') {
+            $this->selectedRuralurban = 2;
+            if (!empty($this->filter_condition['district_id'])) {
+                $this->selectedDistrict = $this->filter_condition['district_id'];
+            }
+            if (!empty($this->filter_condition['block_id'])) {
+                $this->selectedBlocks = [(string)$this->filter_condition['block_id']];
+            }
+            $this->loadBlocks();
+            $this->loadGps();
+        }
+        if ($login_type === '154') {
+            $this->selectedRuralurban = 1;
+            if (!empty($this->filter_condition['district_id'])) {
+                $this->selectedDistrict = $this->filter_condition['district_id'];
+            }
+            if (!empty($this->filter_condition['subdivision_id'])) {
+                $this->selectedSubdivisions = [(string)$this->filter_condition['subdivision_id']];
+            }
+            $this->loadSubdivisions();
+            $this->loadMunicipalities();
+        }
 
         $this->dispatch('filtersApplied', [
-            'district_id'            => null,
-            'rural_urban'            => null,
-            'selectedSubdivisions'   => [],
-            'selectedBlocks'         => [],
-            'selectedMunicipalities' => [],
+            'district_id'            => $this->selectedDistrict,
+            'rural_urban'            => $this->selectedRuralurban,
+            'selectedSubdivisions'   => $this->selectedSubdivisions,
+            'selectedBlocks'         => $this->selectedBlocks,
+            'selectedMunicipalities' => $this->selectedMunicipalities,
             'selectedGps'            => [],
             'selectedWards'          => [],
-            'subdivision_id'         => null,
-            'blockurban'             => null,
+            'subdivision_id'         => count($this->selectedSubdivisions) > 0 ? $this->selectedSubdivisions[0] : null,
+            'blockurban'             => $this->selectedRuralurban == 2
+                ? (count($this->selectedBlocks) > 0 ? $this->selectedBlocks[0] : null)
+                : (count($this->selectedMunicipalities) > 0 ? $this->selectedMunicipalities[0] : null),
             'gp_ward'                => null,
             'is_reset'               => true,
         ]);

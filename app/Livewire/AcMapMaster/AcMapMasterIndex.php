@@ -10,6 +10,7 @@ use App\Models\Panchayat;
 use App\Models\Subdivision;
 use App\Models\Ward;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Crypt;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -45,7 +46,29 @@ class AcMapMasterIndex extends Component
 
     public function mount()
     {
-        // Default initial state
+        $select_lgd = session('lgd_session');
+
+        if (!empty($select_lgd['district_id'])) {
+            try {
+                $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+            } catch (\Exception $e) {}
+        }
+
+        if (!empty($select_lgd['block_id'])) {
+            try {
+                $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
+                $this->rural_urban = 2;
+                $this->selectedBlocks = [(string)$this->blockurban];
+            } catch (\Exception $e) {}
+        }
+
+        if (!empty($select_lgd['subdivision_id'])) {
+            try {
+                $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+                $this->rural_urban = 1;
+                $this->selectedSubdivisions = [(string)$this->subdivision_id];
+            } catch (\Exception $e) {}
+        }
     }
 
     /**
@@ -187,34 +210,22 @@ class AcMapMasterIndex extends Component
      */
     public function onFiltersApplied($filters)
     {
+        $this->district_id = $filters['district_id'] ?? null;
+        $this->rural_urban = $filters['rural_urban'] ?? null;
+        $this->subdivision_id = $filters['subdivision_id'] ?? null;
+        $this->blockurban = $filters['blockurban'] ?? null;
+        $this->gp_ward = $filters['gp_ward'] ?? null;
+
+        $this->selectedSubdivisions   = $filters['selectedSubdivisions'] ?? [];
+        $this->selectedBlocks         = $filters['selectedBlocks'] ?? [];
+        $this->selectedMunicipalities = $filters['selectedMunicipalities'] ?? [];
+        $this->selectedGps            = $filters['selectedGps'] ?? [];
+        $this->selectedWards          = $filters['selectedWards'] ?? [];
+
         if (!empty($filters['is_reset'])) {
-            $this->district_id = null;
-            $this->rural_urban = null;
-            $this->subdivision_id = null;
-            $this->blockurban = null;
-            $this->gp_ward = null;
-
-            $this->selectedSubdivisions   = [];
-            $this->selectedBlocks         = [];
-            $this->selectedMunicipalities = [];
-            $this->selectedGps            = [];
-            $this->selectedWards          = [];
-
             $this->selected_ac_id = null;
             $this->filter_ac_id = null;
             $this->search = '';
-        } else {
-            $this->district_id = $filters['district_id'] ?? null;
-            $this->rural_urban = $filters['rural_urban'] ?? null;
-            $this->subdivision_id = $filters['subdivision_id'] ?? null;
-            $this->blockurban = $filters['blockurban'] ?? null;
-            $this->gp_ward = $filters['gp_ward'] ?? null;
-
-            $this->selectedSubdivisions   = $filters['selectedSubdivisions'] ?? [];
-            $this->selectedBlocks         = $filters['selectedBlocks'] ?? [];
-            $this->selectedMunicipalities = $filters['selectedMunicipalities'] ?? [];
-            $this->selectedGps            = $filters['selectedGps'] ?? [];
-            $this->selectedWards          = $filters['selectedWards'] ?? [];
         }
 
         $this->resetPage();
