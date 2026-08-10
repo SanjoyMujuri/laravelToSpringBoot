@@ -39,7 +39,7 @@
 
         {{-- Subdivisions (Multi-Select for Urban) --}}
         @if ($visible['subdivision_dropdown'] && $selectedRuralurban == 1)
-            <div x-data="{
+            <div wire:key="subdiv-select-{{ $selectedDistrict }}-{{ count($subdivisions) }}" x-data="{
                 open: false,
                 search: '',
                 selected: @entangle('selectedSubdivisions').live,
@@ -47,9 +47,10 @@
                 get filteredItems() {
                     if (!this.search.trim()) return this.items;
                     let q = this.search.toLowerCase();
-                    return this.items.filter(i => i.name.toLowerCase().includes(q));
+                    return this.items.filter(i => i && i.name && i.name.toLowerCase().includes(q));
                 },
                 toggle(id) {
+                    if (!id) return;
                     let strId = String(id);
                     let idx = this.selected.indexOf(strId);
                     if (idx > -1) {
@@ -59,6 +60,7 @@
                     }
                 },
                 isSelected(id) {
+                    if (!id) return false;
                     return this.selected.includes(String(id));
                 }
             }" class="relative">
@@ -81,7 +83,7 @@
                         </template>
                         <template x-for="id in selected" :key="id">
                             <span class="inline-flex items-center gap-1 bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                <span x-text="items.find(i => String(i.id) === String(id))?.name || id"></span>
+                                <span x-text="items.find(i => i && String(i.id) === String(id))?.name || id"></span>
                                 <button type="button" @click.stop="toggle(id)" class="hover:text-red-600 font-bold">&times;</button>
                             </span>
                         </template>
@@ -103,10 +105,10 @@
                         <input type="text" x-model="search" class="w-full px-2.5 py-1 text-xs border rounded dark:bg-gray-700 dark:text-white" placeholder="Search subdivision...">
                     </div>
                     <div class="py-1">
-                        <template x-for="item in filteredItems" :key="item.id">
-                            <div @click="toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="{ 'bg-amber-100/50 dark:bg-amber-900/30 font-bold': isSelected(item.id) }">
-                                <span x-text="item.name"></span>
-                                <span x-show="isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
+                        <template x-for="item in filteredItems" :key="item ? item.id : Math.random()">
+                            <div @click="item && toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="(item && isSelected(item.id)) ? 'bg-amber-100/50 dark:bg-amber-900/30 font-bold' : ''">
+                                <span x-text="item ? item.name : ''"></span>
+                                <span x-show="item && isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
                             </div>
                         </template>
                     </div>
@@ -116,7 +118,7 @@
 
         {{-- Blocks (Multi-Select for Rural) --}}
         @if ($visible['block_dropdown'] && $selectedRuralurban == 2)
-            <div x-data="{
+            <div wire:key="block-select-{{ $selectedDistrict }}-{{ count($blocks) }}" x-data="{
                 open: false,
                 search: '',
                 selected: @entangle('selectedBlocks').live,
@@ -124,9 +126,10 @@
                 get filteredItems() {
                     if (!this.search.trim()) return this.items;
                     let q = this.search.toLowerCase();
-                    return this.items.filter(i => i.name.toLowerCase().includes(q));
+                    return this.items.filter(i => i && i.name && i.name.toLowerCase().includes(q));
                 },
                 toggle(id) {
+                    if (!id) return;
                     let strId = String(id);
                     let idx = this.selected.indexOf(strId);
                     if (idx > -1) {
@@ -136,6 +139,7 @@
                     }
                 },
                 isSelected(id) {
+                    if (!id) return false;
                     return this.selected.includes(String(id));
                 }
             }" class="relative">
@@ -158,7 +162,7 @@
                         </template>
                         <template x-for="id in selected" :key="id">
                             <span class="inline-flex items-center gap-1 bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                <span x-text="items.find(i => String(i.id) === String(id))?.name || id"></span>
+                                <span x-text="items.find(i => i && String(i.id) === String(id))?.name || id"></span>
                                 <button type="button" @click.stop="toggle(id)" class="hover:text-red-600 font-bold">&times;</button>
                             </span>
                         </template>
@@ -180,10 +184,10 @@
                         <input type="text" x-model="search" class="w-full px-2.5 py-1 text-xs border rounded dark:bg-gray-700 dark:text-white" placeholder="Search block...">
                     </div>
                     <div class="py-1">
-                        <template x-for="item in filteredItems" :key="item.id">
-                            <div @click="toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="{ 'bg-amber-100/50 dark:bg-amber-900/30 font-bold': isSelected(item.id) }">
-                                <span x-text="item.name"></span>
-                                <span x-show="isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
+                        <template x-for="item in filteredItems" :key="item ? item.id : Math.random()">
+                            <div @click="item && toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="(item && isSelected(item.id)) ? 'bg-amber-100/50 dark:bg-amber-900/30 font-bold' : ''">
+                                <span x-text="item ? item.name : ''"></span>
+                                <span x-show="item && isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
                             </div>
                         </template>
                     </div>
@@ -193,7 +197,7 @@
 
         {{-- Municipalities (Multi-Select for Urban) --}}
         @if ($visible['block_dropdown'] && $selectedRuralurban == 1)
-            <div x-data="{
+            <div wire:key="muni-select-{{ implode('-', $selectedSubdivisions) }}-{{ count($urbanbodys) }}" x-data="{
                 open: false,
                 search: '',
                 selected: @entangle('selectedMunicipalities').live,
@@ -201,9 +205,10 @@
                 get filteredItems() {
                     if (!this.search.trim()) return this.items;
                     let q = this.search.toLowerCase();
-                    return this.items.filter(i => i.name.toLowerCase().includes(q));
+                    return this.items.filter(i => i && i.name && i.name.toLowerCase().includes(q));
                 },
                 toggle(id) {
+                    if (!id) return;
                     let strId = String(id);
                     let idx = this.selected.indexOf(strId);
                     if (idx > -1) {
@@ -213,6 +218,7 @@
                     }
                 },
                 isSelected(id) {
+                    if (!id) return false;
                     return this.selected.includes(String(id));
                 }
             }" class="relative">
@@ -235,7 +241,7 @@
                         </template>
                         <template x-for="id in selected" :key="id">
                             <span class="inline-flex items-center gap-1 bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                <span x-text="items.find(i => String(i.id) === String(id))?.name || id"></span>
+                                <span x-text="items.find(i => i && String(i.id) === String(id))?.name || id"></span>
                                 <button type="button" @click.stop="toggle(id)" class="hover:text-red-600 font-bold">&times;</button>
                             </span>
                         </template>
@@ -257,10 +263,10 @@
                         <input type="text" x-model="search" class="w-full px-2.5 py-1 text-xs border rounded dark:bg-gray-700 dark:text-white" placeholder="Search municipality...">
                     </div>
                     <div class="py-1">
-                        <template x-for="item in filteredItems" :key="item.id">
-                            <div @click="toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="{ 'bg-amber-100/50 dark:bg-amber-900/30 font-bold': isSelected(item.id) }">
-                                <span x-text="item.name"></span>
-                                <span x-show="isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
+                        <template x-for="item in filteredItems" :key="item ? item.id : Math.random()">
+                            <div @click="item && toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="(item && isSelected(item.id)) ? 'bg-amber-100/50 dark:bg-amber-900/30 font-bold' : ''">
+                                <span x-text="item ? item.name : ''"></span>
+                                <span x-show="item && isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
                             </div>
                         </template>
                     </div>
@@ -270,7 +276,7 @@
 
         {{-- Gram Panchayats (Multi-Select for Rural) --}}
         @if ($visible['gp_ward_dropdown'] && $selectedRuralurban == 2)
-            <div x-data="{
+            <div wire:key="gp-select-{{ implode('-', $selectedBlocks) }}-{{ count($gps) }}" x-data="{
                 open: false,
                 search: '',
                 selected: @entangle('selectedGps').live,
@@ -278,9 +284,10 @@
                 get filteredItems() {
                     if (!this.search.trim()) return this.items;
                     let q = this.search.toLowerCase();
-                    return this.items.filter(i => i.name.toLowerCase().includes(q));
+                    return this.items.filter(i => i && i.name && i.name.toLowerCase().includes(q));
                 },
                 toggle(id) {
+                    if (!id) return;
                     let strId = String(id);
                     let idx = this.selected.indexOf(strId);
                     if (idx > -1) {
@@ -290,6 +297,7 @@
                     }
                 },
                 isSelected(id) {
+                    if (!id) return false;
                     return this.selected.includes(String(id));
                 }
             }" class="relative">
@@ -312,7 +320,7 @@
                         </template>
                         <template x-for="id in selected" :key="id">
                             <span class="inline-flex items-center gap-1 bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                <span x-text="items.find(i => String(i.id) === String(id))?.name || id"></span>
+                                <span x-text="items.find(i => i && String(i.id) === String(id))?.name || id"></span>
                                 <button type="button" @click.stop="toggle(id)" class="hover:text-red-600 font-bold">&times;</button>
                             </span>
                         </template>
@@ -334,10 +342,10 @@
                         <input type="text" x-model="search" class="w-full px-2.5 py-1 text-xs border rounded dark:bg-gray-700 dark:text-white" placeholder="Search GP...">
                     </div>
                     <div class="py-1">
-                        <template x-for="item in filteredItems" :key="item.id">
-                            <div @click="toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="{ 'bg-amber-100/50 dark:bg-amber-900/30 font-bold': isSelected(item.id) }">
-                                <span x-text="item.name"></span>
-                                <span x-show="isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
+                        <template x-for="item in filteredItems" :key="item ? item.id : Math.random()">
+                            <div @click="item && toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="(item && isSelected(item.id)) ? 'bg-amber-100/50 dark:bg-amber-900/30 font-bold' : ''">
+                                <span x-text="item ? item.name : ''"></span>
+                                <span x-show="item && isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
                             </div>
                         </template>
                     </div>
@@ -347,7 +355,7 @@
 
         {{-- Wards (Multi-Select for Urban) --}}
         @if ($visible['gp_ward_dropdown'] && $selectedRuralurban == 1)
-            <div x-data="{
+            <div wire:key="ward-select-{{ implode('-', $selectedMunicipalities) }}-{{ count($wards) }}" x-data="{
                 open: false,
                 search: '',
                 selected: @entangle('selectedWards').live,
@@ -355,9 +363,10 @@
                 get filteredItems() {
                     if (!this.search.trim()) return this.items;
                     let q = this.search.toLowerCase();
-                    return this.items.filter(i => i.name.toLowerCase().includes(q));
+                    return this.items.filter(i => i && i.name && i.name.toLowerCase().includes(q));
                 },
                 toggle(id) {
+                    if (!id) return;
                     let strId = String(id);
                     let idx = this.selected.indexOf(strId);
                     if (idx > -1) {
@@ -367,6 +376,7 @@
                     }
                 },
                 isSelected(id) {
+                    if (!id) return false;
                     return this.selected.includes(String(id));
                 }
             }" class="relative">
@@ -389,7 +399,7 @@
                         </template>
                         <template x-for="id in selected" :key="id">
                             <span class="inline-flex items-center gap-1 bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                <span x-text="items.find(i => String(i.id) === String(id))?.name || id"></span>
+                                <span x-text="items.find(i => i && String(i.id) === String(id))?.name || id"></span>
                                 <button type="button" @click.stop="toggle(id)" class="hover:text-red-600 font-bold">&times;</button>
                             </span>
                         </template>
@@ -411,10 +421,10 @@
                         <input type="text" x-model="search" class="w-full px-2.5 py-1 text-xs border rounded dark:bg-gray-700 dark:text-white" placeholder="Search ward...">
                     </div>
                     <div class="py-1">
-                        <template x-for="item in filteredItems" :key="item.id">
-                            <div @click="toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="{ 'bg-amber-100/50 dark:bg-amber-900/30 font-bold': isSelected(item.id) }">
-                                <span x-text="item.name"></span>
-                                <span x-show="isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
+                        <template x-for="item in filteredItems" :key="item ? item.id : Math.random()">
+                            <div @click="item && toggle(item.id)" class="px-3 py-1.5 cursor-pointer hover:bg-amber-50 dark:hover:bg-gray-700 flex items-center justify-between text-xs" :class="(item && isSelected(item.id)) ? 'bg-amber-100/50 dark:bg-amber-900/30 font-bold' : ''">
+                                <span x-text="item ? item.name : ''"></span>
+                                <span x-show="item && isSelected(item.id)" class="text-amber-600 font-bold">✓</span>
                             </div>
                         </template>
                     </div>
