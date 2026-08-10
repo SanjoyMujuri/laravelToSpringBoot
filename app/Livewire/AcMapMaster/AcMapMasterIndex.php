@@ -10,6 +10,7 @@ use App\Models\Panchayat;
 use App\Models\Subdivision;
 use App\Models\Ward;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -51,23 +52,26 @@ class AcMapMasterIndex extends Component
         if (!empty($select_lgd['district_id'])) {
             try {
                 $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
-            } catch (\Exception $e) {}
+            } catch (\Exception $e) {
+            }
         }
 
         if (!empty($select_lgd['block_id'])) {
             try {
                 $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
                 $this->rural_urban = 2;
-                $this->selectedBlocks = [(string)$this->blockurban];
-            } catch (\Exception $e) {}
+                $this->selectedBlocks = [(string) $this->blockurban];
+            } catch (\Exception $e) {
+            }
         }
 
         if (!empty($select_lgd['subdivision_id'])) {
             try {
                 $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
                 $this->rural_urban = 1;
-                $this->selectedSubdivisions = [(string)$this->subdivision_id];
-            } catch (\Exception $e) {}
+                $this->selectedSubdivisions = [(string) $this->subdivision_id];
+            } catch (\Exception $e) {
+            }
         }
     }
 
@@ -121,56 +125,64 @@ class AcMapMasterIndex extends Component
 
     public function getSelectedDistrictNameProperty()
     {
-        if (!$this->district_id) return null;
+        if (!$this->district_id)
+            return null;
         $d = District::find($this->district_id);
         return $d ? $d->name : null;
     }
 
     public function getSelectedSubdivisionNameProperty()
     {
-        if ($this->rural_urban != 1) return null;
+        if ($this->rural_urban != 1)
+            return null;
         if (!empty($this->selectedSubdivisions)) {
             $names = Subdivision::whereIn('id', $this->selectedSubdivisions)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
-        if (!$this->subdivision_id) return null;
+        if (!$this->subdivision_id)
+            return null;
         $s = Subdivision::find($this->subdivision_id);
         return $s ? $s->name : null;
     }
 
     public function getSelectedBlockNameProperty()
     {
-        if ($this->rural_urban != 2) return null;
+        if ($this->rural_urban != 2)
+            return null;
         if (!empty($this->selectedBlocks)) {
             $names = Block::whereIn('id', $this->selectedBlocks)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
-        if (!$this->blockurban) return null;
+        if (!$this->blockurban)
+            return null;
         $b = Block::find($this->blockurban);
         return $b ? $b->name : null;
     }
 
     public function getSelectedMunicipalityNameProperty()
     {
-        if ($this->rural_urban != 1) return null;
+        if ($this->rural_urban != 1)
+            return null;
         if (!empty($this->selectedMunicipalities)) {
             $names = Municipality::whereIn('id', $this->selectedMunicipalities)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
-        if (!$this->blockurban) return null;
+        if (!$this->blockurban)
+            return null;
         $m = Municipality::find($this->blockurban);
         return $m ? $m->name : null;
     }
 
     public function getSelectedGpNameProperty()
     {
-        if ($this->rural_urban != 2) return null;
+        if ($this->rural_urban != 2)
+            return null;
         if (!empty($this->selectedGps)) {
             $names = Panchayat::whereIn('lgd_code', $this->selectedGps)->orWhereIn('id', $this->selectedGps)->pluck('name')->toArray();
             if (count($names) > 3) {
@@ -179,21 +191,24 @@ class AcMapMasterIndex extends Component
                 return implode(', ', $names);
             }
         }
-        if (!$this->gp_ward) return null;
+        if (!$this->gp_ward)
+            return null;
         $gp = Panchayat::where('lgd_code', $this->gp_ward)->orWhere('id', $this->gp_ward)->first();
         return $gp ? $gp->name : null;
     }
 
     public function getSelectedWardNameProperty()
     {
-        if ($this->rural_urban != 1) return null;
+        if ($this->rural_urban != 1)
+            return null;
         if (!empty($this->selectedWards)) {
             $names = Ward::whereIn('id', $this->selectedWards)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
-        if (!$this->gp_ward) return null;
+        if (!$this->gp_ward)
+            return null;
         $w = Ward::find($this->gp_ward);
         return $w ? $w->name : null;
     }
@@ -216,11 +231,11 @@ class AcMapMasterIndex extends Component
         $this->blockurban = $filters['blockurban'] ?? null;
         $this->gp_ward = $filters['gp_ward'] ?? null;
 
-        $this->selectedSubdivisions   = $filters['selectedSubdivisions'] ?? [];
-        $this->selectedBlocks         = $filters['selectedBlocks'] ?? [];
+        $this->selectedSubdivisions = $filters['selectedSubdivisions'] ?? [];
+        $this->selectedBlocks = $filters['selectedBlocks'] ?? [];
         $this->selectedMunicipalities = $filters['selectedMunicipalities'] ?? [];
-        $this->selectedGps            = $filters['selectedGps'] ?? [];
-        $this->selectedWards          = $filters['selectedWards'] ?? [];
+        $this->selectedGps = $filters['selectedGps'] ?? [];
+        $this->selectedWards = $filters['selectedWards'] ?? [];
 
         if (!empty($filters['is_reset'])) {
             $this->selected_ac_id = null;
@@ -282,7 +297,7 @@ class AcMapMasterIndex extends Component
 
         try {
             if ($ruralUrban == 2) {
-                // Rural mapping
+                // Rural mapping: block_id and panchayat_id are both required
                 $blocks = !empty($this->selectedBlocks) ? $this->selectedBlocks : ($this->blockurban ? [$this->blockurban] : []);
                 if (empty($blocks)) {
                     $this->addError('blockurban', 'At least one Block is required for Rural mapping.');
@@ -291,34 +306,29 @@ class AcMapMasterIndex extends Component
                 }
 
                 $gps = !empty($this->selectedGps) ? $this->selectedGps : ($this->gp_ward ? [$this->gp_ward] : []);
+                if (empty($gps)) {
+                    $this->addError('gp_ward', 'At least one Gram Panchayat is required for Rural mapping.');
+                    $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select at least one Gram Panchayat.']);
+                    return;
+                }
 
                 foreach ($blocks as $bId) {
                     $blockId = (int) $bId;
-                    if (!empty($gps)) {
-                        foreach ($gps as $gpItem) {
-                            $panchayat = Panchayat::where('lgd_code', $gpItem)->orWhere('id', $gpItem)->first();
-                            $panchayatId = $panchayat ? $panchayat->id : (int) $gpItem;
+                    foreach ($gps as $gpItem) {
+                        $panchayat = Panchayat::where('lgd_code', $gpItem)->orWhere('id', $gpItem)->first();
+                        $panchayatId = $panchayat ? $panchayat->id : (int) $gpItem;
 
-                            AcMapMaster::createOrUpdateWithLog([
-                                'district_id' => $districtId,
-                                'rural_urban' => 2,
-                                'block_id'    => $blockId,
-                                'panchayat_id'=> $panchayatId,
-                            ], $acId);
-                            $savedCount++;
-                        }
-                    } else {
                         AcMapMaster::createOrUpdateWithLog([
                             'district_id'  => $districtId,
                             'rural_urban'  => 2,
                             'block_id'     => $blockId,
-                            'panchayat_id' => null,
+                            'panchayat_id' => $panchayatId,
                         ], $acId);
                         $savedCount++;
                     }
                 }
             } elseif ($ruralUrban == 1) {
-                // Urban mapping
+                // Urban mapping: sub_division_id, municipality_id, and ward_id are all required
                 $subdivisions = !empty($this->selectedSubdivisions) ? $this->selectedSubdivisions : ($this->subdivision_id ? [$this->subdivision_id] : []);
                 if (empty($subdivisions)) {
                     $this->addError('subdivision_id', 'Subdivision is required for Urban mapping.');
@@ -334,30 +344,24 @@ class AcMapMasterIndex extends Component
                 }
 
                 $wards = !empty($this->selectedWards) ? $this->selectedWards : ($this->gp_ward ? [$this->gp_ward] : []);
+                if (empty($wards)) {
+                    $this->addError('gp_ward', 'At least one Ward is required for Urban mapping.');
+                    $this->dispatch('toastr', ['type' => 'error', 'message' => 'Please select at least one Ward.']);
+                    return;
+                }
 
                 foreach ($subdivisions as $subId) {
                     $subDivisionId = (int) $subId;
                     foreach ($municipalities as $muniId) {
                         $municipalityId = (int) $muniId;
-                        if (!empty($wards)) {
-                            foreach ($wards as $wId) {
-                                $wardId = (int) $wId;
-                                AcMapMaster::createOrUpdateWithLog([
-                                    'district_id'     => $districtId,
-                                    'rural_urban'     => 1,
-                                    'sub_division_id' => $subDivisionId,
-                                    'municipality_id' => $municipalityId,
-                                    'ward_id'         => $wardId,
-                                ], $acId);
-                                $savedCount++;
-                            }
-                        } else {
+                        foreach ($wards as $wId) {
+                            $wardId = (int) $wId;
                             AcMapMaster::createOrUpdateWithLog([
                                 'district_id'     => $districtId,
                                 'rural_urban'     => 1,
                                 'sub_division_id' => $subDivisionId,
                                 'municipality_id' => $municipalityId,
-                                'ward_id'         => null,
+                                'ward_id'         => $wardId,
                             ], $acId);
                             $savedCount++;
                         }
@@ -409,11 +413,11 @@ class AcMapMasterIndex extends Component
 
             $logs = $mapping->operation_log ?? [];
             $logs[] = [
-                'timestamp'      => now()->toDateTimeString(),
-                'user_id'        => $userId,
-                'action'         => 'UPDATE',
+                'timestamp' => now()->toDateTimeString(),
+                'user_id' => $userId,
+                'action' => 'UPDATE',
                 'previous_ac_id' => $mapping->ac_id,
-                'ac_id'          => $newAcId,
+                'ac_id' => $newAcId,
             ];
 
             $mapping->ac_id = $newAcId;
