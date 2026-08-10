@@ -25,9 +25,16 @@ class AyAshaWorkerStatusReport extends Component
     public $subdivision_id = null;
     public $blockurban = null;
     public $gp_ward = null;
+    public $date_type = null;
+    public $filter_date = null;
+    public $approval_date_type = null;
+    public $approval_filter_date = null;
 
     // ── Active Category Tab State ──────────────────────────────────────────
     public string $activeCategoryTab = 'asha';
+    public array $selectedCategoryTabs = ['asha'];
+    public bool $isMultiSelectMode = false;
+    public string $matchOperator = 'AND';
 
     /**
      * Fully Dynamic & Extensible Report Tabs Definition.
@@ -201,6 +208,10 @@ class AyAshaWorkerStatusReport extends Component
             $this->subdivision_id = $filters['subdivision_id'] ?? null;
             $this->blockurban = $filters['blockurban'] ?? null;
             $this->gp_ward = $filters['gp_ward'] ?? null;
+            $this->date_type = $filters['date_type'] ?? null;
+            $this->filter_date = $filters['filter_date'] ?? null;
+            $this->approval_date_type = $filters['approval_date_type'] ?? null;
+            $this->approval_filter_date = $filters['approval_filter_date'] ?? null;
 
             $this->applySessionLgd();
             $this->determineLevel();
@@ -215,7 +226,58 @@ class AyAshaWorkerStatusReport extends Component
         if (array_key_exists($tab, $this->reportTabs)) {
             $this->dispatch('showLoader');
             try {
-                $this->activeCategoryTab = $tab;
+                if ($this->isMultiSelectMode) {
+                    if (in_array($tab, $this->selectedCategoryTabs)) {
+                        if (count($this->selectedCategoryTabs) > 1) {
+                            $this->selectedCategoryTabs = array_values(array_diff($this->selectedCategoryTabs, [$tab]));
+                        }
+                    } else {
+                        $this->selectedCategoryTabs[] = $tab;
+                    }
+                    $this->activeCategoryTab = end($this->selectedCategoryTabs);
+                } else {
+                    $this->selectedCategoryTabs = [$tab];
+                    $this->activeCategoryTab = $tab;
+                }
+                $this->loadReport();
+            } finally {
+                $this->dispatch('hideLoader');
+            }
+        }
+    }
+
+    public function toggleMultiSelectMode(): void
+    {
+        $this->dispatch('showLoader');
+        try {
+            $this->isMultiSelectMode = !$this->isMultiSelectMode;
+            if (!$this->isMultiSelectMode) {
+                $this->selectedCategoryTabs = [$this->activeCategoryTab ?? 'asha'];
+            }
+            $this->loadReport();
+        } finally {
+            $this->dispatch('hideLoader');
+        }
+    }
+
+    public function selectAllCategories(): void
+    {
+        $this->dispatch('showLoader');
+        try {
+            $this->isMultiSelectMode = true;
+            $this->selectedCategoryTabs = array_keys($this->reportTabs);
+            $this->loadReport();
+        } finally {
+            $this->dispatch('hideLoader');
+        }
+    }
+
+    public function setMatchOperator(string $op): void
+    {
+        if (in_array(strtoupper($op), ['AND', 'OR'])) {
+            $this->dispatch('showLoader');
+            try {
+                $this->matchOperator = strtoupper($op);
                 $this->loadReport();
             } finally {
                 $this->dispatch('hideLoader');
@@ -280,7 +342,79 @@ class AyAshaWorkerStatusReport extends Component
 
     public function getCurrentTabConfigProperty(): array
     {
-        return $this->reportTabs[$this->activeCategoryTab] ?? $this->reportTabs['asha'];
+        $selectedKeys = array_values(array_intersect(array_keys($this->reportTabs), $this->selectedCategoryTabs));
+        if (empty($selectedKeys)) {
+            $selectedKeys = ['asha'];
+        }
+
+        // Single tab selected
+        if (count($selectedKeys) === 1) {
+            $key = $selectedKeys[0];
+            return $this->reportTabs[$key] ?? $this->reportTabs['asha'];
+        }
+
+        // Multiple tabs selected
+        $names = [];
+        $orWhereClauses = [];
+        $matchWhereClauses = [];
+        $columns = [];
+
+        foreach ($selectedKeys as $key) {
+            $tab = $this->reportTabs[$key];
+            $names[] = $tab['name'];
+            $orWhereClauses[] = "(" . $tab['base_where'] . ")";
+            $matchWhereClauses[] = "(" . $tab['base_where'] . ")";
+
+            foreach ($tab['columns'] as $col) {
+                $columns[] = $col;
+            }
+        }
+
+        $baseWhere = "(" . implode(" OR ", $orWhereClauses) . ")";
+        $joinOp = $this->matchOperator === 'OR' ? ' OR ' : ' AND ';
+        $combinedWhere = implode($joinOp, $matchWhereClauses);
+        $combinedLabelSuffix = $this->matchOperator === 'OR' ? 'ANY' : 'ALL';
+
+        $isAllSelected = count($selectedKeys) === count($this->reportTabs);
+        $displayName = $isAllSelected ? "All Categories Combined" : "Combined Categories (" . count($selectedKeys) . " Selected)";
+        $categoryListText = implode(' | ', $names);
+
+        // Add Combined Summary Columns
+        $columns[] = [
+            'key' => 'total_approved_combined',
+            'label' => "Combined Action Pending ({$combinedLabelSuffix})",
+            'sub_label' => "Matching {$this->matchOperator} condition",
+            'sql' => "COUNT(1) FILTER (WHERE fm.next_level_role_id = 30 AND ({$combinedWhere}))",
+            'header_bg' => 'bg-emerald-950 text-emerald-100 ring-1 ring-emerald-400/30',
+            'cell_class' => 'text-emerald-800 dark:text-emerald-200 bg-emerald-100/50 font-extrabold',
+            'total_bg' => 'text-emerald-950 bg-emerald-300/80 font-black',
+        ];
+        $columns[] = [
+            'key' => 'total_holdup_combined',
+            'label' => "Combined Total Hold Up ({$combinedLabelSuffix})",
+            'sub_label' => "Matching {$this->matchOperator} condition",
+            'sql' => "COUNT(1) FILTER (WHERE fm.next_level_role_id = 25 AND ({$combinedWhere}))",
+            'header_bg' => 'bg-amber-950 text-amber-100 ring-1 ring-amber-400/30',
+            'cell_class' => 'text-amber-800 dark:text-amber-200 bg-amber-100/50 font-extrabold',
+            'total_bg' => 'text-amber-950 bg-amber-300/80 font-black',
+        ];
+        $columns[] = [
+            'key' => 'total_rejected_combined',
+            'label' => "Combined Rejected ({$combinedLabelSuffix})",
+            'sub_label' => "Matching {$this->matchOperator} condition",
+            'sql' => "COUNT(1) FILTER (WHERE fm.next_level_role_id = -104 AND ({$combinedWhere}))",
+            'header_bg' => 'bg-rose-950 text-rose-100 ring-1 ring-rose-400/30',
+            'cell_class' => 'text-rose-800 dark:text-rose-200 bg-rose-100/50 font-extrabold',
+            'total_bg' => 'text-rose-950 bg-rose-300/80 font-black',
+        ];
+
+        return [
+            'name' => $displayName,
+            'category_list_text' => $categoryListText,
+            'icon' => 'squares-plus',
+            'base_where' => $baseWhere,
+            'columns' => $columns,
+        ];
     }
 
     public function loadReport(): void
@@ -351,6 +485,22 @@ class AyAshaWorkerStatusReport extends Component
             $where .= " AND {$extraWhere}";
         }
 
+        $dateWhere = '';
+        if (!empty($this->filter_date) && !empty($this->date_type)) {
+            if ($this->date_type === 'before') {
+                $dateWhere .= " AND fm.created_at::date <= '" . addslashes($this->filter_date) . "'";
+            } elseif ($this->date_type === 'after') {
+                $dateWhere .= " AND fm.created_at::date >= '" . addslashes($this->filter_date) . "'";
+            }
+        }
+        if (!empty($this->approval_filter_date) && !empty($this->approval_date_type)) {
+            if ($this->approval_date_type === 'before') {
+                $dateWhere .= " AND fm.approval_datetime::date <= '" . addslashes($this->approval_filter_date) . "'";
+            } elseif ($this->approval_date_type === 'after') {
+                $dateWhere .= " AND fm.approval_datetime::date >= '" . addslashes($this->approval_filter_date) . "'";
+            }
+        }
+
         $columnSqls = [];
         foreach ($tab['columns'] as $col) {
             $columnSqls[] = "{$col['sql']} AS {$col['key']}";
@@ -362,7 +512,7 @@ class AyAshaWorkerStatusReport extends Component
                 fm.{$groupCol} AS group_code,
                 {$selectCols}
             FROM dbt_apy.family_members fm
-            WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where}
+            WHERE fm.is_deleted = false AND fm.applying_for_annapurna_bhandar = true {$where} {$dateWhere}
             GROUP BY fm.{$groupCol}
         ";
     }
@@ -622,9 +772,32 @@ class AyAshaWorkerStatusReport extends Component
             $colHeaders[] = $col['label'] . ' ' . $col['sub_label'];
         }
 
+        $criteria = [];
+        if (!empty($this->filter_date) && !empty($this->date_type)) {
+            $criteria[] = "Application Date: " . ucfirst($this->date_type) . " " . $this->filter_date;
+        }
+        if (!empty($this->approval_filter_date) && !empty($this->approval_date_type)) {
+            $criteria[] = "Approval Date: " . ucfirst($this->approval_date_type) . " " . $this->approval_filter_date;
+        }
+        $criteriaText = !empty($criteria) ? implode(' | ', $criteria) : '';
+
+        $selectedKeys = array_values(array_intersect(array_keys($this->reportTabs), $this->selectedCategoryTabs));
+        if (count($selectedKeys) > 1) {
+            $names = [];
+            foreach ($selectedKeys as $k) {
+                $names[] = $this->reportTabs[$k]['name'] ?? $k;
+            }
+            $isAll = count($selectedKeys) === count($this->reportTabs);
+            $reportTitle = ($isAll ? 'All Categories Combined' : 'Combined Categories') . ' Status MIS Report';
+            $categoryHeader = 'Categories Included: ' . implode(' | ', $names) . " [Match Logic: {$this->matchOperator}]";
+        } else {
+            $reportTitle = $tab['name'] . ' Status MIS Report';
+            $categoryHeader = 'Category: ' . $tab['name'];
+        }
+
         $headings = [
-            [$tab['name'] . ' Status MIS Report'],
-            ['Category: ' . $tab['name']],
+            [$reportTitle],
+            [$categoryHeader . ($criteriaText ? " | Filter Criteria: {$criteriaText}" : '')],
             [''],
             array_merge(['Sl. No.'], $colHeaders)
         ];
@@ -654,7 +827,8 @@ class AyAshaWorkerStatusReport extends Component
             $exportData->push($grandItem);
         }
 
-        $filename = 'ay_' . strtolower(str_replace(' ', '_', $tab['name'])) . '_report_'
+        $sanitizedTabName = preg_replace('/[^a-zA-Z0-9_]+/', '_', str_replace(['+', '>', '(', ')', '.'], '', $tab['name']));
+        $filename = 'ay_' . strtolower(trim($sanitizedTabName, '_')) . '_report_'
             . strtolower(str_replace([' ', '/'], '_', $loc))
             . '_' . now()->format('Ymd_His') . '.xlsx';
 

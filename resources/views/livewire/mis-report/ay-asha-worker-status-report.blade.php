@@ -3,32 +3,88 @@
     @livewire('loader')
 
     {{-- LGD Master Filters --}}
-    @livewire('filter-lgd-master', ['button_show' => 1])
+    @livewire('filter-lgd-master', [
+        'button_show' => 1,
+        'show_date_range' => 1,
+        'show_approval_at' => 1
+    ])
 
-    {{-- ── Main Category Tabs Navigation Bar ── --}}
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-3 overflow-x-auto">
-        <div class="flex items-center space-x-3">
+    {{-- ── Main Category Tabs Navigation Bar & Dynamic Controls ── --}}
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-gray-100 dark:border-gray-700">
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Filter Mode:</span>
+                <button
+                    wire:click="toggleMultiSelectMode"
+                    x-on:click="window.dispatchEvent(new CustomEvent('showloader'))"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 border {{ $isMultiSelectMode ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-200' }}">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                    <span>{{ $isMultiSelectMode ? 'Multi-Select Active' : 'Single Tab Mode' }}</span>
+                </button>
+
+                <button
+                    wire:click="selectAllCategories"
+                    x-on:click="window.dispatchEvent(new CustomEvent('showloader'))"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-50 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 border border-orange-200 dark:border-orange-800 transition-all flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                    </svg>
+                    <span>Select All 4 Conditions</span>
+                </button>
+            </div>
+
+            @if(count($selectedCategoryTabs) > 1)
+            <div class="flex items-center gap-2 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800">
+                <span class="text-xs font-bold text-amber-900 dark:text-amber-200">Condition Match:</span>
+                <button
+                    wire:click="setMatchOperator('AND')"
+                    x-on:click="window.dispatchEvent(new CustomEvent('showloader'))"
+                    class="px-2.5 py-1 rounded-md text-xs font-extrabold transition-all {{ $matchOperator === 'AND' ? 'bg-amber-600 text-white shadow-sm' : 'text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50' }}">
+                    ALL (AND)
+                </button>
+                <button
+                    wire:click="setMatchOperator('OR')"
+                    x-on:click="window.dispatchEvent(new CustomEvent('showloader'))"
+                    class="px-2.5 py-1 rounded-md text-xs font-extrabold transition-all {{ $matchOperator === 'OR' ? 'bg-amber-600 text-white shadow-sm' : 'text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50' }}">
+                    ANY (OR)
+                </button>
+            </div>
+            @endif
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 overflow-x-auto">
             @foreach ($reportTabs as $key => $tab)
+            @php
+                $isSelected = in_array($key, $selectedCategoryTabs);
+            @endphp
             <button
                 wire:click="setCategoryTab('{{ $key }}')"
                 x-on:click="window.dispatchEvent(new CustomEvent('showloader'))"
-                class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 flex items-center gap-2 border shadow-sm
-                           {{ $activeCategoryTab === $key
+                class="px-4 py-2.5 rounded-xl font-bold text-sm transition-all duration-200 flex items-center gap-2 border shadow-sm
+                           {{ $isSelected
                               ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-yellow-500 text-white border-orange-500 shadow-orange-500/25 ring-2 ring-orange-500/30'
                               : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:bg-orange-50 hover:border-orange-200' }}">
-                <svg class="w-4.5 h-4.5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
+                @if($isMultiSelectMode)
+                    <span class="w-4 h-4 rounded border flex items-center justify-center text-[10px] font-black {{ $isSelected ? 'bg-white text-orange-600 border-white' : 'border-gray-400 bg-white' }}">
+                        {!! $isSelected ? '✓' : '' !!}
+                    </span>
+                @else
+                    <svg class="w-4.5 h-4.5 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                @endif
                 <span>{{ $tab['name'] }}</span>
                 @php
                 $tabSum = 0;
-                if ($activeCategoryTab === $key) {
-                foreach ($tab['columns'] as $col) {
-                $tabSum += ($totals[$col['key']] ?? 0);
-                }
+                if ($isSelected) {
+                    foreach ($tab['columns'] as $col) {
+                        $tabSum += ($totals[$col['key']] ?? 0);
+                    }
                 }
                 @endphp
-                @if ($activeCategoryTab === $key && $tabSum > 0)
+                @if ($isSelected && $tabSum > 0)
                 <span class="ml-1 text-xs px-2.5 py-0.5 rounded-full font-black bg-white/25 text-white">
                     {{ number_format($tabSum) }}
                 </span>
@@ -51,7 +107,17 @@
                     {{ $reportHeading }}
                 </h2>
                 <p class="text-amber-100 text-xs mt-0.5">
-                    Category: <strong>{{ $currentTab['name'] }}</strong> &middot; Generated: {{ $reportGeneratedAt }}
+                    Category: <strong>{{ $currentTab['name'] }}</strong>
+                    @if(count($selectedCategoryTabs) > 1 && !empty($currentTab['category_list_text']))
+                        <span class="text-amber-200/90 text-[11px]">({{ $currentTab['category_list_text'] }})</span>
+                    @endif
+                    &middot; Generated: {{ $reportGeneratedAt }}
+                    @if(!empty($filter_date) && !empty($date_type))
+                        &middot; <span class="bg-amber-800/40 px-1.5 py-0.5 rounded text-[11px]">App Date: {{ ucfirst($date_type) }} {{ \Carbon\Carbon::parse($filter_date)->format('d-m-Y') }}</span>
+                    @endif
+                    @if(!empty($approval_filter_date) && !empty($approval_date_type))
+                        &middot; <span class="bg-amber-800/40 px-1.5 py-0.5 rounded text-[11px]">Approval Date: {{ ucfirst($approval_date_type) }} {{ \Carbon\Carbon::parse($approval_filter_date)->format('d-m-Y') }}</span>
+                    @endif
                 </p>
             </div>
 

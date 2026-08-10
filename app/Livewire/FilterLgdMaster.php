@@ -44,14 +44,8 @@ class FilterLgdMaster extends Component
         $this->button_show    = $button_show;
         $this->entry_by_filter = $entry_by_filter;
         $this->session_key    = $session_key;
-        $has_session_district = !empty($select_lgd['district_id']);
-        if ($has_session_district) {
-            $this->show_date_range = 0;
-            $this->show_approval_at = 0;
-        } else {
-            $this->show_date_range = $show_date_range;
-            $this->show_approval_at = $show_approval_at || $show_approval_date_range;
-        }
+        $this->show_date_range  = $show_date_range;
+        $this->show_approval_at = $show_approval_at || $show_approval_date_range;
         $this->min_date       = $min_date ?? '2026-06-05';
         $this->max_date       = $max_date ?? date('Y-m-d');
 

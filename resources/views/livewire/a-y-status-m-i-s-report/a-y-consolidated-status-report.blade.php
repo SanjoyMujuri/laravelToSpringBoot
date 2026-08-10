@@ -7,9 +7,9 @@
     @livewire('loader')
 
     @livewire('filter-lgd-master', [
-    'button_show' => 1,
-    'show_date_range' => empty($district_id) ? 1 : 0,
-    'show_approval_at' => empty($district_id) ? 1 : 0
+        'button_show' => 1,
+        'show_date_range' => 1,
+        'show_approval_at' => 1
     ])
     @if ($showReport && !empty($reportData))
     <div

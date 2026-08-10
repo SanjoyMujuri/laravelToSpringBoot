@@ -70,20 +70,20 @@ class AYConsolidatedStatusReport extends Component
     {
         $select_lgd = session('lgd_session');
 
-        if (empty($this->district_id) && !empty($select_lgd['district_id'])) {
+        if (!empty($select_lgd['district_id'])) {
             try {
                 $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
             } catch (\Exception $e) {
             }
         }
-        if (empty($this->blockurban) && !empty($select_lgd['block_id'])) {
+        if (!empty($select_lgd['block_id'])) {
             try {
                 $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
                 $this->rural_urban = 2;
             } catch (\Exception $e) {
             }
         }
-        if (empty($this->subdivision_id) && !empty($select_lgd['subdivision_id'])) {
+        if (!empty($select_lgd['subdivision_id'])) {
             try {
                 $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
                 $this->rural_urban = 1;
