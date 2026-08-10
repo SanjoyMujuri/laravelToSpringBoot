@@ -43,13 +43,32 @@ class AcMapMaster extends Model
         $logEntry = [
             'timestamp' => now()->toDateTimeString(),
             'user_id'   => $userId,
-            'ac_id'     => $acId,
         ];
 
         if ($record) {
-            $logs = $record->operation_log ?? [];
             $logEntry['action'] = 'UPDATE';
-            $logEntry['previous_ac_id'] = $record->ac_id;
+            $logEntry['old_data'] = [
+                'district_id'     => $record->district_id,
+                'rural_urban'     => $record->rural_urban,
+                'block_id'        => $record->block_id,
+                'panchayat_id'    => $record->panchayat_id,
+                'sub_division_id' => $record->sub_division_id,
+                'municipality_id' => $record->municipality_id,
+                'ward_id'         => $record->ward_id,
+                'ac_id'           => $record->ac_id,
+            ];
+            $logEntry['new_data'] = [
+                'district_id'     => $attributes['district_id']     ?? $record->district_id,
+                'rural_urban'     => $attributes['rural_urban']     ?? $record->rural_urban,
+                'block_id'        => $attributes['block_id']        ?? $record->block_id,
+                'panchayat_id'    => $attributes['panchayat_id']    ?? $record->panchayat_id,
+                'sub_division_id' => $attributes['sub_division_id'] ?? $record->sub_division_id,
+                'municipality_id' => $attributes['municipality_id'] ?? $record->municipality_id,
+                'ward_id'         => $attributes['ward_id']         ?? $record->ward_id,
+                'ac_id'           => $acId,
+            ];
+
+            $logs = $record->operation_log ?? [];
             $logs[] = $logEntry;
 
             $record->ac_id = $acId;
@@ -58,6 +77,18 @@ class AcMapMaster extends Model
             $record->save();
         } else {
             $logEntry['action'] = 'CREATE';
+            $logEntry['old_data'] = null;
+            $logEntry['new_data'] = [
+                'district_id'     => $attributes['district_id']     ?? null,
+                'rural_urban'     => $attributes['rural_urban']     ?? null,
+                'block_id'        => $attributes['block_id']        ?? null,
+                'panchayat_id'    => $attributes['panchayat_id']    ?? null,
+                'sub_division_id' => $attributes['sub_division_id'] ?? null,
+                'municipality_id' => $attributes['municipality_id'] ?? null,
+                'ward_id'         => $attributes['ward_id']         ?? null,
+                'ac_id'           => $acId,
+            ];
+
             $data = array_merge($attributes, [
                 'ac_id'         => $acId,
                 'created_by'    => $userId,
