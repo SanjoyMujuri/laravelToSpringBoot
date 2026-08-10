@@ -173,7 +173,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/office-masters-create', OfficeMasterCreate::class)->middleware('permission.redirect:canCreateOffices')->name('office-masters-create');
 
     // AC Map Master
-    Route::get('/ac-map-master', [AcMapMasterController::class, 'index'])->name('ac-map-master.index');
+    Route::get('/ac-map-master', [AcMapMasterController::class, 'index'])->middleware('permission.redirect:canAcMapMaster')->name('ac-map-master');
 
     // Permissions Management
     Route::get('/permission', [PermissionController::class, 'index'])->middleware('permission.redirect:canViewPermission')->name('permission');
