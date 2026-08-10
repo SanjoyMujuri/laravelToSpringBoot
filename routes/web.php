@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcMapMasterController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AadhaarCheckerController;
 use App\Http\Controllers\AnnapurnaMISController;
@@ -170,6 +171,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('officemasters', [OfficeMastersController::class, 'index'])->middleware('permission.redirect:canViewOffices')->name('officemasters');
 
     Route::get('/office-masters-create', OfficeMasterCreate::class)->middleware('permission.redirect:canCreateOffices')->name('office-masters-create');
+
+    // AC Map Master
+    Route::get('/ac-map-master', [AcMapMasterController::class, 'index'])->name('ac-map-master.index');
 
     // Permissions Management
     Route::get('/permission', [PermissionController::class, 'index'])->middleware('permission.redirect:canViewPermission')->name('permission');

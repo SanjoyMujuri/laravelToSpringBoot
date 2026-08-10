@@ -560,6 +560,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('probable-holdup-applications-report', $schemeId);
     }
+    public static function canAcMapMaster($schemeId = null): bool
+    {
+        return self::hasPermission('ac-map-master', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

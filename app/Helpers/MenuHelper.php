@@ -545,6 +545,12 @@ class MenuHelper
                 'route' => 'ay-applicant-list-report',
                 'permission' => 'canAyApplicantListReport',
             ],
+            [
+                'label' => 'Assembly Constituency (AC) Maping',
+                'icon' => $icons['form_doc'],
+                'route' => 'ac-map-master',
+                'permission' => 'canAcMapMaster',
+            ],
 
         ];
     }
