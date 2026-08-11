@@ -302,7 +302,7 @@ class ApplicationStatusSearch extends Component
                 } else {
                     $logsQuery = $applyOrConditions($logsQuery, 'lgd_district_code', $matchingDistrictCodes);
                 }
-                $logs = $logsQuery->orderBy('created_at', 'asc')->get();
+                $logs = $logsQuery->orderBy('created_at', 'asc')->orderBy('id', 'asc')->get();
 
                 foreach ($members as $member) {
                     $family = $families->get($member->family_id);
