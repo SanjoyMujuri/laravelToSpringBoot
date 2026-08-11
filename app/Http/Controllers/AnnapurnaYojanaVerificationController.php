@@ -1017,8 +1017,6 @@ class AnnapurnaYojanaVerificationController extends Controller
             return back()->with('error', 'Family application not found.');
         }
 
-        // $lgdDistrictCode = $family_data['family']['lgd_district_code'];
-
         // Derive eligible member IDs directly from the decisions payload sent by the frontend.
         // The frontend already applies all eligibility filters (gender=F, age 25-60,
         // applying_for_annapurna_bhandar=true, next_level_role_id=18) when building the map.
@@ -1026,6 +1024,20 @@ class AnnapurnaYojanaVerificationController extends Controller
 
         if (empty($eligibleIds)) {
             return back()->with('error', 'No eligible members found in the submitted decisions.');
+        }
+
+        foreach ($eligibleIds as $member_id) {
+            $isStateValid = GlobalUpdateCheckHelper::checkingExistingStateMembers(
+                $this->connRead,
+                $familyId,
+                $member_id,
+                18,
+                $this->distCode,
+                $this->localBodyCode
+            );
+            if (!$isStateValid) {
+                return back()->with('error', 'Application is not available for verification');
+            }
         }
 
         // Validate op_type and reject_revert_cause_id for every decision key
@@ -1050,6 +1062,7 @@ class AnnapurnaYojanaVerificationController extends Controller
             ->where('created_by_dist_code', $this->distCode)
             ->where('created_by_local_body_code', $this->localBodyCode)
             ->where('family_id', $familyId)
+            ->where('next_level_role_id', 18)
             ->where('is_deleted', false);
         if (!$hasRevert) {
             $membersQuery->whereIn('id', $eligibleIds);
@@ -1088,6 +1101,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                     ->where('created_by_dist_code', $this->distCode)
                     ->where('created_by_local_body_code', $this->localBodyCode)
                     ->where('family_id', $familyId)
+                    ->where('next_level_role_id', 18)
                     ->where('is_deleted', false)
                     ->update($memberUpdate);
 
@@ -1135,7 +1149,8 @@ class AnnapurnaYojanaVerificationController extends Controller
                     ->where('lgd_district_code', $this->distCode)
                     ->where('created_by_dist_code', $this->distCode)
                     ->where('created_by_local_body_code', $this->localBodyCode)
-                    ->where('id', $familyId);
+                    ->where('id', $familyId)
+                    ->where('next_level_role_id', 18);
 
                 $familyQuery->update($familyUpdate);
 
@@ -1227,6 +1242,7 @@ class AnnapurnaYojanaVerificationController extends Controller
                         ->where('is_deleted', false)
                         ->where('id', $eid)
                         ->where('family_id', $familyId)
+                        ->where('next_level_role_id', 18)
                         ->update($new_data);
 
                     // Create log
