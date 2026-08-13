@@ -24,6 +24,6 @@ return [
         '-101' => 'Reject Accepted Member (Annapurna)',
         '-102' => 'Reject Member (Annapurna)',
         '-103' => 'Reject Approved / Recommended Member (Annapurna)',
-        '-104' => 'Reject Hold Member/ Family Details',
+        '-104' => 'Approver End (Exclusive Cases)',
     ],
 ];

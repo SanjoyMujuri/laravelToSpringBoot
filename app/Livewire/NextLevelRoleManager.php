@@ -94,7 +94,10 @@ class NextLevelRoleManager extends Component
     {
         $txtPath = $this->getStorePath();
         if (!file_exists($txtPath)) {
-            return $this->getDefaultRoles();
+            $txtPath = storage_path('app/ay_status_roles.txt');
+            if (!file_exists($txtPath)) {
+                return $this->getDefaultRoles();
+            }
         }
 
         $content = file_get_contents($txtPath);
@@ -278,7 +281,34 @@ class NextLevelRoleManager extends Component
             $txtContent .= "{$r['id']}: {$r['description']}\n";
         }
 
-        file_put_contents($this->getStorePath(), $txtContent);
+        // Save to base_path (ay_status_roles.txt)
+        try {
+            @file_put_contents($this->getStorePath(), $txtContent);
+        } catch (\Throwable $e) {
+            // ignore permission warning
+        }
+
+        // Save to storage_path for server deployment backup
+        try {
+            $storagePath = storage_path('app/ay_status_roles.txt');
+            @file_put_contents($storagePath, $txtContent);
+        } catch (\Throwable $e) {
+            // ignore permission warning
+        }
+
+        // 3. Auto-sync config/ay_status_roles.php so application config is always up to date
+        try {
+            $phpContent = "<?php\n\nreturn [\n    'next_level_role_id' => [\n";
+            foreach ($roles as $r) {
+                $escapedDesc = addslashes($r['description']);
+                $phpContent .= "        '{$r['id']}' => '{$escapedDesc}',\n";
+            }
+            $phpContent .= "    ],\n];\n";
+
+            @file_put_contents($this->getConfigPath(), $phpContent);
+        } catch (\Throwable $e) {
+            // ignore permission warning
+        }
     }
 
     #[Layout('components.layouts.app')]
