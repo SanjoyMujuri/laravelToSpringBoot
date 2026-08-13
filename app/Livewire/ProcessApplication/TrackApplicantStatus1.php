@@ -348,7 +348,7 @@ class TrackApplicantStatus1 extends Component
                 $statusLabel = 'Approved';
             } elseif ($julyPayment) {
                 if (in_array($nextLevelRoleId, [25, 26, 17])) {
-                    $statusLabel = 'Approved In Lot - Further Verification Pending';
+                    $statusLabel = 'Approved In Lot - Further Verification Pending (Under Process - Not in Worklist)';
                     $showPayDetails = 1;
                 } elseif ($nextLevelRoleId == 10) {
                     $statusLabel = 'Approved In Lot - Enquiry Pending';
@@ -370,7 +370,7 @@ class TrackApplicantStatus1 extends Component
                 }
             } else {
                 if (in_array($nextLevelRoleId, [25, 26, 17])) {
-                    $statusLabel = 'Further Verification Pending';
+                    $statusLabel = 'Further Verification Pending (Under Process - Not in Worklist)';
                 } elseif ($nextLevelRoleId == 10) {
                     $statusLabel = 'Enquiry Pending';
                 } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
