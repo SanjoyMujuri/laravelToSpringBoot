@@ -418,8 +418,8 @@ class RevertRejectBeneficiary extends Component
         $maxSize = $docRules['maxSize'] ?? 200;
         $extensions = strtoupper($docRules['displayExtensions'] ?? 'JPG, PNG, PDF, JPEG');
 
-        $this->currentDocMinSize = $minSize . ' KB';
-        $this->currentDocMaxSize = $maxSize . ' KB';
+        $this->currentDocMinSize = $minSize;
+        $this->currentDocMaxSize = $maxSize;
         $this->currentDocExtensions = $extensions;
     }
 
