@@ -16,11 +16,41 @@ class TrackGrievanceClaim extends Component
 {
     use WithFileUploads;
 
-    public string $search_type = 'mobile_no';
+    public string $search_type = 'application_id';
     public string $search_value = '';
     public $selected_district = '';
     public bool $is_district_disabled = false;
     public $districts = [];
+
+    protected function rules(): array
+    {
+        $valueRules = match ($this->search_type) {
+            'aadhaar_no'     => 'required|digits:12',
+            'mobile_no'      => 'required|digits:10',
+            'epic_no'        => 'required|string|min:8|max:20|regex:/^[A-Za-z0-9]+$/',
+            'application_id' => [
+                'required',
+                'digits:12',
+                function ($attribute, $value, $fail) {
+                    $districtId = (int) $this->selected_district;
+                    if (empty($districtId)) {
+                        return;
+                    }
+                    $prefix = (int) substr($value, 0, 3);
+                    if ($prefix !== $districtId) {
+                        $fail('The Application ID does not match the selected district.');
+                    }
+                }
+            ],
+            default          => 'required|string|min:1',
+        };
+
+        return [
+            'selected_district' => 'required',
+            'search_type'       => 'required|in:application_id,mobile_no,aadhaar_no,epic_no',
+            'search_value'      => $valueRules,
+        ];
+    }
 
     public ?array $trackResult = null;
     public ?array $debugTrace = null;
@@ -101,6 +131,14 @@ class TrackGrievanceClaim extends Component
         }
     }
 
+    public function updatedSelectedDistrict(): void
+    {
+        if ($this->is_district_disabled) {
+            $this->enforceDistrictLock();
+        }
+        $this->resetSearchState();
+    }
+
     public function updatedSearchType(): void
     {
         $this->search_value = '';
@@ -122,22 +160,21 @@ class TrackGrievanceClaim extends Component
         $this->resetSearchState();
         $this->enforceDistrictLock();
 
+        if ($this->is_district_disabled && session('lgd_session.district_id')) {
+            try {
+                $sessionDist = (int) Crypt::decryptString(session('lgd_session.district_id'));
+                if ((int)$this->selected_district !== $sessionDist) {
+                    $this->addError('selected_district', 'You are not authorized to search records for other districts.');
+                    return;
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        $this->validate();
+
         $type = $this->search_type;
         $value = trim($this->search_value);
-        $district = $this->selected_district;
-        if (empty($district)) {
-            $this->addError('selected_district', 'Please select a district.');
-            return;
-        }
-
-        if (empty($value)) {
-            $this->addError('search_value', 'Please enter a search value.');
-            return;
-        }
-
-        if (! $this->validateInput($type, $value)) {
-            return;
-        }
+        $district = (int) $this->selected_district;
 
         if ($type === 'application_id') {
             if (strlen($value) === 12) {
@@ -148,35 +185,12 @@ class TrackGrievanceClaim extends Component
                 return;
             }
         }
-        $this->debugTrace = [
-            'strategy' => null,
-            'elk' => [
-                'attempted' => false,
-                'url' => null,
-                'index' => null,
-                'payload' => null,
-                'duration_ms' => 0,
-                'status' => null,
-                'hits_count' => 0,
-                'filtered_count' => 0,
-                'error' => null,
-            ],
-            'db' => [
-                'attempted' => false,
-                'connection' => null,
-                'query_details' => null,
-                'duration_ms' => 0,
-                'status' => null,
-                'results_count' => 0,
-                'error' => null,
-            ],
-            'final_source' => 'None',
-        ];
+        $this->debugTrace = null;
 
         try {
             $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function($results, $familiesMap) {
                 return $this->formatQueryResults($results, $familiesMap);
-            }, $this->debugTrace);
+            });
         } catch (\Exception $searchException) {
             Log::error('Search failed in TrackGrievanceClaim: ' . $searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
@@ -460,7 +474,7 @@ class TrackGrievanceClaim extends Component
 
     public function resetSearch(): void
     {
-        $this->search_type = 'mobile_no';
+        $this->search_type = 'application_id';
         $this->search_value = '';
         $this->resetSearchState();
         $this->enforceDistrictLock();

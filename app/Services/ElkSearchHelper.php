@@ -79,6 +79,8 @@ class ElkSearchHelper
                 $field = 'mobile_list';
             } elseif ($type === 'aadhaar_no') {
                 $field = 'aadhaar_list';
+            } elseif ($type === 'epic_no') {
+                $field = 'epic_no';
             }
         } else {
             $field = $type === 'application_id' ? 'app_serial' : $type;
@@ -119,7 +121,7 @@ class ElkSearchHelper
             $username = config("elk.connections.{$connection}.username");
             $password = config("elk.connections.{$connection}.password");
 
-            $request = Http::timeout(5)->withHeaders(['Content-Type' => 'application/json']);
+            $request = Http::timeout(1)->withHeaders(['Content-Type' => 'application/json']);
             if (!empty($username) && !empty($password)) {
                 $request = $request->withBasicAuth($username, $password);
             }
@@ -170,7 +172,7 @@ class ElkSearchHelper
                                 continue;
                             }
 
-                            // If searching by mobile/aadhaar, only return the specific matching member
+                            // If searching by mobile/aadhaar/epic, only return the specific matching member
                             if ($type === 'mobile_no') {
                                 $memberMobile = $member['mobile_no'] ?? $member['mobile'] ?? '';
                                 if ($memberMobile != $value) {
@@ -179,6 +181,14 @@ class ElkSearchHelper
                             } elseif ($type === 'aadhaar_no') {
                                 $memberAadhaar = $member['aadhaar_no'] ?? $member['aadhaar'] ?? '';
                                 if ($memberAadhaar != $value) {
+                                    continue;
+                                }
+                            } elseif ($type === 'epic_no') {
+                                $memberEpic = strtoupper(trim($member['epic_no'] ?? $member['epic'] ?? ''));
+                                $searchEpic = strtoupper(trim($value));
+                                $cleanMemberEpic = preg_replace('/[^A-Z0-9]/', '', $memberEpic);
+                                $cleanSearchEpic = preg_replace('/[^A-Z0-9]/', '', $searchEpic);
+                                if ($memberEpic !== $searchEpic && $cleanMemberEpic !== $cleanSearchEpic) {
                                     continue;
                                 }
                             }
@@ -245,106 +255,132 @@ class ElkSearchHelper
 
     public static function queryDatabase(string $type, string $value, $district, ?callable $dbFormatter = null, ?array &$debugTrace = null): array
     {
-        $connection = \App\Facades\ZoneDB::getReadConnection((int) $district);
+        $primaryConn = \App\Facades\ZoneDB::getReadConnection((int) $district);
+        $connectionsToTry = array_unique(array_merge([$primaryConn], ['zone1_read', 'zone2_read']));
 
-        if ($debugTrace !== null) {
-            $debugTrace['db']['attempted'] = true;
-            $debugTrace['db']['connection'] = $connection;
-            $debugTrace['db']['query_details'] = "Search Type: {$type}, Value: {$value}, District: {$district}";
-        }
-
+        $results = [];
+        $usedConnection = $primaryConn;
         $startTime = microtime(true);
+
         try {
-            if ($type === 'application_id') {
-                $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
-                    ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
-                    ->where('f.lgd_district_code', $district)
-                    ->where('fm.is_deleted', false)
-                    ->where('f.is_deleted', false)
-                    ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
-                if (is_numeric($value)) {
-                    $query->where('f.app_serial', (int) $value);
-                } else {
-                    $query->whereRaw('f.app_serial::text = ?', [$value]);
-                }
-                $results = $query->select(
-                    'f.id as family_id',
-                    'f.app_serial',
-                    'f.family_serial',
-                    'f.head_of_family_id',
-                    'f.lgd_block_mc_code',
-                    'f.lgd_gp_ward_code',
-                    'f.lgd_district_code',
-                    'fm.id as member_id',
-                    'fm.member_name',
-                    'fm.aadhaar_no',
-                    'fm.mobile_no',
-                    'f.created_at'
-                )->orderBy('f.created_at', 'desc')->get();
+            foreach ($connectionsToTry as $connName) {
+                $usedConnection = $connName;
+                if ($type === 'application_id') {
+                    $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
+                        ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
+                        ->where('fm.is_deleted', false)
+                        ->where('f.is_deleted', false);
 
-                $durationMs = round((microtime(true) - $startTime) * 1000);
-                if ($debugTrace !== null) {
-                    $debugTrace['db']['duration_ms'] = $durationMs;
-                    $debugTrace['db']['status'] = 'Success';
-                    $debugTrace['db']['results_count'] = count($results);
-                }
+                    if ($district) {
+                        $query->where('f.lgd_district_code', $district);
+                    }
 
-                if ($dbFormatter) {
-                    return $dbFormatter($results, null);
-                }
-                return self::formatQueryResults($results, null, $district);
-            } else {
-                $query = DB::connection($connection)->table('dbt_apy.family_members as fm')
-                    ->select([
+                    if (is_numeric($value)) {
+                        $query->where('f.app_serial', (int) $value);
+                    } else {
+                        $query->whereRaw('f.app_serial::text = ?', [$value]);
+                    }
+                    $dbResults = $query->select(
+                        'f.id as family_id',
+                        'f.app_serial',
+                        'fm.family_serial',
+                        'f.head_of_family_id',
+                        'f.lgd_block_mc_code',
+                        'f.lgd_gp_ward_code',
+                        'f.lgd_district_code',
                         'fm.id as member_id',
                         'fm.member_name',
-                        'fm.mobile_no',
                         'fm.aadhaar_no',
-                        'fm.lgd_district_code',
-                        'fm.family_id',
-                    ])
-                    ->where('fm.lgd_district_code', $district)
-                    ->where('fm.is_deleted', false)
-                    ->where('fm.applying_for_annapurna_bhandar', true); // Must have applied
-                if ($type === 'aadhaar_no') {
-                    $query->where('fm.aadhaar_no', $value);
-                } elseif ($type === 'mobile_no') {
-                    $query->where('fm.mobile_no', $value);
-                }
-                $results = $query->get();
-                $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
-                $familiesMap = [];
-                if (!empty($familyIds)) {
-                    $familiesData = DB::connection($connection)->table('dbt_apy.families')
-                        ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
-                        ->where('lgd_district_code', $district)
-                        ->where(function ($q) use ($familyIds) {
-                            foreach ($familyIds as $id) {
-                                $q->orWhere('id', $id);
+                        'fm.mobile_no',
+                        'f.created_at'
+                    )->orderBy('f.created_at', 'desc')->get();
+
+                    if ($dbResults->count() > 0) {
+                        $results = $dbResults;
+                        break;
+                    }
+                } else {
+                    $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
+                        ->select([
+                            'fm.id as member_id',
+                            'fm.member_name',
+                            'fm.mobile_no',
+                            'fm.aadhaar_no',
+                            'fm.lgd_district_code',
+                            'fm.family_id',
+                        ])
+                        ->where('fm.is_deleted', false);
+
+                    if ($district) {
+                        $query->where('fm.lgd_district_code', $district);
+                    }
+
+                    if ($type === 'aadhaar_no') {
+                        $query->where('fm.aadhaar_no', $value);
+                    } elseif ($type === 'mobile_no') {
+                        $query->where('fm.mobile_no', $value);
+                    } elseif ($type === 'epic_no') {
+                        $cleanInput = strtoupper(trim($value));
+                        $rawSearch = preg_replace('/[^A-Z0-9]/', '', $cleanInput);
+                        $query->whereRaw(
+                            "(UPPER(TRIM(fm.epic_no)) = ? OR REGEXP_REPLACE(UPPER(TRIM(fm.epic_no)), '[^A-Z0-9]', '', 'g') = ?)",
+                            [$cleanInput, $rawSearch]
+                        );
+                    }
+
+                    $dbResults = $query->get();
+                    if ($dbResults->count() > 0) {
+                        $familyIds = collect($dbResults)->pluck('family_id')->filter()->unique()->values()->toArray();
+                        $familiesMap = [];
+                        if (!empty($familyIds)) {
+                            $familiesData = DB::connection($connName)->table('dbt_apy.families')
+                                ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
+                                ->whereIn('id', $familyIds)
+                                ->where('is_deleted', false)
+                                ->get();
+                            foreach ($familiesData as $fd) {
+                                $familiesMap[$fd->id] = $fd;
                             }
-                        })
-                        ->where('is_deleted', false)
-                        ->get();
-                    foreach ($familiesData as $fd) {
-                        $familiesMap[$fd->id] = $fd;
+                        }
+
+                        $durationMs = round((microtime(true) - $startTime) * 1000);
+                        if ($debugTrace !== null) {
+                            $debugTrace['db']['attempted'] = true;
+                            $debugTrace['db']['connection'] = $connName;
+                            $debugTrace['db']['query_details'] = "Search Type: {$type}, Value: {$value}, District: {$district}";
+                            $debugTrace['db']['duration_ms'] = $durationMs;
+                            $debugTrace['db']['status'] = 'Success';
+                            $debugTrace['db']['results_count'] = count($dbResults);
+                        }
+
+                        if ($dbFormatter) {
+                            return $dbFormatter($dbResults, $familiesMap);
+                        }
+                        return self::formatQueryResults($dbResults, $familiesMap, $district);
                     }
                 }
-
-                $durationMs = round((microtime(true) - $startTime) * 1000);
-                if ($debugTrace !== null) {
-                    $debugTrace['db']['duration_ms'] = $durationMs;
-                    $debugTrace['db']['status'] = 'Success';
-                    $debugTrace['db']['results_count'] = count($results);
-                }
-
-                if ($dbFormatter) {
-                    return $dbFormatter($results, $familiesMap);
-                }
-                return self::formatQueryResults($results, $familiesMap, $district);
             }
+
+            $durationMs = round((microtime(true) - $startTime) * 1000);
+            if ($debugTrace !== null) {
+                $debugTrace['db']['attempted'] = true;
+                $debugTrace['db']['connection'] = $usedConnection;
+                $debugTrace['db']['query_details'] = "Search Type: {$type}, Value: {$value}, District: {$district}";
+                $debugTrace['db']['duration_ms'] = $durationMs;
+                $debugTrace['db']['status'] = 'Success';
+                $debugTrace['db']['results_count'] = count($results);
+            }
+
+            if ($dbFormatter) {
+                return $dbFormatter($results, null);
+            }
+            return self::formatQueryResults($results, null, $district);
         } catch (\Exception $e) {
             $durationMs = round((microtime(true) - $startTime) * 1000);
             if ($debugTrace !== null) {
+                $debugTrace['db']['attempted'] = true;
+                $debugTrace['db']['connection'] = $usedConnection;
+                $debugTrace['db']['query_details'] = "Search Type: {$type}, Value: {$value}, District: {$district}";
                 $debugTrace['db']['duration_ms'] = $durationMs;
                 $debugTrace['db']['status'] = 'Error';
                 $debugTrace['db']['error'] = $e->getMessage();
