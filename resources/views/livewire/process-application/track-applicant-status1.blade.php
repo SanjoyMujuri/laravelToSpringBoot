@@ -172,6 +172,9 @@
                                         } elseif ($label === 'Approved In Lot - Approved') {
                                         $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
                                         $dotClass = 'bg-emerald-500';
+                                        } elseif (str_contains($label, 'Further Verification')) {
+                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                        $dotClass = 'bg-amber-500';
                                         } elseif ($label === 'Approved In Lot - Enquiry Pending') {
                                         $statusClass = 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800';
                                         $dotClass = 'bg-purple-500';
