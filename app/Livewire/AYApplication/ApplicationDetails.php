@@ -175,10 +175,10 @@ class ApplicationDetails extends Component
                 $roleId === 20  => 'Verified',
                 $roleId === 18  => 'Accepted',
                 $roleId < 0     => 'Rejected',
-                $roleId  <= 9 && $roleId >=4    => 'Reverted',
+                $roleId  <= 9 && $roleId >= 4    => 'Reverted',
                 $roleId === 15  => 'Enquiry Recomended for Accept',
                 $roleId === 13  => 'Enquiry Recomended for Reject',
-                $roleId === 17 || $roleId === 26  => 'Pending for Further Verification',
+                $roleId === 17 || $roleId === 26 || $roleId === 25  => 'Pending for Further Verification',
                 $roleId === 27  => 'Recomemned for Rejection',
                 default          => 'In Process',
             };
@@ -414,8 +414,18 @@ class ApplicationDetails extends Component
             $m->assembly_name = $getAssemblyName($m->assembly_constituency_no);
 
             $genderVal = $m->gender ?? '';
-            $m->genderLabel = match ($genderVal) { 'M' => 'Male', 'F' => 'Female', 'Others' => 'Others', default => $genderVal ?: '—'};
-            $m->genderClass = match ($genderVal) { 'M' => 'bg-sky-50 text-sky-700', 'F' => 'bg-pink-50 text-pink-700', 'Others' => 'bg-purple-50 text-purple-700', default => 'bg-gray-50 text-gray-600'};
+            $m->genderLabel = match ($genderVal) {
+                'M' => 'Male',
+                'F' => 'Female',
+                'Others' => 'Others',
+                default => $genderVal ?: '—'
+            };
+            $m->genderClass = match ($genderVal) {
+                'M' => 'bg-sky-50 text-sky-700',
+                'F' => 'bg-pink-50 text-pink-700',
+                'Others' => 'bg-purple-50 text-purple-700',
+                default => 'bg-gray-50 text-gray-600'
+            };
 
             $mEmp = $memberEmploymentNatures[$m->id] ?? null;
             $natures = [];

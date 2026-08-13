@@ -812,7 +812,7 @@ class AYApplicationSearch extends Component
             $roleId  <= 9 && $roleId >=4    => 'Reverted',
             $roleId === 15  => 'Enquiry Recomended for Accept',
             $roleId === 13  => 'Enquiry Recomended for Reject',
-            $roleId === 17 || $roleId === 26  => 'Pending for Further Verification',
+            $roleId === 17 || $roleId === 26 || $roleId === 25  => 'Pending for Further Verification',
             $roleId === 27  => 'Recomemned for Rejection',
             default          => 'In Process',
         };
@@ -828,7 +828,7 @@ class AYApplicationSearch extends Component
             $roleId <= 9 && $roleId >= 4  => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800',
             $roleId === 15 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
             $roleId === 13 => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
-            $roleId === 17 || $roleId === 26 => 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700',
+            $roleId === 17 || $roleId === 26 || $roleId === 25 => 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700',
             $roleId === 27 => 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800',
             default         => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800',
         };
