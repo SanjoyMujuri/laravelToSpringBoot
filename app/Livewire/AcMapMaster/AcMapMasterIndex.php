@@ -2,6 +2,7 @@
 
 namespace App\Livewire\AcMapMaster;
 
+use App\Facades\ZoneDB;
 use App\Models\AcMapMaster;
 use App\Models\Block;
 use App\Models\District;
@@ -18,6 +19,22 @@ use Livewire\WithPagination;
 class AcMapMasterIndex extends Component
 {
     use WithPagination;
+
+    /**
+     * Get read database connection name for ORM queries.
+     */
+    private function getReadConnection(): string
+    {
+        return 'psql_conRead';
+    }
+
+    /**
+     * Get write database connection name for ORM updates/inserts.
+     */
+    private function getWriteConnection(): string
+    {
+        return 'psql_conWrite';
+    }
 
     // Filters received from FilterLgdMaster
     public $district_id = null;
@@ -127,7 +144,8 @@ class AcMapMasterIndex extends Component
     {
         if (!$this->district_id)
             return null;
-        $d = District::find($this->district_id);
+        $connRead = $this->getReadConnection();
+        $d = District::on($connRead)->find($this->district_id);
         return $d ? $d->name : null;
     }
 
@@ -135,15 +153,16 @@ class AcMapMasterIndex extends Component
     {
         if ($this->rural_urban != 1)
             return null;
+        $connRead = $this->getReadConnection();
         if (!empty($this->selectedSubdivisions)) {
-            $names = Subdivision::whereIn('id', $this->selectedSubdivisions)->pluck('name')->toArray();
+            $names = Subdivision::on($connRead)->whereIn('id', $this->selectedSubdivisions)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
         if (!$this->subdivision_id)
             return null;
-        $s = Subdivision::find($this->subdivision_id);
+        $s = Subdivision::on($connRead)->find($this->subdivision_id);
         return $s ? $s->name : null;
     }
 
@@ -151,15 +170,16 @@ class AcMapMasterIndex extends Component
     {
         if ($this->rural_urban != 2)
             return null;
+        $connRead = $this->getReadConnection();
         if (!empty($this->selectedBlocks)) {
-            $names = Block::whereIn('id', $this->selectedBlocks)->pluck('name')->toArray();
+            $names = Block::on($connRead)->whereIn('id', $this->selectedBlocks)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
         if (!$this->blockurban)
             return null;
-        $b = Block::find($this->blockurban);
+        $b = Block::on($connRead)->find($this->blockurban);
         return $b ? $b->name : null;
     }
 
@@ -167,15 +187,16 @@ class AcMapMasterIndex extends Component
     {
         if ($this->rural_urban != 1)
             return null;
+        $connRead = $this->getReadConnection();
         if (!empty($this->selectedMunicipalities)) {
-            $names = Municipality::whereIn('id', $this->selectedMunicipalities)->pluck('name')->toArray();
+            $names = Municipality::on($connRead)->whereIn('id', $this->selectedMunicipalities)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
         if (!$this->blockurban)
             return null;
-        $m = Municipality::find($this->blockurban);
+        $m = Municipality::on($connRead)->find($this->blockurban);
         return $m ? $m->name : null;
     }
 
@@ -183,8 +204,9 @@ class AcMapMasterIndex extends Component
     {
         if ($this->rural_urban != 2)
             return null;
+        $connRead = $this->getReadConnection();
         if (!empty($this->selectedGps)) {
-            $names = Panchayat::whereIn('lgd_code', $this->selectedGps)->orWhereIn('id', $this->selectedGps)->pluck('name')->toArray();
+            $names = Panchayat::on($connRead)->whereIn('lgd_code', $this->selectedGps)->orWhereIn('id', $this->selectedGps)->pluck('name')->toArray();
             if (count($names) > 3) {
                 return count($names) . ' Gram Panchayats Selected (' . implode(', ', array_slice($names, 0, 3)) . '...)';
             } elseif (count($names) > 0) {
@@ -193,7 +215,7 @@ class AcMapMasterIndex extends Component
         }
         if (!$this->gp_ward)
             return null;
-        $gp = Panchayat::where('lgd_code', $this->gp_ward)->orWhere('id', $this->gp_ward)->first();
+        $gp = Panchayat::on($connRead)->where('lgd_code', $this->gp_ward)->orWhere('id', $this->gp_ward)->first();
         return $gp ? $gp->name : null;
     }
 
@@ -201,15 +223,16 @@ class AcMapMasterIndex extends Component
     {
         if ($this->rural_urban != 1)
             return null;
+        $connRead = $this->getReadConnection();
         if (!empty($this->selectedWards)) {
-            $names = Ward::whereIn('id', $this->selectedWards)->pluck('name')->toArray();
+            $names = Ward::on($connRead)->whereIn('id', $this->selectedWards)->pluck('name')->toArray();
             if (count($names) > 0) {
                 return implode(', ', $names);
             }
         }
         if (!$this->gp_ward)
             return null;
-        $w = Ward::find($this->gp_ward);
+        $w = Ward::on($connRead)->find($this->gp_ward);
         return $w ? $w->name : null;
     }
 
@@ -296,6 +319,8 @@ class AcMapMasterIndex extends Component
         $savedCount = 0;
 
         try {
+            $connRead = $this->getReadConnection();
+
             if ($ruralUrban == 2) {
                 // Rural mapping: block_id and panchayat_id are both required
                 $blocks = !empty($this->selectedBlocks) ? $this->selectedBlocks : ($this->blockurban ? [$this->blockurban] : []);
@@ -314,7 +339,7 @@ class AcMapMasterIndex extends Component
 
                 // Group selected GPs by their block_id so each block only gets
                 // mapped to its own panchayats — not every GP from all blocks.
-                $gpsByBlock = Panchayat::where(function ($q) use ($allSelectedGps) {
+                $gpsByBlock = Panchayat::on($connRead)->where(function ($q) use ($allSelectedGps) {
                         $q->whereIn('lgd_code', $allSelectedGps)
                           ->orWhereIn('id', $allSelectedGps);
                     })
@@ -367,7 +392,7 @@ class AcMapMasterIndex extends Component
 
                 // Group selected wards by their municipality_id so each municipality
                 // only gets mapped to its own wards — not every ward from all municipalities.
-                $wardsByMunicipality = Ward::whereIn('id', $allSelectedWards)
+                $wardsByMunicipality = Ward::on($connRead)->whereIn('id', $allSelectedWards)
                     ->get()
                     ->groupBy('municipality_id')
                     ->map(fn($group) => $group->pluck('id')->toArray())
@@ -417,7 +442,8 @@ class AcMapMasterIndex extends Component
      */
     public function openEditModal($id)
     {
-        $mapping = AcMapMaster::find($id);
+        $connRead = $this->getReadConnection();
+        $mapping = AcMapMaster::on($connRead)->find($id);
         if ($mapping) {
             $this->editing_id = $mapping->id;
             $this->edit_ac_id = $mapping->ac_id;
@@ -435,8 +461,10 @@ class AcMapMasterIndex extends Component
             return;
         }
 
-        $mapping = AcMapMaster::find($this->editing_id);
+        $connRead = $this->getReadConnection();
+        $mapping = AcMapMaster::on($connRead)->find($this->editing_id);
         if ($mapping) {
+            $mapping->setConnection($this->getWriteConnection());
             $userId = Auth::id() ?? session('user_id');
             $newAcId = (int) $this->edit_ac_id;
 
@@ -464,7 +492,8 @@ class AcMapMasterIndex extends Component
 
     public function render()
     {
-        $query = AcMapMaster::with(['district', 'block', 'panchayat', 'subdivision', 'municipality', 'ward']);
+        $connRead = $this->getReadConnection();
+        $query = AcMapMaster::on($connRead)->with(['district', 'block', 'panchayat', 'subdivision', 'municipality', 'ward']);
 
         // Apply LGD filters
         if (!empty($this->district_id)) {
@@ -482,7 +511,7 @@ class AcMapMasterIndex extends Component
                 }
 
                 if (!empty($this->selectedGps)) {
-                    $panchayatIds = Panchayat::whereIn('lgd_code', $this->selectedGps)
+                    $panchayatIds = Panchayat::on($connRead)->whereIn('lgd_code', $this->selectedGps)
                         ->orWhereIn('id', $this->selectedGps)
                         ->pluck('id')
                         ->toArray();
@@ -490,7 +519,7 @@ class AcMapMasterIndex extends Component
                         $query->whereIn('panchayat_id', $panchayatIds);
                     }
                 } elseif (!empty($this->gp_ward)) {
-                    $panchayat = Panchayat::where('lgd_code', $this->gp_ward)->orWhere('id', $this->gp_ward)->first();
+                    $panchayat = Panchayat::on($connRead)->where('lgd_code', $this->gp_ward)->orWhere('id', $this->gp_ward)->first();
                     if ($panchayat) {
                         $query->where('panchayat_id', $panchayat->id);
                     } else {

@@ -38,7 +38,7 @@ class AcMapMaster extends Model
     {
         $userId = $userId ?? Auth::id() ?? session('user_id');
 
-        $record = self::where($attributes)->first();
+        $record = self::on('psql_conRead')->where($attributes)->first();
 
         $logEntry = [
             'timestamp' => now()->toDateTimeString(),
@@ -71,6 +71,7 @@ class AcMapMaster extends Model
             $logs = $record->operation_log ?? [];
             $logs[] = $logEntry;
 
+            $record->setConnection('psql_conWrite');
             $record->ac_id = $acId;
             $record->updated_by = $userId;
             $record->operation_log = $logs;
@@ -95,7 +96,8 @@ class AcMapMaster extends Model
                 'updated_by'    => $userId,
                 'operation_log' => [$logEntry],
             ]);
-            $record = self::create($data);
+            $record = (new self($data))->setConnection('psql_conWrite');
+            $record->save();
         }
 
         return $record;
