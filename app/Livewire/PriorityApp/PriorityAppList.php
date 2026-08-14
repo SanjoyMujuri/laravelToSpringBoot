@@ -48,6 +48,11 @@ class PriorityAppList extends Component
     public string $currentDocMaxSize = '';
     public string $currentDocExtensions = '';
 
+    // Location maps
+    public array $districtsMap = [];
+    public array $blocksMap = [];
+    public array $gpsMap = [];
+
     protected PriorityAppService $priorityAppService;
 
     public function boot(PriorityAppService $priorityAppService)
@@ -58,6 +63,42 @@ class PriorityAppList extends Component
     public function mount()
     {
         $this->activeTab = 'under_submitted';
+        $this->loadLocationMaps();
+    }
+
+    private function getMasterDataArray(string $filename): array
+    {
+        return \Illuminate\Support\Facades\Cache::rememberForever('master_data_json_' . $filename, function () use ($filename) {
+            $filePath = public_path('js/master-data/' . $filename);
+            if (!file_exists($filePath)) {
+                $filePath = base_path('public/js/master-data/' . $filename);
+                if (!file_exists($filePath)) return [];
+            }
+            $content = file_get_contents($filePath);
+            $startPos = strpos($content, '[');
+            $endPos = strrpos($content, ']');
+            if ($startPos === false || $endPos === false) return [];
+            $js = substr($content, $startPos, $endPos - $startPos + 1);
+            $json = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $js);
+            $json = preg_replace('/,\s*([}\]])/', '$1', $json);
+            $json = preg_replace('!/\*.*?\*/!s', '', $json);
+            $json = preg_replace('!//.*?[\r\n]!', '', $json);
+            $decoded = json_decode($json, true);
+            return is_array($decoded) ? $decoded : [];
+        });
+    }
+
+    protected function loadLocationMaps(): void
+    {
+        try {
+            foreach ($this->getMasterDataArray('districts.js') as $d) $this->districtsMap[$d['id']] = strtoupper($d['text']);
+            foreach ($this->getMasterDataArray('blocks.js') as $b) $this->blocksMap[$b['id']] = strtoupper($b['text']);
+            foreach ($this->getMasterDataArray('ulbs.js') as $u) $this->blocksMap[$u['id']] = strtoupper($u['text']);
+            foreach ($this->getMasterDataArray('gps.js') as $g) $this->gpsMap[$g['id']] = strtoupper($g['text']);
+            foreach ($this->getMasterDataArray('ulb_wards.js') as $w) $this->gpsMap[$w['id']] = strtoupper($w['text']);
+        } catch (\Exception $e) {
+            Log::error('Error loading location maps: ' . $e->getMessage());
+        }
     }
 
     #[On('filtersApplied')]
@@ -272,6 +313,96 @@ class PriorityAppList extends Component
         }
     }
 
+    public function isTabActive(string $key): bool
+    {
+        return strtolower((string) $this->activeTab) === strtolower((string) $key);
+    }
+
+    public function getTabStyle(string $key): string
+    {
+        $isActive = $this->isTabActive($key);
+
+        if ($isActive) {
+            return match ($key) {
+                'under_rejected' => 'bg-gradient-to-r from-red-600 via-red-700 to-rose-700 text-white shadow-xl shadow-red-500/40 ring-4 ring-red-400/80 scale-[1.04] border-2 border-white',
+                'under_reverted' => 'bg-gradient-to-r from-orange-500 via-orange-600 to-amber-600 text-white shadow-xl shadow-orange-500/40 ring-4 ring-orange-400/80 scale-[1.04] border-2 border-white',
+                'under_submitted' => 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-xl shadow-blue-600/50 ring-4 ring-blue-400/80 scale-[1.04] border-2 border-white',
+                'enquiry_done' => 'bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 text-white shadow-xl shadow-purple-500/40 ring-4 ring-purple-400/80 scale-[1.04] border-2 border-white',
+                'under_further_verification' => 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-xl shadow-emerald-500/40 ring-4 ring-emerald-400/80 scale-[1.04] border-2 border-white',
+                default => 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-xl shadow-amber-500/40 ring-4 ring-amber-400/80 scale-[1.04] border-2 border-white',
+            };
+        }
+
+        return match ($key) {
+            'under_rejected' => 'bg-rose-50 text-red-900 border-2 border-rose-300 hover:bg-rose-100 hover:border-red-500 shadow-sm',
+            'under_reverted' => 'bg-amber-50 text-amber-950 border-2 border-amber-400 hover:bg-amber-100 hover:border-amber-600 shadow-sm',
+            'under_submitted' => 'bg-blue-50 text-blue-900 border-2 border-blue-300 hover:bg-blue-100 hover:border-blue-500 shadow-sm',
+            'enquiry_done' => 'bg-purple-50 text-purple-900 border-2 border-purple-300 hover:bg-purple-100 hover:border-purple-500 shadow-sm',
+            'under_further_verification' => 'bg-emerald-50 text-emerald-950 border-2 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-500 shadow-sm',
+            default => 'bg-slate-50 text-slate-900 border-2 border-slate-300 hover:bg-slate-100 shadow-sm',
+        };
+    }
+
+    public function getTabBadgeStyle(string $key): string
+    {
+        $isActive = $this->isTabActive($key);
+
+        return match ($key) {
+            'under_rejected' => $isActive ? 'bg-white text-red-900 shadow-md' : 'bg-red-200 text-red-950 border border-red-300',
+            'under_reverted' => $isActive ? 'bg-white text-amber-900 shadow-md' : 'bg-amber-200 text-amber-950 border border-amber-400',
+            'under_submitted' => $isActive ? 'bg-white text-blue-900 shadow-md' : 'bg-blue-200 text-blue-950 border border-blue-300',
+            'enquiry_done' => $isActive ? 'bg-white text-purple-900 shadow-md' : 'bg-purple-200 text-purple-950 border border-purple-300',
+            'under_further_verification' => $isActive ? 'bg-white text-emerald-900 shadow-md' : 'bg-emerald-200 text-emerald-950 border border-emerald-300',
+            default => $isActive ? 'bg-white text-slate-900 shadow-md' : 'bg-slate-200 text-slate-900 border border-slate-300',
+        };
+    }
+
+    public function getBulkActionLabel(): string
+    {
+        $count = count($this->selectedFamilyIds);
+        return match ($this->activeTab) {
+            'under_submitted' => "Process Submitted ({$count})",
+            'under_reverted' => "Process Reverted ({$count})",
+            'under_rejected' => "Process Rejected ({$count})",
+            'enquiry_done' => "Process Enquiry ({$count})",
+            'under_further_verification' => "Process Verification ({$count})",
+            default => "Process Selected ({$count})",
+        };
+    }
+
+    public function formatAppSerialNo($app): string
+    {
+        return str_pad($app->created_by_dist_code ?? '00', 3, '0', STR_PAD_LEFT) . ($app->app_serial ?? '—');
+    }
+
+    public function getDistrictName(?int $code): string
+    {
+        return $this->districtsMap[$code] ?? (string) ($code ?? '—');
+    }
+
+    public function getBlockName(?int $code): string
+    {
+        return $this->blocksMap[$code] ?? (string) ($code ?? '—');
+    }
+
+    public function getGpName(?int $code): string
+    {
+        return $this->gpsMap[$code] ?? (string) ($code ?? '—');
+    }
+
+    public function getStatusBadgeStyle(?int $roleId): string
+    {
+        $roleId = (int) ($roleId ?? 0);
+        return match (true) {
+            $roleId < 0 => 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/50',
+            in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50',
+            $roleId === 10 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50',
+            in_array($roleId, [13, 15]) => 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/50',
+            in_array($roleId, [11, 17, 18]) => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50',
+            default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300',
+        };
+    }
+
     public function render()
     {
         $queryFilters = array_merge($this->filters, ['search' => $this->search]);
@@ -286,6 +417,9 @@ class PriorityAppList extends Component
             'applications' => $applications,
             'tabCounts' => $tabCounts,
             'tabMap' => $tabMap,
+            'districtsMap' => $this->districtsMap,
+            'blocksMap' => $this->blocksMap,
+            'gpsMap' => $this->gpsMap,
         ]);
     }
 }
