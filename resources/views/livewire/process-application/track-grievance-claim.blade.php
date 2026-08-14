@@ -386,14 +386,16 @@
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                     @php
-                                        $roleId = isset($result['next_level_role_id']) ? (int)$result['next_level_role_id'] : null;
-                                        $isDeleted = !empty($result['is_deleted']);
-                                        $isApy = !isset($result['applying_for_annapurna_bhandar']) || !empty($result['applying_for_annapurna_bhandar']);
+                                        $statusLabel = trim($result['status_label'] ?? '');
+                                        $hasAppliedApy = ($statusLabel !== '' && $statusLabel !== 'Not applied for AY');
 
-                                        $isRole30DeletedApy = ($roleId === 30 && $isDeleted && $isApy);
-
-                                        $showGrievance = $isRole30DeletedApy;
-                                        $showClaim = !$isRole30DeletedApy;
+                                        if ($hasAppliedApy) {
+                                            $showGrievance = true;
+                                            $showClaim = false;
+                                        } else {
+                                            $showGrievance = false;
+                                            $showClaim = true;
+                                        }
                                     @endphp
                                     <div class="flex items-center justify-center gap-2.5">
                                         @if($showGrievance)
