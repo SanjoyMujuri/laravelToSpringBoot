@@ -258,9 +258,6 @@
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Name</th>
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Mobile No</th>
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Aadhaar No</th>
-                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Entry Mode</th>
-                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Block/Municipality Name</th>
-                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Panchayat/Ward Name</th>
                                 <th scope="col" class="px-5 py-4 text-center whitespace-nowrap">Status</th>
                                 <th scope="col" class="px-5 py-4 text-center whitespace-nowrap">Action</th>
                             </tr>
@@ -272,6 +269,10 @@
                                 $displayAppId = (isset($result['app_serial']) && strlen($result['app_serial']) === 12) 
                                     ? $result['app_serial'] 
                                     : ($distPrefix && isset($result['app_serial']) && is_numeric($result['app_serial']) ? ($distPrefix . $result['app_serial']) : ($result['app_serial'] ?? 'N/A'));
+                                $rawAadhaar = trim($result['aadhaar_no'] ?? '');
+                                $maskedAadhaar = ($rawAadhaar && $rawAadhaar !== 'N/A')
+                                    ? (strlen($rawAadhaar) >= 4 ? str_repeat('X', max(0, strlen($rawAadhaar) - 4)) . substr($rawAadhaar, -4) : $rawAadhaar)
+                                    : 'N/A';
                             @endphp
                             <tr class="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-all duration-150 group">
                                 <td class="px-5 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
@@ -294,33 +295,8 @@
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
                                     <span class="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300 tracking-wider">
-                                        {{ $result['aadhaar_no'] }}
+                                        {{ $maskedAadhaar }}
                                     </span>
-                                </td>
-                                <td class="px-5 py-4 whitespace-nowrap font-medium text-gray-600 dark:text-gray-400">
-                                    @if(($result['entry_mode'] ?? 'N/A') === 'Office')
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                        </svg>
-                                        Office
-                                    </span>
-                                    @elseif(($result['entry_mode'] ?? 'N/A') === 'Citizen')
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                        </svg>
-                                        Citizen
-                                    </span>
-                                    @else
-                                    <span class="text-gray-500">{{ $result['entry_mode'] ?? 'N/A' }}</span>
-                                    @endif
-                                </td>
-                                <td class="px-5 py-4 whitespace-nowrap font-medium text-gray-600 dark:text-gray-400">
-                                    {{ $result['blockMcName'] ?? 'N/A' }}
-                                </td>
-                                <td class="px-5 py-4 whitespace-nowrap font-medium text-gray-600 dark:text-gray-400">
-                                    {{ $result['gpWardName'] ?? 'N/A' }}
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                     @php
@@ -496,7 +472,13 @@
                             </div>
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Aadhaar No</span>
-                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['aadhaar_no'] }}</span>
+                                @php
+                                    $rawModalAadhaar = trim($selected_application['aadhaar_no'] ?? '');
+                                    $maskedModalAadhaar = ($rawModalAadhaar && $rawModalAadhaar !== 'N/A')
+                                        ? (strlen($rawModalAadhaar) >= 4 ? str_repeat('X', max(0, strlen($rawModalAadhaar) - 4)) . substr($rawModalAadhaar, -4) : $rawModalAadhaar)
+                                        : 'N/A';
+                                @endphp
+                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $maskedModalAadhaar }}</span>
                             </div>
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Mobile No</span>
