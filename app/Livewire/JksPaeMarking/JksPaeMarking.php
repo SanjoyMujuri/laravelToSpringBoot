@@ -324,7 +324,7 @@ class JksPaeMarking extends Component
                 ->where('id', $this->selectedFamilyId);
             if ($this->session_block_id) {
                 $updateQuery->where('lgd_block_mc_code', (int) $this->session_block_id);
-                $updateQuery->where('created_by_local_body_code', (int) $this->session_block_id);
+                // $updateQuery->where('created_by_local_body_code', (int) $this->session_block_id);
             }
             if ($this->session_subdivision_id) {
                 $updateQuery->where('created_by_local_body_code', (int) $this->session_subdivision_id);
@@ -341,7 +341,7 @@ class JksPaeMarking extends Component
                 ->where('family_id', $this->selectedFamilyId);
             if ($this->session_block_id) {
                 $memberUpdateQuery->where('lgd_block_mc_code', (int) $this->session_block_id);
-                $memberUpdateQuery->where('created_by_local_body_code', (int) $this->session_block_id);
+                // $memberUpdateQuery->where('created_by_local_body_code', (int) $this->session_block_id);
             }
             if ($this->session_subdivision_id) {
                 $memberUpdateQuery->where('created_by_local_body_code', (int) $this->session_subdivision_id);
