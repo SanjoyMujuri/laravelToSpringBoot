@@ -2,7 +2,9 @@
 
 namespace App\Livewire\PriorityApp;
 
+use App\Helpers\PdfReceiptHelper;
 use App\Services\PriorityApp\PriorityAppService;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -29,9 +31,22 @@ class PriorityAppList extends Component
     public string $remarks = '';
 
     // Preview Modal state
-    public bool $showPreviewModal = false;
-    public array $previewData = [];
-    public bool $loadingPreview = false;
+    public bool $previewModalOpen = false;
+    public $previewFamilyId = null;
+    public array $previewFormData = [];
+    public array $previewMembers = [];
+    public string $previewAppSerialDisplay = '';
+    public string $previewHofName = '';
+    public string $previewDate = '';
+    public array $uploadedDocuments = [];
+
+    // Global Upload Modal properties
+    public $singleDocument;
+    public bool $showUploadModal = false;
+    public $currentDocId = null;
+    public string $currentDocMinSize = '';
+    public string $currentDocMaxSize = '';
+    public string $currentDocExtensions = '';
 
     protected PriorityAppService $priorityAppService;
 
@@ -162,13 +177,99 @@ class PriorityAppList extends Component
      */
     public function viewDetails(string $familyId, ?int $lgdDistrictCode = null)
     {
-        $this->loadingPreview = true;
-        $this->showPreviewModal = true;
-        $this->previewData = [];
+        $this->openPreviewModal($familyId, $lgdDistrictCode);
+    }
 
-        $data = $this->priorityAppService->getApplicationPreviewData($familyId, $lgdDistrictCode);
-        $this->previewData = $data;
-        $this->loadingPreview = false;
+    public function openPreviewModal(string $familyId, ?int $lgdDistrictCode = null)
+    {
+        try {
+            $sessionLgd = $this->priorityAppService->getSessionLgdInfo();
+            $districtCode = $lgdDistrictCode ?: ($this->filters['district_id'] ?? $sessionLgd['district_id'] ?? null);
+            $data = PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
+            if (!$data) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+            $this->previewFormData = $data['formData'];
+            $this->previewMembers = $data['mappedMembers'];
+            $this->previewFamilyId = $familyId;
+            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
+            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
+            $this->previewDate = \Carbon\Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+
+            $this->uploadedDocuments = [];
+            if (!empty($data['formData']['aadhaar_doc'])) {
+                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
+            }
+            if (!empty($data['formData']['epic_doc'])) {
+                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
+            }
+            if (!empty($data['formData']['disability_doc'])) {
+                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
+            }
+            foreach ($data['mappedMembers'] as $idx => $member) {
+                if (!empty($member['aadhaar_doc'])) {
+                    $this->uploadedDocuments['1050_member_' . $idx] = $member['aadhaar_doc'];
+                }
+                if (!empty($member['epic_doc'])) {
+                    $this->uploadedDocuments['102_member_' . $idx] = $member['epic_doc'];
+                }
+                if (!empty($member['disability_doc'])) {
+                    $this->uploadedDocuments['123_member_' . $idx] = $member['disability_doc'];
+                }
+            }
+
+            $this->previewModalOpen = true;
+        } catch (\Exception $e) {
+            Log::error('PriorityApp preview error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data: ' . $e->getMessage()]);
+        }
+    }
+
+    public function downloadApplication($familyId, $districtCode = null)
+    {
+        try {
+            $sessionLgd = $this->priorityAppService->getSessionLgdInfo();
+            $districtCode = $districtCode ?: ($this->filters['district_id'] ?? $sessionLgd['district_id'] ?? null);
+            return PdfReceiptHelper::downloadApplicationPdf(
+                $familyId,
+                $districtCode,
+                $this->previewFamilyId == $familyId ? $this->previewFormData : null,
+                $this->previewFamilyId == $familyId ? $this->previewMembers : null,
+                $this->previewFamilyId == $familyId ? $this->previewAppSerialDisplay : null,
+                $this->previewFamilyId == $familyId ? $this->previewHofName : null,
+                $this->previewFamilyId == $familyId ? $this->previewDate : null
+            );
+        } catch (\Exception $e) {
+            Log::error('PriorityApp download error: ' . $e->getMessage(), ['exception' => $e]);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application: ' . $e->getMessage()]);
+        }
+    }
+
+    public function getSecureDocumentUrl($docId)
+    {
+        $actualDocId = $this->uploadedDocuments[$docId] ?? $docId;
+        if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
+            return ['success' => false, 'message' => 'Document is not available.'];
+        }
+        try {
+            $documentService = app(\App\Services\DocumentService::class);
+            $response = $documentService->downloadDocument($actualDocId);
+            if ($response->successful()) {
+                $fileData = $response->body();
+                $contentType = $response->header('Content-Type');
+                $base64 = base64_encode($fileData);
+                $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
+                return [
+                    'success' => true,
+                    'data' => "data:{$typeString};base64,{$base64}",
+                    'type' => $typeString,
+                ];
+            }
+            return ['success' => false, 'message' => 'Failed to retrieve document from storage server.'];
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => 'Failed to generate document link.'];
+        }
     }
 
     public function render()
