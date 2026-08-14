@@ -38,6 +38,9 @@ class ElkSearchHelper
             if ($debugTrace !== null && !empty($results)) {
                 $debugTrace['final_source'] = 'Elasticsearch';
             }
+            if ($dbFormatter && !empty($results)) {
+                return $dbFormatter($results, null);
+            }
             return $results;
         } elseif ($elkDbConfig == 1) {
             $results = self::queryDatabase($type, $value, $district, $dbFormatter, $debugTrace);
@@ -50,6 +53,9 @@ class ElkSearchHelper
             if (!empty($results)) {
                 if ($debugTrace !== null) {
                     $debugTrace['final_source'] = 'Elasticsearch';
+                }
+                if ($dbFormatter) {
+                    return $dbFormatter($results, null);
                 }
                 return $results;
             }
@@ -193,48 +199,66 @@ class ElkSearchHelper
                                 }
                             }
 
+                            $rId = $member['next_level_role_id'] ?? $member['nextlevelroleid'] ?? $source['next_level_role_id'] ?? $source['nextlevelroleid'] ?? null;
+                            $isDel = $member['is_deleted'] ?? $member['isdeleted'] ?? $source['is_deleted'] ?? $source['isdeleted'] ?? false;
+                            $isDelBool = ($isDel === true || $isDel === 'true' || $isDel == 1 || $isDel === 't');
+
+                            $applyingVal = $member['applying_for_annapurna_bhandar'] ?? $member['applyingforannapurnabhandar'] ?? $source['applying_for_annapurna_bhandar'] ?? $source['applyingforannapurnabhandar'] ?? null;
+                            $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't' || $applyingVal === null);
+
+                            $detailStat = $member['detail_status'] ?? $member['detailstatus'] ?? $source['detail_status'] ?? $source['detailstatus'] ?? null;
+                            $julyPay = $member['july_payment'] ?? $member['julypayment'] ?? $source['july_payment'] ?? $source['julypayment'] ?? null;
+
                             $results[] = [
-                                'family_id' => $source['family_id'] ?? null,
-                                'member_id' => $member['member_id'] ?? null,
-                                'lgd_district_code' => $source['lgd_district_code'] ?? $district,
-                                'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? null,
-                                'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? null,
-                                'app_serial' => $source['application_no'] ?? $source['application_id'] ?? 'N/A',
-                                'family_serial' => $source['family_serial'] ?? null,
+                                'family_id' => $source['family_id'] ?? $source['familyid'] ?? null,
+                                'member_id' => $member['member_id'] ?? $member['id'] ?? null,
+                                'lgd_district_code' => $source['lgd_district_code'] ?? $source['lgddistrictcode'] ?? $district,
+                                'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? $source['lgdblockmccode'] ?? null,
+                                'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? $source['lgdgpwardcode'] ?? null,
+                                'app_serial' => $source['application_no'] ?? $source['application_id'] ?? $source['app_serial'] ?? $source['appaserial'] ?? 'N/A',
+                                'family_serial' => $source['family_serial'] ?? $source['familyserial'] ?? null,
                                 'head_of_family_id' => $hofId,
-                                'name' => $member['member_name'] ?? 'N/A',
-                                'aadhaar_no' => $member['aadhaar_no'] ?? $member['aadhaar'] ?? 'N/A',
-                                'mobile_no' => $member['mobile_no'] ?? $member['mobile'] ?? 'N/A',
+                                'name' => $member['member_name'] ?? $member['membername'] ?? $member['name'] ?? 'N/A',
+                                'aadhaar_no' => $member['aadhaar_no'] ?? $member['aadhaarno'] ?? $member['aadhaar'] ?? 'N/A',
+                                'mobile_no' => $member['mobile_no'] ?? $member['mobileno'] ?? $member['mobile'] ?? 'N/A',
                                 'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
-                                'next_level_role_id' => $member['next_level_role_id'] ?? $source['next_level_role_id'] ?? null,
-                                'is_deleted' => (bool) ($member['is_deleted'] ?? $source['is_deleted'] ?? false),
-                                'applying_for_annapurna_bhandar' => isset($member['applying_for_annapurna_bhandar']) ? (bool)$member['applying_for_annapurna_bhandar'] : (isset($source['applying_for_annapurna_bhandar']) ? (bool)$source['applying_for_annapurna_bhandar'] : true),
+                                'next_level_role_id' => ($rId !== null) ? (int)$rId : null,
+                                'is_deleted' => $isDelBool,
+                                'applying_for_annapurna_bhandar' => $isApplying,
+                                'detail_status' => $detailStat,
+                                'july_payment' => $julyPay,
                             ];
                         }
                     } else {
                         // Old flat document format
                         $applyingVal = $source['applying_for_annapurna_bhandar'] ?? $source['applyingforannapurnabhandar'] ?? null;
-                        $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't');
+                        $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't' || $applyingVal === null);
 
-                        if (!$isApplying) {
+                        if ($applyingVal !== null && !$isApplying) {
                             continue;
                         }
+                        $rId = $source['next_level_role_id'] ?? $source['nextlevelroleid'] ?? null;
+                        $isDel = $source['is_deleted'] ?? $source['isdeleted'] ?? false;
+                        $isDelBool = ($isDel === true || $isDel === 'true' || $isDel == 1 || $isDel === 't');
+
                         $results[] = [
                             'family_id' => $source['family_id'] ?? $source['familyid'] ?? null,
                             'member_id' => $source['id'] ?? $source['member_id'] ?? null,
                             'lgd_district_code' => $source['lgd_district_code'] ?? $source['lgddistrictcode'] ?? $district,
                             'lgd_block_mc_code' => $source['lgd_block_mc_code'] ?? $source['lgdblockmccode'] ?? null,
                             'lgd_gp_ward_code' => $source['lgd_gp_ward_code'] ?? $source['lgdgpwardcode'] ?? null,
-                            'app_serial' => $source['app_serial'] ?? $source['appaserial'] ?? 'N/A',
+                            'app_serial' => $source['app_serial'] ?? $source['appaserial'] ?? $source['application_no'] ?? 'N/A',
                             'family_serial' => $source['family_serial'] ?? $source['familyserial'] ?? null,
                             'head_of_family_id' => $source['head_of_family_id'] ?? $source['headoffamilyid'] ?? null,
                             'name' => $source['member_name'] ?? $source['membername'] ?? 'N/A',
                             'aadhaar_no' => $source['aadhaar_no'] ?? $source['aadhaarno'] ?? 'N/A',
                             'mobile_no' => $source['mobile_no'] ?? $source['mobileno'] ?? 'N/A',
                             'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
-                            'next_level_role_id' => $source['next_level_role_id'] ?? $source['nextlevelroleid'] ?? null,
-                            'is_deleted' => (bool) ($source['is_deleted'] ?? $source['isdeleted'] ?? false),
-                            'applying_for_annapurna_bhandar' => isset($source['applying_for_annapurna_bhandar']) ? (bool)$source['applying_for_annapurna_bhandar'] : true,
+                            'next_level_role_id' => ($rId !== null) ? (int)$rId : null,
+                            'is_deleted' => $isDelBool,
+                            'applying_for_annapurna_bhandar' => $isApplying,
+                            'detail_status' => $source['detail_status'] ?? $source['detailstatus'] ?? null,
+                            'july_payment' => $source['july_payment'] ?? $source['julypayment'] ?? null,
                         ];
                     }
                 }

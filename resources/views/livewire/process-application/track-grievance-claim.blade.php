@@ -330,7 +330,7 @@
                                     @php
                                     $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
                                     $dotClass = 'bg-gray-400';
-                                    $label = $result['status_label'] ?? '';
+                                    $label = !empty($result['status_label']) ? $result['status_label'] : 'In Process';
 
                                     if ($label === 'Approved') {
                                         $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
