@@ -34,18 +34,44 @@ class ApproverIndexTable extends Component
     public int $perPage = 10;
     public $conn = null;
     public bool $canBulkApprove = false;
-    public $all = true;
-    public $enquiry_conn = false;
-    public $verified_conn = false;
-    public $july_lot_conn = true;
-    public $paid_on_june_conn = false;
-    public $jks_entry_conn = true;
-    public $physical_application_conn = true;
-    public int $approver_filter = 0; // 0 => ALL, 1 => Under Enquiry Verified, 2 => After Verification, 7 => Paid on July
+    public $verified_conn = true;
+    public $holdup_conn = true;
+    public $further_verification_conn = true;
+    public $recommended_rejection_conn = true;
+    public int $approver_filter = 1; // 1 => Verified, 2 => Hold-Up, 3 => Pending For Further Verification, 4 => Recomended for Rejection
+
+    public $viewingFamilyId = null;
+    public $viewingDistCode = null;
+    public $processModalFamilyId = null;
+    public $processModalDistCode = null;
+
+    public function openPreview($familyId, $distCode = null): void
+    {
+        $this->viewingFamilyId = $familyId;
+        $this->viewingDistCode = $distCode ?? $this->district_id;
+    }
+
+    public function closePreview(): void
+    {
+        $this->viewingFamilyId = null;
+        $this->viewingDistCode = null;
+    }
+
+    public function openProcessModal($familyId, $distCode = null): void
+    {
+        $this->processModalFamilyId = $familyId;
+        $this->processModalDistCode = $distCode ?? $this->district_id;
+        $this->dispatch('open-process-modal');
+    }
+
+    public function closeProcessModal(): void
+    {
+        $this->processModalFamilyId = null;
+        $this->processModalDistCode = null;
+    }
 
     protected $queryString = [
         'search' => ['except' => ''],
-        // 'approver_filter' => ['except' => 7],
     ];
 
     // ── Listen to FilterLgdMaster dispatch ──────────────────────────────────
@@ -135,7 +161,7 @@ class ApproverIndexTable extends Component
     public function resetFilters(): void
     {
         $this->search = '';
-        $this->approver_filter = 0;
+        $this->approver_filter = 1;
 
         // ── Clear persisted LGD filter and restore login defaults ─────────────
         session()->forget('apy_approver_lgd_filter');
@@ -167,14 +193,21 @@ class ApproverIndexTable extends Component
     {
         [$where, $bindings] = $this->buildWhere();
 
+        $tabName = match ((int) $this->approver_filter) {
+            2 => 'Hold_Up',
+            3 => 'Pending_Further_Verification',
+            4 => 'Recommended_For_Rejection',
+            default => 'Verified',
+        };
+
         try {
             return app(\App\Services\ApplicationExportService::class)->exportData(
                 $where,
                 $bindings,
                 $this->district_id,
-                '_AY_Approver_Data',
+                '_AY_Approver_' . $tabName . '_Data',
                 [],       // use default headings
-                '',       // no tab name
+                $tabName, // tab name
                 false     // exclude Tab/Criteria column
             );
         } catch (\Exception $e) {
@@ -185,7 +218,10 @@ class ApproverIndexTable extends Component
 
     /**
      * Build shared WHERE clause and bindings for Approver Queue.
-     * Approver sees: f.next_level_role_id = 20 (verified by verifier, pending approval)
+     * Tab 1: Verified (fm.next_level_role_id = 20 AND f.next_level_role_id = 18)
+     * Tab 2: Hold-Up (fm.next_level_role_id = 25 AND f.next_level_role_id = 18)
+     * Tab 3: Pending For Further Verification (fm.next_level_role_id = 26 AND f.next_level_role_id = 18)
+     * Tab 4: Recomended for Rejection (fm.next_level_role_id = 27 AND f.next_level_role_id = 18)
      */
     private function buildWhere(): array
     {
@@ -231,56 +267,37 @@ class ApproverIndexTable extends Component
         }
 
         if ($this->district_id) {
-            $this->all = true;
-            $this->enquiry_conn = true;
             $this->verified_conn = true;
-            $this->july_lot_conn = true;
-            $this->paid_on_june_conn = true;
-            $this->jks_entry_conn = true;
-            $this->physical_application_conn = true;
+            $this->holdup_conn = true;
+            $this->further_verification_conn = true;
+            $this->recommended_rejection_conn = true;
         }
 
-        if ($this->approver_filter == 1 && $this->enquiry_conn) {
-            $conditions[] = '(f.under_enquiry  = TRUE OR fm.under_enquiry  = TRUE)';
-        } elseif ($this->approver_filter == 2 && $this->verified_conn) {
-            if ($this->enquiry_conn) {
-                $conditions[] = '(f.under_enquiry  = FALSE AND fm.under_enquiry  = FALSE)';
-            }
-        }
+        if ($this->approver_filter == 2) {
+            // Tab 2: Hold-Up
+            $conditions[] = 'f.next_level_role_id = 18';
+            $conditions[] = 'fm.next_level_role_id = 25';
+            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = 'fm.priority_add = TRUE';
 
-        if ($this->approver_filter == 0 && $this->all) {
-            // Tab: ALL — base query
+        } elseif ($this->approver_filter == 3) {
+            // Tab 3: Pending For Further Verification
             $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.next_level_role_id = 26';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-        } elseif ($this->approver_filter == 7 && $this->july_lot_conn) {
-            // Tab: Paid on July — specific role conditions + paid flag
+            $conditions[] = 'fm.priority_add = TRUE';
+        } elseif ($this->approver_filter == 4) {
+            // Tab 4: Recomended for Rejection
             $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 20';
+            $conditions[] = 'fm.next_level_role_id = 27';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = 'fm.july_payment = true';
-        } elseif ($this->approver_filter == 3 && $this->paid_on_june_conn) {
-            // Tab: Paid on June — specific role conditions + paid flag
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 20';
-            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = 'fm.lb_data_paid_apy = true';
-        } elseif ($this->approver_filter == 5 && $this->jks_entry_conn) {
-            // Tab 3: JKS Entry
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 20';
-            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id <> '0000000000000')";
-        } elseif ($this->approver_filter == 6 && $this->physical_application_conn) {
-            // Tab 4: Physical Application -Earlier
-            $conditions[] = 'f.next_level_role_id = 18';
-            $conditions[] = 'fm.next_level_role_id = 20';
-            $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
-            $conditions[] = "(f.jks_id IS NOT NULL AND f.jks_id = '0000000000000')";
+            $conditions[] = 'fm.priority_add = TRUE';
         } else {
+            // Tab 1: Verified (Default)
             $conditions[] = 'f.next_level_role_id = 18';
             $conditions[] = 'fm.next_level_role_id = 20';
             $conditions[] = 'fm.applying_for_annapurna_bhandar = true';
+            $conditions[] = 'fm.priority_add = TRUE';
         }
 
 
@@ -349,7 +366,7 @@ class ApproverIndexTable extends Component
             JOIN   dbt_apy.family_members fm 
                    ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
             {$joinHof}
-            WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false
+            WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false AND fm.next_level_role_id >=20 and fm.next_level_role_id <30
             ORDER  BY f.verification_datetime DESC, f.id ASC
             LIMIT  ? OFFSET ?
         ";
@@ -367,7 +384,7 @@ class ApproverIndexTable extends Component
                 $page,
                 ['path' => request()->url(), 'query' => request()->query()]
             );
-            return view('livewire.annapurna-yojana.approver-index-table', [
+            return view('livewire.ay-priority-process.approver-index-table', [
                 'families' => collect(),
                 'paginator' => $paginator,
             ]);
@@ -384,6 +401,13 @@ class ApproverIndexTable extends Component
             $memberBindings[] = $this->district_id;
         }
         $memberBindings = array_merge($memberBindings, $familyIds);
+
+        $memberRoleId = match ((int) $this->approver_filter) {
+            2 => 25,
+            3 => 26,
+            4 => 27,
+            default => 20,
+        };
 
         $membersSql = "
             SELECT
@@ -408,6 +432,7 @@ class ApproverIndexTable extends Component
                 fm.gender,
                 fm.date_of_birth,
                 fm.aadhaar_no,
+                fm.epic_no,
                 fm.mobile_no,
                 fm.applying_for_annapurna_bhandar,
                 fm.next_level_role_id              AS member_role_id,
@@ -418,7 +443,7 @@ class ApproverIndexTable extends Component
                    ON fm.family_id = f.id 
                   AND fm.lgd_district_code = f.lgd_district_code 
                   AND fm.applying_for_annapurna_bhandar = true 
-                  AND fm.next_level_role_id = 20
+                  AND fm.next_level_role_id = {$memberRoleId}
             LEFT JOIN dbt_apy.family_members hof 
                    ON hof.family_id = f.id 
                   AND hof.lgd_district_code = f.lgd_district_code 
@@ -426,8 +451,9 @@ class ApproverIndexTable extends Component
                   AND hof.is_deleted = false
             WHERE  {$districtFilter}
                    f.id IN ({$placeholders}) 
-              AND fm.is_deleted = false 
-              AND f.is_deleted = false
+                   AND fm.is_deleted = false 
+                   AND f.is_deleted = false
+                   AND fm.next_level_role_id >=20 and fm.next_level_role_id <30
             ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
         ";
 
@@ -448,7 +474,7 @@ class ApproverIndexTable extends Component
             ['path' => request()->url(), 'query' => request()->query()]
         );
 
-        return view('livewire.annapurna-yojana.approver-index-table', [
+        return view('livewire.ay-priority-process.approver-index-table', [
             'families' => $families,
             'paginator' => $paginator,
         ]);

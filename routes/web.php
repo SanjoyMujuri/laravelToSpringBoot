@@ -420,6 +420,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::controller(AYPriorityProcessController::class)->group(function () {
         Route::get('/ay-priority-verifier-index', 'verifierIndex')->name('ay-priority-verifier-index');
         Route::get('/ay-priority-approver-index', 'approverIndex')->name('ay-priority-approver-index');
+        Route::post('/ay-priority-approve', 'ayPriorityApprove')->name('ay-priority-approve');
+        Route::post('/ay-priority-bulk-approve', 'bulkApproveList')->name('ay-priority-bulk-approve');
     });
 
     Route::controller(PriorityAppController::class)->group(function () {
