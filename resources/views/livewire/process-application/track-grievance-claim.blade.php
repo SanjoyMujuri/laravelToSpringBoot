@@ -253,42 +253,16 @@
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700/80 text-left text-sm">
                         <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white uppercase text-[11px] font-extrabold tracking-wider border-b border-slate-700">
                             <tr>
-                                <th scope="col" class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 012-2h2a2 2 0 012 2v1m-6 0h6"/></svg>
-                                        Beneficiary ID
-                                    </div>
-                                </th>
-                                <th scope="col" class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                        Name
-                                    </div>
-                                </th>
-                                <th scope="col" class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-                                        Aadhaar No
-                                    </div>
-                                </th>
-                                <th scope="col" class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-2">
-                                        <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                                        Mobile No
-                                    </div>
-                                </th>
-                                <th scope="col" class="px-6 py-4 text-center whitespace-nowrap">
-                                    <div class="flex items-center justify-center gap-2">
-                                        <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                        Status
-                                    </div>
-                                </th>
-                                <th scope="col" class="px-6 py-4 text-center whitespace-nowrap">
-                                    <div class="flex items-center justify-center gap-2">
-                                        <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                        Action
-                                    </div>
-                                </th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Sl. No.</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Application ID</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Name</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Mobile No</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Aadhaar No</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Entry Mode</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Block/Municipality Name</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Panchayat/Ward Name</th>
+                                <th scope="col" class="px-5 py-4 text-center whitespace-nowrap">Status</th>
+                                <th scope="col" class="px-5 py-4 text-center whitespace-nowrap">Action</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200/80 dark:divide-gray-700/60 bg-white dark:bg-gray-800">
@@ -300,31 +274,53 @@
                                     : ($distPrefix && isset($result['app_serial']) && is_numeric($result['app_serial']) ? ($distPrefix . $result['app_serial']) : ($result['app_serial'] ?? 'N/A'));
                             @endphp
                             <tr class="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-all duration-150 group">
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60 shadow-2xs group-hover:scale-105 transition-transform duration-150">
-                                        <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+                                <td class="px-5 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
+                                    {{ $index + 1 }}
+                                </td>
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60 shadow-2xs">
                                         {{ $displayAppId }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-2.5">
-                                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white font-black text-xs flex items-center justify-center shadow-xs">
-                                            {{ strtoupper(substr($result['name'] ?? 'A', 0, 1)) }}
-                                        </div>
-                                        <span class="font-extrabold text-gray-900 dark:text-white text-sm tracking-tight">
-                                            {{ $result['name'] }}
-                                        </span>
-                                    </div>
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="font-extrabold text-gray-900 dark:text-white text-sm tracking-tight">
+                                        {{ $result['name'] }}
+                                    </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                        {{ $result['mobile_no'] }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-4 whitespace-nowrap">
                                     <span class="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300 tracking-wider">
                                         {{ $result['aadhaar_no'] }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <span class="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                        {{ $result['mobile_no'] }}
+                                <td class="px-5 py-4 whitespace-nowrap font-medium text-gray-600 dark:text-gray-400">
+                                    @if(($result['entry_mode'] ?? 'N/A') === 'Office')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                        </svg>
+                                        Office
                                     </span>
+                                    @elseif(($result['entry_mode'] ?? 'N/A') === 'Citizen')
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                        </svg>
+                                        Citizen
+                                    </span>
+                                    @else
+                                    <span class="text-gray-500">{{ $result['entry_mode'] ?? 'N/A' }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-4 whitespace-nowrap font-medium text-gray-600 dark:text-gray-400">
+                                    {{ $result['blockMcName'] ?? 'N/A' }}
+                                </td>
+                                <td class="px-5 py-4 whitespace-nowrap font-medium text-gray-600 dark:text-gray-400">
+                                    {{ $result['gpWardName'] ?? 'N/A' }}
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                     @php

@@ -22,6 +22,11 @@ class TrackGrievanceClaim extends Component
     public bool $is_district_disabled = false;
     public $districts = [];
 
+    private static ?array $blocksCache = null;
+    private static ?array $gpsCache = null;
+    private static ?array $ulbsCache = null;
+    private static ?array $wardsCache = null;
+
     protected function rules(): array
     {
         $valueRules = match ($this->search_type) {
@@ -477,6 +482,7 @@ class TrackGrievanceClaim extends Component
             $julyPayment = $rowArray['july_payment'] ?? $rowArray['julypayment'] ?? ($row->july_payment ?? null);
 
             $hasDeletedRole30 = (bool) ($rowArray['has_deleted_role30_in_family'] ?? ($row->has_deleted_role30_in_family ?? ($familyData->has_deleted_role30_in_family ?? false)));
+            $loc = $this->resolveLocationNames($rowArray, $familyData);
 
             $item = [
                 'family_id' => $familyId,
@@ -497,6 +503,9 @@ class TrackGrievanceClaim extends Component
                 'has_deleted_role30_in_family' => $hasDeletedRole30,
                 'detail_status' => $detailStatus,
                 'july_payment' => $julyPayment,
+                'entry_mode' => $loc['entry_mode'],
+                'blockMcName' => $loc['blockMcName'],
+                'gpWardName' => $loc['gpWardName'],
             ];
 
             $item['status_label'] = $this->computeStatusLabel($item);
@@ -507,13 +516,83 @@ class TrackGrievanceClaim extends Component
         return $formatted;
     }
 
+    protected function resolveLocationNames(array $rowArray, $familyData): array
+    {
+        $blockMcNo = ($familyData->lgd_block_mc_code ?? null) ?? $rowArray['lgd_block_mc_code'] ?? null;
+        $gpWardNo = ($familyData->lgd_gp_ward_code ?? null) ?? $rowArray['lgd_gp_ward_code'] ?? null;
+        $areaType = ($familyData->area_type ?? null) ?? $rowArray['area_type'] ?? 'RURAL';
+
+        $blockMcName = 'N/A';
+        $gpWardName = 'N/A';
+
+        if (strtoupper((string)$areaType) === 'RURAL') {
+            if (self::$blocksCache === null) {
+                self::$blocksCache = [];
+                foreach ($this->getMasterDataArray('blocks.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$blocksCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$gpsCache === null) {
+                self::$gpsCache = [];
+                foreach ($this->getMasterDataArray('gps.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$gpsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $blockName = self::$blocksCache[(int)$blockMcNo] ?? 'N/A';
+            $gpName = self::$gpsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Block - ' . $blockName;
+            $gpWardName = 'Panchayat - ' . $gpName;
+        } else {
+            if (self::$ulbsCache === null) {
+                self::$ulbsCache = [];
+                foreach ($this->getMasterDataArray('ulbs.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$ulbsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$wardsCache === null) {
+                self::$wardsCache = [];
+                foreach ($this->getMasterDataArray('ulb_wards.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$wardsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $ulbName = self::$ulbsCache[(int)$blockMcNo] ?? 'N/A';
+            $wardName = self::$wardsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Municipality - ' . $ulbName;
+            $gpWardName = 'Ward - ' . $wardName;
+        }
+
+        $entryModeVal = $rowArray['create_mode'] ?? $rowArray['createmode'] ?? null;
+        $entryModeLabel = 'N/A';
+        if (strtolower((string)$entryModeVal) === 'o') {
+            $entryModeLabel = 'Office';
+        } elseif (strtolower((string)$entryModeVal) === 'c') {
+            $entryModeLabel = 'Citizen';
+        } elseif (!empty($entryModeVal)) {
+            $entryModeLabel = $entryModeVal;
+        }
+
+        return [
+            'blockMcName' => $blockMcName,
+            'gpWardName' => $gpWardName,
+            'entry_mode' => $entryModeLabel,
+        ];
+    }
+
     protected function computeStatusLabel($row): string
     {
         $rowArray = (array) $row;
         $applyingForAyVal = $rowArray['applying_for_annapurna_bhandar'] ?? $rowArray['applyingforannapurnabhandar'] ?? null;
-        $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't' || $applyingForAyVal === null);
+        $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
 
-        if ($applyingForAyVal !== null && !$applyingForAy) {
+        if (!$applyingForAy) {
             return 'Not applied for AY';
         }
 
