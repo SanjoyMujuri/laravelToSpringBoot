@@ -293,6 +293,7 @@ class PriorityAppList extends Component
         if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
             return ['success' => false, 'message' => 'Document is not available.'];
         }
+
         try {
             $documentService = app(\App\Services\DocumentService::class);
             $response = $documentService->downloadDocument($actualDocId);
@@ -307,10 +308,60 @@ class PriorityAppList extends Component
                     'type' => $typeString,
                 ];
             }
-            return ['success' => false, 'message' => 'Failed to retrieve document from storage server.'];
-        } catch (\Exception $e) {
-            return ['success' => false, 'message' => 'Failed to generate document link.'];
+        } catch (\Throwable $e) {
+            Log::error('Secure doc url error: ' . $e->getMessage());
         }
+
+        return ['success' => false, 'message' => 'Failed to retrieve document.'];
+    }
+
+    public function downloadDocument($docId)
+    {
+        $actualDocId = $this->uploadedDocuments[$docId] ?? $docId;
+        if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Document is not available.']);
+            return;
+        }
+
+        try {
+            $documentService = app(\App\Services\DocumentService::class);
+            $response = $documentService->downloadDocument($actualDocId);
+            if ($response->successful()) {
+                $contentType = $response->header('Content-Type');
+                $contentDisposition = $response->header('Content-Disposition');
+                $filename = 'downloaded_file';
+
+                if ($contentDisposition && preg_match('/filename="?([^"; ]+)"?/', $contentDisposition, $matches)) {
+                    $filename = trim($matches[1]);
+                } else {
+                    $extensions = [
+                        'application/msword' => '.doc',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '.docx',
+                        'application/pdf' => '.pdf',
+                        'image/jpeg' => '.jpg',
+                        'image/png' => '.png',
+                        'application/vnd.ms-excel' => '.xls',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => '.xlsx',
+                        'text/plain' => '.txt',
+                        'application/zip' => '.zip',
+                    ];
+
+                    $typeString = is_array($contentType) ? ($contentType[0] ?? '') : ($contentType ?? '');
+                    $ext = $extensions[$typeString] ?? '';
+                    $filename .= $ext;
+                }
+
+                return response()->streamDownload(function () use ($response) {
+                    echo $response->body();
+                }, $filename, [
+                    'Content-Type' => is_array($contentType) ? ($contentType[0] ?? 'application/octet-stream') : ($contentType ?? 'application/octet-stream'),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Download document error: ' . $e->getMessage());
+        }
+
+        $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download document.']);
     }
 
     public function isTabActive(string $key): bool
@@ -328,7 +379,8 @@ class PriorityAppList extends Component
                 'under_reverted' => 'bg-gradient-to-r from-orange-500 via-orange-600 to-amber-600 text-white shadow-xl shadow-orange-500/40 ring-4 ring-orange-400/80 scale-[1.04] border-2 border-white',
                 'under_submitted' => 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-xl shadow-blue-600/50 ring-4 ring-blue-400/80 scale-[1.04] border-2 border-white',
                 'enquiry_done' => 'bg-gradient-to-r from-purple-600 via-purple-700 to-indigo-700 text-white shadow-xl shadow-purple-500/40 ring-4 ring-purple-400/80 scale-[1.04] border-2 border-white',
-                'under_further_verification' => 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-xl shadow-emerald-500/40 ring-4 ring-emerald-400/80 scale-[1.04] border-2 border-white',
+                'under_further_verification' => 'bg-gradient-to-r from-teal-600 via-teal-700 to-cyan-700 text-white shadow-xl shadow-teal-500/40 ring-4 ring-teal-400/80 scale-[1.04] border-2 border-white',
+                'accepted_applications' => 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-xl shadow-emerald-500/40 ring-4 ring-emerald-400/80 scale-[1.04] border-2 border-white',
                 default => 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-xl shadow-amber-500/40 ring-4 ring-amber-400/80 scale-[1.04] border-2 border-white',
             };
         }
@@ -338,7 +390,8 @@ class PriorityAppList extends Component
             'under_reverted' => 'bg-amber-50 text-amber-950 border-2 border-amber-400 hover:bg-amber-100 hover:border-amber-600 shadow-sm',
             'under_submitted' => 'bg-blue-50 text-blue-900 border-2 border-blue-300 hover:bg-blue-100 hover:border-blue-500 shadow-sm',
             'enquiry_done' => 'bg-purple-50 text-purple-900 border-2 border-purple-300 hover:bg-purple-100 hover:border-purple-500 shadow-sm',
-            'under_further_verification' => 'bg-emerald-50 text-emerald-950 border-2 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-500 shadow-sm',
+            'under_further_verification' => 'bg-teal-50 text-teal-950 border-2 border-teal-300 hover:bg-teal-100 hover:border-teal-500 shadow-sm',
+            'accepted_applications' => 'bg-emerald-50 text-emerald-950 border-2 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-500 shadow-sm',
             default => 'bg-slate-50 text-slate-900 border-2 border-slate-300 hover:bg-slate-100 shadow-sm',
         };
     }
@@ -352,7 +405,8 @@ class PriorityAppList extends Component
             'under_reverted' => $isActive ? 'bg-white text-amber-900 shadow-md' : 'bg-amber-200 text-amber-950 border border-amber-400',
             'under_submitted' => $isActive ? 'bg-white text-blue-900 shadow-md' : 'bg-blue-200 text-blue-950 border border-blue-300',
             'enquiry_done' => $isActive ? 'bg-white text-purple-900 shadow-md' : 'bg-purple-200 text-purple-950 border border-purple-300',
-            'under_further_verification' => $isActive ? 'bg-white text-emerald-900 shadow-md' : 'bg-emerald-200 text-emerald-950 border border-emerald-300',
+            'under_further_verification' => $isActive ? 'bg-white text-teal-900 shadow-md' : 'bg-teal-200 text-teal-950 border border-teal-300',
+            'accepted_applications' => $isActive ? 'bg-white text-emerald-900 shadow-md' : 'bg-emerald-200 text-emerald-950 border border-emerald-300',
             default => $isActive ? 'bg-white text-slate-900 shadow-md' : 'bg-slate-200 text-slate-900 border border-slate-300',
         };
     }
@@ -366,6 +420,7 @@ class PriorityAppList extends Component
             'under_rejected' => "Process Rejected ({$count})",
             'enquiry_done' => "Process Enquiry ({$count})",
             'under_further_verification' => "Process Verification ({$count})",
+            'accepted_applications' => "Process Accepted ({$count})",
             default => "Process Selected ({$count})",
         };
     }
@@ -398,7 +453,8 @@ class PriorityAppList extends Component
             in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50',
             $roleId === 10 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50',
             in_array($roleId, [13, 15]) => 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/50',
-            in_array($roleId, [11, 17, 18]) => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50',
+            in_array($roleId, [11, 17]) => 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900/50',
+            $roleId === 18 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50',
             default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300',
         };
     }
