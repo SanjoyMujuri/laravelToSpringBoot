@@ -48,6 +48,11 @@ class PriorityAppList extends Component
     public string $currentDocMaxSize = '';
     public string $currentDocExtensions = '';
 
+    // Location maps
+    public array $districtsMap = [];
+    public array $blocksMap = [];
+    public array $gpsMap = [];
+
     protected PriorityAppService $priorityAppService;
 
     public function boot(PriorityAppService $priorityAppService)
@@ -58,6 +63,42 @@ class PriorityAppList extends Component
     public function mount()
     {
         $this->activeTab = 'under_submitted';
+        $this->loadLocationMaps();
+    }
+
+    private function getMasterDataArray(string $filename): array
+    {
+        return \Illuminate\Support\Facades\Cache::rememberForever('master_data_json_' . $filename, function () use ($filename) {
+            $filePath = public_path('js/master-data/' . $filename);
+            if (!file_exists($filePath)) {
+                $filePath = base_path('public/js/master-data/' . $filename);
+                if (!file_exists($filePath)) return [];
+            }
+            $content = file_get_contents($filePath);
+            $startPos = strpos($content, '[');
+            $endPos = strrpos($content, ']');
+            if ($startPos === false || $endPos === false) return [];
+            $js = substr($content, $startPos, $endPos - $startPos + 1);
+            $json = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $js);
+            $json = preg_replace('/,\s*([}\]])/', '$1', $json);
+            $json = preg_replace('!/\*.*?\*/!s', '', $json);
+            $json = preg_replace('!//.*?[\r\n]!', '', $json);
+            $decoded = json_decode($json, true);
+            return is_array($decoded) ? $decoded : [];
+        });
+    }
+
+    protected function loadLocationMaps(): void
+    {
+        try {
+            foreach ($this->getMasterDataArray('districts.js') as $d) $this->districtsMap[$d['id']] = strtoupper($d['text']);
+            foreach ($this->getMasterDataArray('blocks.js') as $b) $this->blocksMap[$b['id']] = strtoupper($b['text']);
+            foreach ($this->getMasterDataArray('ulbs.js') as $u) $this->blocksMap[$u['id']] = strtoupper($u['text']);
+            foreach ($this->getMasterDataArray('gps.js') as $g) $this->gpsMap[$g['id']] = strtoupper($g['text']);
+            foreach ($this->getMasterDataArray('ulb_wards.js') as $w) $this->gpsMap[$w['id']] = strtoupper($w['text']);
+        } catch (\Exception $e) {
+            Log::error('Error loading location maps: ' . $e->getMessage());
+        }
     }
 
     #[On('filtersApplied')]
@@ -286,6 +327,9 @@ class PriorityAppList extends Component
             'applications' => $applications,
             'tabCounts' => $tabCounts,
             'tabMap' => $tabMap,
+            'districtsMap' => $this->districtsMap,
+            'blocksMap' => $this->blocksMap,
+            'gpsMap' => $this->gpsMap,
         ]);
     }
 }

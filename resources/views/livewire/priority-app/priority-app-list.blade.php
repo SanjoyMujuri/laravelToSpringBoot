@@ -1,46 +1,75 @@
-<div class="w-full space-y-6">
+<div class="w-full space-y-6 relative">
+    <!-- Full Page Loader -->
+    <x-full-page-loader wire:target="search, switchTab, perPage, openActionModal, viewDetails, submitAction, selectAll" />
+
     <!-- Header Section -->
-    <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 text-white rounded-xl shadow-lg p-6 mb-6">
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+            <div class="p-2.5 bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-xl shadow-md shadow-orange-500/20 shrink-0">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            </div>
             <div>
-                <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Priority Application Processing</h1>
-                <p class="text-blue-100 text-sm mt-1">Manage and process Annapurna Bhandar applications by verification stage and location</p>
+                <h1 class="text-xl font-bold text-gray-900 dark:text-white">
+                    Priority Application Processing
+                </h1>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
+                    অন্নপূর্ণা ভাণ্ডার প্রায়োরিটি আবেদন প্রসেসিং ও তালিকা
+                </p>
             </div>
-            <div class="flex items-center space-x-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-lg border border-white/20">
-                <span class="text-xs uppercase tracking-wider font-semibold text-blue-200">Active Tab:</span>
-                <span class="font-bold text-amber-300 text-sm">{{ $tabMap[$activeTab]['name'] ?? 'Processing' }}</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="hidden sm:flex items-center space-x-2 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-1.5 rounded-lg border border-orange-200/60 dark:border-orange-900/50 text-xs">
+                <span class="font-medium text-amber-700 dark:text-amber-400">Active Tab:</span>
+                <span class="font-bold text-amber-900 dark:text-amber-200">{{ $tabMap[$activeTab]['name'] ?? 'Processing' }}</span>
             </div>
+            <x-form.back-button :url="route('dashboard')" />
         </div>
     </div>
 
     <!-- Top LGD Master Filter Component -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-        <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-4 flex items-center gap-2">
-            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-            </svg>
-            Location Filter Criteria
-        </h2>
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-orange-100/60 dark:border-gray-700 p-5">
+        <div class="flex items-center gap-2 mb-4">
+            <div class="p-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <h2 class="text-xs font-bold text-gray-800 dark:text-gray-200 uppercase tracking-wider">
+                Location Filter Criteria / অবস্থান ফিল্টার
+            </h2>
+        </div>
         @livewire('filter-lgd-master', ['button_show' => true])
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="border-b border-slate-200 bg-slate-50/50 p-2 overflow-x-auto">
+    <!-- Main Content Card -->
+    <div class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-2xl overflow-hidden">
+        <!-- Navigation Tabs Bar -->
+        <div class="border-b border-orange-100/60 dark:border-gray-700 bg-amber-50/20 dark:bg-gray-900/30 p-2 overflow-x-auto">
             <nav class="flex space-x-2 min-w-max" aria-label="Tabs">
                 @foreach ($tabMap as $key => $tab)
                     @php
                         $isActive = $activeTab === $key;
                         $count = $tabCounts[$key] ?? 0;
+                        $tabStyle = match ($key) {
+                            'under_rejected' => $isActive ? 'bg-red-600 text-white shadow-md shadow-red-500/20' : 'text-slate-600 hover:text-red-600 hover:bg-red-50 dark:text-gray-300 dark:hover:bg-gray-700',
+                            'under_reverted' => $isActive ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:text-orange-600 hover:bg-orange-50 dark:text-gray-300 dark:hover:bg-gray-700',
+                            'under_submitted' => $isActive ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:text-blue-600 hover:bg-blue-50 dark:text-gray-300 dark:hover:bg-gray-700',
+                            'enquiry_done' => $isActive ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20' : 'text-slate-600 hover:text-purple-600 hover:bg-purple-50 dark:text-gray-300 dark:hover:bg-gray-700',
+                            'under_further_verification' => $isActive ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' : 'text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 dark:text-gray-300 dark:hover:bg-gray-700',
+                            default => $isActive ? 'bg-amber-600 text-white shadow-md shadow-amber-500/20' : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50 dark:text-gray-300 dark:hover:bg-gray-700',
+                        };
                     @endphp
                     <button
                         type="button"
                         wire:click="switchTab('{{ $key }}')"
-                        class="px-4 py-3 font-medium text-sm rounded-lg transition-all duration-150 flex items-center space-x-2.5 {{ $isActive ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:text-blue-600 hover:bg-slate-100' }}"
+                        class="px-4 py-2.5 font-bold text-xs rounded-xl transition-all duration-200 flex items-center space-x-2.5 {{ $tabStyle }}"
                     >
                         <span>{{ $tab['name'] }}</span>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-full {{ $isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700' }}">
+                        <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full {{ $isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-gray-700 text-slate-700 dark:text-gray-200' }}">
                             {{ number_format($count) }}
                         </span>
                     </button>
@@ -48,21 +77,36 @@
             </nav>
         </div>
 
-        <!-- Toolbar & Controls -->
-        <div class="p-4 sm:p-5 border-b border-slate-200 bg-white">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <!-- Left Summary Info -->
-                <div class="text-xs text-slate-600 font-medium flex items-center space-x-1.5">
-                    <span>Showing <strong class="text-slate-900 font-semibold">{{ $applications->firstItem() ?? 0 }}</strong> to <strong class="text-slate-900 font-semibold">{{ $applications->lastItem() ?? 0 }}</strong> of <strong class="text-slate-900 font-semibold">{{ number_format($applications->total()) }}</strong> applications</span>
+        <!-- Integrated Header & Toolbar -->
+        <div class="px-6 py-4 border-b border-orange-100/60 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <!-- Search Input Group -->
+                <div class="group/search flex items-center w-full md:w-96 rounded-full border border-orange-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm hover:shadow-md hover:border-amber-300 dark:hover:border-amber-700 focus-within:border-amber-400 dark:focus-within:border-amber-500 focus-within:shadow-md outline-none transition-all duration-300">
+                    <div class="pl-4 flex items-center pointer-events-none shrink-0">
+                        <svg class="h-4 w-4 text-amber-500 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <input
+                        type="text"
+                        wire:model.live.debounce.400ms="search"
+                        placeholder="Search App ID, Name, Mobile, Aadhaar..."
+                        class="flex-grow min-w-0 px-3 py-2 text-xs bg-transparent text-gray-800 dark:text-white placeholder-gray-400 border-0 focus:ring-0 focus:outline-none outline-none"
+                    />
+                    @if(!empty($search))
+                        <button type="button" wire:click="$set('search', '')" class="pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 font-bold">
+                            &times;
+                        </button>
+                    @endif
                 </div>
 
-                <!-- Right Side Actions & Per Page -->
+                <!-- Right Side Actions & Per Page & Counters -->
                 <div class="flex flex-wrap items-center gap-3">
                     @if (count($selectedFamilyIds) > 0)
                         <button
                             type="button"
                             wire:click="openActionModal"
-                            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg shadow-sm hover:shadow transition-all flex items-center space-x-2"
+                            class="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20 transition-all flex items-center space-x-2 animate-pulse"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -71,107 +115,148 @@
                         </button>
                     @endif
 
-                    <div class="flex items-center space-x-2">
-                        <label for="perPageSelect" class="text-xs text-slate-500 font-medium">Show:</label>
-                        <select id="perPageSelect" wire:model.live="perPage" class="py-1.5 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
-                            <option value="10">10</option>
-                            <option value="25">25</option>
-                            <option value="50">50</option>
-                            <option value="100">100</option>
-                        </select>
+                    <!-- Rows Per Page -->
+                    <div class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+                        <span class="font-medium text-gray-500 dark:text-gray-400">Rows:</span>
+                        <div class="relative inline-block">
+                            <select wire:model.live="perPage"
+                                class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
+                                @foreach ([10, 25, 50, 100] as $n)
+                                    <option value="{{ $n }}">{{ $n }}</option>
+                                @endforeach
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none text-amber-600 dark:text-amber-500">
+                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Counter Badge -->
+                    <div class="bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 px-3 py-1.5 rounded-lg text-xs font-semibold border border-orange-200/50 dark:border-orange-900/50 shadow-sm flex items-center gap-1.5 shrink-0">
+                        <span class="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
+                        Showing <span>{{ $applications->firstItem() ?? 0 }}</span>–<span>{{ $applications->lastItem() ?? 0 }}</span>
+                        of <span class="text-amber-900 dark:text-amber-200 font-bold">{{ number_format($applications->total()) }}</span>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Data Table -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-slate-600">
-                <thead class="bg-slate-50 text-xs text-slate-700 uppercase font-semibold border-b border-slate-200">
-                    <tr>
-                        <th scope="col" class="p-4 w-10">
+        <div class="overflow-x-auto w-full">
+            <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750">
+                <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
+                    <tr class="bg-[#9a3412] dark:bg-amber-900">
+                        <th scope="col" class="p-4 w-10 text-center">
                             <input
                                 type="checkbox"
                                 wire:model.live="selectAll"
-                                class="w-4 h-4 text-blue-600 bg-slate-100 border-slate-300 rounded focus:ring-blue-500 focus:ring-2"
+                                class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                                style="accent-color: #ea580c; width: 1.15rem; height: 1.15rem;"
                             />
                         </th>
-                        <th scope="col" class="py-3 px-4">Application ID</th>
-                        <th scope="col" class="py-3 px-4">Applicant Name</th>
-                        <th scope="col" class="py-3 px-4">Mobile No</th>
-                        <th scope="col" class="py-3 px-4">Aadhaar No</th>
-                        <th scope="col" class="py-3 px-4">EPIC No</th>
-                        <th scope="col" class="py-3 px-4 w-64 max-w-[260px]">Address</th>
-                        <th scope="col" class="py-3 px-4">Status</th>
-                        <th scope="col" class="py-3 px-4 text-center">Actions</th>
+                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Application ID</th>
+                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Applicant Name</th>
+                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Mobile & Aadhaar</th>
+                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">EPIC No</th>
+                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Location & Address</th>
+                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Status</th>
+                        <th scope="col" class="px-5 py-3.5 text-center whitespace-nowrap">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200">
+                <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
                     @forelse ($applications as $app)
                         @php
                             $familyIdStr = (string) $app->family_id;
                             $isSelected = in_array($familyIdStr, $selectedFamilyIds);
                             $appSerialNo = str_pad($app->created_by_dist_code ?? '00', 3, '0', STR_PAD_LEFT) . ($app->app_serial ?? '—');
+                            $distName = $districtsMap[$app->lgd_district_code] ?? $app->lgd_district_code;
+                            $blockName = $blocksMap[$app->lgd_block_mc_code] ?? $app->lgd_block_mc_code;
+                            $gpName = $gpsMap[$app->lgd_gp_ward_code] ?? $app->lgd_gp_ward_code;
                         @endphp
-                        <tr class="hover:bg-slate-50/80 transition-colors {{ $isSelected ? 'bg-blue-50/50' : '' }}">
-                            <td class="p-4 w-10">
+                        <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150 {{ $isSelected ? 'bg-amber-50/60 dark:bg-amber-950/20' : '' }}">
+                            <td class="p-4 w-10 text-center">
                                 <input
                                     type="checkbox"
                                     value="{{ $familyIdStr }}"
                                     wire:model.live="selectedFamilyIds"
-                                    class="w-4 h-4 text-blue-600 bg-slate-100 border-slate-300 rounded focus:ring-blue-500 focus:ring-2"
+                                    class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                                    style="accent-color: #ea580c; width: 1.15rem; height: 1.15rem;"
                                 />
                             </td>
-                            <td class="py-3 px-4 font-mono font-semibold text-blue-700">
-                                {{ $appSerialNo }}
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                <span class="font-mono text-xs font-bold text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-md border border-amber-200/70 dark:border-amber-900/40 inline-block shadow-xs">
+                                    {{ $appSerialNo }}
+                                </span>
                             </td>
-                            <td class="py-3 px-4">
-                                <div class="font-medium text-slate-900">{{ $app->member_name ?? 'N/A' }}</div>
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                <div class="font-bold text-slate-800 dark:text-gray-150 text-sm">{{ $app->member_name ?? 'N/A' }}</div>
                                 @if ($app->is_hof)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800 border border-amber-200 mt-0.5">
-                                        HOF
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800 mt-1">
+                                        HOF / প্রধান
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3 px-4 font-mono text-xs text-slate-700">
-                                {{ $app->mobile_no ?? '—' }}
-                            </td>
-                            <td class="py-3 px-4 font-mono text-xs text-slate-700">
-                                {{ $app->aadhaar_no ? 'xxxx-xxxx-' . substr($app->aadhaar_no, -4) : '—' }}
-                            </td>
-                            <td class="py-3 px-4 font-mono text-xs text-slate-700">
-                                {{ $app->epic_no ?? '—' }}
-                            </td>
-                            <td class="py-3 px-4 w-64 max-w-[260px]">
-                                <div class="text-xs font-medium text-slate-800 line-clamp-2 leading-relaxed" title="{{ $app->address ?? '—' }}">
-                                    {{ $app->address ?? '—' }}
+                            <td class="px-5 py-4 whitespace-nowrap space-y-1">
+                                <div class="text-xs text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
+                                    <span>📱</span>
+                                    <span>{{ $app->mobile_no ?? 'N/A' }}</span>
                                 </div>
-                                <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">{{ $app->area_type ?? '—' }}</div>
+                                <div class="text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                    <span>🪪</span>
+                                    <span>{{ $app->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($app->aadhaar_no) : 'N/A' }}</span>
+                                </div>
                             </td>
-                            <td class="py-3 px-4">
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                @if (!empty($app->epic_no))
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800/50 shadow-xs">
+                                        {{ $app->epic_no }}
+                                    </span>
+                                @else
+                                    <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4 text-xs max-w-xs whitespace-normal break-words">
+                                <div class="font-semibold text-slate-800 dark:text-gray-200">
+                                    {{ $distName ?: '—' }}
+                                </div>
+                                <div class="text-[11px] text-slate-500 dark:text-gray-400 font-medium mt-0.5">
+                                    {{ $blockName ? $blockName . ' - ' : '' }}{{ $gpName ?: '' }}
+                                </div>
+                                @if (!empty($app->address))
+                                    <div class="text-[11px] text-slate-500 dark:text-gray-400 truncate mt-0.5" title="{{ $app->address }}">
+                                        {{ $app->address }}
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4 whitespace-nowrap">
                                 @php
                                     $roleId = (int) ($app->next_level_role_id ?? 0);
                                     $badgeStyle = match (true) {
-                                        $roleId < 0 => 'bg-red-100 text-red-800 border-red-200',
-                                        in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'bg-orange-100 text-orange-800 border-orange-200',
-                                        $roleId === 10 => 'bg-blue-100 text-blue-800 border-blue-200',
-                                        in_array($roleId, [13, 15]) => 'bg-indigo-100 text-indigo-800 border-indigo-200',
-                                        in_array($roleId, [11, 17, 18]) => 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                                        default => 'bg-slate-100 text-slate-700 border-slate-200',
+                                        $roleId < 0 => 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/50',
+                                        in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50',
+                                        $roleId === 10 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50',
+                                        in_array($roleId, [13, 15]) => 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/50',
+                                        in_array($roleId, [11, 17, 18]) => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50',
+                                        default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300',
                                     };
                                 @endphp
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border {{ $badgeStyle }}">
-                                   ({{ $app->application_status ?? 'STATUS' }})
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs {{ $badgeStyle }}">
+                                   {{ $app->application_status ?? 'STATUS' }}
                                 </span>
                             </td>
-                            <td class="py-3 px-4 text-center">
-                                <div class="flex items-center justify-center space-x-2">
+                            <td class="px-5 py-4 whitespace-nowrap text-center">
+                                <div class="flex items-center justify-center gap-2">
                                     <button
                                         type="button"
                                         wire:click="openActionModal('{{ $familyIdStr }}')"
-                                        class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-medium transition-all shadow-xs"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none"
                                     >
-                                        Action
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        <span>Action</span>
                                     </button>
 
                                     <button
@@ -179,30 +264,31 @@
                                         wire:click="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})"
                                         wire:loading.attr="disabled"
                                         wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})"
-                                        class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 disabled:opacity-50"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75"
                                     >
                                         <svg wire:loading.remove wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                         </svg>
-                                        <svg wire:loading wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})" class="animate-spin w-3.5 h-3.5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg wire:loading wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})" class="animate-spin w-3.5 h-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
-                                        <span>View Details</span>
+                                        <span wire:loading.remove wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})">View Details</span>
+                                        <span wire:loading wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})">Loading...</span>
                                     </button>
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-12 text-center text-slate-500 bg-slate-50/50">
+                            <td colspan="8" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400 bg-slate-50/50 dark:bg-gray-900/30">
                                 <div class="flex flex-col items-center justify-center space-y-3">
-                                    <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-12 h-12 text-amber-300 dark:text-amber-600/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>
-                                    <span class="text-base font-medium text-slate-600">No applications found under <strong>{{ $tabMap[$activeTab]['name'] ?? '' }}</strong> tab</span>
-                                    <p class="text-xs text-slate-400">Try adjusting your location filters or search criteria.</p>
+                                    <span class="text-sm font-bold text-slate-700 dark:text-gray-300">No applications found under <strong>{{ $tabMap[$activeTab]['name'] ?? '' }}</strong> tab</span>
+                                    <p class="text-xs text-slate-400">Try adjusting your location filters or search query.</p>
                                 </div>
                             </td>
                         </tr>
@@ -212,22 +298,21 @@
         </div>
 
         <!-- Pagination Footer -->
-        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="text-xs text-slate-600 font-medium">
-                Showing <span class="font-bold text-slate-900">{{ $applications->firstItem() ?? 0 }}</span> to <span class="font-bold text-slate-900">{{ $applications->lastItem() ?? 0 }}</span> of <span class="font-bold text-slate-900">{{ number_format($applications->total()) }}</span> results
+        @if ($applications->hasPages())
+            <div class="px-6 py-4 border-t border-orange-100/60 dark:border-gray-700 bg-amber-50/20 dark:bg-gray-900/30 flex justify-center">
+                <div class="text-xs">
+                    {{ $applications->links() }}
+                </div>
             </div>
-            <div class="flex-1 flex justify-end">
-                {{ $applications->links() }}
-            </div>
-        </div>
+        @endif
     </div>
 
     <!-- Action Modal -->
     @if ($showActionModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden transform transition-all">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-gray-700 max-w-lg w-full overflow-hidden transform transition-all">
                 <!-- Modal Header -->
-                <div class="bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-4 text-white flex justify-between items-center">
+                <div class="bg-gradient-to-r from-blue-700 to-indigo-800 px-6 py-4 text-white flex justify-between items-center">
                     <div>
                         <h3 class="text-lg font-bold">Process Application Action</h3>
                         <p class="text-xs text-blue-100 mt-0.5">Active Tab: <span class="font-semibold text-amber-300">{{ $tabMap[$activeTab]['name'] ?? '' }}</span></p>
@@ -237,17 +322,18 @@
 
                 <!-- Modal Form Body -->
                 <div class="p-6 space-y-5">
-                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
-                        Selected Applications: <strong class="text-blue-900">{{ count($selectedFamilyIds) }}</strong> application(s)
+                    <div class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 rounded-xl p-3.5 text-xs text-blue-800 dark:text-blue-300 flex items-center justify-between">
+                        <span>Selected Applications:</span>
+                        <strong class="text-blue-900 dark:text-blue-200 font-extrabold text-sm">{{ count($selectedFamilyIds) }} item(s)</strong>
                     </div>
 
                     <!-- Action Dropdown -->
                     <div>
-                        <label for="actionTypeSelect" class="block text-sm font-medium text-slate-700 mb-1.5">Action Status <span class="text-red-500">*</span></label>
+                        <label for="actionTypeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-gray-300 mb-1.5">Action Status <span class="text-red-500">*</span></label>
                         <select
                             id="actionTypeSelect"
                             wire:model="actionType"
-                            class="w-full py-2.5 px-3 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            class="w-full py-2.5 px-3 bg-white dark:bg-gray-900 border border-slate-300 dark:border-gray-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:text-white"
                         >
                             <option value="Verified">Verified</option>
                             <option value="Rejected">Rejected</option>
@@ -257,31 +343,31 @@
 
                     <!-- Remarks Textarea -->
                     <div>
-                        <label for="actionRemarks" class="block text-sm font-medium text-slate-700 mb-1.5">Remarks / Reason <span class="text-red-500">*</span></label>
+                        <label for="actionRemarks" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-gray-300 mb-1.5">Remarks / Reason <span class="text-red-500">*</span></label>
                         <textarea
                             id="actionRemarks"
                             wire:model="remarks"
                             rows="4"
                             placeholder="Enter detailed verification or rejection remarks..."
-                            class="w-full p-3 bg-white border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            class="w-full p-3 bg-white dark:bg-gray-900 border border-slate-300 dark:border-gray-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:text-white"
                         ></textarea>
                         @error('remarks') <span class="text-xs text-red-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
                 </div>
 
                 <!-- Modal Footer -->
-                <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end space-x-3">
+                <div class="bg-slate-50 dark:bg-gray-900/50 px-6 py-4 border-t border-slate-200 dark:border-gray-700 flex justify-end space-x-3">
                     <button
                         type="button"
                         wire:click="$set('showActionModal', false)"
-                        class="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium text-sm rounded-lg transition-all"
+                        class="px-4 py-2 bg-white dark:bg-gray-800 border border-slate-300 dark:border-gray-600 hover:bg-slate-100 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl transition-all"
                     >
                         Cancel
                     </button>
                     <button
                         type="button"
                         wire:click="submitAction"
-                        class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-lg shadow-sm transition-all flex items-center space-x-2"
+                        class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-2"
                     >
                         <span>Submit Action</span>
                     </button>
