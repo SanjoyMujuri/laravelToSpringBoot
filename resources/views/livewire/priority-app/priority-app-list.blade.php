@@ -177,11 +177,17 @@
                                     <button
                                         type="button"
                                         wire:click="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})"
-                                        class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 shadow-xs"
+                                        wire:loading.attr="disabled"
+                                        wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})"
+                                        class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 disabled:opacity-50"
                                     >
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg wire:loading.remove wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <svg wire:loading wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})" class="animate-spin w-3.5 h-3.5 text-slate-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
                                         <span>View Details</span>
                                     </button>
@@ -285,125 +291,8 @@
     @endif
 
     <!-- Preview Modal -->
-    @if ($showPreviewModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full overflow-hidden max-h-[90vh] flex flex-col">
-                <!-- Modal Header -->
-                <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center shrink-0">
-                    <div>
-                        <h3 class="text-lg font-bold">Application Details Preview</h3>
-                        <p class="text-xs text-slate-400">View complete family profile & member information</p>
-                    </div>
-                    <button type="button" wire:click="$set('showPreviewModal', false)" class="text-slate-400 hover:text-white text-2xl font-bold focus:outline-none">&times;</button>
-                </div>
+    @include('livewire.process-application.partials.application-preview-modal')
 
-                <!-- Modal Body -->
-                <div class="p-6 overflow-y-auto space-y-6 flex-1">
-                    @if ($loadingPreview)
-                        <div class="py-12 flex flex-col items-center justify-center space-y-3">
-                            <svg class="w-8 h-8 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            <span class="text-sm font-medium text-slate-600">Loading application details...</span>
-                        </div>
-                    @elseif (!empty($previewData['family']))
-                        @php
-                            $fam = $previewData['family'];
-                            $mems = $previewData['members'] ?? [];
-                            $serialNo = str_pad($fam->created_by_dist_code ?? '00', 3, '0', STR_PAD_LEFT) . ($fam->app_serial ?? '');
-                        @endphp
-
-                        <!-- Basic Information Card -->
-                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
-                            <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wider border-b border-slate-200 pb-2">Application Metadata</h4>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
-                                <div>
-                                    <span class="text-slate-500 block">Application Serial:</span>
-                                    <strong class="text-blue-700 font-mono text-sm">{{ $serialNo }}</strong>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 block">Current Status:</span>
-                                    <strong class="text-slate-800">{{ $fam->application_status ?? 'N/A' }} (Role ID: {{ $fam->next_level_role_id }})</strong>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 block">Area Type:</span>
-                                    <strong class="text-slate-800 uppercase">{{ $fam->area_type ?? 'N/A' }}</strong>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 block">District Name:</span>
-                                    <strong class="text-slate-800">{{ $previewData['district_name'] }}</strong>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 block">Block / Municipality:</span>
-                                    <strong class="text-slate-800">{{ $previewData['block_name'] ?? $previewData['ulb_name'] }}</strong>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 block">GP / Ward:</span>
-                                    <strong class="text-slate-800">{{ $previewData['gp_name'] ?? $previewData['ward_name'] }}</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Family Members Table -->
-                        <div class="space-y-3">
-                            <h4 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Family Members ({{ count($mems) }})</h4>
-                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                                <table class="w-full text-left text-xs text-slate-600">
-                                    <thead class="bg-slate-100 text-slate-700 uppercase font-semibold">
-                                        <tr>
-                                            <th class="py-2.5 px-3">Member Name</th>
-                                            <th class="py-2.5 px-3">Relation / HOF</th>
-                                            <th class="py-2.5 px-3">Gender / DOB</th>
-                                            <th class="py-2.5 px-3">Aadhaar No</th>
-                                            <th class="py-2.5 px-3">Mobile No</th>
-                                            <th class="py-2.5 px-3">Applying Annapurna</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-200 bg-white">
-                                        @foreach ($mems as $m)
-                                            <tr>
-                                                <td class="py-2.5 px-3 font-medium text-slate-900">{{ $m->member_name }}</td>
-                                                <td class="py-2.5 px-3">
-                                                    {{ $m->relation_with_head_of_family ?? '—' }}
-                                                    @if ($m->is_hof)
-                                                        <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">HOF</span>
-                                                    @endif
-                                                </td>
-                                                <td class="py-2.5 px-3">{{ $m->gender ?? '—' }} / {{ $m->date_of_birth ?? '—' }}</td>
-                                                <td class="py-2.5 px-3 font-mono">{{ $m->aadhaar_no ?? '—' }}</td>
-                                                <td class="py-2.5 px-3">{{ $m->mobile_no ?? '—' }}</td>
-                                                <td class="py-2.5 px-3">
-                                                    @if ($m->applying_for_annapurna_bhandar)
-                                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded">YES</span>
-                                                    @else
-                                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 rounded">NO</span>
-                                                    @endif
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    @else
-                        <div class="py-12 text-center text-slate-500">
-                            Failed to load details or application record does not exist.
-                        </div>
-                    @endif
-                </div>
-
-                <!-- Modal Footer -->
-                <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end shrink-0">
-                    <button
-                        type="button"
-                        wire:click="$set('showPreviewModal', false)"
-                        class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-medium text-sm rounded-lg transition-all"
-                    >
-                        Close Preview
-                    </button>
-                </div>
-            </div>
-        </div>
-    @endif
+    <!-- Global Upload Modal for Document View -->
+    @include('livewire.annapurna.global-upload-modal')
 </div>
