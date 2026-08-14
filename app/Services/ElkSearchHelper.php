@@ -206,6 +206,9 @@ class ElkSearchHelper
                                 'aadhaar_no' => $member['aadhaar_no'] ?? $member['aadhaar'] ?? 'N/A',
                                 'mobile_no' => $member['mobile_no'] ?? $member['mobile'] ?? 'N/A',
                                 'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
+                                'next_level_role_id' => $member['next_level_role_id'] ?? $source['next_level_role_id'] ?? null,
+                                'is_deleted' => (bool) ($member['is_deleted'] ?? $source['is_deleted'] ?? false),
+                                'applying_for_annapurna_bhandar' => isset($member['applying_for_annapurna_bhandar']) ? (bool)$member['applying_for_annapurna_bhandar'] : (isset($source['applying_for_annapurna_bhandar']) ? (bool)$source['applying_for_annapurna_bhandar'] : true),
                             ];
                         }
                     } else {
@@ -229,6 +232,9 @@ class ElkSearchHelper
                             'aadhaar_no' => $source['aadhaar_no'] ?? $source['aadhaarno'] ?? 'N/A',
                             'mobile_no' => $source['mobile_no'] ?? $source['mobileno'] ?? 'N/A',
                             'created_at' => isset($source['created_at']) && $source['created_at'] ? date('d-m-Y h:i A', strtotime($source['created_at'])) : 'N/A',
+                            'next_level_role_id' => $source['next_level_role_id'] ?? $source['nextlevelroleid'] ?? null,
+                            'is_deleted' => (bool) ($source['is_deleted'] ?? $source['isdeleted'] ?? false),
+                            'applying_for_annapurna_bhandar' => isset($source['applying_for_annapurna_bhandar']) ? (bool)$source['applying_for_annapurna_bhandar'] : true,
                         ];
                     }
                 }
@@ -268,8 +274,13 @@ class ElkSearchHelper
                 if ($type === 'application_id') {
                     $query = DB::connection($connName)->table('dbt_apy.family_members as fm')
                         ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
-                        ->where('fm.is_deleted', false)
-                        ->where('f.is_deleted', false);
+                        ->where(function ($q) {
+                            $q->where('fm.is_deleted', false)
+                                ->orWhere(function ($subQ) {
+                                    $subQ->where('fm.is_deleted', true)
+                                        ->where('fm.next_level_role_id', 30);
+                                });
+                        });
 
                     if ($district) {
                         $query->where('f.lgd_district_code', $district);
@@ -284,7 +295,7 @@ class ElkSearchHelper
                         'f.id as family_id',
                         'f.app_serial',
                         'fm.family_serial',
-                        'f.head_of_family_id',
+                        'fm.head_of_family_id',
                         'f.lgd_block_mc_code',
                         'f.lgd_gp_ward_code',
                         'f.lgd_district_code',
@@ -292,6 +303,11 @@ class ElkSearchHelper
                         'fm.member_name',
                         'fm.aadhaar_no',
                         'fm.mobile_no',
+                        'fm.next_level_role_id',
+                        'fm.is_deleted',
+                        'fm.applying_for_annapurna_bhandar',
+                        'fm.detail_status',
+                        'fm.july_payment',
                         'f.created_at'
                     )->orderBy('f.created_at', 'desc')->get();
 
@@ -308,8 +324,19 @@ class ElkSearchHelper
                             'fm.aadhaar_no',
                             'fm.lgd_district_code',
                             'fm.family_id',
+                            'fm.next_level_role_id',
+                            'fm.is_deleted',
+                            'fm.applying_for_annapurna_bhandar',
+                            'fm.detail_status',
+                            'fm.july_payment',
                         ])
-                        ->where('fm.is_deleted', false);
+                        ->where(function ($q) {
+                            $q->where('fm.is_deleted', false)
+                                ->orWhere(function ($subQ) {
+                                    $subQ->where('fm.is_deleted', true)
+                                        ->where('fm.next_level_role_id', 30);
+                                });
+                        });
 
                     if ($district) {
                         $query->where('fm.lgd_district_code', $district);
@@ -333,12 +360,19 @@ class ElkSearchHelper
                         $familyIds = collect($dbResults)->pluck('family_id')->filter()->unique()->values()->toArray();
                         $familiesMap = [];
                         if (!empty($familyIds)) {
+                            $deletedRole30Families = DB::connection($connName)->table('dbt_apy.family_members')
+                                ->whereIn('family_id', $familyIds)
+                                ->where('next_level_role_id', 30)
+                                ->where('is_deleted', true)
+                                ->pluck('family_id')
+                                ->toArray();
+
                             $familiesData = DB::connection($connName)->table('dbt_apy.families')
                                 ->select('id', 'app_serial', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'lgd_district_code', 'created_at')
                                 ->whereIn('id', $familyIds)
-                                ->where('is_deleted', false)
                                 ->get();
                             foreach ($familiesData as $fd) {
+                                $fd->has_deleted_role30_in_family = in_array($fd->id, $deletedRole30Families);
                                 $familiesMap[$fd->id] = $fd;
                             }
                         }
@@ -397,17 +431,23 @@ class ElkSearchHelper
             $familyData = $familiesMap ? ($familiesMap[$familyId] ?? null) : $row;
             $formatted[] = [
                 'family_id' => $familyId,
-                'member_id' => $row->member_id,
+                'member_id' => $row->member_id ?? null,
                 'lgd_district_code' => $familyData->lgd_district_code ?? $row->lgd_district_code ?? $district,
                 'lgd_block_mc_code' => $familyData->lgd_block_mc_code ?? null,
                 'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
                 'app_serial' => $familyData->app_serial ?? 'N/A',
                 'family_serial' => $familyData->family_serial ?? null,
                 'head_of_family_id' => $familyData->head_of_family_id ?? null,
-                'name' => $row->member_name ?? 'N/A',
+                'name' => $row->member_name ?? $row->name ?? 'N/A',
                 'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
                 'mobile_no' => $row->mobile_no ?? 'N/A',
                 'created_at' => isset($familyData->created_at) && $familyData->created_at ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : 'N/A',
+                'next_level_role_id' => $row->next_level_role_id ?? $familyData->next_level_role_id ?? null,
+                'is_deleted' => (bool) ($row->is_deleted ?? $familyData->is_deleted ?? false),
+                'applying_for_annapurna_bhandar' => isset($row->applying_for_annapurna_bhandar) ? (bool)$row->applying_for_annapurna_bhandar : (isset($familyData->applying_for_annapurna_bhandar) ? (bool)$familyData->applying_for_annapurna_bhandar : true),
+                'has_deleted_role30_in_family' => (bool) ($row->has_deleted_role30_in_family ?? $familyData->has_deleted_role30_in_family ?? false),
+                'detail_status' => $row->detail_status ?? $familyData->detail_status ?? null,
+                'july_payment' => $row->july_payment ?? $familyData->july_payment ?? null,
             ];
         }
         return $formatted;

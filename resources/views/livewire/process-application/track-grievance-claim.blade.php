@@ -279,6 +279,12 @@
                                 </th>
                                 <th scope="col" class="px-6 py-4 text-center whitespace-nowrap">
                                     <div class="flex items-center justify-center gap-2">
+                                        <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        Status
+                                    </div>
+                                </th>
+                                <th scope="col" class="px-6 py-4 text-center whitespace-nowrap">
+                                    <div class="flex items-center justify-center gap-2">
                                         <svg class="w-4 h-4 text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                                         Action
                                     </div>
@@ -286,6 +292,18 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200/80 dark:divide-gray-700/60 bg-white dark:bg-gray-800">
+                            @php
+                                $hasDeletedRole30ApyInFamily = [];
+                                foreach ($trackResult as $res) {
+                                    $rId = isset($res['next_level_role_id']) ? (int)$res['next_level_role_id'] : null;
+                                    $isDel = !empty($res['is_deleted']);
+                                    $isApy = !isset($res['applying_for_annapurna_bhandar']) || !empty($res['applying_for_annapurna_bhandar']);
+                                    $famId = $res['family_id'] ?? 'default';
+                                    if (($rId === 30 && $isDel && $isApy) || !empty($res['has_deleted_role30_in_family'])) {
+                                        $hasDeletedRole30ApyInFamily[$famId] = true;
+                                    }
+                                }
+                            @endphp
                             @foreach($trackResult as $index => $result)
                             @php
                                 $distPrefix = isset($result['lgd_district_code']) && $result['lgd_district_code'] ? str_pad($result['lgd_district_code'], 3, '0', STR_PAD_LEFT) : '';
@@ -321,7 +339,86 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    @php
+                                    $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
+                                    $dotClass = 'bg-gray-400';
+                                    $label = $result['status_label'] ?? '';
+
+                                    if ($label === 'Approved') {
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
+                                    } elseif ($label === 'Approved In Lot - Approved') {
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
+                                    } elseif (str_contains($label, 'Further Verification')) {
+                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                        $dotClass = 'bg-amber-500';
+                                    } elseif ($label === 'Approved In Lot - Enquiry Pending') {
+                                        $statusClass = 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800';
+                                        $dotClass = 'bg-purple-500';
+                                    } elseif ($label === 'Approved In Lot - Verification Pending') {
+                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
+                                        $dotClass = 'bg-teal-500';
+                                    } elseif ($label === 'Approved In Lot - Final Approval Pending') {
+                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
+                                        $dotClass = 'bg-indigo-500';
+                                    } elseif ($label === 'Approved In Lot - Reverted for Enquiry') {
+                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
+                                        $dotClass = 'bg-orange-500';
+                                    } elseif ($label === 'Enquiry Pending') {
+                                        $statusClass = 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400 dark:border-cyan-800';
+                                        $dotClass = 'bg-cyan-500';
+                                    } elseif ($label === 'Verification Pending') {
+                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
+                                        $dotClass = 'bg-teal-500';
+                                    } elseif ($label === 'Final Approval Pending') {
+                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
+                                        $dotClass = 'bg-indigo-500';
+                                    } elseif ($label === 'Reverted for Enquiry') {
+                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
+                                        $dotClass = 'bg-orange-500';
+                                    } elseif ($label === 'In Process') {
+                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                        $dotClass = 'bg-blue-500';
+                                    } elseif ($label === 'Rejected') {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    } elseif ($label === 'Not applied for AY') {
+                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                        $dotClass = 'bg-slate-400';
+                                    } elseif ($label === 'Payment Failed') {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    }
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs {{ $statusClass }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
+                                        {{ $label }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    @php
+                                        $roleId = isset($result['next_level_role_id']) ? (int)$result['next_level_role_id'] : null;
+                                        $isDeleted = !empty($result['is_deleted']);
+                                        $isApy = !isset($result['applying_for_annapurna_bhandar']) || !empty($result['applying_for_annapurna_bhandar']);
+
+                                        $isSelfRole30DeletedApy = ($roleId === 30 && $isDeleted && $isApy);
+                                        $famId = $result['family_id'] ?? 'default';
+                                        $familyHasDeletedRole30 = !empty($hasDeletedRole30ApyInFamily[$famId]);
+
+                                        if ($isSelfRole30DeletedApy) {
+                                            $showGrievance = true;
+                                            $showClaim = false;
+                                        } elseif ($familyHasDeletedRole30) {
+                                            $showGrievance = false;
+                                            $showClaim = true;
+                                        } else {
+                                            $showGrievance = true;
+                                            $showClaim = true;
+                                        }
+                                    @endphp
                                     <div class="flex items-center justify-center gap-2.5">
+                                        @if($showGrievance)
                                         <button type="button" wire:click="openModal({{ $index }}, 'grievance')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'grievance')"
                                             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-amber-900 bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-300 hover:from-amber-300 hover:to-yellow-400 border border-amber-300/80 shadow-xs hover:shadow-md transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer">
                                             <svg wire:loading.remove wire:target="openModal({{ $index }}, 'grievance')" class="w-3.5 h-3.5 text-amber-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -333,6 +430,8 @@
                                             </svg>
                                             <span>Grievance</span>
                                         </button>
+                                        @endif
+                                        @if($showClaim)
                                         <button type="button" wire:click="openModal({{ $index }}, 'claim')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'claim')"
                                             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-blue-900 bg-gradient-to-r from-blue-200 via-blue-300 to-indigo-300 hover:from-blue-300 hover:to-indigo-400 border border-blue-300/80 shadow-xs hover:shadow-md transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer">
                                             <svg wire:loading.remove wire:target="openModal({{ $index }}, 'claim')" class="w-3.5 h-3.5 text-blue-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -344,6 +443,7 @@
                                             </svg>
                                             <span>Claim</span>
                                         </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

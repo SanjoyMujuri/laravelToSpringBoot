@@ -167,7 +167,8 @@ class TrackGrievanceClaim extends Component
                     $this->addError('selected_district', 'You are not authorized to search records for other districts.');
                     return;
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $this->validate();
@@ -188,7 +189,7 @@ class TrackGrievanceClaim extends Component
         $this->debugTrace = null;
 
         try {
-            $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function($results, $familiesMap) {
+            $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function ($results, $familiesMap) {
                 return $this->formatQueryResults($results, $familiesMap);
             });
         } catch (\Exception $searchException) {
@@ -453,23 +454,109 @@ class TrackGrievanceClaim extends Component
             $familyId = $row->family_id ?? null;
             $familyData = $familiesMap ? ($familiesMap[$familyId] ?? null) : $row;
 
+            $isDeleted = false;
+            if (isset($row->is_deleted)) {
+                $isDeleted = ($row->is_deleted === true || $row->is_deleted === 'true' || $row->is_deleted == 1 || $row->is_deleted === 't');
+            } elseif (is_array($row) && isset($row['is_deleted'])) {
+                $isDeleted = ($row['is_deleted'] === true || $row['is_deleted'] === 'true' || $row['is_deleted'] == 1 || $row['is_deleted'] === 't');
+            }
+
+            $applyingApy = true;
+            if (isset($row->applying_for_annapurna_bhandar)) {
+                $applyingApy = ($row->applying_for_annapurna_bhandar === true || $row->applying_for_annapurna_bhandar === 'true' || $row->applying_for_annapurna_bhandar == 1 || $row->applying_for_annapurna_bhandar === 't');
+            } elseif (is_array($row) && isset($row['applying_for_annapurna_bhandar'])) {
+                $applyingApy = ($row['applying_for_annapurna_bhandar'] === true || $row['applying_for_annapurna_bhandar'] === 'true' || $row['applying_for_annapurna_bhandar'] == 1 || $row['applying_for_annapurna_bhandar'] === 't');
+            }
+
+            $nextLevelRoleId = is_array($row) ? ($row['next_level_role_id'] ?? null) : ($row->next_level_role_id ?? null);
+
             $formatted[] = [
                 'family_id' => $familyId,
-                'member_id' => $row->member_id,
-                'lgd_district_code' => $familyData->lgd_district_code ?? $row->lgd_district_code ?? $this->selected_district,
-                'lgd_block_mc_code' => $familyData->lgd_block_mc_code ?? null,
-                'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
-                'app_serial' => $familyData->app_serial ?? 'N/A',
-                'family_serial' => $familyData->family_serial ?? null,
-                'head_of_family_id' => $row->head_of_family_id ?? null,
-                'name' => $row->member_name ?? 'N/A',
-                'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
-                'mobile_no' => $row->mobile_no ?? 'N/A',
-                'created_at' => isset($familyData->created_at) && $familyData->created_at ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : 'N/A',
+                'member_id' => is_array($row) ? ($row['member_id'] ?? null) : ($row->member_id ?? null),
+                'lgd_district_code' => $familyData->lgd_district_code ?? (is_array($row) ? ($row['lgd_district_code'] ?? null) : ($row->lgd_district_code ?? null)) ?? $this->selected_district,
+                'lgd_block_mc_code' => $familyData->lgd_block_mc_code ?? (is_array($row) ? ($row['lgd_block_mc_code'] ?? null) : ($row->lgd_block_mc_code ?? null)),
+                'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? (is_array($row) ? ($row['lgd_gp_ward_code'] ?? null) : ($row->lgd_gp_ward_code ?? null)),
+                'app_serial' => $familyData->app_serial ?? (is_array($row) ? ($row['app_serial'] ?? 'N/A') : ($row->app_serial ?? 'N/A')),
+                'family_serial' => $familyData->family_serial ?? (is_array($row) ? ($row['family_serial'] ?? null) : ($row->family_serial ?? null)),
+                'head_of_family_id' => is_array($row) ? ($row['head_of_family_id'] ?? null) : ($row->head_of_family_id ?? null),
+                'name' => is_array($row) ? ($row['name'] ?? $row['member_name'] ?? 'N/A') : ($row->member_name ?? $row->name ?? 'N/A'),
+                'aadhaar_no' => is_array($row) ? ($row['aadhaar_no'] ?? 'N/A') : ($row->aadhaar_no ?? 'N/A'),
+                'mobile_no' => is_array($row) ? ($row['mobile_no'] ?? 'N/A') : ($row->mobile_no ?? 'N/A'),
+                'created_at' => isset($familyData->created_at) && $familyData->created_at ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : (is_array($row) ? ($row['created_at'] ?? 'N/A') : ($row->created_at ?? 'N/A')),
+                'next_level_role_id' => $nextLevelRoleId,
+                'is_deleted' => $isDeleted,
+                'applying_for_annapurna_bhandar' => $applyingApy,
+                'has_deleted_role30_in_family' => (bool) (is_array($row) ? ($row['has_deleted_role30_in_family'] ?? false) : ($row->has_deleted_role30_in_family ?? ($familyData->has_deleted_role30_in_family ?? false))),
+                'status_label' => $this->computeStatusLabel($row),
             ];
         }
 
         return $formatted;
+    }
+
+    protected function computeStatusLabel($row): string
+    {
+        $rowArray = (array) $row;
+        $applyingForAyVal = $rowArray['applying_for_annapurna_bhandar'] ?? $rowArray['applyingforannapurnabhandar'] ?? null;
+        $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
+
+        if (!$applyingForAy) {
+            return 'Not applied for AY';
+        }
+
+        $nextLevelRoleId = null;
+        if (isset($rowArray['next_level_role_id']) && $rowArray['next_level_role_id'] !== null) {
+            $nextLevelRoleId = (int) $rowArray['next_level_role_id'];
+        } elseif (isset($rowArray['nextlevelroleid']) && $rowArray['nextlevelroleid'] !== null) {
+            $nextLevelRoleId = (int) $rowArray['nextlevelroleid'];
+        }
+
+        $julyPaymentVal = $rowArray['july_payment'] ?? $rowArray['julypayment'] ?? null;
+        $julyPayment = ($julyPaymentVal === true || $julyPaymentVal === 'true' || $julyPaymentVal == 1 || $julyPaymentVal === 't');
+
+        if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
+            return 'Rejected';
+        }
+        if ($nextLevelRoleId == 30 && !$julyPayment) {
+            return 'Approved';
+        }
+        if ($julyPayment) {
+            if (in_array($nextLevelRoleId, [25, 26, 17])) {
+                return 'Approved In Lot - Further Verification Pending (Under Process - Not in Worklist)';
+            } elseif ($nextLevelRoleId == 10) {
+                return 'Approved In Lot - Enquiry Pending';
+            } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                return 'Approved In Lot - Verification Pending';
+            } elseif ($nextLevelRoleId == 20) {
+                return 'Approved In Lot - Final Approval Pending';
+            } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                return 'Approved In Lot - Reverted for Enquiry';
+            } elseif ($nextLevelRoleId == 30) {
+                return 'Approved In Lot - Approved';
+            } elseif ($nextLevelRoleId == 0) {
+                return 'Draft';
+            } else {
+                return 'In Process';
+            }
+        } else {
+            if (in_array($nextLevelRoleId, [25, 26, 17])) {
+                return 'Further Verification Pending (Under Process - Not in Worklist)';
+            } elseif ($nextLevelRoleId == 10) {
+                return 'Enquiry Pending';
+            } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                return 'Verification Pending';
+            } elseif ($nextLevelRoleId == 20) {
+                return 'Final Approval Pending';
+            } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                return 'Reverted for Enquiry';
+            } elseif ($nextLevelRoleId == 30) {
+                return 'Approved';
+            } elseif ($nextLevelRoleId == 0) {
+                return 'Draft';
+            } else {
+                return 'In Process';
+            }
+        }
     }
 
     public function resetSearch(): void
