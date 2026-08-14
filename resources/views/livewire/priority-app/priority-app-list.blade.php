@@ -48,29 +48,22 @@
     <!-- Main Content Card -->
     <div class="bg-white dark:bg-gray-800 shadow-sm border border-amber-100/60 dark:border-gray-700 rounded-2xl overflow-hidden">
         <!-- Navigation Tabs Bar -->
-        <div class="border-b border-orange-100/60 dark:border-gray-700 bg-amber-50/20 dark:bg-gray-900/30 p-2 overflow-x-auto">
-            <nav class="flex space-x-2 min-w-max" aria-label="Tabs">
+        <div class="border-b border-orange-100/60 dark:border-gray-700 bg-slate-100 dark:bg-gray-900/80 p-3.5 overflow-x-auto">
+            <nav class="flex space-x-3 min-w-max" aria-label="Tabs">
                 @foreach ($tabMap as $key => $tab)
-                    @php
-                        $isActive = $activeTab === $key;
-                        $count = $tabCounts[$key] ?? 0;
-                        $tabStyle = match ($key) {
-                            'under_rejected' => $isActive ? 'bg-red-600 text-white shadow-md shadow-red-500/20' : 'text-slate-600 hover:text-red-600 hover:bg-red-50 dark:text-gray-300 dark:hover:bg-gray-700',
-                            'under_reverted' => $isActive ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'text-slate-600 hover:text-orange-600 hover:bg-orange-50 dark:text-gray-300 dark:hover:bg-gray-700',
-                            'under_submitted' => $isActive ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'text-slate-600 hover:text-blue-600 hover:bg-blue-50 dark:text-gray-300 dark:hover:bg-gray-700',
-                            'enquiry_done' => $isActive ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20' : 'text-slate-600 hover:text-purple-600 hover:bg-purple-50 dark:text-gray-300 dark:hover:bg-gray-700',
-                            'under_further_verification' => $isActive ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' : 'text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 dark:text-gray-300 dark:hover:bg-gray-700',
-                            default => $isActive ? 'bg-amber-600 text-white shadow-md shadow-amber-500/20' : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50 dark:text-gray-300 dark:hover:bg-gray-700',
-                        };
-                    @endphp
                     <button
                         type="button"
                         wire:click="switchTab('{{ $key }}')"
-                        class="px-4 py-2.5 font-bold text-xs rounded-xl transition-all duration-200 flex items-center space-x-2.5 {{ $tabStyle }}"
+                        class="px-4 py-2.5 font-black text-xs rounded-xl transition-all duration-200 flex items-center space-x-2.5 cursor-pointer select-none {{ $this->getTabStyle($key) }}"
                     >
-                        <span>{{ $tab['name'] }}</span>
-                        <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full {{ $isActive ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-gray-700 text-slate-700 dark:text-gray-200' }}">
-                            {{ number_format($count) }}
+                        @if ($this->isTabActive($key))
+                            <svg class="w-4 h-4 text-amber-300 shrink-0 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        @endif
+                        <span class="tracking-wide">{{ $tab['name'] }}</span>
+                        <span class="px-2.5 py-0.5 text-xs font-black rounded-full transition-all {{ $this->getTabBadgeStyle($key) }}">
+                            {{ number_format($tabCounts[$key] ?? 0) }}
                         </span>
                     </button>
                 @endforeach
@@ -106,12 +99,12 @@
                         <button
                             type="button"
                             wire:click="openActionModal"
-                            class="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20 transition-all flex items-center space-x-2 animate-pulse"
+                            class="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20 transition-all flex items-center space-x-2 animate-pulse cursor-pointer"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <span>Action Selected ({{ count($selectedFamilyIds) }})</span>
+                            <span>{{ $this->getBulkActionLabel() }}</span>
                         </button>
                     @endif
 
@@ -167,19 +160,11 @@
                 </thead>
                 <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
                     @forelse ($applications as $app)
-                        @php
-                            $familyIdStr = (string) $app->family_id;
-                            $isSelected = in_array($familyIdStr, $selectedFamilyIds);
-                            $appSerialNo = str_pad($app->created_by_dist_code ?? '00', 3, '0', STR_PAD_LEFT) . ($app->app_serial ?? '—');
-                            $distName = $districtsMap[$app->lgd_district_code] ?? $app->lgd_district_code;
-                            $blockName = $blocksMap[$app->lgd_block_mc_code] ?? $app->lgd_block_mc_code;
-                            $gpName = $gpsMap[$app->lgd_gp_ward_code] ?? $app->lgd_gp_ward_code;
-                        @endphp
-                        <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150 {{ $isSelected ? 'bg-amber-50/60 dark:bg-amber-950/20' : '' }}">
+                        <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150 {{ in_array((string)$app->family_id, $selectedFamilyIds) ? 'bg-amber-50/60 dark:bg-amber-950/20' : '' }}">
                             <td class="p-4 w-10 text-center">
                                 <input
                                     type="checkbox"
-                                    value="{{ $familyIdStr }}"
+                                    value="{{ (string) $app->family_id }}"
                                     wire:model.live="selectedFamilyIds"
                                     class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
                                     style="accent-color: #ea580c; width: 1.15rem; height: 1.15rem;"
@@ -187,7 +172,7 @@
                             </td>
                             <td class="px-5 py-4 whitespace-nowrap">
                                 <span class="font-mono text-xs font-bold text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-md border border-amber-200/70 dark:border-amber-900/40 inline-block shadow-xs">
-                                    {{ $appSerialNo }}
+                                    {{ $this->formatAppSerialNo($app) }}
                                 </span>
                             </td>
                             <td class="px-5 py-4 whitespace-nowrap">
@@ -219,10 +204,10 @@
                             </td>
                             <td class="px-5 py-4 text-xs max-w-xs whitespace-normal break-words">
                                 <div class="font-semibold text-slate-800 dark:text-gray-200">
-                                    {{ $distName ?: '—' }}
+                                    {{ $this->getDistrictName($app->lgd_district_code) }}
                                 </div>
                                 <div class="text-[11px] text-slate-500 dark:text-gray-400 font-medium mt-0.5">
-                                    {{ $blockName ? $blockName . ' - ' : '' }}{{ $gpName ?: '' }}
+                                    {{ $this->getBlockName($app->lgd_block_mc_code) ? $this->getBlockName($app->lgd_block_mc_code) . ' - ' : '' }}{{ $this->getGpName($app->lgd_gp_ward_code) }}
                                 </div>
                                 @if (!empty($app->address))
                                     <div class="text-[11px] text-slate-500 dark:text-gray-400 truncate mt-0.5" title="{{ $app->address }}">
@@ -231,18 +216,7 @@
                                 @endif
                             </td>
                             <td class="px-5 py-4 whitespace-nowrap">
-                                @php
-                                    $roleId = (int) ($app->next_level_role_id ?? 0);
-                                    $badgeStyle = match (true) {
-                                        $roleId < 0 => 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/50',
-                                        in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50',
-                                        $roleId === 10 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50',
-                                        in_array($roleId, [13, 15]) => 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/50',
-                                        in_array($roleId, [11, 17, 18]) => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50',
-                                        default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300',
-                                    };
-                                @endphp
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs {{ $badgeStyle }}">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs {{ $this->getStatusBadgeStyle($app->next_level_role_id) }}">
                                    {{ $app->application_status ?? 'STATUS' }}
                                 </span>
                             </td>
@@ -250,32 +224,32 @@
                                 <div class="flex items-center justify-center gap-2">
                                     <button
                                         type="button"
-                                        wire:click="openActionModal('{{ $familyIdStr }}')"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                        wire:click="openActionModal('{{ (string)$app->family_id }}')"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer"
                                     >
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                         </svg>
-                                        <span>Action</span>
+                                        <span>Process</span>
                                     </button>
 
                                     <button
                                         type="button"
-                                        wire:click="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})"
+                                        wire:click="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})"
                                         wire:loading.attr="disabled"
-                                        wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75"
+                                        wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})"
+                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75 cursor-pointer"
                                     >
-                                        <svg wire:loading.remove wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg wire:loading.remove wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                         </svg>
-                                        <svg wire:loading wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})" class="animate-spin w-3.5 h-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg wire:loading wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})" class="animate-spin w-3.5 h-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
-                                        <span wire:loading.remove wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})">View Details</span>
-                                        <span wire:loading wire:target="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})">Loading...</span>
+                                        <span wire:loading.remove wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})">View Details</span>
+                                        <span wire:loading wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})">Loading...</span>
                                     </button>
                                 </div>
                             </td>
@@ -300,9 +274,7 @@
         <!-- Pagination Footer -->
         @if ($applications->hasPages())
             <div class="px-6 py-4 border-t border-orange-100/60 dark:border-gray-700 bg-amber-50/20 dark:bg-gray-900/30 flex justify-center">
-                <div class="text-xs">
-                    {{ $applications->links() }}
-                </div>
+                {{ $applications->links('livewire.priority-app.custom-pagination') }}
             </div>
         @endif
     </div>
