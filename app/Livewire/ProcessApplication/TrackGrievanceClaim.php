@@ -16,11 +16,46 @@ class TrackGrievanceClaim extends Component
 {
     use WithFileUploads;
 
-    public string $search_type = 'mobile_no';
+    public string $search_type = 'application_id';
     public string $search_value = '';
     public $selected_district = '';
     public bool $is_district_disabled = false;
     public $districts = [];
+
+    private static ?array $blocksCache = null;
+    private static ?array $gpsCache = null;
+    private static ?array $ulbsCache = null;
+    private static ?array $wardsCache = null;
+
+    protected function rules(): array
+    {
+        $valueRules = match ($this->search_type) {
+            'aadhaar_no'     => 'required|digits:12',
+            'mobile_no'      => 'required|digits:10',
+            'epic_no'        => 'required|string|min:8|max:20|regex:/^[A-Za-z0-9]+$/',
+            'application_id' => [
+                'required',
+                'digits:12',
+                function ($attribute, $value, $fail) {
+                    $districtId = (int) $this->selected_district;
+                    if (empty($districtId)) {
+                        return;
+                    }
+                    $prefix = (int) substr($value, 0, 3);
+                    if ($prefix !== $districtId) {
+                        $fail('The Application ID does not match the selected district.');
+                    }
+                }
+            ],
+            default          => 'required|string|min:1',
+        };
+
+        return [
+            'selected_district' => 'required',
+            'search_type'       => 'required|in:application_id,mobile_no,aadhaar_no,epic_no',
+            'search_value'      => $valueRules,
+        ];
+    }
 
     public ?array $trackResult = null;
     public ?array $debugTrace = null;
@@ -101,6 +136,14 @@ class TrackGrievanceClaim extends Component
         }
     }
 
+    public function updatedSelectedDistrict(): void
+    {
+        if ($this->is_district_disabled) {
+            $this->enforceDistrictLock();
+        }
+        $this->resetSearchState();
+    }
+
     public function updatedSearchType(): void
     {
         $this->search_value = '';
@@ -122,22 +165,22 @@ class TrackGrievanceClaim extends Component
         $this->resetSearchState();
         $this->enforceDistrictLock();
 
+        if ($this->is_district_disabled && session('lgd_session.district_id')) {
+            try {
+                $sessionDist = (int) Crypt::decryptString(session('lgd_session.district_id'));
+                if ((int)$this->selected_district !== $sessionDist) {
+                    $this->addError('selected_district', 'You are not authorized to search records for other districts.');
+                    return;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $this->validate();
+
         $type = $this->search_type;
         $value = trim($this->search_value);
-        $district = $this->selected_district;
-        if (empty($district)) {
-            $this->addError('selected_district', 'Please select a district.');
-            return;
-        }
-
-        if (empty($value)) {
-            $this->addError('search_value', 'Please enter a search value.');
-            return;
-        }
-
-        if (! $this->validateInput($type, $value)) {
-            return;
-        }
+        $district = (int) $this->selected_district;
 
         if ($type === 'application_id') {
             if (strlen($value) === 12) {
@@ -148,35 +191,12 @@ class TrackGrievanceClaim extends Component
                 return;
             }
         }
-        $this->debugTrace = [
-            'strategy' => null,
-            'elk' => [
-                'attempted' => false,
-                'url' => null,
-                'index' => null,
-                'payload' => null,
-                'duration_ms' => 0,
-                'status' => null,
-                'hits_count' => 0,
-                'filtered_count' => 0,
-                'error' => null,
-            ],
-            'db' => [
-                'attempted' => false,
-                'connection' => null,
-                'query_details' => null,
-                'duration_ms' => 0,
-                'status' => null,
-                'results_count' => 0,
-                'error' => null,
-            ],
-            'final_source' => 'None',
-        ];
+        $this->debugTrace = null;
 
         try {
-            $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function($results, $familiesMap) {
+            $results = ElkSearchHelper::search($type, $value, $district, $this->elk_connection, function ($results, $familiesMap) {
                 return $this->formatQueryResults($results, $familiesMap);
-            }, $this->debugTrace);
+            });
         } catch (\Exception $searchException) {
             Log::error('Search failed in TrackGrievanceClaim: ' . $searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
@@ -436,31 +456,204 @@ class TrackGrievanceClaim extends Component
     {
         $formatted = [];
         foreach ($results as $row) {
-            $familyId = $row->family_id ?? null;
-            $familyData = $familiesMap ? ($familiesMap[$familyId] ?? null) : $row;
+            $rowArray = (array) $row;
+            $familyId = $rowArray['family_id'] ?? ($row->family_id ?? null);
+            $familyData = $familiesMap ? ($familiesMap[$familyId] ?? null) : null;
+            if (!$familyData && is_object($row)) {
+                $familyData = $row;
+            }
 
-            $formatted[] = [
+            $isDeletedVal = $rowArray['is_deleted'] ?? $rowArray['isdeleted'] ?? ($row->is_deleted ?? false);
+            $isDeleted = ($isDeletedVal === true || $isDeletedVal === 'true' || $isDeletedVal == 1 || $isDeletedVal === 't');
+
+            $applyingApyVal = $rowArray['applying_for_annapurna_bhandar'] ?? $rowArray['applyingforannapurnabhandar'] ?? ($row->applying_for_annapurna_bhandar ?? null);
+            $applyingApy = ($applyingApyVal === true || $applyingApyVal === 'true' || $applyingApyVal == 1 || $applyingApyVal === 't' || $applyingApyVal === null);
+
+            $nextLevelRoleId = null;
+            if (isset($rowArray['next_level_role_id']) && $rowArray['next_level_role_id'] !== null) {
+                $nextLevelRoleId = (int) $rowArray['next_level_role_id'];
+            } elseif (isset($rowArray['nextlevelroleid']) && $rowArray['nextlevelroleid'] !== null) {
+                $nextLevelRoleId = (int) $rowArray['nextlevelroleid'];
+            } elseif (isset($row->next_level_role_id) && $row->next_level_role_id !== null) {
+                $nextLevelRoleId = (int) $row->next_level_role_id;
+            }
+
+            $detailStatus = $rowArray['detail_status'] ?? $rowArray['detailstatus'] ?? ($row->detail_status ?? null);
+            $julyPayment = $rowArray['july_payment'] ?? $rowArray['julypayment'] ?? ($row->july_payment ?? null);
+
+            $hasDeletedRole30 = (bool) ($rowArray['has_deleted_role30_in_family'] ?? ($row->has_deleted_role30_in_family ?? ($familyData->has_deleted_role30_in_family ?? false)));
+            $loc = $this->resolveLocationNames($rowArray, $familyData);
+
+            $item = [
                 'family_id' => $familyId,
-                'member_id' => $row->member_id,
-                'lgd_district_code' => $familyData->lgd_district_code ?? $row->lgd_district_code ?? $this->selected_district,
-                'lgd_block_mc_code' => $familyData->lgd_block_mc_code ?? null,
-                'lgd_gp_ward_code' => $familyData->lgd_gp_ward_code ?? null,
-                'app_serial' => $familyData->app_serial ?? 'N/A',
-                'family_serial' => $familyData->family_serial ?? null,
-                'head_of_family_id' => $row->head_of_family_id ?? null,
-                'name' => $row->member_name ?? 'N/A',
-                'aadhaar_no' => $row->aadhaar_no ?? 'N/A',
-                'mobile_no' => $row->mobile_no ?? 'N/A',
-                'created_at' => isset($familyData->created_at) && $familyData->created_at ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : 'N/A',
+                'member_id' => $rowArray['member_id'] ?? $rowArray['id'] ?? ($row->member_id ?? null),
+                'lgd_district_code' => ($familyData->lgd_district_code ?? null) ?? $rowArray['lgd_district_code'] ?? ($row->lgd_district_code ?? $this->selected_district),
+                'lgd_block_mc_code' => ($familyData->lgd_block_mc_code ?? null) ?? $rowArray['lgd_block_mc_code'] ?? ($row->lgd_block_mc_code ?? null),
+                'lgd_gp_ward_code' => ($familyData->lgd_gp_ward_code ?? null) ?? $rowArray['lgd_gp_ward_code'] ?? ($row->lgd_gp_ward_code ?? null),
+                'app_serial' => ($familyData->app_serial ?? null) ?? $rowArray['app_serial'] ?? ($row->app_serial ?? 'N/A'),
+                'family_serial' => ($familyData->family_serial ?? null) ?? $rowArray['family_serial'] ?? ($row->family_serial ?? null),
+                'head_of_family_id' => $rowArray['head_of_family_id'] ?? ($row->head_of_family_id ?? null),
+                'name' => $rowArray['name'] ?? $rowArray['member_name'] ?? ($row->member_name ?? ($row->name ?? 'N/A')),
+                'aadhaar_no' => $rowArray['aadhaar_no'] ?? ($row->aadhaar_no ?? 'N/A'),
+                'mobile_no' => $rowArray['mobile_no'] ?? ($row->mobile_no ?? 'N/A'),
+                'created_at' => isset($familyData->created_at) && $familyData->created_at ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : ($rowArray['created_at'] ?? ($row->created_at ?? 'N/A')),
+                'next_level_role_id' => $nextLevelRoleId,
+                'is_deleted' => $isDeleted,
+                'applying_for_annapurna_bhandar' => $applyingApy,
+                'has_deleted_role30_in_family' => $hasDeletedRole30,
+                'detail_status' => $detailStatus,
+                'july_payment' => $julyPayment,
+                'entry_mode' => $loc['entry_mode'],
+                'blockMcName' => $loc['blockMcName'],
+                'gpWardName' => $loc['gpWardName'],
             ];
+
+            $item['status_label'] = $this->computeStatusLabel($item);
+
+            $formatted[] = $item;
         }
 
         return $formatted;
     }
 
+    protected function resolveLocationNames(array $rowArray, $familyData): array
+    {
+        $blockMcNo = ($familyData->lgd_block_mc_code ?? null) ?? $rowArray['lgd_block_mc_code'] ?? null;
+        $gpWardNo = ($familyData->lgd_gp_ward_code ?? null) ?? $rowArray['lgd_gp_ward_code'] ?? null;
+        $areaType = ($familyData->area_type ?? null) ?? $rowArray['area_type'] ?? 'RURAL';
+
+        $blockMcName = 'N/A';
+        $gpWardName = 'N/A';
+
+        if (strtoupper((string)$areaType) === 'RURAL') {
+            if (self::$blocksCache === null) {
+                self::$blocksCache = [];
+                foreach ($this->getMasterDataArray('blocks.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$blocksCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$gpsCache === null) {
+                self::$gpsCache = [];
+                foreach ($this->getMasterDataArray('gps.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$gpsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $blockName = self::$blocksCache[(int)$blockMcNo] ?? 'N/A';
+            $gpName = self::$gpsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Block - ' . $blockName;
+            $gpWardName = 'Panchayat - ' . $gpName;
+        } else {
+            if (self::$ulbsCache === null) {
+                self::$ulbsCache = [];
+                foreach ($this->getMasterDataArray('ulbs.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$ulbsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            if (self::$wardsCache === null) {
+                self::$wardsCache = [];
+                foreach ($this->getMasterDataArray('ulb_wards.js') as $item) {
+                    if (isset($item['id'])) {
+                        self::$wardsCache[(int)$item['id']] = $item['text'] ?? '';
+                    }
+                }
+            }
+            $ulbName = self::$ulbsCache[(int)$blockMcNo] ?? 'N/A';
+            $wardName = self::$wardsCache[(int)$gpWardNo] ?? 'N/A';
+            $blockMcName = 'Municipality - ' . $ulbName;
+            $gpWardName = 'Ward - ' . $wardName;
+        }
+
+        $entryModeVal = $rowArray['create_mode'] ?? $rowArray['createmode'] ?? null;
+        $entryModeLabel = 'N/A';
+        if (strtolower((string)$entryModeVal) === 'o') {
+            $entryModeLabel = 'Office';
+        } elseif (strtolower((string)$entryModeVal) === 'c') {
+            $entryModeLabel = 'Citizen';
+        } elseif (!empty($entryModeVal)) {
+            $entryModeLabel = $entryModeVal;
+        }
+
+        return [
+            'blockMcName' => $blockMcName,
+            'gpWardName' => $gpWardName,
+            'entry_mode' => $entryModeLabel,
+        ];
+    }
+
+    protected function computeStatusLabel($row): string
+    {
+        $rowArray = (array) $row;
+        $applyingForAyVal = $rowArray['applying_for_annapurna_bhandar'] ?? $rowArray['applyingforannapurnabhandar'] ?? null;
+        $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
+
+        if (!$applyingForAy) {
+            return 'Not applied for AY';
+        }
+
+        $nextLevelRoleId = null;
+        if (isset($rowArray['next_level_role_id']) && $rowArray['next_level_role_id'] !== null) {
+            $nextLevelRoleId = (int) $rowArray['next_level_role_id'];
+        } elseif (isset($rowArray['nextlevelroleid']) && $rowArray['nextlevelroleid'] !== null) {
+            $nextLevelRoleId = (int) $rowArray['nextlevelroleid'];
+        }
+
+        $julyPaymentVal = $rowArray['july_payment'] ?? $rowArray['julypayment'] ?? null;
+        $julyPayment = ($julyPaymentVal === true || $julyPaymentVal === 'true' || $julyPaymentVal == 1 || $julyPaymentVal === 't');
+
+        if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
+            return 'Rejected';
+        }
+        if ($nextLevelRoleId == 30 && !$julyPayment) {
+            return 'Approved';
+        }
+        if ($julyPayment) {
+            if (in_array($nextLevelRoleId, [25, 26, 17])) {
+                return 'Approved In Lot - Further Verification Pending (Under Process - Not in Worklist)';
+            } elseif ($nextLevelRoleId == 10) {
+                return 'Approved In Lot - Enquiry Pending';
+            } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                return 'Approved In Lot - Verification Pending';
+            } elseif ($nextLevelRoleId == 20) {
+                return 'Approved In Lot - Final Approval Pending';
+            } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                return 'Approved In Lot - Reverted for Enquiry';
+            } elseif ($nextLevelRoleId == 30) {
+                return 'Approved In Lot - Approved';
+            } elseif ($nextLevelRoleId == 0) {
+                return 'Draft';
+            } else {
+                return 'In Process';
+            }
+        } else {
+            if (in_array($nextLevelRoleId, [25, 26, 17])) {
+                return 'Further Verification Pending (Under Process - Not in Worklist)';
+            } elseif ($nextLevelRoleId == 10) {
+                return 'Enquiry Pending';
+            } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                return 'Verification Pending';
+            } elseif ($nextLevelRoleId == 20) {
+                return 'Final Approval Pending';
+            } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                return 'Reverted for Enquiry';
+            } elseif ($nextLevelRoleId == 30) {
+                return 'Approved';
+            } elseif ($nextLevelRoleId == 0) {
+                return 'Draft';
+            } else {
+                return 'In Process';
+            }
+        }
+    }
+
     public function resetSearch(): void
     {
-        $this->search_type = 'mobile_no';
+        $this->search_type = 'application_id';
         $this->search_value = '';
         $this->resetSearchState();
         $this->enforceDistrictLock();

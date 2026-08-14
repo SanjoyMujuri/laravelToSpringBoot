@@ -8,18 +8,22 @@
     {{-- Main Search Card --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {{-- Card Header --}}
-        <div class="px-6 py-4 flex flex-wrap items-center justify-between gap-3"
-            style="background-color: #E27918;">
-            <div>
-                <h2 class="text-base font-bold text-white flex items-center gap-2">
-                    <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        <div class="px-6 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 flex flex-wrap items-center justify-between gap-4 shadow-md relative overflow-hidden">
+            <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+            <div class="relative z-10 flex items-center gap-3.5">
+                <div class="p-2.5 bg-white/15 backdrop-blur-md rounded-xl text-white shadow-inner ring-1 ring-white/30">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                     </svg>
-                    Submit Grievance or Claim
-                </h2>
-                <p class="text-orange-100 text-xs mt-0.5">
-                    Search for an Annapurna Bhandar application to file a grievance or claim
-                </p>
+                </div>
+                <div>
+                    <h2 class="text-lg font-extrabold text-white tracking-wide flex items-center gap-2 drop-shadow-sm">
+                        Submit Grievance or Claim
+                    </h2>
+                    <p class="text-orange-100 text-xs mt-0.5 font-medium">
+                        Search for an Annapurna Bhandar application to file a grievance or claim
+                    </p>
+                </div>
             </div>
         </div>
 
@@ -43,9 +47,9 @@
                             @endif
                             District <span class="text-red-500">*</span>
                         </label>
-                        <select id="selected_district" wire:model="selected_district"
+                        <select id="selected_district" wire:model.live="selected_district"
                             @if($is_district_disabled) disabled @endif
-                            onchange="document.getElementById('error-district').innerText = '';"
+                            onchange="let errDist = document.getElementById('error-district'); if(errDist) errDist.innerText = '';"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
                             <option value="">Select District</option>
                             @foreach($districts as $d)
@@ -62,56 +66,59 @@
                             Search By <span class="text-red-500">*</span>
                         </label>
                         <select id="search_type" wire:model.live="search_type"
-                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all">
+                            onchange="let errType = document.getElementById('error-value'); if(errType) errType.innerText = '';"
+                            class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all cursor-pointer">
+                            <option value="application_id">Application ID</option>
                             <option value="mobile_no">Mobile Number</option>
                             <option value="aadhaar_no">Aadhaar Number</option>
-                            <option value="application_id">Application ID</option>
+                            <option value="epic_no">EPIC No / Voter ID</option>
                         </select>
+                        @error('search_type') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
 
                     {{-- Search Value Input --}}
                     <div>
                         <label for="search_value" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                            @if($search_type === 'mobile_no')
+                            @if($search_type === 'application_id')
+                            Application ID <span class="text-red-500">*</span>
+                            @elseif($search_type === 'mobile_no')
                             Mobile Number <span class="text-red-500">*</span>
                             @elseif($search_type === 'aadhaar_no')
                             Aadhaar Number <span class="text-red-500">*</span>
                             @else
-                            Application ID <span class="text-red-500">*</span>
+                            EPIC No / Voter ID <span class="text-red-500">*</span>
                             @endif
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
-                            maxlength="{{ $search_type === 'mobile_no' ? '10' : '12' }}"
-                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '');"
+                            maxlength="{{ $search_type === 'aadhaar_no' ? '12' : ($search_type === 'mobile_no' ? '10' : ($search_type === 'epic_no' ? '20' : '12')) }}"
+                            @if($search_type !== 'epic_no') inputmode="numeric" @endif
+                            oninput="let errVal = document.getElementById('error-value'); if(errVal) errVal.innerText = ''; if(document.getElementById('search_type').value !== 'epic_no') { this.value = this.value.replace(/[^0-9]/g, ''); } else { this.value = this.value.replace(/[^a-zA-Z0-9]/g, ''); }"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
-                            placeholder="Enter {{ $search_type === 'mobile_no' ? '10-digit Mobile Number' : '12-digit Number' }}">
+                            placeholder="{{ $search_type === 'application_id' ? 'Enter 12-digit Application ID' : ($search_type === 'mobile_no' ? 'Enter 10-digit Mobile Number' : ($search_type === 'aadhaar_no' ? 'Enter 12-digit Aadhaar Number' : 'Enter EPIC No (e.g. WBG0145612)')) }}">
                         <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
                 </div>
 
-                {{-- Action Buttons --}}
-                <div class="flex flex-wrap gap-3 pt-2">
+                {{-- Submit & Reset Buttons --}}
+                <div class="flex items-center gap-3 pt-2">
                     <button type="submit" wire:loading.attr="disabled"
-                        class="inline-flex items-center gap-2 px-5 py-2
-                               bg-orange-600 hover:bg-orange-700 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
-                               shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                               focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 justify-center">
+                        class="px-6 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700
+                               rounded-lg shadow-sm hover:shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0
+                               focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+                        <svg wire:loading.remove wire:target="track" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
                         <svg wire:loading wire:target="track" class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <svg wire:loading.remove wire:target="track" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                        <span>Search</span>
+                        <span wire:loading.remove wire:target="track">Search</span>
+                        <span wire:loading wire:target="track">Searching...</span>
                     </button>
-
-                    <button type="button" wire:click="resetSearch" wire:loading.attr="disabled"
-                        class="inline-flex items-center gap-2 px-5 py-2
-                               bg-gray-500 hover:bg-gray-600 disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg
-                               shadow-sm transition-all duration-200 transform hover:scale-[1.02]
-                               focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 justify-center">
+                    <button type="button" wire:click="resetSearch"
+                        class="px-4 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600
+                               hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg shadow-sm hover:shadow transition-all duration-200 cursor-pointer flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                         </svg>
@@ -131,125 +138,90 @@
                         <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </span>
                     <span class="font-bold text-slate-200 uppercase tracking-wider text-[11px]">
-                        Live Search Connection Trace (Developer Panel)
+                        LIVE SEARCH CONNECTION TRACE (DEVELOPER PANEL)
                     </span>
                 </div>
-                <span class="px-2.5 py-0.5 rounded text-[10px] bg-slate-800 border border-slate-700 text-slate-300 font-bold">
-                    Strategy: {{ $debugTrace['strategy'] }}
-                </span>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {{-- ELK Trace Column --}}
-                <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3 relative overflow-hidden flex flex-col justify-between">
-                    <div class="absolute top-0 left-0 right-0 h-[2px] {{ $debugTrace['elk']['attempted'] ? ($debugTrace['elk']['status'] === 200 ? 'bg-emerald-500' : 'bg-rose-500') : 'bg-slate-700' }}"></div>
-                    <div class="space-y-3">
-                        <div class="flex justify-between items-center">
-                            <span class="font-bold text-slate-200 flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                                1. Elasticsearch Connection
-                            </span>
-                            @if($debugTrace['elk']['attempted'])
-                                @if($debugTrace['elk']['status'] === 200)
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">STATUS 200</span>
-                                @else
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">STATUS {{ $debugTrace['elk']['status'] ?? 'ERROR' }}</span>
-                                @endif
-                            @else
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700">SKIPPED</span>
-                            @endif
-                        </div>
-
-                        @if($debugTrace['elk']['attempted'])
-                        <div class="space-y-2 text-slate-300 text-[11px] leading-relaxed">
-                            <div><span class="text-slate-500">Host / Index:</span> <span class="text-slate-300 select-all">{{ $debugTrace['elk']['index'] }}</span></div>
-                            <div><span class="text-slate-500">Endpoint:</span> <span class="text-blue-400 select-all">{{ $debugTrace['elk']['url'] }}</span></div>
-                            <div class="space-y-1">
-                                <span class="text-slate-500">Query Payload:</span>
-                                <pre class="p-2.5 bg-slate-900 border border-slate-800/80 rounded-lg text-[10px] text-slate-400 overflow-x-auto max-h-36 select-all font-mono leading-normal">{{ $debugTrace['elk']['payload'] }}</pre>
-                            </div>
-                            @if($debugTrace['elk']['error'])
-                            <div class="p-2.5 bg-rose-950/20 border border-rose-900/30 rounded-lg text-rose-400 overflow-x-auto select-all leading-normal">
-                                <span class="font-bold text-rose-300">Error:</span> {{ $debugTrace['elk']['error'] }}
-                            </div>
-                            @endif
-                        </div>
-                        @else
-                        <div class="text-slate-500 italic py-6 text-center text-[11px]">
-                            ELK query was bypassed under the active search strategy configuration.
-                        </div>
-                        @endif
-                    </div>
-
-                    @if($debugTrace['elk']['attempted'] && !$debugTrace['elk']['error'])
-                    <div class="flex justify-between items-center text-[10px] pt-3 border-t border-slate-800 text-slate-400 mt-3">
-                        <span>Raw Hits: <strong class="text-amber-400 font-mono font-bold">{{ $debugTrace['elk']['hits_count'] }}</strong></span>
-                        <span>Filtered Applied: <strong class="text-amber-400 font-mono font-bold">{{ $debugTrace['elk']['filtered_count'] }}</strong></span>
-                        <span>Latency: <strong class="text-blue-400 font-mono font-bold">{{ $debugTrace['elk']['duration_ms'] }}ms</strong></span>
-                    </div>
-                    @endif
-                </div>
-
-                {{-- DB Trace Column --}}
-                <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3 relative overflow-hidden flex flex-col justify-between">
-                    <div class="absolute top-0 left-0 right-0 h-[2px] {{ $debugTrace['db']['attempted'] ? ($debugTrace['db']['status'] === 'Success' ? 'bg-emerald-500' : 'bg-rose-500') : 'bg-slate-700' }}"></div>
-                    <div class="space-y-3">
-                        <div class="flex justify-between items-center">
-                            <span class="font-bold text-slate-200 flex items-center gap-1.5">
-                                <svg class="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>
-                                2. Database Connection
-                            </span>
-                            @if($debugTrace['db']['attempted'])
-                                @if($debugTrace['db']['status'] === 'Success')
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">SUCCESS</span>
-                                @else
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">ERROR</span>
-                                @endif
-                            @else
-                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700">SKIPPED</span>
-                            @endif
-                        </div>
-
-                        @if($debugTrace['db']['attempted'])
-                        <div class="space-y-2 text-slate-300 text-[11px] leading-relaxed">
-                            <div>
-                                <span class="text-slate-500">Connection Resolved:</span>
-                                <span class="font-bold text-purple-300 bg-purple-950/40 border border-purple-900/30 px-2 py-0.5 rounded-md font-mono select-all">
-                                    {{ $debugTrace['db']['connection'] }}
-                                </span>
-                            </div>
-                            <div class="space-y-1">
-                                <span class="text-slate-500">Executed Operations:</span>
-                                <div class="p-2.5 bg-slate-900 border border-slate-800/80 rounded-lg text-[10px] text-slate-400 select-all font-mono leading-normal break-words">
-                                    {{ $debugTrace['db']['query_details'] }}
-                                </div>
-                            </div>
-                            @if($debugTrace['db']['error'])
-                            <div class="p-2.5 bg-rose-950/20 border border-rose-900/30 rounded-lg text-rose-400 overflow-x-auto select-all leading-normal">
-                                <span class="font-bold text-rose-300">Error:</span> {{ $debugTrace['db']['error'] }}
-                            </div>
-                            @endif
-                        </div>
-                        @else
-                        <div class="text-slate-500 italic py-6 text-center text-[11px]">
-                            Postgres query was skipped because Elasticsearch returned results successfully.
-                        </div>
-                        @endif
-                    </div>
-
-                    @if($debugTrace['db']['attempted'] && !$debugTrace['db']['error'])
-                    <div class="flex justify-between items-center text-[10px] pt-3 border-t border-slate-800 text-slate-400 mt-3">
-                        <span>Records Found: <strong class="text-amber-400 font-mono font-bold">{{ $debugTrace['db']['results_count'] }}</strong></span>
-                        <span>Latency: <strong class="text-blue-400 font-mono font-bold">{{ $debugTrace['db']['duration_ms'] }}ms</strong></span>
-                    </div>
-                    @endif
+                <div class="text-slate-400 text-[11px]">
+                    Strategy: <span class="font-bold text-amber-400">{{ $debugTrace['strategy'] ?? 'N/A' }}</span>
                 </div>
             </div>
 
-            <div class="flex flex-wrap justify-between items-center text-[10px] border-t border-slate-800 pt-3 text-slate-500 gap-2">
-                <div class="flex items-center gap-1.5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {{-- ELK Trace Box --}}
+                <div class="p-4 rounded-lg bg-slate-950 border {{ ($debugTrace['elk']['error'] ?? null) ? 'border-rose-500/50 bg-rose-950/10' : 'border-slate-800' }}">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-slate-300 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            1. Elasticsearch Connection
+                        </span>
+                        @if(($debugTrace['elk']['error'] ?? null))
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">STATUS ERROR</span>
+                        @elseif(($debugTrace['elk']['status'] ?? null) === 200)
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SUCCESS ({{ $debugTrace['elk']['duration_ms'] ?? 0 }}ms)</span>
+                        @else
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">NOT ATTEMPTED</span>
+                        @endif
+                    </div>
+                    @if($debugTrace['elk']['url'] ?? null)
+                        <div class="text-slate-400 text-[11px] mb-1">
+                            <span class="text-slate-500">Host / Index:</span> <span class="text-sky-300 font-bold">{{ $debugTrace['elk']['index'] }}</span>
+                        </div>
+                        <div class="text-slate-400 text-[11px] mb-2 truncate">
+                            <span class="text-slate-500">Endpoint:</span> <span class="text-slate-300">{{ $debugTrace['elk']['url'] }}</span>
+                        </div>
+                    @endif
+                    @if($debugTrace['elk']['payload'] ?? null)
+                        <div class="text-[10px] text-slate-400 mb-1">Query Payload:</div>
+                        <pre class="bg-slate-900 p-2 rounded text-[10px] text-sky-200 overflow-x-auto border border-slate-800 max-h-32">{{ $debugTrace['elk']['payload'] }}</pre>
+                    @endif
+                    @if(($debugTrace['elk']['error'] ?? null))
+                        <div class="mt-2 p-2 rounded bg-rose-950/60 border border-rose-800/80 text-rose-300 text-[11px] font-mono whitespace-pre-wrap">
+                            <strong>Error:</strong> {{ $debugTrace['elk']['error'] }}
+                        </div>
+                    @endif
+                </div>
+
+                {{-- DB Trace Box --}}
+                <div class="p-4 rounded-lg bg-slate-950 border {{ ($debugTrace['db']['error'] ?? null) ? 'border-rose-500/50' : 'border-slate-800' }}">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-slate-300 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                            </svg>
+                            2. Database Connection
+                        </span>
+                        @if(($debugTrace['db']['status'] ?? null) === 'Success')
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SUCCESS</span>
+                        @elseif(($debugTrace['db']['status'] ?? null) === 'Error')
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">ERROR</span>
+                        @else
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">SKIPPED</span>
+                        @endif
+                    </div>
+                    @if($debugTrace['db']['connection'] ?? null)
+                        <div class="text-slate-400 text-[11px] mb-2">
+                            <span class="text-slate-500">Connection resolved:</span> <span class="px-1.5 py-0.5 bg-purple-950 text-purple-300 rounded font-bold border border-purple-800">{{ $debugTrace['db']['connection'] }}</span>
+                        </div>
+                    @endif
+                    @if($debugTrace['db']['query_details'] ?? null)
+                        <div class="text-[10px] text-slate-400 mb-1">Executed operations:</div>
+                        <div class="bg-slate-900 p-2 rounded text-[11px] text-emerald-300 border border-slate-800">
+                            {{ $debugTrace['db']['query_details'] }}
+                        </div>
+                    @endif
+                    <div class="mt-3 flex items-center justify-between text-[11px]">
+                        <span class="text-slate-400">Records Found: <strong class="text-amber-400">{{ $debugTrace['db']['results_count'] ?? 0 }}</strong></span>
+                        <span class="text-slate-500">Latency: <strong class="text-slate-300">{{ $debugTrace['db']['duration_ms'] ?? 0 }}ms</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                <div class="flex items-center gap-2">
                     <span class="text-slate-400">Final Resolved Data Source:</span>
-                    <span class="px-2.5 py-0.5 rounded font-extrabold text-[10px] bg-slate-800 border border-slate-700 text-amber-300 uppercase tracking-wide font-mono">
+                    <span class="px-2 py-0.5 rounded font-bold uppercase tracking-wider text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40">
                         {{ $debugTrace['final_source'] }}
                     </span>
                 </div>
@@ -263,63 +235,172 @@
         {{-- Results Section --}}
         @if($trackResult !== null)
         @if(count($trackResult) > 0)
-        <div>
-            <div class="flex items-center gap-3 px-6 pt-6 pb-4">
-                <span class="w-1 h-6 bg-orange-600 rounded-full"></span>
-                <h3 class="text-base font-extrabold text-gray-800 dark:text-gray-100 tracking-wide uppercase">
-                    APPLICATION SEARCH RESULTS
-                </h3>
+        <div class="border-t border-gray-100 dark:border-gray-700/80">
+            <div class="flex items-center justify-between px-6 pt-6 pb-3">
+                <div class="flex items-center gap-3">
+                    <span class="w-1.5 h-6 bg-gradient-to-b from-orange-500 to-amber-600 rounded-full shadow-xs"></span>
+                    <h3 class="text-sm font-extrabold text-gray-900 dark:text-gray-100 tracking-wider uppercase flex items-center gap-2">
+                        Application Search Results
+                    </h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-200 dark:border-orange-900/60">
+                        {{ count($trackResult) }} Found
+                    </span>
+                </div>
             </div>
 
-            <div class="overflow-x-auto w-full pb-4 px-6">
-                <div class="inline-block min-w-full align-middle border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden shadow-sm">
-                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm text-gray-700 dark:text-gray-300">
-                        <thead class="bg-gray-100 dark:bg-gray-700/60 text-xs text-gray-600 dark:text-gray-300 uppercase font-bold tracking-wider">
+            <div class="overflow-x-auto w-full pb-6 px-6">
+                <div class="inline-block min-w-full align-middle border border-gray-200/90 dark:border-gray-700/90 rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-gray-800">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700/80 text-left text-sm">
+                        <thead class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white uppercase text-[11px] font-extrabold tracking-wider border-b border-slate-700">
                             <tr>
-                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Beneficiary ID</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Sl. No.</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Application ID</th>
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Name</th>
-                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Aadhaar No</th>
                                 <th scope="col" class="px-5 py-4 whitespace-nowrap">Mobile No</th>
+                                <th scope="col" class="px-5 py-4 whitespace-nowrap">Aadhaar No</th>
+                                <th scope="col" class="px-5 py-4 text-center whitespace-nowrap">Status</th>
                                 <th scope="col" class="px-5 py-4 text-center whitespace-nowrap">Action</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800">
+                        <tbody class="divide-y divide-gray-200/80 dark:divide-gray-700/60 bg-white dark:bg-gray-800">
                             @foreach($trackResult as $index => $result)
-                            <tr class="hover:bg-orange-50/30 dark:hover:bg-orange-950/10 transition-colors duration-150">
+                            @php
+                                $distPrefix = isset($result['lgd_district_code']) && $result['lgd_district_code'] ? str_pad($result['lgd_district_code'], 3, '0', STR_PAD_LEFT) : '';
+                                $displayAppId = (isset($result['app_serial']) && strlen($result['app_serial']) === 12) 
+                                    ? $result['app_serial'] 
+                                    : ($distPrefix && isset($result['app_serial']) && is_numeric($result['app_serial']) ? ($distPrefix . $result['app_serial']) : ($result['app_serial'] ?? 'N/A'));
+                                $rawAadhaar = trim($result['aadhaar_no'] ?? '');
+                                $maskedAadhaar = ($rawAadhaar && $rawAadhaar !== 'N/A')
+                                    ? (strlen($rawAadhaar) >= 4 ? str_repeat('X', max(0, strlen($rawAadhaar) - 4)) . substr($rawAadhaar, -4) : $rawAadhaar)
+                                    : 'N/A';
+                            @endphp
+                            <tr class="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-all duration-150 group">
+                                <td class="px-5 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
+                                    {{ $index + 1 }}
+                                </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
-                                    <span class="font-mono text-sm font-bold text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-900/50 px-2.5 py-1 rounded border border-gray-200/60 dark:border-gray-700/40">
-                                        {{ $result['app_serial'] }}
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60 shadow-2xs">
+                                        {{ $displayAppId }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-4 font-bold text-gray-900 dark:text-white min-w-[140px]">
-                                    {{ $result['name'] }}
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="font-extrabold text-gray-900 dark:text-white text-sm tracking-tight">
+                                        {{ $result['name'] }}
+                                    </span>
                                 </td>
-                                <td class="px-5 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap font-mono">
-                                    {{ $result['aadhaar_no'] }}
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                        {{ $result['mobile_no'] }}
+                                    </span>
                                 </td>
-                                <td class="px-5 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap font-mono">
-                                    {{ $result['mobile_no'] }}
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <span class="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300 tracking-wider">
+                                        {{ $maskedAadhaar }}
+                                    </span>
                                 </td>
-                                <td class="px-5 py-4 text-center whitespace-nowrap">
-                                    <div class="flex items-center justify-center gap-2">
+                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    @php
+                                    $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
+                                    $dotClass = 'bg-gray-400';
+                                    $label = !empty($result['status_label']) ? $result['status_label'] : 'In Process';
+
+                                    if ($label === 'Approved') {
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
+                                    } elseif ($label === 'Approved In Lot - Approved') {
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
+                                    } elseif (str_contains($label, 'Further Verification')) {
+                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                        $dotClass = 'bg-amber-500';
+                                    } elseif ($label === 'Approved In Lot - Enquiry Pending') {
+                                        $statusClass = 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800';
+                                        $dotClass = 'bg-purple-500';
+                                    } elseif ($label === 'Approved In Lot - Verification Pending') {
+                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
+                                        $dotClass = 'bg-teal-500';
+                                    } elseif ($label === 'Approved In Lot - Final Approval Pending') {
+                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
+                                        $dotClass = 'bg-indigo-500';
+                                    } elseif ($label === 'Approved In Lot - Reverted for Enquiry') {
+                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
+                                        $dotClass = 'bg-orange-500';
+                                    } elseif ($label === 'Enquiry Pending') {
+                                        $statusClass = 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400 dark:border-cyan-800';
+                                        $dotClass = 'bg-cyan-500';
+                                    } elseif ($label === 'Verification Pending') {
+                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
+                                        $dotClass = 'bg-teal-500';
+                                    } elseif ($label === 'Final Approval Pending') {
+                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
+                                        $dotClass = 'bg-indigo-500';
+                                    } elseif ($label === 'Reverted for Enquiry') {
+                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
+                                        $dotClass = 'bg-orange-500';
+                                    } elseif ($label === 'In Process') {
+                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                        $dotClass = 'bg-blue-500';
+                                    } elseif ($label === 'Rejected') {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    } elseif ($label === 'Not applied for AY') {
+                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                        $dotClass = 'bg-slate-400';
+                                    } elseif ($label === 'Payment Failed') {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    }
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs {{ $statusClass }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
+                                        {{ $label }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    @php
+                                        $applyingApyVal = $result['applying_for_annapurna_bhandar'] ?? null;
+                                        $isApplyingApy = ($applyingApyVal === true || $applyingApyVal === 'true' || $applyingApyVal == 1 || $applyingApyVal === 't' || $applyingApyVal === null);
+
+                                        $isDeletedVal = $result['is_deleted'] ?? false;
+                                        $isDeleted = ($isDeletedVal === true || $isDeletedVal === 'true' || $isDeletedVal == 1 || $isDeletedVal === 't');
+
+                                        $nextLevelRoleId = isset($result['next_level_role_id']) && $result['next_level_role_id'] !== null ? (int)$result['next_level_role_id'] : null;
+
+                                        if ($isApplyingApy && !$isDeleted && $nextLevelRoleId === 30) {
+                                            $showGrievance = true;
+                                            $showClaim = false;
+                                        } else {
+                                            $showGrievance = false;
+                                            $showClaim = true;
+                                        }
+                                    @endphp
+                                    <div class="flex items-center justify-center gap-2.5">
+                                        @if($showGrievance)
                                         <button type="button" wire:click="openModal({{ $index }}, 'grievance')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'grievance')"
-                                            class="bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-500 hover:text-white hover:border-amber-500 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 min-w-[90px] justify-center disabled:opacity-50">
-                                            <svg wire:loading wire:target="openModal({{ $index }}, 'grievance')" class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-amber-900 bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-300 hover:from-amber-300 hover:to-yellow-400 border border-amber-300/80 shadow-xs hover:shadow-md transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer">
+                                            <svg wire:loading.remove wire:target="openModal({{ $index }}, 'grievance')" class="w-3.5 h-3.5 text-amber-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                            </svg>
+                                            <svg wire:loading wire:target="openModal({{ $index }}, 'grievance')" class="animate-spin h-3.5 w-3.5 text-amber-900" fill="none" viewBox="0 0 24 24">
                                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                             </svg>
-                                            <span wire:loading.remove wire:target="openModal({{ $index }}, 'grievance')">Grievance</span>
-                                            <span wire:loading wire:target="openModal({{ $index }}, 'grievance')">Loading...</span>
+                                            <span>Grievance</span>
                                         </button>
+                                        @endif
+                                        @if($showClaim)
                                         <button type="button" wire:click="openModal({{ $index }}, 'claim')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'claim')"
-                                            class="bg-blue-100 text-blue-800 border border-blue-200 hover:bg-blue-600 hover:text-white hover:border-blue-600 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1 min-w-[80px] justify-center disabled:opacity-50">
-                                            <svg wire:loading wire:target="openModal({{ $index }}, 'claim')" class="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-blue-900 bg-gradient-to-r from-blue-200 via-blue-300 to-indigo-300 hover:from-blue-300 hover:to-indigo-400 border border-blue-300/80 shadow-xs hover:shadow-md transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer">
+                                            <svg wire:loading.remove wire:target="openModal({{ $index }}, 'claim')" class="w-3.5 h-3.5 text-blue-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            <svg wire:loading wire:target="openModal({{ $index }}, 'claim')" class="animate-spin h-3.5 w-3.5 text-blue-900" fill="none" viewBox="0 0 24 24">
                                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                             </svg>
-                                            <span wire:loading.remove wire:target="openModal({{ $index }}, 'claim')">Claim</span>
-                                            <span wire:loading wire:target="openModal({{ $index }}, 'claim')">Loading...</span>
+                                            <span>Claim</span>
                                         </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>
@@ -391,7 +472,13 @@
                             </div>
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Aadhaar No</span>
-                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['aadhaar_no'] }}</span>
+                                @php
+                                    $rawModalAadhaar = trim($selected_application['aadhaar_no'] ?? '');
+                                    $maskedModalAadhaar = ($rawModalAadhaar && $rawModalAadhaar !== 'N/A')
+                                        ? (strlen($rawModalAadhaar) >= 4 ? str_repeat('X', max(0, strlen($rawModalAadhaar) - 4)) . substr($rawModalAadhaar, -4) : $rawModalAadhaar)
+                                        : 'N/A';
+                                @endphp
+                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $maskedModalAadhaar }}</span>
                             </div>
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Mobile No</span>
@@ -573,18 +660,19 @@
 
     <script>
     function validateGrievanceClaimForm(event) {
-        let district = document.getElementById('selected_district').value;
+        let dist = document.getElementById('selected_district').value;
         let type = document.getElementById('search_type').value;
         let val = document.getElementById('search_value').value.trim();
+
         let errorDistrict = document.getElementById('error-district');
         let errorValue = document.getElementById('error-value');
-        
+
         if (errorDistrict) errorDistrict.innerText = '';
         if (errorValue) errorValue.innerText = '';
-        
+
         let hasError = false;
 
-        if (!district) {
+        if (!dist) {
             if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
             hasError = true;
         }
@@ -593,15 +681,35 @@
             if (errorValue) errorValue.innerText = 'Please enter a search value.';
             hasError = true;
         } else {
-            if (type === 'mobile_no' && val.length !== 10) {
-                if (errorValue) errorValue.innerText = 'Mobile Number must be exactly 10 digits.';
+            if (type === 'aadhaar_no' && val.length !== 12) {
+                if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
                 hasError = true;
-            } else if ((type === 'aadhaar_no' || type === 'application_id') && val.length !== 12) {
-                if (errorValue) errorValue.innerText = (type === 'aadhaar_no' ? 'Aadhaar Number' : 'Application ID') + ' must be exactly 12 digits.';
+            } else if (type === 'mobile_no' && val.length !== 10) {
+                if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
                 hasError = true;
+            } else if (type === 'epic_no') {
+                if (!/^[a-zA-Z0-9]+$/.test(val)) {
+                    if (errorValue) errorValue.innerText = 'EPIC Number must be alphanumeric without special characters.';
+                    hasError = true;
+                } else if (val.length < 8 || val.length > 20) {
+                    if (errorValue) errorValue.innerText = 'EPIC Number must be between 8 and 20 characters.';
+                    hasError = true;
+                }
+            } else if (type === 'application_id') {
+                if (val.length !== 12 || !/^\d+$/.test(val)) {
+                    if (errorValue) errorValue.innerText = 'Application ID must be a 12-digit number.';
+                    hasError = true;
+                } else {
+                    let prefix = parseInt(val.substring(0, 3), 10);
+                    let distCode = parseInt(dist, 10);
+                    if (prefix !== distCode) {
+                        if (errorValue) errorValue.innerText = 'The Application ID does not match the selected district.';
+                        hasError = true;
+                    }
+                }
             }
         }
-        
+
         if (hasError) {
             event.preventDefault();
             event.stopImmediatePropagation();

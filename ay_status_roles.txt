@@ -1,0 +1,56 @@
+================================================================================
+                    ANNAPURNA YOJANA - NEXT LEVEL ROLE IDS
+================================================================================
+
+ID      | Status / Description                                                | Stage / Note                            
+--------+---------------------------------------------------------------------+------------------------------------------
+0       | Draft Entry                                                         | Entry Stage                             
+4       | Revert Application / Family (Citizen Entry) - Approver              | Approver Stage                          
+5       | Revert Application / Family (Citizen Entry) - Enquiry               | Enquiry Stage                           
+6       | Revert Application / Family (Citizen Entry) - Verifier              | Verifier Stage                          
+7       | Revert Application / Family (Office Entry) - Enquiry                | Enquiry Stage                           
+8       | Revert Application / Family (Office Entry) - Verifier               | Verifier Stage                          
+9       | Revert Application / Family (Office Entry) - Approver               | Approver Stage                          
+10      | Final Submission                                                    | Entry Stage                             
+11      | Recommend for enquiry - Verifier                                    | Verifier Stage                          
+13      | Recommend For Rejection - Enquiry Officer                           | Enquiry Officer                         
+15      | Recommend For Accept - Enquiry Officer                              | Enquiry Officer                         
+17      | Verifier Hold - Verifier                                            | Verifier Stage                          
+18      | Accept Application / Family Details - Verifier                      | Verifier Stage                          
+20      | Verify Member (Annapurna) Accepted Application - Verifier           | Verifier Stage                          
+25      | Hold Member / Family Details - Approver                             | Approver End (Exclusive Cases)          
+26      | Approver Hold - Approver                                            | Approver Stage                          
+27      | Recommend Approved Member (Annapurna) For Rejection - Verifier      | Verifier Stage                          
+30      | Approve Member (Annapurna) - Approver                               | Approver Stage                          
+-100    | Reject Application / Family                                         | Whole Family Reject (Verifier End)      
+-101    | Reject Accepted Member (Annapurna)                                  | Member Reject (Verifier End)            
+-102    | Reject Member (Annapurna)                                           | Member Reject (Approver End)            
+-103    | Reject Approved / Recommended Member (Annapurna)                    | Approved / Recommended Member Reject (Approver End)
+-104    | Approver End (Exclusive Cases)                                      | Reject Hold Member/ Family Details      
+
+================================================================================
+SIMPLE KEY: VALUE LIST
+================================================================================
+0: Draft Entry
+4: Revert Application / Family (Citizen Entry) - Approver
+5: Revert Application / Family (Citizen Entry) - Enquiry
+6: Revert Application / Family (Citizen Entry) - Verifier
+7: Revert Application / Family (Office Entry) - Enquiry
+8: Revert Application / Family (Office Entry) - Verifier
+9: Revert Application / Family (Office Entry) - Approver
+10: Final Submission
+11: Recommend for enquiry - Verifier
+13: Recommend For Rejection - Enquiry Officer
+15: Recommend For Accept - Enquiry Officer
+17: Verifier Hold - Verifier
+18: Accept Application / Family Details - Verifier
+20: Verify Member (Annapurna) Accepted Application - Verifier
+25: Hold Member / Family Details - Approver
+26: Approver Hold - Approver
+27: Recommend Approved Member (Annapurna) For Rejection - Verifier
+30: Approve Member (Annapurna) - Approver
+-100: Reject Application / Family
+-101: Reject Accepted Member (Annapurna)
+-102: Reject Member (Annapurna)
+-103: Reject Approved / Recommended Member (Annapurna)
+-104: Approver End (Exclusive Cases)

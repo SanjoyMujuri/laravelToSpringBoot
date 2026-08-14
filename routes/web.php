@@ -91,6 +91,7 @@ use App\Http\Controllers\MisReport\GpWardWiseEnquiryQueueReportController;
 use App\Http\Controllers\MisReport\AssemblyWiseEnquiryReportController;
 use App\Livewire\ElasticSearchTester;
 use App\Livewire\AYRejectApprove\RevertRejectToApprove;
+use App\Livewire\NextLevelRoleManager;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -403,6 +404,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Edit Non Applied Annapurna Application Module
     Route::get('/edit-non-applied-annapurna-application', [AYApplicationSearchController::class, 'index'])->middleware('permission.redirect:canEditNonAppliedAnnapurnaApplication')->name('edit-non-applied-annapurna-application');
+
+    // Next Level Role ID Management Route
+    Route::get('/next-level-role-manager', NextLevelRoleManager::class)->name('next-level-role-manager');
 
     // Visual Dashboard
     Route::controller(VisualDashboardController::class)->group(function () {

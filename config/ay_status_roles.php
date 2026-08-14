@@ -2,23 +2,28 @@
 
 return [
     'next_level_role_id' => [
-        '0' => 'Draft Entry', // (Role 0)
-        '4' => 'Revert Application / Family (Citizen Entry) - Approver', // (Role 4)
-        '6' => 'Revert Application / Family (Citizen Entry) - Verifier', // (Role 6)
-        '8' => 'Revert Application / Family (Office Entry) - Verifier', // (Role 8)
-        '9' => 'Revert Application / Family (Office Entry) - Approver', // (Role 9)
-        '10' => 'Final Submission', // (Role 10)
-        '13' => 'Recommend For Rejection', // (Role 13)
-        '15' => 'Recommend For Accept', // (Role 15)
-        '17' => 'Verifier Hold', // (Role 17)
-        '18' => 'Accept Application / Family Details', // (Role 18)
-        '20' => 'Verify Member (Annapurna) Accepted Application', // (Role 20)
-        '26' => 'Approver Hold', // (Role 26)
-        '27' => 'Recommend Approver Member (Annapurna) For Rejection', // (Role 27)
-        '30' => 'Approve Member (Annapurna)', // (Role 30)
-        '-100' => 'Reject Application / Family', // (Role -100)
-        '-101' => 'Reject Accepted Member (Annapurna)', // (Role -101)
-        '-102' => 'Reject Member (Annapurna)', // (Role -102)
-        '-103' => 'Reject Approved Beneficiary/ Member (Annapurna)', // (Role -103)
+        '0' => 'Draft Entry',
+        '4' => 'Revert Application / Family (Citizen Entry) - Approver',
+        '5' => 'Revert Application / Family (Citizen Entry) - Enquiry',
+        '6' => 'Revert Application / Family (Citizen Entry) - Verifier',
+        '7' => 'Revert Application / Family (Office Entry) - Enquiry',
+        '8' => 'Revert Application / Family (Office Entry) - Verifier',
+        '9' => 'Revert Application / Family (Office Entry) - Approver',
+        '10' => 'Final Submission',
+        '11' => 'Recommend for enquiry - Verifier',
+        '13' => 'Recommend For Rejection - Enquiry Officer',
+        '15' => 'Recommend For Accept - Enquiry Officer',
+        '17' => 'Verifier Hold - Verifier',
+        '18' => 'Accept Application / Family Details - Verifier',
+        '20' => 'Verify Member (Annapurna) Accepted Application - Verifier',
+        '25' => 'Hold Member / Family Details - Approver',
+        '26' => 'Approver Hold - Approver',
+        '27' => 'Recommend Approved Member (Annapurna) For Rejection - Verifier',
+        '30' => 'Approve Member (Annapurna) - Approver',
+        '-100' => 'Reject Application / Family',
+        '-101' => 'Reject Accepted Member (Annapurna)',
+        '-102' => 'Reject Member (Annapurna)',
+        '-103' => 'Reject Approved / Recommended Member (Annapurna)',
+        '-104' => 'Approver End (Exclusive Cases)',
     ],
 ];
