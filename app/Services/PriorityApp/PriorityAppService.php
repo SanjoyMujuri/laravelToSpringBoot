@@ -85,47 +85,41 @@ class PriorityAppService
             })
             ->where('f.is_deleted', false)
             ->where('fm.is_deleted', false)
-            ->where('fm.applying_for_annapurna_bhandar', true);
+            ->where('fm.applying_for_annapurna_bhandar', true)
+            ->where('fm.priority_add', true);
+
 
         // Apply session LGD conditions as required
         if (!empty($sessionLgd['district_id'])) {
             $query->where('f.lgd_district_code', $sessionLgd['district_id']);
+            $query->where('fm.lgd_district_code', $sessionLgd['district_id']);
         }
         if (!empty($sessionLgd['block_id'])) {
             $query->where('f.lgd_block_mc_code', $sessionLgd['block_id']);
+            $query->where('fm.lgd_block_mc_code', $sessionLgd['block_id']);
         }
         if (!empty($sessionLgd['subdivision_id'])) {
             $query->where('f.created_by_local_body_code', $sessionLgd['subdivision_id']);
+            $query->where('fm.created_by_local_body_code', $sessionLgd['subdivision_id']);
         }
 
         // Apply top LGD Filter overrides if user changed them in UI
         if (!empty($filters['district_id'])) {
             $query->where('f.lgd_district_code', (int) $filters['district_id']);
+            $query->where('fm.lgd_district_code', (int) $filters['district_id']);
         }
         if (!empty($filters['blockurban'])) {
             $query->where('f.lgd_block_mc_code', (int) $filters['blockurban']);
+            $query->where('fm.lgd_block_mc_code', (int) $filters['blockurban']);
         }
         if (!empty($filters['subdivision_id'])) {
             $query->where('f.created_by_local_body_code', (int) $filters['subdivision_id']);
+            $query->where('fm.created_by_local_body_code', (int) $filters['subdivision_id']);
         }
         if (!empty($filters['gp_ward'])) {
             $query->where('f.lgd_gp_ward_code', (int) $filters['gp_ward']);
+            $query->where('fm.lgd_gp_ward_code', (int) $filters['gp_ward']);
         }
-
-        // Search query filter (app serial / applicant name / mobile / aadhaar)
-        if (!empty($filters['search'])) {
-            $search = trim($filters['search']);
-            $query->where(function ($q) use ($search) {
-                if (is_numeric($search)) {
-                    $q->orWhere('f.app_serial', (int) $search)
-                        ->orWhere('fm.mobile_no', 'LIKE', "%{$search}%")
-                        ->orWhere('fm.aadhaar_no', 'LIKE', "%{$search}%");
-                } else {
-                    $q->orWhere('fm.member_name', 'ILIKE', "%{$search}%");
-                }
-            });
-        }
-
         // Filter according to active tab next_level_role_id condition
         $tabMap = self::getTabRoleMap();
         $tabConfig = $tabMap[$activeTab] ?? $tabMap['under_submitted'];
@@ -145,12 +139,14 @@ class PriorityAppService
             'f.lgd_block_mc_code',
             'f.lgd_gp_ward_code',
             'f.area_type',
+            'f.address',
             'f.next_level_role_id',
             'f.application_status',
             'fm.id as member_id',
             'fm.member_name',
             'fm.mobile_no',
             'fm.aadhaar_no',
+            'fm.epic_no',
             'fm.gender',
             'fm.date_of_birth',
             'fm.is_hof',

@@ -49,21 +49,11 @@
         </div>
 
         <!-- Toolbar & Controls -->
-        <div class="p-4 sm:p-6 border-b border-slate-200 bg-white">
-            <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
-                <!-- Search Box -->
-                <div class="relative flex-1 max-w-md">
-                    <input
-                        type="text"
-                        wire:model.live.debounce.400ms="search"
-                        placeholder="Search by App ID, Name, Mobile or Aadhaar..."
-                        class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
-                    />
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </div>
+        <div class="p-4 sm:p-5 border-b border-slate-200 bg-white">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <!-- Left Summary Info -->
+                <div class="text-xs text-slate-600 font-medium flex items-center space-x-1.5">
+                    <span>Showing <strong class="text-slate-900 font-semibold">{{ $applications->firstItem() ?? 0 }}</strong> to <strong class="text-slate-900 font-semibold">{{ $applications->lastItem() ?? 0 }}</strong> of <strong class="text-slate-900 font-semibold">{{ number_format($applications->total()) }}</strong> applications</span>
                 </div>
 
                 <!-- Right Side Actions & Per Page -->
@@ -72,7 +62,7 @@
                         <button
                             type="button"
                             wire:click="openActionModal"
-                            class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-lg shadow-sm hover:shadow transition-all flex items-center space-x-2"
+                            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg shadow-sm hover:shadow transition-all flex items-center space-x-2"
                         >
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -82,8 +72,8 @@
                     @endif
 
                     <div class="flex items-center space-x-2">
-                        <span class="text-xs text-slate-500 font-medium">Show:</span>
-                        <select wire:model.live="perPage" class="py-2 px-3 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                        <label for="perPageSelect" class="text-xs text-slate-500 font-medium">Show:</label>
+                        <select id="perPageSelect" wire:model.live="perPage" class="py-1.5 px-3 text-xs bg-slate-50 border border-slate-300 rounded-lg font-medium text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
                             <option value="10">10</option>
                             <option value="25">25</option>
                             <option value="50">50</option>
@@ -108,9 +98,11 @@
                         </th>
                         <th scope="col" class="py-3 px-4">Application ID</th>
                         <th scope="col" class="py-3 px-4">Applicant Name</th>
-                        <th scope="col" class="py-3 px-4">Mobile & Aadhaar</th>
-                        <th scope="col" class="py-3 px-4">District / Area</th>
-                        <th scope="col" class="py-3 px-4">Status / Role ID</th>
+                        <th scope="col" class="py-3 px-4">Mobile No</th>
+                        <th scope="col" class="py-3 px-4">Aadhaar No</th>
+                        <th scope="col" class="py-3 px-4">EPIC No</th>
+                        <th scope="col" class="py-3 px-4 w-64 max-w-[260px]">Address</th>
+                        <th scope="col" class="py-3 px-4">Status</th>
                         <th scope="col" class="py-3 px-4 text-center">Actions</th>
                     </tr>
                 </thead>
@@ -136,18 +128,25 @@
                             <td class="py-3 px-4">
                                 <div class="font-medium text-slate-900">{{ $app->member_name ?? 'N/A' }}</div>
                                 @if ($app->is_hof)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 mt-0.5">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800 border border-amber-200 mt-0.5">
                                         HOF
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3 px-4 space-y-0.5">
-                                <div class="text-xs text-slate-700">📱 {{ $app->mobile_no ?? '—' }}</div>
-                                <div class="text-xs font-mono text-slate-500">🪪 {{ $app->aadhaar_no ? 'xxxx-xxxx-' . substr($app->aadhaar_no, -4) : '—' }}</div>
+                            <td class="py-3 px-4 font-mono text-xs text-slate-700">
+                                {{ $app->mobile_no ?? '—' }}
                             </td>
-                            <td class="py-3 px-4">
-                                <div class="text-xs font-medium text-slate-800">Dist: {{ $app->lgd_district_code ?? '—' }}</div>
-                                <div class="text-xs text-slate-500 uppercase">{{ $app->area_type ?? '—' }}</div>
+                            <td class="py-3 px-4 font-mono text-xs text-slate-700">
+                                {{ $app->aadhaar_no ? 'xxxx-xxxx-' . substr($app->aadhaar_no, -4) : '—' }}
+                            </td>
+                            <td class="py-3 px-4 font-mono text-xs text-slate-700">
+                                {{ $app->epic_no ?? '—' }}
+                            </td>
+                            <td class="py-3 px-4 w-64 max-w-[260px]">
+                                <div class="text-xs font-medium text-slate-800 line-clamp-2 leading-relaxed" title="{{ $app->address ?? '—' }}">
+                                    {{ $app->address ?? '—' }}
+                                </div>
+                                <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">{{ $app->area_type ?? '—' }}</div>
                             </td>
                             <td class="py-3 px-4">
                                 @php
@@ -162,7 +161,7 @@
                                     };
                                 @endphp
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border {{ $badgeStyle }}">
-                                    Role ID: {{ $roleId }} ({{ $app->application_status ?? 'STATUS' }})
+                                   ({{ $app->application_status ?? 'STATUS' }})
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-center">
@@ -170,7 +169,7 @@
                                     <button
                                         type="button"
                                         wire:click="openActionModal('{{ $familyIdStr }}')"
-                                        class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-medium transition-all"
+                                        class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-medium transition-all shadow-xs"
                                     >
                                         Action
                                     </button>
@@ -178,7 +177,7 @@
                                     <button
                                         type="button"
                                         wire:click="viewDetails('{{ $familyIdStr }}', {{ $app->lgd_district_code ?? 'null' }})"
-                                        class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-medium transition-all flex items-center space-x-1"
+                                        class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 shadow-xs"
                                     >
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -191,7 +190,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 text-center text-slate-500 bg-slate-50/50">
+                            <td colspan="9" class="py-12 text-center text-slate-500 bg-slate-50/50">
                                 <div class="flex flex-col items-center justify-center space-y-3">
                                     <svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -207,8 +206,13 @@
         </div>
 
         <!-- Pagination Footer -->
-        <div class="p-4 border-t border-slate-200 bg-slate-50/50">
-            {{ $applications->links() }}
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-xs text-slate-600 font-medium">
+                Showing <span class="font-bold text-slate-900">{{ $applications->firstItem() ?? 0 }}</span> to <span class="font-bold text-slate-900">{{ $applications->lastItem() ?? 0 }}</span> of <span class="font-bold text-slate-900">{{ number_format($applications->total()) }}</span> results
+            </div>
+            <div class="flex-1 flex justify-end">
+                {{ $applications->links() }}
+            </div>
         </div>
     </div>
 
