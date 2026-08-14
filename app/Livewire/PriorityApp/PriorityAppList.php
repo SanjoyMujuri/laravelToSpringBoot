@@ -22,7 +22,7 @@ class PriorityAppList extends Component
     public array $filters = [];
 
     // Checkbox selections
-    public array $selectedFamilyIds = [];
+    public array $selectedMemberIds = [];
     public bool $selectAll = false;
 
     // Action Modal state
@@ -39,14 +39,6 @@ class PriorityAppList extends Component
     public string $previewHofName = '';
     public string $previewDate = '';
     public array $uploadedDocuments = [];
-
-    // Global Upload Modal properties
-    public $singleDocument;
-    public bool $showUploadModal = false;
-    public $currentDocId = null;
-    public string $currentDocMinSize = '';
-    public string $currentDocMaxSize = '';
-    public string $currentDocExtensions = '';
 
     // Location maps
     public array $districtsMap = [];
@@ -137,18 +129,24 @@ class PriorityAppList extends Component
                 ->getApplicationsQuery($this->activeTab, array_merge($this->filters, ['search' => $this->search]))
                 ->paginate($this->perPage);
 
-            $this->selectedFamilyIds = collect($currentPageItems->items())
-                ->pluck('family_id')
-                ->map(fn($id) => (string) $id)
-                ->toArray();
+            $memberIds = [];
+            foreach ($currentPageItems->items() as $app) {
+                $mList = is_string($app->members_json ?? null) ? json_decode($app->members_json, true) : (array) ($app->members_json ?? []);
+                foreach ($mList as $m) {
+                    if (!empty($m['id'])) {
+                        $memberIds[] = (string) $m['id'];
+                    }
+                }
+            }
+            $this->selectedMemberIds = array_values(array_unique($memberIds));
         } else {
-            $this->selectedFamilyIds = [];
+            $this->selectedMemberIds = [];
         }
     }
 
     public function resetSelection()
     {
-        $this->selectedFamilyIds = [];
+        $this->selectedMemberIds = [];
         $this->selectAll = false;
         $this->actionType = 'Verified';
         $this->remarks = '';
@@ -157,16 +155,16 @@ class PriorityAppList extends Component
     /**
      * Open Action Modal for selected items.
      */
-    public function openActionModal(?string $singleFamilyId = null)
+    public function openActionModal(?string $singleMemberId = null)
     {
-        if ($singleFamilyId) {
-            $this->selectedFamilyIds = [$singleFamilyId];
+        if ($singleMemberId) {
+            $this->selectedMemberIds = [$singleMemberId];
         }
 
-        if (empty($this->selectedFamilyIds)) {
+        if (empty($this->selectedMemberIds)) {
             $this->dispatch('toastr', [
                 'type' => 'warning',
-                'message' => 'Please select at least one application.',
+                'message' => 'Please select at least one member application.',
             ]);
             return;
         }
@@ -192,7 +190,7 @@ class PriorityAppList extends Component
 
         $res = $this->priorityAppService->processTabAction(
             $this->activeTab,
-            $this->selectedFamilyIds,
+            $this->selectedMemberIds,
             $this->actionType,
             $this->remarks
         );
@@ -413,7 +411,7 @@ class PriorityAppList extends Component
 
     public function getBulkActionLabel(): string
     {
-        $count = count($this->selectedFamilyIds);
+        $count = count($this->selectedMemberIds);
         return match ($this->activeTab) {
             'under_submitted' => "Process Submitted ({$count})",
             'under_reverted' => "Process Reverted ({$count})",
@@ -456,6 +454,20 @@ class PriorityAppList extends Component
             in_array($roleId, [11, 17]) => 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900/50',
             $roleId === 18 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50',
             default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300',
+        };
+    }
+
+    public function getStatusLabel(?int $roleId, ?string $fallback = null): string
+    {
+        $roleId = (int) ($roleId ?? 0);
+        return match (true) {
+            $roleId < 0 => 'Under rejected',
+            in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'Under reverted',
+            $roleId === 10 => 'Under Submitted',
+            in_array($roleId, [13, 15]) => 'Enquiry Done',
+            in_array($roleId, [11, 17]) => 'Under further verification',
+            $roleId === 18 => 'Accepted Application',
+            default => $fallback ?? 'STATUS',
         };
     }
 

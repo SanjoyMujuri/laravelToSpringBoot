@@ -95,7 +95,7 @@
 
                 <!-- Right Side Actions & Per Page & Counters -->
                 <div class="flex flex-wrap items-center gap-3">
-                    @if (count($selectedFamilyIds) > 0)
+                    @if (count($selectedMemberIds) > 0)
                         <button
                             type="button"
                             wire:click="openActionModal"
@@ -160,47 +160,83 @@
                 </thead>
                 <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
                     @forelse ($applications as $app)
-                        <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150 {{ in_array((string)$app->family_id, $selectedFamilyIds) ? 'bg-amber-50/60 dark:bg-amber-950/20' : '' }}">
-                            <td class="p-4 w-10 text-center">
-                                <input
-                                    type="checkbox"
-                                    value="{{ (string) $app->family_id }}"
-                                    wire:model.live="selectedFamilyIds"
-                                    class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
-                                    style="accent-color: #ea580c; width: 1.15rem; height: 1.15rem;"
-                                />
+                        @php
+                            $membersList = is_string($app->members_json ?? null) ? json_decode($app->members_json, true) : (array) ($app->members_json ?? []);
+                            $isAnySelected = collect($membersList)->pluck('id')->contains(fn($id) => in_array((string)$id, $selectedMemberIds));
+                        @endphp
+                        <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150 {{ $isAnySelected ? 'bg-amber-50/60 dark:bg-amber-950/20' : '' }}">
+                            <td class="p-4 w-10 text-center align-top">
+                                <div class="space-y-2.5">
+                                    @foreach ($membersList as $m)
+                                        <div class="pb-1 flex items-center justify-center">
+                                            <input
+                                                type="checkbox"
+                                                value="{{ (string) $m['id'] }}"
+                                                wire:model.live="selectedMemberIds"
+                                                class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                                                style="accent-color: #ea580c; width: 1.15rem; height: 1.15rem;"
+                                            />
+                                        </div>
+                                    @endforeach
+                                </div>
                             </td>
-                            <td class="px-5 py-4 whitespace-nowrap">
+                            <td class="px-5 py-4 whitespace-nowrap align-top">
                                 <span class="font-mono text-xs font-bold text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-md border border-amber-200/70 dark:border-amber-900/40 inline-block shadow-xs">
                                     {{ $this->formatAppSerialNo($app) }}
                                 </span>
-                            </td>
-                            <td class="px-5 py-4 whitespace-nowrap">
-                                <div class="font-bold text-slate-800 dark:text-gray-150 text-sm">{{ $app->member_name ?? 'N/A' }}</div>
-                                @if ($app->is_hof)
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800 mt-1">
-                                        HOF / প্রধান
-                                    </span>
+                                @if (count($membersList) > 1)
+                                    <div class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-1.5 flex items-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                        </svg>
+                                        <span>{{ count($membersList) }} Members</span>
+                                    </div>
                                 @endif
                             </td>
-                            <td class="px-5 py-4 whitespace-nowrap space-y-1">
-                                <div class="text-xs text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
-                                    <span>📱</span>
-                                    <span>{{ $app->mobile_no ?? 'N/A' }}</span>
-                                </div>
-                                <div class="text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                    <span>🪪</span>
-                                    <span>{{ $app->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($app->aadhaar_no) : 'N/A' }}</span>
+                            <td class="px-5 py-4 whitespace-normal align-top">
+                                <div class="space-y-2.5">
+                                    @foreach ($membersList as $m)
+                                        <div class="pb-1 border-b border-dashed border-slate-200 dark:border-gray-700 last:border-0 last:pb-0">
+                                            <div class="font-bold text-slate-800 dark:text-gray-150 text-sm">{{ $m['member_name'] ?? 'N/A' }}</div>
+                                            @if (!empty($m['is_hof']))
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800 mt-0.5">
+                                                    HOF / প্রধান
+                                                </span>
+                                            @endif
+                                        </div>
+                                    @endforeach
                                 </div>
                             </td>
-                            <td class="px-5 py-4 whitespace-nowrap">
-                                @if (!empty($app->epic_no))
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800/50 shadow-xs">
-                                        {{ $app->epic_no }}
-                                    </span>
-                                @else
-                                    <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
-                                @endif
+                            <td class="px-5 py-4 whitespace-normal align-top">
+                                <div class="space-y-2.5">
+                                    @foreach ($membersList as $m)
+                                        <div class="space-y-0.5 pb-1 border-b border-dashed border-slate-200 dark:border-gray-700 last:border-0 last:pb-0 text-xs">
+                                            <div class="text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
+                                                <span>📱</span>
+                                                <span>{{ $m['mobile_no'] ?? 'N/A' }}</span>
+                                            </div>
+                                            <div class="font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                                <span>🪪</span>
+                                                <span>{{ !empty($m['aadhaar_no']) ? \App\Helpers\PdfReceiptHelper::maskAadhaar($m['aadhaar_no']) : 'N/A' }}</span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </td>
+                            <td class="px-5 py-4 whitespace-normal align-top">
+                                <div class="space-y-2.5">
+                                    @foreach ($membersList as $m)
+                                        <div class="pb-1 border-b border-dashed border-slate-200 dark:border-gray-700 last:border-0 last:pb-0">
+                                            @if (!empty($m['epic_no']))
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800/50 shadow-xs">
+                                                    {{ $m['epic_no'] }}
+                                                </span>
+                                            @else
+                                                <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
                             </td>
                             <td class="px-5 py-4 text-xs max-w-xs whitespace-normal break-words">
                                 <div class="font-semibold text-slate-800 dark:text-gray-200">
@@ -217,7 +253,7 @@
                             </td>
                             <td class="px-5 py-4 whitespace-nowrap">
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs {{ $this->getStatusBadgeStyle($app->next_level_role_id) }}">
-                                   {{ $app->application_status ?? 'STATUS' }}
+                                   {{ $this->getStatusLabel($app->next_level_role_id, $app->application_status) }}
                                 </span>
                             </td>
                             <td class="px-5 py-4 whitespace-nowrap text-center">
@@ -295,8 +331,8 @@
                 <!-- Modal Form Body -->
                 <div class="p-6 space-y-5">
                     <div class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 rounded-xl p-3.5 text-xs text-blue-800 dark:text-blue-300 flex items-center justify-between">
-                        <span>Selected Applications:</span>
-                        <strong class="text-blue-900 dark:text-blue-200 font-extrabold text-sm">{{ count($selectedFamilyIds) }} item(s)</strong>
+                        <span>Selected Member Applications:</span>
+                        <strong class="text-blue-900 dark:text-blue-200 font-extrabold text-sm">{{ count($selectedMemberIds) }} item(s)</strong>
                     </div>
 
                     <!-- Action Dropdown -->
@@ -350,7 +386,4 @@
 
     <!-- Preview Modal -->
     @include('livewire.process-application.partials.application-preview-modal')
-
-    <!-- Global Upload Modal for Document View -->
-    @include('livewire.annapurna.global-upload-modal')
 </div>
