@@ -405,62 +405,61 @@
         <div
             class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
 
-            <div
-                class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
-                <div class="flex">
+            <div class="p-3 bg-slate-50/70 dark:bg-gray-900/40 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-1 max-w-full">
                     {{-- Asha Worker Tab --}}
                     @if($is_asha)
-                                    <button wire:click="$set('approver_filter', 1)"
-                                        class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                                                {{ $approver_filter == 1
-                        ? 'border-purple-600 text-purple-700 bg-purple-50/60 dark:text-purple-400 dark:bg-purple-950/20'
-                        : 'border-transparent text-gray-500 hover:text-purple-600 hover:bg-purple-50/30 dark:hover:bg-gray-700' }}">
-                                        <i class="fas fa-user-nurse mr-1.5 text-[10px]"></i>
-                                        {{ $holdMasterFilters[1]['type_tab_name'] ?? 'ASHA Workers' }}
-                                    </button>
+                        <button wire:click="$set('approver_filter', 1)"
+                            class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                            {{ (int)$approver_filter === 1
+                                ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 text-white border-orange-500 shadow-md shadow-orange-500/25 ring-2 ring-orange-500/20'
+                                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-orange-50/60 hover:text-orange-700 hover:border-orange-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                            <i class="fas fa-user-nurse text-[11px] {{ (int)$approver_filter === 1 ? 'text-white' : 'text-orange-500' }}"></i>
+                            <span>{{ $holdMasterFilters[1]['type_tab_name'] ?? 'ASHA Workers' }}</span>
+                        </button>
                     @endif
 
                     {{-- >3 rooms in ULB Tab --}}
                     @if($three_room_urb)
-                                    <button wire:click="$set('approver_filter', 2)"
-                                        class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                                                {{ $approver_filter == 2
-                        ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
-                        : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
-                                        <i class="fas fa-building mr-1.5 text-[10px]"></i>
-                                        {{ $holdMasterFilters[2]['type_tab_name'] ?? '>3 Rooms in ULB' }}
-                                    </button>
+                        <button wire:click="$set('approver_filter', 2)"
+                            class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                            {{ (int)$approver_filter === 2
+                                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-600 shadow-md shadow-emerald-500/25 ring-2 ring-emerald-500/20'
+                                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-emerald-50/60 hover:text-emerald-700 hover:border-emerald-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                            <i class="fas fa-building text-[11px] {{ (int)$approver_filter === 2 ? 'text-white' : 'text-emerald-500' }}"></i>
+                            <span>{{ $holdMasterFilters[2]['type_tab_name'] ?? '>3 Rooms in ULB' }}</span>
+                        </button>
                     @endif
 
                     {{-- Child Studying in Other Madrassah Tab --}}
                     @if($oth_madrassah)
-                                    <button wire:click="$set('approver_filter', 3)"
-                                        class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                                                {{ $approver_filter == 3
-                        ? 'border-amber-600 text-amber-700 bg-amber-50/60 dark:text-amber-400 dark:bg-amber-950/20'
-                        : 'border-transparent text-gray-500 hover:text-amber-600 hover:bg-amber-50/30 dark:hover:bg-gray-700' }}">
-                                        <i class="fas fa-school mr-1.5 text-[10px]"></i>
-                                        {{ $holdMasterFilters[3]['type_tab_name'] ?? 'Child Studying in Unrecognized Inst.' }}
-                                    </button>
+                        <button wire:click="$set('approver_filter', 3)"
+                            class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                            {{ (int)$approver_filter === 3
+                                ? 'bg-gradient-to-r from-violet-600 to-purple-700 text-white border-violet-600 shadow-md shadow-violet-500/25 ring-2 ring-violet-500/20'
+                                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-violet-50/60 hover:text-violet-700 hover:border-violet-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                            <i class="fas fa-school text-[11px] {{ (int)$approver_filter === 3 ? 'text-white' : 'text-violet-500' }}"></i>
+                            <span>{{ $holdMasterFilters[3]['type_tab_name'] ?? 'Child Studying in Unrecognized Inst.' }}</span>
+                        </button>
                     @endif
 
                     {{-- >50 Dec. Land Holding (Crop.) Tab --}}
                     @if($land_mu_corp)
-                                    <button wire:click="$set('approver_filter', 4)"
-                                        class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                                                {{ $approver_filter == 4
-                        ? 'border-blue-600 text-blue-700 bg-blue-50/60 dark:text-blue-400 dark:bg-blue-950/20'
-                        : 'border-transparent text-gray-500 hover:text-blue-600 hover:bg-blue-50/30 dark:hover:bg-gray-700' }}">
-                                        <i class="fas fa-landmark mr-1.5 text-[10px]"></i>
-                                        {{ $holdMasterFilters[4]['type_tab_name'] ?? '>50 Dec. Land Holding (Crop.)' }}
-                                    </button>
+                        <button wire:click="$set('approver_filter', 4)"
+                            class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                            {{ (int)$approver_filter === 4
+                                ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white border-blue-600 shadow-md shadow-blue-500/25 ring-2 ring-blue-500/20'
+                                : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-blue-50/60 hover:text-blue-700 hover:border-blue-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                            <i class="fas fa-landmark text-[11px] {{ (int)$approver_filter === 4 ? 'text-white' : 'text-blue-500' }}"></i>
+                            <span>{{ $holdMasterFilters[4]['type_tab_name'] ?? '>50 Dec. Land Holding (Crop.)' }}</span>
+                        </button>
                     @endif
                 </div>
             </div>
 
             {{-- Loading bar --}}
             <div wire:loading.delay class="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500
-                                               animate-pulse rounded-t-2xl">
+                                               animate-pulse">
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
