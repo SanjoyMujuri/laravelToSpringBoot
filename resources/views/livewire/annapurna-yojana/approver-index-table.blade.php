@@ -216,85 +216,113 @@
     <div
         class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
 
-        <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 overflow-x-auto">
-            <div class="flex">
+        <div class="p-3 bg-slate-50/70 dark:bg-gray-900/40 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-1 max-w-full">
                 {{-- Tab 0: ALL --}}
                 @if($all)
-                <button wire:click="$set('approver_filter', 0)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $approver_filter == 0
-    ? 'border-purple-600 text-purple-700 bg-purple-50/60 dark:text-purple-400 dark:bg-purple-950/20'
-    : 'border-transparent text-gray-500 hover:text-purple-600 hover:bg-purple-50/30 dark:hover:bg-gray-700' }}">
-                    <i class="fas fa-list mr-1.5 text-[10px]"></i>
-                    ALL
-                </button>
+                    <button wire:click="$set('approver_filter', 0)"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                        {{ (int)$approver_filter === 0
+                            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-600 shadow-md shadow-emerald-500/25 ring-2 ring-emerald-500/20'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-emerald-50/60 hover:text-emerald-700 hover:border-emerald-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                        <i class="fas fa-list text-[11px] {{ (int)$approver_filter === 0 ? 'text-white' : 'text-emerald-500' }}"></i>
+                        <span>ALL</span>
+                    </button>
                 @endif
+
                 {{-- Tab 7: Paid on July --}}
                 @if($july_lot_conn)
-                <button wire:click="$set('approver_filter', 7)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $approver_filter == 7
-    ? 'border-indigo-600 text-indigo-700 bg-indigo-50/60 dark:text-indigo-400 dark:bg-indigo-950/20'
-    : 'border-transparent text-gray-500 hover:text-indigo-600 hover:bg-indigo-50/30 dark:hover:bg-gray-700' }}">
-                    <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
-                    July Lot
-                </button>
+                    <button wire:click="$set('approver_filter', 7)"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                        {{ (int)$approver_filter === 7
+                            ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-indigo-600 shadow-md shadow-indigo-500/25 ring-2 ring-indigo-500/20'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-indigo-50/60 hover:text-indigo-700 hover:border-indigo-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                        <i class="fas fa-calendar-check text-[11px] {{ (int)$approver_filter === 7 ? 'text-white' : 'text-indigo-500' }}"></i>
+                        <span>July Lot</span>
+                    </button>
                 @endif
+
+                {{-- Tab 1: Under Enquiry Verified --}}
                 @if($enquiry_conn)
-                            {{-- Tab 1: Under Enquiry Verified --}}
-                            <button wire:click="$set('approver_filter', 1)"
-                                class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                                                                                {{ $approver_filter == 1
-                    ? 'border-violet-600 text-violet-700 bg-violet-50/60 dark:text-violet-400 dark:bg-violet-950/20'
-                    : 'border-transparent text-gray-500 hover:text-violet-600 hover:bg-violet-50/30 dark:hover:bg-gray-700' }}">
-                                <i class="fas fa-clock mr-1.5 text-[10px]"></i>
-                                Under Enquiry Verified
-                            </button>
+                    <button wire:click="$set('approver_filter', 1)"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                        {{ (int)$approver_filter === 1
+                            ? 'bg-gradient-to-r from-violet-600 to-purple-700 text-white border-violet-600 shadow-md shadow-violet-500/25 ring-2 ring-violet-500/20'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-violet-50/60 hover:text-violet-700 hover:border-violet-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                        <i class="fas fa-clock text-[11px] {{ (int)$approver_filter === 1 ? 'text-white' : 'text-violet-500' }}"></i>
+                        <span>Under Enquiry Verified</span>
+                    </button>
                 @endif
+
                 {{-- Tab 2: Paid on June --}}
                 @if($paid_on_june_conn)
-                <button wire:click="$set('approver_filter', 3)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $approver_filter == 3
-    ? 'border-amber-600 text-amber-700 bg-amber-50/60 dark:text-amber-400 dark:bg-amber-950/20'
-    : 'border-transparent text-gray-500 hover:text-amber-600 hover:bg-amber-50/30 dark:hover:bg-gray-700' }}">
-                    <i class="fas fa-calendar-check mr-1.5 text-[10px]"></i>
-                    Paid on June
-                </button>
+                    <button wire:click="$set('approver_filter', 3)"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                        {{ (int)$approver_filter === 3
+                            ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white border-amber-500 shadow-md shadow-amber-500/25 ring-2 ring-amber-500/20'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-amber-50/60 hover:text-amber-700 hover:border-amber-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                        <i class="fas fa-calendar-check text-[11px] {{ (int)$approver_filter === 3 ? 'text-white' : 'text-amber-500' }}"></i>
+                        <span>Paid on June</span>
+                    </button>
                 @endif
+
                 {{-- Tab 3: JKS Entry --}}
                 @if($jks_entry_conn)
-                <button wire:click="$set('approver_filter', 5)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $approver_filter == 5
-    ? 'border-blue-600 text-blue-700 bg-blue-50/60 dark:text-blue-400 dark:bg-blue-950/20'
-    : 'border-transparent text-gray-500 hover:text-blue-600 hover:bg-blue-50/30 dark:hover:bg-gray-700' }}">
-                    <i class="fas fa-file-alt mr-1.5 text-[10px]"></i>
-                    JKS Entry
-                </button>
+                    <button wire:click="$set('approver_filter', 5)"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                        {{ (int)$approver_filter === 5
+                            ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white border-blue-600 shadow-md shadow-blue-500/25 ring-2 ring-blue-500/20'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-blue-50/60 hover:text-blue-700 hover:border-blue-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                        <i class="fas fa-file-alt text-[11px] {{ (int)$approver_filter === 5 ? 'text-white' : 'text-blue-500' }}"></i>
+                        <span>JKS Entry</span>
+                    </button>
                 @endif
+
                 {{-- Tab 4: Physical Application -Earlier --}}
                 @if($physical_application_conn)
-                <button wire:click="$set('approver_filter', 6)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $approver_filter == 6
-    ? 'border-pink-600 text-pink-700 bg-pink-50/60 dark:text-pink-400 dark:bg-pink-950/20'
-    : 'border-transparent text-gray-500 hover:text-pink-600 hover:bg-pink-50/30 dark:hover:bg-gray-700' }}">
-                    <i class="fas fa-file-signature mr-1.5 text-[10px]"></i>
-                    Physical Application -Earlier
-                </button>
+                    <button wire:click="$set('approver_filter', 6)"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                        {{ (int)$approver_filter === 6
+                            ? 'bg-gradient-to-r from-pink-600 to-rose-600 text-white border-pink-600 shadow-md shadow-pink-500/25 ring-2 ring-pink-500/20'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-pink-50/60 hover:text-pink-700 hover:border-pink-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                        <i class="fas fa-file-signature text-[11px] {{ (int)$approver_filter === 6 ? 'text-white' : 'text-pink-500' }}"></i>
+                        <span>Physical Application -Earlier</span>
+                    </button>
                 @endif
-                {{-- Tab 5: After Verification --}}
+
+                {{-- Tab 5: After Verification (Verified) --}}
                 @if($verified_conn)
-                <button wire:click="$set('approver_filter', 2)" class="flex-shrink-0 px-5 py-3 text-xs font-bold uppercase tracking-wide transition-all border-b-2
-                    {{ $approver_filter == 2
-    ? 'border-emerald-600 text-emerald-700 bg-emerald-50/60 dark:text-emerald-400 dark:bg-emerald-950/20'
-    : 'border-transparent text-gray-500 hover:text-emerald-600 hover:bg-emerald-50/30 dark:hover:bg-gray-700' }}">
-                    <i class="fas fa-check-circle mr-1.5 text-[10px]"></i>
-                    Verified
-                </button>
+                    <button wire:click="$set('approver_filter', 2)"
+                        class="flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-2 border
+                        {{ (int)$approver_filter === 2
+                            ? 'bg-gradient-to-r from-emerald-600 to-green-600 text-white border-emerald-600 shadow-md shadow-emerald-500/25 ring-2 ring-emerald-500/20'
+                            : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-emerald-50/60 hover:text-emerald-700 hover:border-emerald-200 dark:hover:bg-gray-700/60 shadow-sm' }}">
+                        <i class="fas fa-check-circle text-[11px] {{ (int)$approver_filter === 2 ? 'text-white' : 'text-emerald-500' }}"></i>
+                        <span>Verified</span>
+                    </button>
                 @endif
+            </div>
+
+            {{-- Export Button Aligned to Right --}}
+            <div class="flex-shrink-0">
+                <button wire:click="exportExcel" wire:loading.attr="disabled"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-600 rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all duration-200 shadow-sm hover:shadow active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed">
+                    <svg wire:loading.remove wire:target="exportExcel" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <svg wire:loading wire:target="exportExcel" class="w-3.5 h-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Export to Excel</span>
+                </button>
             </div>
         </div>
 
         {{-- Loading bar --}}
         <div wire:loading.delay class="h-1 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500
-                   animate-pulse rounded-t-2xl">
+                   animate-pulse">
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
