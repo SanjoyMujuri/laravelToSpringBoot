@@ -26,7 +26,29 @@ class TrackGrievanceClaim extends Component
     private static ?array $gpsCache = null;
     private static ?array $ulbsCache = null;
     private static ?array $wardsCache = null;
+    public ?array $trackResult = null;
+    public ?array $debugTrace = null;
+    public $reasons = [];
+    public string $elk_connection = 'track_application';
+    // Modal and Submission Fields
+    public bool $is_modal_open = false;
+    public string $modal_type = ''; // 'grievance' or 'claim'
+    public ?array $selected_application = null;
 
+    public string $objector_name = '';
+    public string $objector_mobile = '';
+    public string $reason_id = '';
+    public string $remarks = '';
+
+    // Grievance specific fields
+    public string $father_name = '';
+    public string $objector_address = ''; // Combines District, Block, GP
+
+    // Document Upload
+    public $document;
+    public array $documentRules = [];
+    public string $success_message = '';
+    public bool $is_submitting = false;
     protected function rules(): array
     {
         $valueRules = match ($this->search_type) {
@@ -57,30 +79,6 @@ class TrackGrievanceClaim extends Component
         ];
     }
 
-    public ?array $trackResult = null;
-    public ?array $debugTrace = null;
-    public $reasons = [];
-    public string $elk_connection = 'track_application';
-
-    // Modal and Submission Fields
-    public bool $is_modal_open = false;
-    public string $modal_type = ''; // 'grievance' or 'claim'
-    public ?array $selected_application = null;
-
-    public string $objector_name = '';
-    public string $objector_mobile = '';
-    public string $reason_id = '';
-    public string $remarks = '';
-
-    // Grievance specific fields
-    public string $father_name = '';
-    public string $objector_address = ''; // Combines District, Block, GP
-
-    // Document Upload
-    public $document;
-    public array $documentRules = [];
-    public string $success_message = '';
-    public bool $is_submitting = false;
 
     protected $validationAttributes = [
         'search_value' => 'search value',
@@ -508,12 +506,69 @@ class TrackGrievanceClaim extends Component
                 'gpWardName' => $loc['gpWardName'],
             ];
 
+            $showGrievance = ($applyingApy && !$isDeleted && $nextLevelRoleId === 30);
+            $item['show_grievance'] = $showGrievance;
+            $item['show_claim'] = !$showGrievance;
             $item['status_label'] = $this->computeStatusLabel($item);
+
+            $statusStyle = $this->computeStatusClasses($item['status_label']);
+            $item['status_class'] = $statusStyle['status_class'];
+            $item['dot_class'] = $statusStyle['dot_class'];
 
             $formatted[] = $item;
         }
 
         return $formatted;
+    }
+
+    protected function computeStatusClasses(string $label): array
+    {
+        return match (true) {
+            $label === 'Approved', $label === 'Approved In Lot - Approved' => [
+                'status_class' => 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800',
+                'dot_class'    => 'bg-emerald-500',
+            ],
+            str_contains($label, 'Further Verification') => [
+                'status_class' => 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800',
+                'dot_class'    => 'bg-amber-500',
+            ],
+            $label === 'Approved In Lot - Enquiry Pending' => [
+                'status_class' => 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800',
+                'dot_class'    => 'bg-purple-500',
+            ],
+            $label === 'Approved In Lot - Verification Pending', $label === 'Verification Pending' => [
+                'status_class' => 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800',
+                'dot_class'    => 'bg-teal-500',
+            ],
+            $label === 'Approved In Lot - Final Approval Pending', $label === 'Final Approval Pending' => [
+                'status_class' => 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800',
+                'dot_class'    => 'bg-indigo-500',
+            ],
+            $label === 'Approved In Lot - Reverted for Enquiry', $label === 'Reverted for Enquiry' => [
+                'status_class' => 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800',
+                'dot_class'    => 'bg-orange-500',
+            ],
+            $label === 'Enquiry Pending' => [
+                'status_class' => 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400 dark:border-cyan-800',
+                'dot_class'    => 'bg-cyan-500',
+            ],
+            $label === 'In Process' => [
+                'status_class' => 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800',
+                'dot_class'    => 'bg-blue-500',
+            ],
+            $label === 'Rejected', $label === 'Payment Failed' => [
+                'status_class' => 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800',
+                'dot_class'    => 'bg-rose-500',
+            ],
+            $label === 'Not applied for AY' => [
+                'status_class' => 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+                'dot_class'    => 'bg-slate-400',
+            ],
+            default => [
+                'status_class' => 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600',
+                'dot_class'    => 'bg-gray-400',
+            ],
+        };
     }
 
     protected function resolveLocationNames(array $rowArray, $familyData): array

@@ -1,4 +1,4 @@
-    <header class="flex items-center justify-between p-3 bg-gray-200 dark:bg-gray-800 shadow">
+    <header class="flex items-center justify-between p-2 bg-gray-200 dark:bg-gray-800 shadow">
         <button @click="toggleSidebar" class="p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path d="M4 6h16M4 12h16M4 18h16" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -28,7 +28,7 @@
 
             <!-- Dark mode toggle -->
             <button @click="toggleMode(mode === 'dark' ? 'light' : 'dark')"
-                class="p-2 rounded-full transition-colors duration-200 text-gray-500 hover:text-amber-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-amber-400 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500" 
+                class="p-2 rounded-full transition-colors duration-200 text-gray-500 hover:text-amber-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-amber-400 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 aria-label="Toggle Dark Mode"
                 title="Toggle Dark Mode">
                 <!-- Sun Icon for Light Mode -->
@@ -78,30 +78,30 @@
     </header>
 
     @push('scripts')
-        <script>
-            function headerClock() {
-                return {
-                    time: '',
-                    date: '',
-                    startClock() {
-                        this.updateClock();
-                        setInterval(() => this.updateClock(), 1000);
-                    },
-                    updateClock() {
-                        const now = new Date();
-                        this.time = now.toLocaleTimeString('en-US', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            second: '2-digit'
-                        });
-                        this.date = now.toLocaleDateString('en-US', {
-                            weekday: 'short',
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric'
-                        });
-                    }
+    <script>
+        function headerClock() {
+            return {
+                time: '',
+                date: '',
+                startClock() {
+                    this.updateClock();
+                    setInterval(() => this.updateClock(), 1000);
+                },
+                updateClock() {
+                    const now = new Date();
+                    this.time = now.toLocaleTimeString('en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+                    this.date = now.toLocaleDateString('en-US', {
+                        weekday: 'short',
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                    });
                 }
             }
-        </script>
+        }
+    </script>
     @endpush

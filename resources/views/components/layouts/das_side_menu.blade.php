@@ -48,19 +48,24 @@ break;
     x-data="{ activeMenu: '{{ $activeMenu }}' }">
     <!-- Logo -->
     <div
-        class="relative flex flex-col items-center border-b border-orange-900/30 bg-white py-2 {{ config('jblbConf.das_logo_class') }}">
-        <img src="{{ asset('images/' . config('jblbConf.das_logo')) }}" alt="Annapurna Yojana"
-            class="{{ config('jblbConf.logo_das_width') }}" />
+        class="relative flex items-center gap-2.5 h-14 px-3 border-b border-orange-900/30 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0 overflow-hidden">
+        <div class="flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-orange-600 via-amber-500 to-yellow-500 p-1.5 shadow-sm flex items-center justify-center text-white ring-1 ring-orange-500/20 dark:ring-amber-400/30">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+        </div>
         @if (config('jblbConf.is_ay'))
         <template x-if="$store.app.sidebar">
-            <div class="text-center font-bold text-sm text-orange-700">{{ config('jblbConf.headLine') }}</div>
+            <div class="text-left font-extrabold text-[11px] leading-[13px] text-orange-700 dark:text-orange-400 whitespace-normal flex-1">
+                {{ config('jblbConf.headLine') }}
+            </div>
         </template>
         @endif
 
         <!-- Close Button for Mobile -->
         <button @click="$store.app.toggleSidebar()"
-            class="lg:hidden absolute top-2 right-2 p-1 text-gray-500 hover:text-red-500 rounded-full hover:bg-gray-100 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+            class="lg:hidden absolute top-3 right-2 p-1 text-gray-500 hover:text-red-500 rounded-full hover:bg-gray-100 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -138,7 +143,7 @@ break;
                             </svg>
                             <span x-show="$store.app.sidebar" class="flex-1 truncate">{{ $child['label'] }}</span>
                             @if(isset($child['level_code']))
-                                <span x-show="$store.app.sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $child['level_code'] }}</span>
+                            <span x-show="$store.app.sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $child['level_code'] }}</span>
                             @endif
 
                             <!-- Custom Tooltip -->
@@ -167,7 +172,7 @@ break;
                 </svg>
                 <span x-show="$store.app.sidebar" class="flex-1 mr-2 truncate">{{ $item['label'] }}</span>
                 @if(isset($item['level_code']))
-                    <span x-show="$store.app.sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $item['level_code'] }}</span>
+                <span x-show="$store.app.sidebar" class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-white/20 text-white rounded select-none shrink-0" title="Applicable Level Code">{{ $item['level_code'] }}</span>
                 @endif
 
                 <!-- Custom Tooltip -->

@@ -30,11 +30,11 @@
         {{-- Form Section --}}
         <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
             @if(session()->has('message'))
-                <div class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 dark:bg-gray-800 dark:text-green-400" role="alert">
-                    {{ session('message') }}
-                </div>
+            <div class="p-4 mb-4 text-sm text-green-800 rounded-lg bg-green-50 dark:bg-gray-800 dark:text-green-400" role="alert">
+                {{ session('message') }}
+            </div>
             @endif
-            
+
             <form onsubmit="return validateGrievanceClaimForm(event)" wire:submit.prevent="track" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {{-- District Dropdown --}}
@@ -91,7 +91,7 @@
                         </label>
                         <input type="text" id="search_value" wire:model="search_value"
                             maxlength="{{ $search_type === 'aadhaar_no' ? '12' : ($search_type === 'mobile_no' ? '10' : ($search_type === 'epic_no' ? '20' : '12')) }}"
-                            @if($search_type !== 'epic_no') inputmode="numeric" @endif
+                            @if($search_type !=='epic_no' ) inputmode="numeric" @endif
                             oninput="let errVal = document.getElementById('error-value'); if(errVal) errVal.innerText = ''; if(document.getElementById('search_type').value !== 'epic_no') { this.value = this.value.replace(/[^0-9]/g, ''); } else { this.value = this.value.replace(/[^a-zA-Z0-9]/g, ''); }"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                             placeholder="{{ $search_type === 'application_id' ? 'Enter 12-digit Application ID' : ($search_type === 'mobile_no' ? 'Enter 10-digit Mobile Number' : ($search_type === 'aadhaar_no' ? 'Enter 12-digit Aadhaar Number' : 'Enter EPIC No (e.g. WBG0145612)')) }}">
@@ -157,29 +157,29 @@
                             1. Elasticsearch Connection
                         </span>
                         @if(($debugTrace['elk']['error'] ?? null))
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">STATUS ERROR</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">STATUS ERROR</span>
                         @elseif(($debugTrace['elk']['status'] ?? null) === 200)
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SUCCESS ({{ $debugTrace['elk']['duration_ms'] ?? 0 }}ms)</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SUCCESS ({{ $debugTrace['elk']['duration_ms'] ?? 0 }}ms)</span>
                         @else
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">NOT ATTEMPTED</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">NOT ATTEMPTED</span>
                         @endif
                     </div>
                     @if($debugTrace['elk']['url'] ?? null)
-                        <div class="text-slate-400 text-[11px] mb-1">
-                            <span class="text-slate-500">Host / Index:</span> <span class="text-sky-300 font-bold">{{ $debugTrace['elk']['index'] }}</span>
-                        </div>
-                        <div class="text-slate-400 text-[11px] mb-2 truncate">
-                            <span class="text-slate-500">Endpoint:</span> <span class="text-slate-300">{{ $debugTrace['elk']['url'] }}</span>
-                        </div>
+                    <div class="text-slate-400 text-[11px] mb-1">
+                        <span class="text-slate-500">Host / Index:</span> <span class="text-sky-300 font-bold">{{ $debugTrace['elk']['index'] }}</span>
+                    </div>
+                    <div class="text-slate-400 text-[11px] mb-2 truncate">
+                        <span class="text-slate-500">Endpoint:</span> <span class="text-slate-300">{{ $debugTrace['elk']['url'] }}</span>
+                    </div>
                     @endif
                     @if($debugTrace['elk']['payload'] ?? null)
-                        <div class="text-[10px] text-slate-400 mb-1">Query Payload:</div>
-                        <pre class="bg-slate-900 p-2 rounded text-[10px] text-sky-200 overflow-x-auto border border-slate-800 max-h-32">{{ $debugTrace['elk']['payload'] }}</pre>
+                    <div class="text-[10px] text-slate-400 mb-1">Query Payload:</div>
+                    <pre class="bg-slate-900 p-2 rounded text-[10px] text-sky-200 overflow-x-auto border border-slate-800 max-h-32">{{ $debugTrace['elk']['payload'] }}</pre>
                     @endif
                     @if(($debugTrace['elk']['error'] ?? null))
-                        <div class="mt-2 p-2 rounded bg-rose-950/60 border border-rose-800/80 text-rose-300 text-[11px] font-mono whitespace-pre-wrap">
-                            <strong>Error:</strong> {{ $debugTrace['elk']['error'] }}
-                        </div>
+                    <div class="mt-2 p-2 rounded bg-rose-950/60 border border-rose-800/80 text-rose-300 text-[11px] font-mono whitespace-pre-wrap">
+                        <strong>Error:</strong> {{ $debugTrace['elk']['error'] }}
+                    </div>
                     @endif
                 </div>
 
@@ -193,23 +193,23 @@
                             2. Database Connection
                         </span>
                         @if(($debugTrace['db']['status'] ?? null) === 'Success')
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SUCCESS</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">SUCCESS</span>
                         @elseif(($debugTrace['db']['status'] ?? null) === 'Error')
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">ERROR</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">ERROR</span>
                         @else
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">SKIPPED</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400">SKIPPED</span>
                         @endif
                     </div>
                     @if($debugTrace['db']['connection'] ?? null)
-                        <div class="text-slate-400 text-[11px] mb-2">
-                            <span class="text-slate-500">Connection resolved:</span> <span class="px-1.5 py-0.5 bg-purple-950 text-purple-300 rounded font-bold border border-purple-800">{{ $debugTrace['db']['connection'] }}</span>
-                        </div>
+                    <div class="text-slate-400 text-[11px] mb-2">
+                        <span class="text-slate-500">Connection resolved:</span> <span class="px-1.5 py-0.5 bg-purple-950 text-purple-300 rounded font-bold border border-purple-800">{{ $debugTrace['db']['connection'] }}</span>
+                    </div>
                     @endif
                     @if($debugTrace['db']['query_details'] ?? null)
-                        <div class="text-[10px] text-slate-400 mb-1">Executed operations:</div>
-                        <div class="bg-slate-900 p-2 rounded text-[11px] text-emerald-300 border border-slate-800">
-                            {{ $debugTrace['db']['query_details'] }}
-                        </div>
+                    <div class="text-[10px] text-slate-400 mb-1">Executed operations:</div>
+                    <div class="bg-slate-900 p-2 rounded text-[11px] text-emerald-300 border border-slate-800">
+                        {{ $debugTrace['db']['query_details'] }}
+                    </div>
                     @endif
                     <div class="mt-3 flex items-center justify-between text-[11px]">
                         <span class="text-slate-400">Records Found: <strong class="text-amber-400">{{ $debugTrace['db']['results_count'] ?? 0 }}</strong></span>
@@ -264,23 +264,13 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200/80 dark:divide-gray-700/60 bg-white dark:bg-gray-800">
                             @foreach($trackResult as $index => $result)
-                            @php
-                                $distPrefix = isset($result['lgd_district_code']) && $result['lgd_district_code'] ? str_pad($result['lgd_district_code'], 3, '0', STR_PAD_LEFT) : '';
-                                $displayAppId = (isset($result['app_serial']) && strlen($result['app_serial']) === 12) 
-                                    ? $result['app_serial'] 
-                                    : ($distPrefix && isset($result['app_serial']) && is_numeric($result['app_serial']) ? ($distPrefix . $result['app_serial']) : ($result['app_serial'] ?? 'N/A'));
-                                $rawAadhaar = trim($result['aadhaar_no'] ?? '');
-                                $maskedAadhaar = ($rawAadhaar && $rawAadhaar !== 'N/A')
-                                    ? (strlen($rawAadhaar) >= 4 ? str_repeat('X', max(0, strlen($rawAadhaar) - 4)) . substr($rawAadhaar, -4) : $rawAadhaar)
-                                    : 'N/A';
-                            @endphp
                             <tr class="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-all duration-150 group">
                                 <td class="px-5 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
                                     {{ $index + 1 }}
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-bold bg-amber-50 text-amber-900 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60 shadow-2xs">
-                                        {{ $displayAppId }}
+                                        {{ $result['display_app_id'] }}
                                     </span>
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
@@ -295,87 +285,18 @@
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap">
                                     <span class="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300 tracking-wider">
-                                        {{ $maskedAadhaar }}
+                                        {{ $result['masked_aadhaar'] }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
-                                    @php
-                                    $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
-                                    $dotClass = 'bg-gray-400';
-                                    $label = !empty($result['status_label']) ? $result['status_label'] : 'In Process';
-
-                                    if ($label === 'Approved') {
-                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                        $dotClass = 'bg-emerald-500';
-                                    } elseif ($label === 'Approved In Lot - Approved') {
-                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                        $dotClass = 'bg-emerald-500';
-                                    } elseif (str_contains($label, 'Further Verification')) {
-                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
-                                        $dotClass = 'bg-amber-500';
-                                    } elseif ($label === 'Approved In Lot - Enquiry Pending') {
-                                        $statusClass = 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800';
-                                        $dotClass = 'bg-purple-500';
-                                    } elseif ($label === 'Approved In Lot - Verification Pending') {
-                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
-                                        $dotClass = 'bg-teal-500';
-                                    } elseif ($label === 'Approved In Lot - Final Approval Pending') {
-                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
-                                        $dotClass = 'bg-indigo-500';
-                                    } elseif ($label === 'Approved In Lot - Reverted for Enquiry') {
-                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
-                                        $dotClass = 'bg-orange-500';
-                                    } elseif ($label === 'Enquiry Pending') {
-                                        $statusClass = 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400 dark:border-cyan-800';
-                                        $dotClass = 'bg-cyan-500';
-                                    } elseif ($label === 'Verification Pending') {
-                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
-                                        $dotClass = 'bg-teal-500';
-                                    } elseif ($label === 'Final Approval Pending') {
-                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
-                                        $dotClass = 'bg-indigo-500';
-                                    } elseif ($label === 'Reverted for Enquiry') {
-                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
-                                        $dotClass = 'bg-orange-500';
-                                    } elseif ($label === 'In Process') {
-                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
-                                        $dotClass = 'bg-blue-500';
-                                    } elseif ($label === 'Rejected') {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
-                                    } elseif ($label === 'Not applied for AY') {
-                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
-                                        $dotClass = 'bg-slate-400';
-                                    } elseif ($label === 'Payment Failed') {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
-                                    }
-                                    @endphp
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs {{ $statusClass }}">
-                                        <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
-                                        {{ $label }}
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs {{ $result['status_class'] ?? '' }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $result['dot_class'] ?? '' }} animate-pulse"></span>
+                                        {{ $result['status_label'] ?? 'In Process' }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
-                                    @php
-                                        $applyingApyVal = $result['applying_for_annapurna_bhandar'] ?? null;
-                                        $isApplyingApy = ($applyingApyVal === true || $applyingApyVal === 'true' || $applyingApyVal == 1 || $applyingApyVal === 't' || $applyingApyVal === null);
-
-                                        $isDeletedVal = $result['is_deleted'] ?? false;
-                                        $isDeleted = ($isDeletedVal === true || $isDeletedVal === 'true' || $isDeletedVal == 1 || $isDeletedVal === 't');
-
-                                        $nextLevelRoleId = isset($result['next_level_role_id']) && $result['next_level_role_id'] !== null ? (int)$result['next_level_role_id'] : null;
-
-                                        if ($isApplyingApy && !$isDeleted && $nextLevelRoleId === 30) {
-                                            $showGrievance = true;
-                                            $showClaim = false;
-                                        } else {
-                                            $showGrievance = false;
-                                            $showClaim = true;
-                                        }
-                                    @endphp
                                     <div class="flex items-center justify-center gap-2.5">
-                                        @if($showGrievance)
+                                        @if($result['show_grievance'] ?? false)
                                         <button type="button" wire:click="openModal({{ $index }}, 'grievance')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'grievance')"
                                             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-amber-900 bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-300 hover:from-amber-300 hover:to-yellow-400 border border-amber-300/80 shadow-xs hover:shadow-md transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer">
                                             <svg wire:loading.remove wire:target="openModal({{ $index }}, 'grievance')" class="w-3.5 h-3.5 text-amber-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -388,7 +309,7 @@
                                             <span>Grievance</span>
                                         </button>
                                         @endif
-                                        @if($showClaim)
+                                        @if($result['show_claim'] ?? false)
                                         <button type="button" wire:click="openModal({{ $index }}, 'claim')" wire:loading.attr="disabled" wire:target="openModal({{ $index }}, 'claim')"
                                             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-blue-900 bg-gradient-to-r from-blue-200 via-blue-300 to-indigo-300 hover:from-blue-300 hover:to-indigo-400 border border-blue-300/80 shadow-xs hover:shadow-md transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer">
                                             <svg wire:loading.remove wire:target="openModal({{ $index }}, 'claim')" class="w-3.5 h-3.5 text-blue-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -422,7 +343,7 @@
 
         <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
             <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-2xl border border-gray-100 dark:border-gray-700">
-                
+
                 {{-- Modal Header --}}
                 <div class="px-6 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 border-b border-orange-500/20 flex items-center justify-between shadow-[0_2px_10px_rgba(226,121,24,0.15)]">
                     <div class="flex items-center gap-3">
@@ -444,7 +365,7 @@
                     <button type="button" wire:click="closeModal" class="rounded-full p-1.5 bg-white/10 text-white hover:bg-white/20 transition-colors focus:outline-none focus:ring-2 focus:ring-white">
                         <span class="sr-only">Close panel</span>
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
                 </div>
@@ -464,7 +385,7 @@
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Beneficiary ID</span>
-                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['app_serial'] }}</span>
+                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['display_app_id'] ?? $selected_application['app_serial'] }}</span>
                             </div>
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Applicant Name</span>
@@ -472,13 +393,7 @@
                             </div>
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Aadhaar No</span>
-                                @php
-                                    $rawModalAadhaar = trim($selected_application['aadhaar_no'] ?? '');
-                                    $maskedModalAadhaar = ($rawModalAadhaar && $rawModalAadhaar !== 'N/A')
-                                        ? (strlen($rawModalAadhaar) >= 4 ? str_repeat('X', max(0, strlen($rawModalAadhaar) - 4)) . substr($rawModalAadhaar, -4) : $rawModalAadhaar)
-                                        : 'N/A';
-                                @endphp
-                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $maskedModalAadhaar }}</span>
+                                <span class="font-mono text-sm font-extrabold text-gray-950 dark:text-white mt-1.5 leading-none">{{ $selected_application['masked_aadhaar'] ?? 'N/A' }}</span>
                             </div>
                             <div class="bg-white/95 dark:bg-gray-800/90 backdrop-blur-sm p-3.5 rounded-xl border border-orange-100/70 dark:border-gray-700/60 shadow-[0_2px_8px_-3px_rgba(226,121,24,0.08)] hover:shadow-[0_4px_12px_-3px_rgba(226,121,24,0.12)] transition-all flex flex-col justify-between min-h-[70px]">
                                 <span class="text-[9px] font-bold text-orange-600/80 dark:text-orange-400/80 uppercase tracking-wider">Mobile No</span>
@@ -556,7 +471,7 @@
                                         <div class="flex flex-col items-center justify-center text-center">
                                             <div class="p-1.5 rounded-lg bg-orange-100/55 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400 group-hover:scale-110 transition-transform duration-200 mb-1.5">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                                                 </svg>
                                             </div>
                                             <p class="text-[11px] text-gray-700 dark:text-gray-300 font-medium">
@@ -571,56 +486,65 @@
                                 </div>
                                 <div wire:loading wire:target="document" class="text-xs text-orange-500 mt-1 font-bold">Uploading...</div>
                                 @if($document)
-                                    <div x-data="{ modalOpen: false, modalSrc: '' }" class="mt-2 flex flex-col gap-1">
-                                        <div class="flex items-center flex-wrap gap-2.5 p-2 bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-100 dark:border-emerald-950/30 rounded-xl">
-                                            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 bg-emerald-100 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg">
-                                                <svg class="w-3.5 h-3.5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                                                Uploaded
-                                            </span>
-                                            
-                                            @if(str_starts_with($document->getMimeType(), 'image/'))
-                                                <button type="button" @click="
+                                <div x-data="{ modalOpen: false, modalSrc: '' }" class="mt-2 flex flex-col gap-1">
+                                    <div class="flex items-center flex-wrap gap-2.5 p-2 bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-100 dark:border-emerald-950/30 rounded-xl">
+                                        <span class="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 bg-emerald-100 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg">
+                                            <svg class="w-3.5 h-3.5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                            Uploaded
+                                        </span>
+
+                                        @if(str_starts_with($document->getMimeType(), 'image/'))
+                                        <button type="button" @click="
                                                     let res = await $wire.getSecureDocumentUrl();
                                                     if(res.success) {
                                                         modalSrc = res.data;
                                                         modalOpen = true;
                                                     }
                                                 " class="flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-xs font-semibold transition-colors bg-blue-50 dark:bg-blue-950/20 px-2 py-0.5 rounded-lg border border-blue-100/50 dark:border-blue-950/30">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-                                                    View
-                                                </button>
-                                            @endif
-
-                                            <button type="button" wire:click="downloadDocument"
-                                                class="flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-xs font-semibold transition-colors bg-blue-50 dark:bg-blue-950/20 px-2 py-0.5 rounded-lg border border-blue-100/50 dark:border-blue-950/30">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                                Download
-                                            </button>
-                                            
-                                            <button type="button" wire:click="removeDocument"
-                                                class="flex items-center gap-1 text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 text-xs font-semibold transition-colors bg-rose-50 dark:bg-rose-950/20 px-2 py-0.5 rounded-lg border border-rose-100/50 dark:border-rose-950/30 ml-auto">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                                Remove
-                                            </button>
-                                        </div>
-                                        <div class="text-[10px] text-gray-500 font-medium">File: {{ $document->getClientOriginalName() }}</div>
-
-                                        @if(str_starts_with($document->getMimeType(), 'image/'))
-                                            <!-- View Modal -->
-                                            <div x-show="modalOpen" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center">
-                                                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="modalOpen = false"></div>
-                                                <div class="bg-white p-4 max-w-3xl w-full rounded-xl relative z-10 border shadow-2xl m-4">
-                                                    <div class="flex justify-between items-center mb-3">
-                                                        <h2 class="text-lg font-bold text-gray-800">{{ $document->getClientOriginalName() }}</h2>
-                                                        <button type="button" @click="modalOpen = false" class="text-gray-500 hover:text-red-500 text-3xl font-bold leading-none">&times;</button>
-                                                    </div>
-                                                    <div class="flex justify-center bg-gray-50 rounded-lg p-2 border border-gray-100">
-                                                        <img :src="modalSrc" class="max-w-full max-h-[70vh] object-contain rounded">
-                                                    </div>
-                                                </div>
-                                            </div>
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                            </svg>
+                                            View
+                                        </button>
                                         @endif
+
+                                        <button type="button" wire:click="downloadDocument"
+                                            class="flex items-center gap-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-xs font-semibold transition-colors bg-blue-50 dark:bg-blue-950/20 px-2 py-0.5 rounded-lg border border-blue-100/50 dark:border-blue-950/30">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                            </svg>
+                                            Download
+                                        </button>
+
+                                        <button type="button" wire:click="removeDocument"
+                                            class="flex items-center gap-1 text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 text-xs font-semibold transition-colors bg-rose-50 dark:bg-rose-950/20 px-2 py-0.5 rounded-lg border border-rose-100/50 dark:border-rose-950/30 ml-auto">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                            </svg>
+                                            Remove
+                                        </button>
                                     </div>
+                                    <div class="text-[10px] text-gray-500 font-medium">File: {{ $document->getClientOriginalName() }}</div>
+
+                                    @if(str_starts_with($document->getMimeType(), 'image/'))
+                                    <!-- View Modal -->
+                                    <div x-show="modalOpen" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center">
+                                        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="modalOpen = false"></div>
+                                        <div class="bg-white p-4 max-w-3xl w-full rounded-xl relative z-10 border shadow-2xl m-4">
+                                            <div class="flex justify-between items-center mb-3">
+                                                <h2 class="text-lg font-bold text-gray-800">{{ $document->getClientOriginalName() }}</h2>
+                                                <button type="button" @click="modalOpen = false" class="text-gray-500 hover:text-red-500 text-3xl font-bold leading-none">&times;</button>
+                                            </div>
+                                            <div class="flex justify-center bg-gray-50 rounded-lg p-2 border border-gray-100">
+                                                <img :src="modalSrc" class="max-w-full max-h-[70vh] object-contain rounded">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @endif
+                                </div>
                                 @endif
                                 @error('document') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -646,7 +570,9 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <svg wire:loading.remove wire:target="submitForm" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                        <svg wire:loading.remove wire:target="submitForm" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                        </svg>
                         Submit {{ ucfirst($modal_type) }}
                     </button>
                     <button type="button" wire:click="closeModal" class="mt-3 inline-flex w-full justify-center rounded-xl bg-white dark:bg-gray-700 px-6 py-3 text-sm font-extrabold text-gray-700 dark:text-gray-200 shadow-sm border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 sm:mt-0 sm:w-auto transition-all duration-200 transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer">
@@ -659,64 +585,64 @@
     @endif
 
     <script>
-    function validateGrievanceClaimForm(event) {
-        let dist = document.getElementById('selected_district').value;
-        let type = document.getElementById('search_type').value;
-        let val = document.getElementById('search_value').value.trim();
+        function validateGrievanceClaimForm(event) {
+            let dist = document.getElementById('selected_district').value;
+            let type = document.getElementById('search_type').value;
+            let val = document.getElementById('search_value').value.trim();
 
-        let errorDistrict = document.getElementById('error-district');
-        let errorValue = document.getElementById('error-value');
+            let errorDistrict = document.getElementById('error-district');
+            let errorValue = document.getElementById('error-value');
 
-        if (errorDistrict) errorDistrict.innerText = '';
-        if (errorValue) errorValue.innerText = '';
+            if (errorDistrict) errorDistrict.innerText = '';
+            if (errorValue) errorValue.innerText = '';
 
-        let hasError = false;
+            let hasError = false;
 
-        if (!dist) {
-            if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
-            hasError = true;
-        }
-
-        if (!val) {
-            if (errorValue) errorValue.innerText = 'Please enter a search value.';
-            hasError = true;
-        } else {
-            if (type === 'aadhaar_no' && val.length !== 12) {
-                if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
+            if (!dist) {
+                if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
                 hasError = true;
-            } else if (type === 'mobile_no' && val.length !== 10) {
-                if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
+            }
+
+            if (!val) {
+                if (errorValue) errorValue.innerText = 'Please enter a search value.';
                 hasError = true;
-            } else if (type === 'epic_no') {
-                if (!/^[a-zA-Z0-9]+$/.test(val)) {
-                    if (errorValue) errorValue.innerText = 'EPIC Number must be alphanumeric without special characters.';
+            } else {
+                if (type === 'aadhaar_no' && val.length !== 12) {
+                    if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
                     hasError = true;
-                } else if (val.length < 8 || val.length > 20) {
-                    if (errorValue) errorValue.innerText = 'EPIC Number must be between 8 and 20 characters.';
+                } else if (type === 'mobile_no' && val.length !== 10) {
+                    if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
                     hasError = true;
-                }
-            } else if (type === 'application_id') {
-                if (val.length !== 12 || !/^\d+$/.test(val)) {
-                    if (errorValue) errorValue.innerText = 'Application ID must be a 12-digit number.';
-                    hasError = true;
-                } else {
-                    let prefix = parseInt(val.substring(0, 3), 10);
-                    let distCode = parseInt(dist, 10);
-                    if (prefix !== distCode) {
-                        if (errorValue) errorValue.innerText = 'The Application ID does not match the selected district.';
+                } else if (type === 'epic_no') {
+                    if (!/^[a-zA-Z0-9]+$/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must be alphanumeric without special characters.';
                         hasError = true;
+                    } else if (val.length < 8 || val.length > 20) {
+                        if (errorValue) errorValue.innerText = 'EPIC Number must be between 8 and 20 characters.';
+                        hasError = true;
+                    }
+                } else if (type === 'application_id') {
+                    if (val.length !== 12 || !/^\d+$/.test(val)) {
+                        if (errorValue) errorValue.innerText = 'Application ID must be a 12-digit number.';
+                        hasError = true;
+                    } else {
+                        let prefix = parseInt(val.substring(0, 3), 10);
+                        let distCode = parseInt(dist, 10);
+                        if (prefix !== distCode) {
+                            if (errorValue) errorValue.innerText = 'The Application ID does not match the selected district.';
+                            hasError = true;
+                        }
                     }
                 }
             }
-        }
 
-        if (hasError) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            return false;
+            if (hasError) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return false;
+            }
+            return true;
         }
-        return true;
-    }
     </script>
 
 </div>
