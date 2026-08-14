@@ -292,18 +292,6 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200/80 dark:divide-gray-700/60 bg-white dark:bg-gray-800">
-                            @php
-                                $hasDeletedRole30ApyInFamily = [];
-                                foreach ($trackResult as $res) {
-                                    $rId = isset($res['next_level_role_id']) ? (int)$res['next_level_role_id'] : null;
-                                    $isDel = !empty($res['is_deleted']);
-                                    $isApy = !isset($res['applying_for_annapurna_bhandar']) || !empty($res['applying_for_annapurna_bhandar']);
-                                    $famId = $res['family_id'] ?? 'default';
-                                    if (($rId === 30 && $isDel && $isApy) || !empty($res['has_deleted_role30_in_family'])) {
-                                        $hasDeletedRole30ApyInFamily[$famId] = true;
-                                    }
-                                }
-                            @endphp
                             @foreach($trackResult as $index => $result)
                             @php
                                 $distPrefix = isset($result['lgd_district_code']) && $result['lgd_district_code'] ? str_pad($result['lgd_district_code'], 3, '0', STR_PAD_LEFT) : '';
@@ -402,20 +390,10 @@
                                         $isDeleted = !empty($result['is_deleted']);
                                         $isApy = !isset($result['applying_for_annapurna_bhandar']) || !empty($result['applying_for_annapurna_bhandar']);
 
-                                        $isSelfRole30DeletedApy = ($roleId === 30 && $isDeleted && $isApy);
-                                        $famId = $result['family_id'] ?? 'default';
-                                        $familyHasDeletedRole30 = !empty($hasDeletedRole30ApyInFamily[$famId]);
+                                        $isRole30DeletedApy = ($roleId === 30 && $isDeleted && $isApy);
 
-                                        if ($isSelfRole30DeletedApy) {
-                                            $showGrievance = true;
-                                            $showClaim = false;
-                                        } elseif ($familyHasDeletedRole30) {
-                                            $showGrievance = false;
-                                            $showClaim = true;
-                                        } else {
-                                            $showGrievance = true;
-                                            $showClaim = true;
-                                        }
+                                        $showGrievance = $isRole30DeletedApy;
+                                        $showClaim = !$isRole30DeletedApy;
                                     @endphp
                                     <div class="flex items-center justify-center gap-2.5">
                                         @if($showGrievance)
