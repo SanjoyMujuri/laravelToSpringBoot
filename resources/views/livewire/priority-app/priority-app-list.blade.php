@@ -156,7 +156,8 @@
                                         in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'bg-orange-100 text-orange-800 border-orange-200',
                                         $roleId === 10 => 'bg-blue-100 text-blue-800 border-blue-200',
                                         in_array($roleId, [13, 15]) => 'bg-indigo-100 text-indigo-800 border-indigo-200',
-                                        in_array($roleId, [11, 17, 18]) => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                                        in_array($roleId, [11, 17]) => 'bg-purple-100 text-purple-800 border-purple-200',
+                                        $roleId === 18 => 'bg-emerald-100 text-emerald-800 border-emerald-200',
                                         default => 'bg-slate-100 text-slate-700 border-slate-200',
                                     };
                                 @endphp

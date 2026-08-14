@@ -45,7 +45,12 @@ class PriorityAppService
             'under_further_verification' => [
                 'name' => 'Under further verification',
                 'role_condition' => 'in_array',
-                'roles' => [11, 17, 18],
+                'roles' => [11, 17],
+            ],
+            'accepted_applications' => [
+                'name' => 'Accepted Application',
+                'role_condition' => 'in_array',
+                'roles' => [18],
             ],
         ];
     }
@@ -189,39 +194,111 @@ class PriorityAppService
 
         $connWrite = ZoneDB::getWriteConnection((int) $districtCode);
         $connRead = ZoneDB::getReadConnection((int) $districtCode);
-        $userId = Auth::id();
+        $userId = (int) (Auth::id() ?? 0);
         $ipAddress = request()->ip();
 
-        // Convert array of UUID strings to PostgreSQL format array literal
-        $pgUuidArray = '{' . implode(',', array_map(fn($id) => '"' . $id . '"', $familyIds)) . '}';
-
+        DB::connection($connWrite)->beginTransaction();
         try {
-            if ($activeTab === 'under_rejected') {
-                // Call DB function for Under rejected tab
-                try {
-                    DB::connection($connWrite)->statement(
-                        "SELECT dbt_apy.fn_priority_app_rejected_action(?, ?, ?, ?, ?, ?)",
-                        [$pgUuidArray, $action, $remarks, $userId, $districtCode, $ipAddress]
-                    );
-                } catch (\Throwable $e) {
-                    Log::warning('DB Function fn_priority_app_rejected_action fallback: ' . $e->getMessage());
-                    $this->executeFallbackAction($connWrite, $connRead, $familyIds, $action, $remarks, $userId, $districtCode, $ipAddress, 'REJECTED_TAB');
+            $isReject = (strtolower($action) === 'rejected');
+            $targetRoleId = $isReject ? -100 : 18;
+
+            foreach ($familyIds as $familyId) {
+                $family = DB::connection($connRead)->table('dbt_apy.families')
+                    ->where('id', $familyId)
+                    ->where('lgd_district_code', $districtCode)
+                    ->first();
+
+                if (!$family) {
+                    continue;
                 }
-            } else {
-                // Call DB function for remaining general tabs
-                try {
-                    DB::connection($connWrite)->statement(
-                        "SELECT dbt_apy.fn_priority_app_general_action(?, ?, ?, ?, ?, ?)",
-                        [$pgUuidArray, $action, $remarks, $userId, $districtCode, $ipAddress]
-                    );
-                } catch (\Throwable $e) {
-                    Log::warning('DB Function fn_priority_app_general_action fallback: ' . $e->getMessage());
-                    $this->executeFallbackAction($connWrite, $connRead, $familyIds, $action, $remarks, $userId, $districtCode, $ipAddress, 'GENERAL_TAB');
+
+                $familyRoleId = (int) ($family->next_level_role_id ?? 0);
+
+                // Rule: For reject action, if family's next_level_role_id == 18,
+                // do NOT update families table! Update ONLY member in family_members and insert log with op_type = 'priority_act_v'
+                $skipFamilyUpdate = ($isReject && $familyRoleId === 18);
+
+                if (!$skipFamilyUpdate) {
+                    DB::connection($connWrite)->table('dbt_apy.families')
+                        ->where('id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->update([
+                            'next_level_role_id' => $targetRoleId,
+                            'application_status' => strtoupper($action),
+                            'updated_at' => now(),
+                        ]);
+                }
+
+                $members = DB::connection($connRead)->table('dbt_apy.family_members')
+                    ->where('family_id', $familyId)
+                    ->where('lgd_district_code', $districtCode)
+                    ->where('is_deleted', false)
+                    ->where('applying_for_annapurna_bhandar', true)
+                    ->get();
+
+                foreach ($members as $m) {
+                    $opTypeToUse = 'priority_act_v';
+
+                    try {
+                        DB::connection($connWrite)->statement(
+                            "SELECT dbt_apy.reject_verify_priority_applications(
+                                ?::uuid, ?::uuid, ?, ?, ?, ?, ?, ?, ?::uuid, ?, ?, ?, ?, ?
+                            )",
+                            [
+                                $m->id,                                                // p_member_id
+                                $familyId,                                             // p_family_id
+                                $remarks,                                              // p_remarks
+                                (int) $districtCode,                                    // p_lgd_district_code
+                                (int) $userId,                                          // p_user_id
+                                (int) ($family->created_by_dist_code ?? $districtCode),// p_dist_code
+                                (int) ($family->created_by_local_body_code ?? 0),    // p_local_body_code
+                                $ipAddress,                                            // p_ip_address
+                                $family->tmp_application_id ?? null,                   // p_tmp_application_id
+                                (int) ($m->lgd_district_code ?? $districtCode),        // p_member_lgd_district_code
+                                (int) ($family->app_serial ?? 0),                      // p_app_serial
+                                (int) ($m->family_serial ?? 0),                        // p_family_serial
+                                $opTypeToUse,                                          // p_in_op_type
+                                (int) $targetRoleId                                    // p_in_nxt_level_role_id
+                            ]
+                        );
+                    } catch (\Throwable $e) {
+                        Log::warning('Call to reject_verify_priority_applications fallback: ' . $e->getMessage());
+
+                        // Direct update fallback if DB function condition/signature fails
+                        DB::connection($connWrite)->table('dbt_apy.family_members')
+                            ->where('id', $m->id)
+                            ->where('lgd_district_code', $districtCode)
+                            ->update([
+                                'next_level_role_id' => $targetRoleId,
+                                'application_status' => $opTypeToUse,
+                                'updated_by' => $userId,
+                                'updated_at' => now(),
+                            ]);
+
+                        DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
+                            'family_id' => $familyId,
+                            'member_id' => $m->id,
+                            'op_type' => $opTypeToUse,
+                            'user_id' => $userId,
+                            'app_serial' => $family->app_serial ?? null,
+                            'family_serial' => $m->family_serial ?? null,
+                            'lgd_district_code' => $districtCode,
+                            'created_by_dist_code' => $family->created_by_dist_code ?? null,
+                            'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                            'tmp_application_id' => $family->tmp_application_id ?? null,
+                            'remarks' => $remarks,
+                            'ip_address' => $ipAddress,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
                 }
             }
 
+            DB::connection($connWrite)->commit();
             return ['success' => true, 'message' => count($familyIds) . ' application(s) processed successfully as ' . ucfirst($action) . '.'];
         } catch (\Exception $ex) {
+            DB::connection($connWrite)->rollBack();
             Log::error('PriorityApp action processing error: ' . $ex->getMessage());
             return ['success' => false, 'message' => 'Action failed: ' . $ex->getMessage()];
         }
