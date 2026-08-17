@@ -80,7 +80,7 @@ class AYPriorityProcessController extends Controller
 
     public function verifierIndex(Request $request)
     {
-        return view('livewire.ay-priority-process.verifier-index');
+        return view('livewire.ay-priority-process.priority_index');
     }
 
     // ── Detail & Preview Methods ──────────────────────────────────────────────
