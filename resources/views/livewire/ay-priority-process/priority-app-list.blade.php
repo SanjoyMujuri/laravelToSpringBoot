@@ -399,33 +399,30 @@
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
             <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-gray-700 max-w-lg w-full overflow-hidden transform transition-all">
                 <!-- Modal Header -->
-                <div class="bg-gradient-to-r from-blue-700 to-indigo-800 px-6 py-4 text-white flex justify-between items-center">
+                <div class="bg-gradient-to-r from-emerald-700 to-teal-800 px-6 py-4 text-white flex justify-between items-center">
                     <div>
-                        <h3 class="text-lg font-bold">Process Application Action</h3>
-                        <p class="text-xs text-blue-100 mt-0.5">Active Tab: <span class="font-semibold text-amber-300">{{ $tabMap[$activeTab]['name'] ?? '' }}</span></p>
+                        <h3 class="text-lg font-bold">Verify Application Action</h3>
+                        <p class="text-xs text-emerald-100 mt-0.5">Active Tab: <span class="font-semibold text-amber-300">{{ $tabMap[$activeTab]['name'] ?? '' }}</span></p>
                     </div>
-                    <button type="button" wire:click="$set('showActionModal', false)" class="text-blue-100 hover:text-white text-2xl font-bold focus:outline-none">&times;</button>
+                    <button type="button" wire:click="$set('showActionModal', false)" class="text-emerald-100 hover:text-white text-2xl font-bold focus:outline-none">&times;</button>
                 </div>
 
                 <!-- Modal Form Body -->
                 <div class="p-6 space-y-5">
-                    <div class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 rounded-xl p-3.5 text-xs text-blue-800 dark:text-blue-300 flex items-center justify-between">
+                    <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 rounded-xl p-3.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
                         <span>Selected Member Applications:</span>
-                        <strong class="text-blue-900 dark:text-blue-200 font-extrabold text-sm">{{ count($selectedMemberIds) }} item(s)</strong>
+                        <strong class="text-emerald-900 dark:text-emerald-200 font-extrabold text-sm">{{ count($selectedMemberIds) }} item(s)</strong>
                     </div>
 
-                    <!-- Action Dropdown -->
+                    <!-- Action Status Display -->
                     <div>
-                        <label for="actionTypeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-gray-300 mb-1.5">Action Status <span class="text-red-500">*</span></label>
-                        <select
-                            id="actionTypeSelect"
-                            wire:model="actionType"
-                            class="w-full py-2.5 px-3 bg-white dark:bg-gray-900 border border-slate-300 dark:border-gray-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:text-white"
-                        >
-                            <option value="Verified">Verified</option>
-                            <option value="Rejected">Rejected</option>
-                        </select>
-                        @error('actionType') <span class="text-xs text-red-600 mt-1 block">{{ $message }}</span> @enderror
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-gray-300 mb-1.5">Action Status</label>
+                        <div class="flex items-center gap-2 px-3 py-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 rounded-xl text-emerald-800 dark:text-emerald-300 font-bold text-sm">
+                            <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Verified (ভেরিফাই করা হবে)</span>
+                        </div>
                     </div>
 
                     <!-- Remarks Textarea -->
@@ -435,8 +432,8 @@
                             id="actionRemarks"
                             wire:model="remarks"
                             rows="4"
-                            placeholder="Enter detailed verification or rejection remarks..."
-                            class="w-full p-3 bg-white dark:bg-gray-900 border border-slate-300 dark:border-gray-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:text-white"
+                            placeholder="Enter detailed verification remarks..."
+                            class="w-full p-3 bg-white dark:bg-gray-900 border border-slate-300 dark:border-gray-600 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:text-white"
                         ></textarea>
                         @error('remarks') <span class="text-xs text-red-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
@@ -447,16 +444,19 @@
                     <button
                         type="button"
                         wire:click="$set('showActionModal', false)"
-                        class="px-4 py-2 bg-white dark:bg-gray-800 border border-slate-300 dark:border-gray-600 hover:bg-slate-100 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl transition-all"
+                        class="px-4 py-2 bg-white dark:bg-gray-800 border border-slate-300 dark:border-gray-600 hover:bg-slate-100 dark:hover:bg-gray-700 text-slate-700 dark:text-gray-300 font-bold text-xs rounded-xl transition-all cursor-pointer"
                     >
                         Cancel
                     </button>
                     <button
                         type="button"
                         wire:click="submitAction"
-                        class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-2"
+                        class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-2 cursor-pointer"
                     >
-                        <span>Submit Action</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Submit Verification</span>
                     </button>
                 </div>
             </div>
