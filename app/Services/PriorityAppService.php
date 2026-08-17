@@ -319,7 +319,7 @@ class PriorityAppService
             COUNT(CASE WHEN fm.next_level_role_id = 10 THEN 1 END)             AS under_submitted,
             COUNT(CASE WHEN fm.next_level_role_id IN (13,15) THEN 1 END)       AS enquiry_done,
             COUNT(CASE WHEN fm.next_level_role_id IN (11,17) THEN 1 END)       AS under_further_verification,
-            COUNT(CASE WHEN fm.next_level_role_id IN (18,20) THEN 1 END)       AS accepted_applications
+            COUNT(CASE WHEN fm.next_level_role_id = 18 THEN 1 END)             AS accepted_applications
         ")->first();
 
         return [
@@ -378,8 +378,11 @@ class PriorityAppService
                         ->where('id', $m->family_id)
                         ->where('lgd_district_code', $districtCode)
                         ->select([
-                            'id', 'lgd_district_code', 'app_serial',
-                            'created_by_dist_code', 'created_by_local_body_code',
+                            'id',
+                            'lgd_district_code',
+                            'app_serial',
+                            'created_by_dist_code',
+                            'created_by_local_body_code',
                             'tmp_application_id',
                         ])
                         ->first();
@@ -389,7 +392,13 @@ class PriorityAppService
                     }
 
                     $this->executeMemberRejectAction(
-                        $connWrite, $m, $family, $remarks, (int) $districtCode, $userId, $ipAddress
+                        $connWrite,
+                        $m,
+                        $family,
+                        $remarks,
+                        (int) $districtCode,
+                        $userId,
+                        $ipAddress
                     );
                 }
             } else {
@@ -403,8 +412,11 @@ class PriorityAppService
                         ->where('id', $familyId)
                         ->where('lgd_district_code', $districtCode)
                         ->select([
-                            'id', 'lgd_district_code', 'app_serial',
-                            'created_by_dist_code', 'created_by_local_body_code',
+                            'id',
+                            'lgd_district_code',
+                            'app_serial',
+                            'created_by_dist_code',
+                            'created_by_local_body_code',
                             'tmp_application_id',
                         ])
                         ->first();
