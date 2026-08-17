@@ -229,9 +229,6 @@ class PriorityAppService
         ])->orderBy('f.created_at', 'desc');
     }
 
-    /**
-     * Paginate priority applications using explicit aggregate count directly from family_members table.
-     */
     public function getApplicationsPaginated(string $activeTab, array $filters = [], ?array $sessionLgd = null, int $perPage = 10, string $pageName = 'page')
     {
         $sessionLgd = $sessionLgd ?? $this->getSessionLgdInfo();
@@ -291,10 +288,6 @@ class PriorityAppService
             ]
         );
     }
-
-    /**
-     * Get record counts for each tab under current filters — querying directly from family_members table.
-     */
     public function getTabCounts(array $filters = [], ?array $sessionLgd = null): array
     {
         $sessionLgd = $sessionLgd ?? $this->getSessionLgdInfo();
@@ -338,14 +331,8 @@ class PriorityAppService
             'accepted_applications'       => (int) ($row->accepted_applications ?? 0),
         ];
     }
-
     /**
-     * Perform Action (Verified or Rejected) on selected family IDs.
-     * Uses DB Stored Function depending on active tab.
-     */
-    /**
-     * Perform Verification action on selected member IDs.
-     * Updates target family & members to 18 (P_ACCEPTED) and selected member to 20 (P_VERIFIED).
+     * Perform Action (Verified or Rejected) on selected member IDs.
      */
     public function processTabAction(string $activeTab, array $memberIds, string $action, string $remarks, ?int $lgdDistrictCode = null): array
     {
@@ -365,6 +352,8 @@ class PriorityAppService
         $userId    = (int) (Auth::id() ?? 0);
         $ipAddress = request()->ip();
 
+        $isReject = (strtolower($action) === 'rejected');
+
         DB::connection($connWrite)->beginTransaction();
         try {
             $members = DB::connection($connRead)->table('dbt_apy.family_members')
@@ -373,41 +362,19 @@ class PriorityAppService
                 ->where('is_deleted', false)
                 ->get();
 
-            $familyMemberGroup = $members->groupBy('family_id');
+            if ($isReject) {
+                // Reject Action Flow
+                foreach ($members as $m) {
+                    $family = DB::connection($connRead)->table('dbt_apy.families')
+                        ->where('id', $m->family_id)
+                        ->where('lgd_district_code', $districtCode)
+                        ->first();
 
-            foreach ($familyMemberGroup as $familyId => $mList) {
-                $family = DB::connection($connRead)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->where('lgd_district_code', $districtCode)
-                    ->first();
+                    if (!$family) {
+                        continue;
+                    }
 
-                if (!$family) {
-                    continue;
-                }
-
-                // Update family to 18 (P_ACCEPTED)
-                DB::connection($connWrite)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->where('lgd_district_code', $districtCode)
-                    ->update([
-                        'next_level_role_id' => 18,
-                        'application_status' => 'P_ACCEPTED',
-                        'updated_at'         => now(),
-                    ]);
-
-                // Update all members of this family to 18 (P_ACCEPTED)
-                DB::connection($connWrite)->table('dbt_apy.family_members')
-                    ->where('family_id', $familyId)
-                    ->where('lgd_district_code', $districtCode)
-                    ->where('is_deleted', false)
-                    ->update([
-                        'next_level_role_id' => 18,
-                        'application_status' => 'P_ACCEPTED',
-                        'updated_at'         => now(),
-                    ]);
-
-                foreach ($mList as $m) {
-                    $this->executeMemberAction(
+                    $this->executeMemberRejectAction(
                         $connWrite,
                         $m,
                         $family,
@@ -417,10 +384,58 @@ class PriorityAppService
                         $ipAddress
                     );
                 }
+            } else {
+                // Verify / Accept Action Flow
+                $familyMemberGroup = $members->groupBy('family_id');
+
+                foreach ($familyMemberGroup as $familyId => $mList) {
+                    $family = DB::connection($connRead)->table('dbt_apy.families')
+                        ->where('id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->first();
+
+                    if (!$family) {
+                        continue;
+                    }
+
+                    // Update family to 18 (P_ACCEPTED)
+                    DB::connection($connWrite)->table('dbt_apy.families')
+                        ->where('id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->update([
+                            'next_level_role_id' => 18,
+                            'application_status' => 'P_ACCEPTED',
+                            'updated_at'         => now(),
+                        ]);
+
+                    // Update all members of this family to 18 (P_ACCEPTED)
+                    DB::connection($connWrite)->table('dbt_apy.family_members')
+                        ->where('family_id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->where('is_deleted', false)
+                        ->update([
+                            'next_level_role_id' => 18,
+                            'application_status' => 'P_ACCEPTED',
+                            'updated_at'         => now(),
+                        ]);
+
+                    foreach ($mList as $m) {
+                        $this->executeMemberAction(
+                            $connWrite,
+                            $m,
+                            $family,
+                            $remarks,
+                            (int) $districtCode,
+                            $userId,
+                            $ipAddress
+                        );
+                    }
+                }
             }
 
             DB::connection($connWrite)->commit();
-            return ['success' => true, 'message' => count($memberIds) . ' member application(s) verified successfully.'];
+            $actionLabel = $isReject ? 'rejected' : 'verified';
+            return ['success' => true, 'message' => count($memberIds) . " member application(s) {$actionLabel} successfully."];
         } catch (\Exception $ex) {
             DB::connection($connWrite)->rollBack();
             Log::error('PriorityApp action processing error: ' . $ex->getMessage());
@@ -483,6 +498,76 @@ class PriorityAppService
                 'family_id'                  => $familyId,
                 'member_id'                  => $m->id,
                 'op_type'                    => 'P_VERIFIED',
+                'user_id'                    => $userId,
+                'app_serial'                 => $family->app_serial ?? null,
+                'family_serial'              => $m->family_serial ?? null,
+                'lgd_district_code'          => $districtCode,
+                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'tmp_application_id'         => $family->tmp_application_id ?? null,
+                'remarks'                    => $remarks,
+                'ip_address'                 => $ipAddress,
+                'created_at'                 => now(),
+                'updated_at'                 => now(),
+            ]);
+        }
+    }
+
+    /**
+     * Helper to execute stored function / fallback update for a single member rejection.
+     */
+    private function executeMemberRejectAction($connWrite, $m, $family, string $remarks, int $districtCode, int $userId, string $ipAddress): void
+    {
+        $familyId       = $family->id;
+        $distCode       = (int) ($family->created_by_dist_code ?? $districtCode);
+        $localBodyCode  = (int) ($family->created_by_local_body_code ?? 0);
+        $tmpAppId       = $family->tmp_application_id ?? null;
+        $memberDistCode = (int) ($m->lgd_district_code ?? $districtCode);
+        $appSerial      = (int) ($family->app_serial ?? 0);
+        $familySerial   = (int) ($m->family_serial ?? 0);
+
+        DB::connection($connWrite)->statement('SAVEPOINT sp_func');
+        try {
+            DB::connection($connWrite)->statement(
+                "SELECT dbt_apy.reject_verify_priority_applications(
+                    ?::uuid, ?::uuid, ?::text, ?::integer, ?::integer, ?::smallint, ?::integer, ?::text, ?::uuid, ?::integer, ?::integer, ?::integer, ?::text, ?::integer
+                )",
+                [
+                    $m->id,
+                    $familyId,
+                    $remarks,
+                    $districtCode,
+                    $userId,
+                    $distCode,
+                    $localBodyCode,
+                    $ipAddress,
+                    $tmpAppId,
+                    $memberDistCode,
+                    $appSerial,
+                    $familySerial,
+                    'REJECTED',
+                    -100
+                ]
+            );
+            DB::connection($connWrite)->statement('RELEASE SAVEPOINT sp_func');
+        } catch (\Throwable $e) {
+            DB::connection($connWrite)->statement('ROLLBACK TO SAVEPOINT sp_func');
+            Log::warning("Call to reject_verify_priority_applications fallback: " . $e->getMessage());
+
+            DB::connection($connWrite)->table('dbt_apy.family_members')
+                ->where('id', $m->id)
+                ->where('lgd_district_code', $districtCode)
+                ->update([
+                    'next_level_role_id'    => -100,
+                    'application_status'    => 'REJECTED',
+                    'updated_by'            => $userId,
+                    'updated_at'            => now(),
+                ]);
+
+            DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
+                'family_id'                  => $familyId,
+                'member_id'                  => $m->id,
+                'op_type'                    => 'REJECTED',
                 'user_id'                    => $userId,
                 'app_serial'                 => $family->app_serial ?? null,
                 'family_serial'              => $m->family_serial ?? null,

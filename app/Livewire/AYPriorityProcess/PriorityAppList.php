@@ -182,7 +182,7 @@ class PriorityAppList extends Component
      * Open Action Modal for selected items.
      * Optionally pre-select all members of a given family.
      */
-    public function openActionModal(?string $familyId = null)
+    public function openActionModal(?string $familyId = null, string $actionType = 'Verified')
     {
         // If a familyId is passed, auto-select all that family's members from current page
         if ($familyId) {
@@ -208,7 +208,7 @@ class PriorityAppList extends Component
             return;
         }
 
-        $this->actionType = 'Verified';
+        $this->actionType = $actionType;
         $this->remarks = '';
         $this->showActionModal = true;
     }
@@ -218,7 +218,6 @@ class PriorityAppList extends Component
      */
     public function submitAction()
     {
-        $this->actionType = 'Verified';
         $this->validate([
             'remarks' => 'required|string|min:3|max:1000',
         ], [
