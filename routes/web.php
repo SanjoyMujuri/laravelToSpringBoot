@@ -424,7 +424,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/priority-app', 'index')->name('priority-app.index');
         Route::get('/priority-app/details/{family_id}', 'getDetails')->name('priority-app.details');
     });
-
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
