@@ -81,18 +81,24 @@ class PriorityAppService
 
         $connRead = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
 
-        // Map filter/session LGD fields to table columns
-        $lgdFields = [
+        // Map filter/session LGD fields for families (f) and family_members (fm)
+        $fLgdFields = [
             'lgd_district_code'          => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
             'lgd_block_mc_code'          => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
             'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
             'lgd_gp_ward_code'           => $filters['gp_ward'] ?? null,
         ];
 
+        $fmLgdFields = [
+            'lgd_district_code' => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
+            'lgd_block_mc_code' => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
+            'lgd_gp_ward_code'  => $filters['gp_ward'] ?? null,
+        ];
+
         $query = DB::connection($connRead)
             ->table('dbt_apy.families as f')
             ->where('f.is_deleted', false)
-            ->whereExists(function ($q) use ($lgdFields) {
+            ->whereExists(function ($q) use ($fmLgdFields) {
                 $q->select(DB::raw(1))
                     ->from('dbt_apy.family_members as fm')
                     ->whereColumn('fm.family_id', 'f.id')
@@ -101,14 +107,14 @@ class PriorityAppService
                     ->where('fm.applying_for_annapurna_bhandar', true)
                     ->where('fm.priority_add', true);
 
-                foreach ($lgdFields as $column => $val) {
+                foreach ($fmLgdFields as $column => $val) {
                     if (!empty($val)) {
                         $q->where("fm.{$column}", (int) $val);
                     }
                 }
             });
 
-        foreach ($lgdFields as $column => $val) {
+        foreach ($fLgdFields as $column => $val) {
             if (!empty($val)) {
                 $query->where("f.{$column}", (int) $val);
             }
@@ -119,7 +125,7 @@ class PriorityAppService
             $rawSearch = trim($filters['search']);
             $term = '%' . $rawSearch . '%';
 
-            $query->where(function ($q) use ($term, $rawSearch, $lgdFields) {
+            $query->where(function ($q) use ($term, $rawSearch, $fmLgdFields) {
                 $q->where(DB::raw("CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text)"), 'ILIKE', $term)
                     ->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $term);
 
@@ -128,7 +134,7 @@ class PriorityAppService
                     $q->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $serialSuffix);
                 }
 
-                $q->orWhereExists(function ($mq) use ($term, $lgdFields) {
+                $q->orWhereExists(function ($mq) use ($term, $fmLgdFields) {
                     $mq->select(DB::raw(1))
                         ->from('dbt_apy.family_members as sm')
                         ->whereColumn('sm.family_id', 'f.id')
@@ -137,7 +143,7 @@ class PriorityAppService
                         ->where('sm.applying_for_annapurna_bhandar', true)
                         ->where('sm.priority_add', true);
 
-                    foreach ($lgdFields as $column => $val) {
+                    foreach ($fmLgdFields as $column => $val) {
                         if (!empty($val)) {
                             $mq->where("sm.{$column}", (int) $val);
                         }
@@ -224,17 +230,53 @@ class PriorityAppService
     }
 
     /**
-     * Paginate priority applications using explicit count(1) aggregate.
+     * Paginate priority applications using explicit aggregate count directly from family_members table.
      */
     public function getApplicationsPaginated(string $activeTab, array $filters = [], ?array $sessionLgd = null, int $perPage = 10, string $pageName = 'page')
     {
+        $sessionLgd = $sessionLgd ?? $this->getSessionLgdInfo();
+        $distCode   = $filters['district_id'] ?? $sessionLgd['district_id'];
+        $connRead   = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
+
         $query = $this->getApplicationsQuery($activeTab, $filters, $sessionLgd);
         $page  = \Illuminate\Pagination\Paginator::resolveCurrentPage($pageName);
 
-        $countQuery = (clone $query);
-        $countQuery->joins = [];
-        $countQuery->columns = null;
-        $total = (int) $countQuery->count(DB::raw(1));
+        // Fetch pagination aggregate count directly from family_members table with zero JOINs
+        if (empty($filters['search'])) {
+            $fmLgdFields = [
+                'lgd_district_code'          => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
+                'lgd_block_mc_code'          => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
+                'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
+                'lgd_gp_ward_code'           => $filters['gp_ward'] ?? null,
+            ];
+
+            $tabMap    = self::getTabRoleMap();
+            $tabConfig = $tabMap[$activeTab] ?? $tabMap['under_submitted'];
+
+            $countQ = DB::connection($connRead)
+                ->table('dbt_apy.family_members as fm')
+                ->where('fm.is_deleted', false)
+                ->where('fm.applying_for_annapurna_bhandar', true)
+                ->where('fm.priority_add', true);
+
+            foreach ($fmLgdFields as $column => $val) {
+                if (!empty($val)) {
+                    $countQ->where("fm.{$column}", (int) $val);
+                }
+            }
+
+            if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
+                $countQ->where('fm.next_level_role_id', '<', 0);
+            } elseif (!empty($tabConfig['roles'])) {
+                $countQ->whereIn('fm.next_level_role_id', $tabConfig['roles']);
+            }
+            $total = (int) $countQ->count(DB::raw('1'));
+        } else {
+            $countQuery = (clone $query);
+            $countQuery->joins = [];
+            $countQuery->columns = null;
+            $total = (int) $countQuery->count(DB::raw(1));
+        }
 
         $items = $query->forPage($page, $perPage)->get();
 
@@ -251,7 +293,7 @@ class PriorityAppService
     }
 
     /**
-     * Get record counts for each tab under current filters — single ultra-fast query using CASE-WHEN on families table.
+     * Get record counts for each tab under current filters — querying directly from family_members table.
      */
     public function getTabCounts(array $filters = [], ?array $sessionLgd = null): array
     {
@@ -259,44 +301,32 @@ class PriorityAppService
         $distCode   = $filters['district_id'] ?? $sessionLgd['district_id'];
         $connRead   = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
 
-        $lgdFields = [
+        $fmLgdFields = [
             'lgd_district_code'          => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
             'lgd_block_mc_code'          => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
             'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
             'lgd_gp_ward_code'           => $filters['gp_ward'] ?? null,
         ];
 
-        $base = DB::connection($connRead)
-            ->table('dbt_apy.families as f')
-            ->where('f.is_deleted', false)
-            ->whereExists(function ($q) use ($distCode) {
-                $q->select(DB::raw(1))
-                    ->from('dbt_apy.family_members as fm')
-                    ->whereColumn('fm.family_id', 'f.id')
-                    ->whereColumn('fm.lgd_district_code', 'f.lgd_district_code')
-                    ->where('fm.is_deleted', false)
-                    ->where('fm.applying_for_annapurna_bhandar', true)
-                    ->where('fm.priority_add', true);
+        $query = DB::connection($connRead)
+            ->table('dbt_apy.family_members as fm')
+            ->where('fm.is_deleted', false)
+            ->where('fm.applying_for_annapurna_bhandar', true)
+            ->where('fm.priority_add', true);
 
-                if (!empty($distCode)) {
-                    $q->where('fm.lgd_district_code', (int) $distCode);
-                }
-            });
-
-        foreach ($lgdFields as $column => $val) {
+        foreach ($fmLgdFields as $column => $val) {
             if (!empty($val)) {
-                $base->where("f.{$column}", (int) $val);
+                $query->where("fm.{$column}", (int) $val);
             }
         }
 
-        // Distinct families per tab via CASE-WHEN COUNT — single query on families
-        $row = $base->selectRaw("
-            COUNT(CASE WHEN f.next_level_role_id < 0 THEN 1 END)              AS under_rejected,
-            COUNT(CASE WHEN f.next_level_role_id IN (4,5,6,7,8,9) THEN 1 END) AS under_reverted,
-            COUNT(CASE WHEN f.next_level_role_id = 10 THEN 1 END)             AS under_submitted,
-            COUNT(CASE WHEN f.next_level_role_id IN (13,15) THEN 1 END)       AS enquiry_done,
-            COUNT(CASE WHEN f.next_level_role_id IN (11,17) THEN 1 END)       AS under_further_verification,
-            COUNT(CASE WHEN f.next_level_role_id = 18 THEN 1 END)             AS accepted_applications
+        $row = $query->selectRaw("
+            COUNT(CASE WHEN fm.next_level_role_id < 0 THEN 1 END)              AS under_rejected,
+            COUNT(CASE WHEN fm.next_level_role_id IN (4,5,6,7,8,9) THEN 1 END) AS under_reverted,
+            COUNT(CASE WHEN fm.next_level_role_id = 10 THEN 1 END)             AS under_submitted,
+            COUNT(CASE WHEN fm.next_level_role_id IN (13,15) THEN 1 END)       AS enquiry_done,
+            COUNT(CASE WHEN fm.next_level_role_id IN (11,17) THEN 1 END)       AS under_further_verification,
+            COUNT(CASE WHEN fm.next_level_role_id IN (18,20) THEN 1 END)       AS accepted_applications
         ")->first();
 
         return [
