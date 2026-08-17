@@ -319,7 +319,7 @@ class PriorityAppService
             COUNT(CASE WHEN fm.next_level_role_id = 10 THEN 1 END)             AS under_submitted,
             COUNT(CASE WHEN fm.next_level_role_id IN (13,15) THEN 1 END)       AS enquiry_done,
             COUNT(CASE WHEN fm.next_level_role_id IN (11,17) THEN 1 END)       AS under_further_verification,
-            COUNT(CASE WHEN fm.next_level_role_id IN (18,20) THEN 1 END)       AS accepted_applications
+            COUNT(CASE WHEN fm.next_level_role_id = 18 THEN 1 END)              AS accepted_applications
         ")->first();
 
         return [
