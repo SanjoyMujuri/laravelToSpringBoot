@@ -71,6 +71,7 @@ class AYPriorityProcessController extends Controller
 
     public function approverIndex(Request $request)
     {
+        dd('ok55');
         return view('livewire.ay-priority-process.approver-index');
     }
 
@@ -384,7 +385,7 @@ class AYPriorityProcessController extends Controller
 
         foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
             try {
-                $remarks = $request->input('remarks') ?: 'Bulk Approved - SG';
+                $remarks = $request->input('remarks') ?: 'Bulk Priority Approved - SG';
 
                 $result = DB::connection($this->connWrite)
                     ->selectOne("SELECT dbt_apy.ay_approve_member_piority(?,?,?,?,?,?,?,?,?,?,?,?) AS result", [
