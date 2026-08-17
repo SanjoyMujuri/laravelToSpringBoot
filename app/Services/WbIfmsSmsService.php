@@ -51,7 +51,7 @@ class WbIfmsSmsService
 
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
-        curl_close($ch);
+        // curl_close() deprecated since PHP 8.5 (no effect since PHP 8.0 — resource freed automatically)
 
         if ($responseBody === false) {
             Log::error('WbIfmsSmsService: Connection failed', [

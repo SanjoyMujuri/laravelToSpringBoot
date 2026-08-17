@@ -22,8 +22,8 @@ class TwofaMiddleware
     public function handle(Request $request, Closure $next): Response
     {
        try{
-        $user_id = Crypt::decrypt($request->get('token_id'));
-        $source_type = Crypt::decrypt($request->get('source_type'));
+        $user_id = Crypt::decrypt($request->query->get('token_id'));
+        $source_type = Crypt::decrypt($request->query->get('source_type'));
         $user_obj = $this->userService->find($user_id);
         if(is_null($user_obj)){
             return redirect('login')->withErrors(['errors' => [__('messages.invalidSignature')]]);

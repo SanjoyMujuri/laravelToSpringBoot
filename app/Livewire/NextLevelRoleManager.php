@@ -225,7 +225,7 @@ class NextLevelRoleManager extends Component
             fputs($file, "\xEF\xBB\xBF");
 
             // CSV Header Row matching table format
-            fputcsv($file, ['ID', 'Status / Description', 'Stage / Note']);
+            fputcsv($file, ['ID', 'Status / Description', 'Stage / Note'], ',', '"', '\\');
 
             // Rows
             foreach ($roles as $r) {
@@ -233,7 +233,7 @@ class NextLevelRoleManager extends Component
                     $r['id'],
                     $r['description'],
                     $r['stage']
-                ]);
+                ], ',', '"', '\\');
             }
             fclose($file);
         }, $fileName, [

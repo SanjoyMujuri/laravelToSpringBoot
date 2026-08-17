@@ -111,7 +111,7 @@ class DynamicExcelService
         fwrite($handle, "\xEF\xBB\xBF");
 
         if (!empty($headings)) {
-            fputcsv($handle, $headings);
+            fputcsv($handle, $headings, ',', '"', '\\');
         }
 
         $chunkSize = 5000;
@@ -122,7 +122,7 @@ class DynamicExcelService
             if (count($chunk) >= $chunkSize) {
                 $mappedChunk = $mapCallback ? call_user_func($mapCallback, $chunk) : $chunk;
                 foreach ($mappedChunk as $mappedRow) {
-                    fputcsv($handle, (array) $mappedRow);
+                    fputcsv($handle, (array) $mappedRow, ',', '"', '\\');
                 }
                 $chunk = [];
             }
