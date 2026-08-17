@@ -564,6 +564,19 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ac-map-master', $schemeId);
     }
+    public static function canAyPriorityApproverIndex($schemeId = null): bool
+    {
+        return self::hasPermission('ay-priority-approver-index', $schemeId);
+    }
+    public static function canAyPriorityBulkApprove($schemeId = null): bool
+    {
+        return self::hasPermission('ay-priority-bulk-approve', $schemeId);
+    }
+    public static function canAnyPriorityProcessApplicationMenu($schemeId = null): bool
+    {
+        return self::hasPermission('ay-priority-approver-index', $schemeId);
+    }
+
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

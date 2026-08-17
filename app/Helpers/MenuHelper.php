@@ -551,6 +551,20 @@ class MenuHelper
                 'route' => 'ac-map-master',
                 'permission' => 'canAcMapMaster',
             ],
+            [
+                'label' => 'Priority Process Application',
+                'key' => 'PriorityProcessApplication',
+                'icon' => $icons['report_chart'],
+                'permission' => 'canAnyPriorityProcessApplicationMenu',
+                'children' => [
+                    [
+                        'label' => 'Approved Application',
+                        'route' => 'ay-priority-approver-index',
+                        'permission' => 'canAyPriorityApproverIndex',
+                        'icon' => $icons['levelcode_icon'],
+                    ],
+                ],
+            ],
 
         ];
     }

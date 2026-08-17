@@ -418,9 +418,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::controller(AYPriorityProcessController::class)->group(function () {
         Route::get('/ay-priority-verifier-index', 'verifierIndex')->name('ay-priority-verifier-index');
-        Route::get('/ay-priority-approver-index', 'approverIndex')->name('ay-priority-approver-index');
+        Route::get('/ay-priority-approver-index', 'approverIndex')->middleware('permission.redirect:canAyPriorityApproverIndex')->name('ay-priority-approver-index');
         Route::post('/ay-priority-approve', 'ayPriorityApprove')->name('ay-priority-approve');
-        Route::post('/ay-priority-bulk-approve', 'bulkApproveList')->name('ay-priority-bulk-approve');
+        Route::post('/ay-priority-bulk-approve', 'bulkApproveList')->middleware('permission.redirect:canAyPriorityBulkApprove')->name('ay-priority-bulk-approve');
         Route::get('/priority-app', 'index')->name('priority-app.index');
         Route::get('/priority-app/details/{family_id}', 'getDetails')->name('priority-app.details');
     });
