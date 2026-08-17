@@ -333,6 +333,12 @@ class PriorityAppService
     }
     /**
      * Perform Action (Verified or Rejected) on selected member IDs.
+     *
+     * Verify flow:
+     *   1. Update families table → next_level_role_id = 18, P_ACCEPTED
+     *   2. Update ALL family_members of that family → next_level_role_id = 18, P_ACCEPTED
+     *   3. Update SELECTED members → next_level_role_id = 20, P_VERIFIED
+     *   4. Bulk insert into accept_reject_info
      */
     public function processTabAction(string $activeTab, array $memberIds, string $action, string $remarks, ?int $lgdDistrictCode = null): array
     {
@@ -351,23 +357,31 @@ class PriorityAppService
         $connRead  = ZoneDB::getReadConnection((int) $districtCode);
         $userId    = (int) (Auth::id() ?? 0);
         $ipAddress = request()->ip();
+        $now       = now()->toDateTimeString();
 
         $isReject = (strtolower($action) === 'rejected');
 
         DB::connection($connWrite)->beginTransaction();
         try {
-            $members = DB::connection($connRead)->table('dbt_apy.family_members')
+            // Load selected members
+            $members = DB::connection($connRead)
+                ->table('dbt_apy.family_members')
                 ->whereIn('id', $memberIds)
                 ->where('lgd_district_code', $districtCode)
                 ->where('is_deleted', false)
                 ->get();
 
             if ($isReject) {
-                // Reject Action Flow
+                // ─── REJECT FLOW ────────────────────────────────────────────
                 foreach ($members as $m) {
                     $family = DB::connection($connRead)->table('dbt_apy.families')
                         ->where('id', $m->family_id)
                         ->where('lgd_district_code', $districtCode)
+                        ->select([
+                            'id', 'lgd_district_code', 'app_serial',
+                            'created_by_dist_code', 'created_by_local_body_code',
+                            'tmp_application_id',
+                        ])
                         ->first();
 
                     if (!$family) {
@@ -375,40 +389,41 @@ class PriorityAppService
                     }
 
                     $this->executeMemberRejectAction(
-                        $connWrite,
-                        $m,
-                        $family,
-                        $remarks,
-                        (int) $districtCode,
-                        $userId,
-                        $ipAddress
+                        $connWrite, $m, $family, $remarks, (int) $districtCode, $userId, $ipAddress
                     );
                 }
             } else {
-                // Verify / Accept Action Flow
+                // ─── VERIFY / ACCEPT FLOW ───────────────────────────────────
+                // Group selected members by family_id
                 $familyMemberGroup = $members->groupBy('family_id');
 
                 foreach ($familyMemberGroup as $familyId => $mList) {
+                    // Fetch only required family columns
                     $family = DB::connection($connRead)->table('dbt_apy.families')
                         ->where('id', $familyId)
                         ->where('lgd_district_code', $districtCode)
+                        ->select([
+                            'id', 'lgd_district_code', 'app_serial',
+                            'created_by_dist_code', 'created_by_local_body_code',
+                            'tmp_application_id',
+                        ])
                         ->first();
 
                     if (!$family) {
                         continue;
                     }
 
-                    // Update family to 18 (P_ACCEPTED)
+                    // STEP 1: Update families row → 18 / P_ACCEPTED
                     DB::connection($connWrite)->table('dbt_apy.families')
                         ->where('id', $familyId)
                         ->where('lgd_district_code', $districtCode)
                         ->update([
                             'next_level_role_id' => 18,
                             'application_status' => 'P_ACCEPTED',
-                            'updated_at'         => now(),
+                            'updated_at'         => $now,
                         ]);
 
-                    // Update all members of this family to 18 (P_ACCEPTED)
+                    // STEP 2: Update ALL family_members of this family → 18 / P_ACCEPTED
                     DB::connection($connWrite)->table('dbt_apy.family_members')
                         ->where('family_id', $familyId)
                         ->where('lgd_district_code', $districtCode)
@@ -416,20 +431,90 @@ class PriorityAppService
                         ->update([
                             'next_level_role_id' => 18,
                             'application_status' => 'P_ACCEPTED',
-                            'updated_at'         => now(),
+                            'updated_at'         => $now,
                         ]);
 
-                    foreach ($mList as $m) {
-                        $this->executeMemberAction(
-                            $connWrite,
-                            $m,
-                            $family,
-                            $remarks,
-                            (int) $districtCode,
-                            $userId,
-                            $ipAddress
-                        );
-                    }
+                    // Fetch all family members for P_ACCEPTED log (only required columns)
+                    $allFamilyMembers = DB::connection($connRead)->table('dbt_apy.family_members')
+                        ->where('family_id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->where('is_deleted', false)
+                        ->select(['id', 'family_serial'])
+                        ->get();
+
+                    // Collect selected member IDs for this family
+                    $selectedMemberIds = $mList->pluck('id')->all();
+
+                    // STEP 3: Update SELECTED members → 20 / P_VERIFIED
+                    DB::connection($connWrite)->table('dbt_apy.family_members')
+                        ->whereIn('id', $selectedMemberIds)
+                        ->where('lgd_district_code', $districtCode)
+                        ->update([
+                            'next_level_role_id'    => 20,
+                            'application_status'    => 'P_VERIFIED',
+                            'verification_datetime' => $now,
+                            'verified_by'           => $userId,
+                            'updated_by'            => $userId,
+                            'updated_at'            => $now,
+                        ]);
+
+                    // STEP 4: Bulk insert into accept_reject_info
+                    // Row 1          : family-level P_ACCEPTED log (member_id = null)
+                    // Rows 2..N      : all family members P_ACCEPTED log
+                    // Rows N+1..N+M  : selected members P_VERIFIED log
+                    $familyAcceptLog = [
+                        'family_id'                  => $familyId,
+                        'member_id'                  => null,
+                        'op_type'                    => 'P_ACCEPTED',
+                        'user_id'                    => $userId,
+                        'app_serial'                 => $family->app_serial ?? null,
+                        'family_serial'              => null,
+                        'lgd_district_code'          => $districtCode,
+                        'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                        'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                        'tmp_application_id'         => $family->tmp_application_id ?? null,
+                        'remarks'                    => $remarks,
+                        'ip_address'                 => $ipAddress,
+                        'created_at'                 => $now,
+                        'updated_at'                 => $now,
+                    ];
+
+                    $allMemberAcceptedLogs = $allFamilyMembers->map(fn($fm) => [
+                        'family_id'                  => $familyId,
+                        'member_id'                  => $fm->id,
+                        'op_type'                    => 'P_ACCEPTED',
+                        'user_id'                    => $userId,
+                        'app_serial'                 => $family->app_serial ?? null,
+                        'family_serial'              => $fm->family_serial ?? null,
+                        'lgd_district_code'          => $districtCode,
+                        'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                        'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                        'tmp_application_id'         => $family->tmp_application_id ?? null,
+                        'remarks'                    => $remarks,
+                        'ip_address'                 => $ipAddress,
+                        'created_at'                 => $now,
+                        'updated_at'                 => $now,
+                    ])->values()->all();
+
+                    $memberVerifiedLogs = $mList->map(fn($m) => [
+                        'family_id'                  => $familyId,
+                        'member_id'                  => $m->id,
+                        'op_type'                    => 'P_VERIFIED',
+                        'user_id'                    => $userId,
+                        'app_serial'                 => $family->app_serial ?? null,
+                        'family_serial'              => $m->family_serial ?? null,
+                        'lgd_district_code'          => $districtCode,
+                        'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                        'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                        'tmp_application_id'         => $family->tmp_application_id ?? null,
+                        'remarks'                    => $remarks,
+                        'ip_address'                 => $ipAddress,
+                        'created_at'                 => $now,
+                        'updated_at'                 => $now,
+                    ])->values()->all();
+
+                    DB::connection($connWrite)->table('dbt_apy.accept_reject_info')
+                        ->insert(array_merge([$familyAcceptLog], $allMemberAcceptedLogs, $memberVerifiedLogs));
                 }
             }
 
