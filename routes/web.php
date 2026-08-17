@@ -10,6 +10,7 @@ use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\AuthenticationTestController;
 use App\Http\Controllers\AYApplicationSearchController;
+use App\Http\Controllers\AYPriorityProcessController;
 use App\Http\Controllers\AYBenListingReportController;
 use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -413,6 +414,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ay-district-protlet', 'districtPorlet')->name('ay-district-protlet');
         Route::post('ay-district-count', 'getDistrictCounts')->name('ay-district-count');
         Route::post('map-district-count', 'getDistrictCounts')->name('map.district.count');
+    });
+
+    Route::controller(AYPriorityProcessController::class)->group(function () {
+        Route::get('/ay-priority-verifier-index', 'verifierIndex')->name('ay-priority-verifier-index');
+        Route::get('/ay-priority-approver-index', 'approverIndex')->middleware('permission.redirect:canAyPriorityApproverIndex')->name('ay-priority-approver-index');
+        Route::post('/ay-priority-approve', 'ayPriorityApprove')->name('ay-priority-approve');
+        Route::post('/ay-priority-bulk-approve', 'bulkApproveList')->middleware('permission.redirect:canAyPriorityBulkApprove')->name('ay-priority-bulk-approve');
+        Route::get('/priority-app', 'index')->name('priority-app.index');
+        Route::get('/priority-app/details/{family_id}', 'getDetails')->name('priority-app.details');
     });
 
 });
