@@ -14,7 +14,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Services\DocumentService;
 use App\Services\DraftDataComparisonService;
-use App\Services\PriorityApp\PriorityAppService;
+use App\Services\PriorityAppService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,10 +52,6 @@ class AYPriorityProcessController extends Controller
             ? (int) Crypt::decryptString($lgd['district_id'])
             : null;
 
-        if (empty($userdistCode)) {
-            abort(403, 'Unauthorized access: Invalid session or missing district context.');
-        }
-
         $userLocalBodyCode = null;
         if (!empty($lgd['block_id'])) {
             $userLocalBodyCode = (int) Crypt::decryptString($lgd['block_id']);
@@ -75,6 +71,7 @@ class AYPriorityProcessController extends Controller
 
     public function approverIndex(Request $request)
     {
+        // dd('ok55');
         return view('livewire.ay-priority-process.approver-index');
     }
 
@@ -342,7 +339,7 @@ class AYPriorityProcessController extends Controller
 
     public function bulkApproveList(Request $request)
     {
-        if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
+        if (!WorkFlowPermissionHelper::canAyPriorityBulkApprove()) {
             $msg = 'You do not have permission to bulk approve applications.';
             return back()
                 ->with('toastr', ['type' => 'error', 'message' => $msg])
@@ -388,7 +385,7 @@ class AYPriorityProcessController extends Controller
 
         foreach ($pairs as [$familyId, $memberId, $appSerial, $familySerial]) {
             try {
-                $remarks = $request->input('remarks') ?: 'Bulk Approved - SG';
+                $remarks = $request->input('remarks') ?: 'Bulk Priority Approved - SG';
 
                 $result = DB::connection($this->connWrite)
                     ->selectOne("SELECT dbt_apy.ay_approve_member_piority(?,?,?,?,?,?,?,?,?,?,?,?) AS result", [

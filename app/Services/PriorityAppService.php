@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\PriorityApp;
+namespace App\Services;
 
 use App\Facades\ZoneDB;
 use App\Models\Block;

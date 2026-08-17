@@ -574,7 +574,7 @@ class WorkFlowPermissionHelper
     }
     public static function canAnyPriorityProcessApplicationMenu($schemeId = null): bool
     {
-        return self::hasPermission('ay-priority-approver-index', $schemeId);
+        return self::hasPermission('ay-priority-approver-index', $schemeId) || self::hasPermission('ay-priority-bulk-approve', $schemeId);
     }
 
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool

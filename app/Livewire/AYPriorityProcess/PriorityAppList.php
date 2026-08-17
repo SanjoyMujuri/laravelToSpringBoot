@@ -3,7 +3,7 @@
 namespace App\Livewire\AYPriorityProcess;
 
 use App\Helpers\PdfReceiptHelper;
-use App\Services\PriorityApp\PriorityAppService;
+use App\Services\PriorityAppService;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
