@@ -74,7 +74,7 @@ class LotWiseApproveTrack extends Component
             return;
         }
 
-        $sendDate = $foundRecord->send_at ?? $foundRecord->send_date ?? null;
+        $sendDate = $foundRecord->send_at ?? $foundRecord->send_date ?? $foundRecord->sent_at ?? $foundRecord->sent_date ?? null;
         $isSent = !empty($sendDate) || (isset($foundRecord->is_sent) ? $this->isTrue($foundRecord->is_sent) : false);
 
         $trackData = [
