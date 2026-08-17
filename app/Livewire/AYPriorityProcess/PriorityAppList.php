@@ -153,8 +153,7 @@ class PriorityAppList extends Component
     {
         if ($value) {
             $currentPageItems = $this->priorityAppService
-                ->getApplicationsQuery($this->activeTab, array_merge($this->filters, ['search' => $this->search]))
-                ->paginate($this->perPage);
+                ->getApplicationsPaginated($this->activeTab, array_merge($this->filters, ['search' => $this->search]), null, $this->perPage);
 
             $memberIds = [];
             foreach ($currentPageItems->items() as $app) {
@@ -189,8 +188,7 @@ class PriorityAppList extends Component
         if ($familyId) {
             $queryFilters = array_merge($this->filters, ['search' => $this->search]);
             $page = $this->priorityAppService
-                ->getApplicationsQuery($this->activeTab, $queryFilters)
-                ->paginate($this->perPage);
+                ->getApplicationsPaginated($this->activeTab, $queryFilters, null, $this->perPage);
 
             $matched = collect($page->items())->firstWhere(fn($a) => (string) $a->family_id === $familyId);
             if ($matched) {
@@ -220,12 +218,11 @@ class PriorityAppList extends Component
      */
     public function submitAction()
     {
+        $this->actionType = 'Verified';
         $this->validate([
-            'actionType' => 'required|in:Verified,Rejected',
             'remarks' => 'required|string|min:3|max:1000',
         ], [
-            'actionType.required' => 'Please select an action option (Verified or Rejected).',
-            'remarks.required' => 'Please enter remarks for this action.',
+            'remarks.required' => 'Please enter verification remarks for this action.',
             'remarks.min' => 'Remarks must be at least 3 characters.',
         ]);
 
@@ -550,8 +547,7 @@ class PriorityAppList extends Component
     {
         $queryFilters = array_merge($this->filters, ['search' => $this->search]);
         $applications = $this->priorityAppService
-            ->getApplicationsQuery($this->activeTab, $queryFilters)
-            ->paginate($this->perPage);
+            ->getApplicationsPaginated($this->activeTab, $queryFilters, null, $this->perPage);
 
         $tabCounts = $this->computeTabCounts();
         $tabMap    = PriorityAppService::getTabRoleMap();
