@@ -450,12 +450,12 @@
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
                     @php
-                        $headerColor = match ((int) $approver_filter) {
-                            1 => '#047857', // emerald-700
-                            2 => '#b45309', // amber-700
-                            3 => '#4338ca', // indigo-700
-                            4 => '#be123c', // rose-700
-                            default => '#047857',
+                        $headerClass = match ((int) $approver_filter) {
+                            1 => 'bg-[#047857] text-white',
+                            2 => 'bg-[#b45309] text-white',
+                            3 => 'bg-[#4338ca] text-white',
+                            4 => 'bg-[#be123c] text-white',
+                            default => 'bg-[#047857] text-white',
                         };
                         $currentRoleId = match ((int) $approver_filter) {
                             2 => 25,
@@ -470,8 +470,7 @@
                             default => 'Verified',
                         };
                     @endphp
-                    <thead style="background-color: {{ $headerColor }} !important; color: #ffffff !important;"
-                        class="text-xs uppercase tracking-wider">
+                    <thead class="text-xs uppercase tracking-wider {{ $headerClass }}">
                         @php
                             /* Build page-level entries for Alpine select-all */
                             $pageEntries = [];
@@ -496,9 +495,9 @@
                             }
                             $pageEntriesJson = json_encode($pageEntries);
                         @endphp
-                        <tr style="background-color: {{ $headerColor }} !important;">
+                        <tr class="{{ $headerClass }}">
                             {{-- Select-all checkbox --}}
-                            <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap w-10">
+                            <th class="px-4 py-3 text-center whitespace-nowrap w-10">
                                 @if($canBulkApprove && count($pageEntries) > 0)
                                     <input type="checkbox"
                                         class="w-4 h-4 rounded border-gray-300 accent-emerald-500 cursor-pointer"
@@ -506,14 +505,14 @@
                                         @click="toggleAll({{ $pageEntriesJson }})" title="Select / Deselect All on this page" />
                                 @endif
                             </th>
-                            <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">#</th>
-                            <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">App Serial / ID</th>
-                            <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Head of Family</th>
-                            <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Members</th>
-                            <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">{{ $tabStatusLabel }}</th>
-                            <th style="color:#fff;" class="px-4 py-3 text-left whitespace-nowrap">Location</th>
-                            <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Area</th>
-                            <th style="color:#fff;" class="px-4 py-3 text-center whitespace-nowrap">Action</th>
+                            <th class="px-4 py-3 text-left whitespace-nowrap">#</th>
+                            <th class="px-4 py-3 text-left whitespace-nowrap">App Serial / ID</th>
+                            <th class="px-4 py-3 text-left whitespace-nowrap">Head of Family</th>
+                            <th class="px-4 py-3 text-center whitespace-nowrap">Members</th>
+                            <th class="px-4 py-3 text-center whitespace-nowrap">{{ $tabStatusLabel }}</th>
+                            <th class="px-4 py-3 text-left whitespace-nowrap">Location</th>
+                            <th class="px-4 py-3 text-center whitespace-nowrap">Area</th>
+                            <th class="px-4 py-3 text-center whitespace-nowrap">Action</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700">

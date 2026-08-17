@@ -14,7 +14,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Services\DocumentService;
 use App\Services\DraftDataComparisonService;
-use App\Services\PriorityApp\PriorityAppService;
+use App\Services\PriorityAppService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
