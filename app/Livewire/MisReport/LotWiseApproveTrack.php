@@ -11,14 +11,26 @@ class LotWiseApproveTrack extends Component
     public $aadhaar_no = '';
     public $trackResult = null;
     public $errorCauses = [];
-    
+    public $paymentMonth = '7';
+    public $paymentMonths = [];
+
     // ── DB connection ────────────────────────────────────────────────────
     public string $connRead = 'psql_conRead';
 
     protected $rules = [
         'aadhaar_no' => 'required|numeric|digits:12',
+        'paymentMonth' => 'required|numeric',
     ];
-
+    public function mount()
+    {
+        $this->paymentMonths = [
+            '7' => 'July',
+            '8' => 'August',
+        ];
+        if (empty($this->paymentMonth)) {
+            $this->paymentMonth = '7';
+        }
+    }
     public function track()
     {
         $this->validate();
@@ -27,21 +39,29 @@ class LotWiseApproveTrack extends Component
 
         // DB connection matching other Lot components
         $connection = $this->connRead;
-        $foundInJuly = null;
+        $foundRecord = null;
 
-        // 1. Check in cross_check.family_members_apy_july
+        $monthName = $this->paymentMonths[(string)$this->paymentMonth] ?? '';
+
+        $table_name = match ((string)$this->paymentMonth) {
+            '8' => 'cross_check.apy_data_prep_07082026_1526',
+            default => 'cross_check.family_members_apy_july',
+        };
+
+        // 1. Check in target table
         try {
-            $foundInJuly = DB::connection($connection)->table('cross_check.family_members_apy_july')
+            $foundRecord = DB::connection($connection)->table($table_name)
                 ->where('aadhaar_no', $this->aadhaar_no)
                 ->first();
         } catch (\Exception $e) {
             // Connection failed or table doesn't exist
         }
 
-        if (!$foundInJuly) {
+        if (!$foundRecord) {
             $this->trackResult = [
                 'status' => 'Not Applied',
-                'message' => 'Aadhaar not found in applied list (cross_check.family_members_apy_july).',
+                'month_name' => $monthName,
+                'message' => "Aadhaar not found in applied list ({$table_name}).",
                 'applied' => false,
                 'eligible' => false,
                 'lot_created' => false,
@@ -56,6 +76,7 @@ class LotWiseApproveTrack extends Component
 
         $trackData = [
             'status' => 'Applied',
+            'month_name' => $monthName,
             'applied' => true,
             'eligible' => false,
             'lot_created' => false,
@@ -64,84 +85,159 @@ class LotWiseApproveTrack extends Component
             'master_details' => null,
             'lot_no' => null,
             'applicant_details' => [
-                'member_name' => $foundInJuly->member_name ?? 'N/A',
-                'mobile_no' => $foundInJuly->mobile_no ?? 'N/A',
-                'gender' => $foundInJuly->gender ?? 'N/A',
-                'dob' => $foundInJuly->date_of_birth ?? 'N/A',
-                'epic_no' => $foundInJuly->epic_no ?? 'N/A',
-                'family_id' => $foundInJuly->family_id ?? 'N/A',
-                'ekyc_status' => $foundInJuly->ekyc_status ?? 'N/A'
+                'member_name' => $foundRecord->member_name ?? 'N/A',
+                'mobile_no' => $foundRecord->mobile_no ?? 'N/A',
+                'gender' => $foundRecord->gender ?? 'N/A',
+                'dob' => $foundRecord->date_of_birth ?? 'N/A',
+                'epic_no' => $foundRecord->epic_no ?? 'N/A',
+                'family_id' => $foundRecord->family_id ?? 'N/A',
+                'ekyc_status' => $foundRecord->ekyc_status ?? 'N/A'
             ]
         ];
 
-        // 2. Check in cross_check.family_members_apy_july_eligible
-        try {
-            $eligibleRecord = DB::connection($connection)->table('cross_check.family_members_apy_july_eligible')
-                ->where('aadhaar_no', $this->aadhaar_no)
-                ->first();
-        } catch (\Exception $e) {
-            $eligibleRecord = null;
-        }
+        // 2. Check eligibility
+        if ((string)$this->paymentMonth === '8') {
+            $isExcluded = $this->isTrue($foundRecord->is_excluded ?? false);
+            if ($isExcluded) {
+                $trackData['status'] = 'Not Eligible';
+                $trackData['eligible'] = false;
+                $this->errorCauses = $this->findIneligibilityCauses($foundRecord);
+            } else {
+                $trackData['status'] = 'Eligible';
+                $trackData['eligible'] = true;
+                
+                $lotNo = $foundRecord->lot_no ?? null;
+                if (!empty($lotNo)) {
+                    $trackData['lot_no'] = $lotNo;
+                    $trackData['lot_created'] = true;
+                    $trackData['status'] = 'Lot Created';
+                }
 
-        if ($eligibleRecord) {
-            $trackData['status'] = 'Eligible';
-            $trackData['eligible'] = true;
-            $trackData['lot_no'] = $eligibleRecord->lot_no ?? 0;
-
-            // 4. check in cross_check.ay_lot_details if available and lot_no != 0
-            if ($trackData['lot_no'] != 0) {
-                try {
-                    // Try with aadhaar_no first
-                    $lotDetail = DB::connection($connection)->table('cross_check.ay_lot_details')
-                        ->where('aadhaar_no', $this->aadhaar_no)
-                        ->first();
-
-                    // If not found by aadhaar_no, and if eligibleRecord has family_id, try by family_id
-                    if (!$lotDetail && isset($eligibleRecord->family_id)) {
-                        $lotDetail = DB::connection($connection)->table('cross_check.ay_lot_details')
-                            ->where('family_id', $eligibleRecord->family_id)
-                            ->first();
-                    }
-
-                    if ($lotDetail) {
-                        $trackData['status'] = 'Lot Created';
-                        $trackData['lot_created'] = true;
-                        $trackData['lot_no'] = $lotDetail->lot_no; // from ay_lot_details
-
-                        // Check in cross_check.ay_lot_master for master details
-                        try {
-                            $masterDetail = DB::connection($connection)->table('cross_check.ay_lot_master')
-                                ->where('lot_no', $lotDetail->lot_no)
-                                ->first();
-                            if ($masterDetail) {
-                                $trackData['master_details'] = $masterDetail;
-                            }
-                        } catch (\Exception $e) {
-                            // ignore
-                        }
-
-                        // 5. check if approved_by is not null
-                        if (!empty($lotDetail->approved_by)) {
-                            $trackData['status'] = 'Approved for July lot Payment';
-                            $trackData['approved'] = true;
-                        }
-                    }
-                } catch (\Exception $e) {
-                    // ignore
+                if (!empty($foundRecord->approved_by) || !empty($foundRecord->is_approved)) {
+                    $trackData['approved'] = true;
+                    $trackData['status'] = "Approved for {$monthName} lot Payment";
                 }
             }
         } else {
-            // 3. Not eligible, check conditions
-            $trackData['status'] = 'Not Eligible';
-            $this->errorCauses = $this->findIneligibilityCauses($foundInJuly);
+            // Month 7 logic
+            try {
+                $eligibleRecord = DB::connection($connection)->table('cross_check.family_members_apy_july_eligible')
+                    ->where('aadhaar_no', $this->aadhaar_no)
+                    ->first();
+            } catch (\Exception $e) {
+                $eligibleRecord = null;
+            }
+
+            if ($eligibleRecord) {
+                $trackData['status'] = 'Eligible';
+                $trackData['eligible'] = true;
+                $trackData['lot_no'] = $eligibleRecord->lot_no ?? 0;
+
+                if ($trackData['lot_no'] != 0) {
+                    try {
+                        // Try with aadhaar_no first
+                        $lotDetail = DB::connection($connection)->table('cross_check.ay_lot_details')
+                            ->where('aadhaar_no', $this->aadhaar_no)
+                            ->first();
+
+                        // If not found by aadhaar_no, and if eligibleRecord has family_id, try by family_id
+                        if (!$lotDetail && isset($eligibleRecord->family_id)) {
+                            $lotDetail = DB::connection($connection)->table('cross_check.ay_lot_details')
+                                ->where('family_id', $eligibleRecord->family_id)
+                                ->first();
+                        }
+
+                        if ($lotDetail) {
+                            $trackData['status'] = 'Lot Created';
+                            $trackData['lot_created'] = true;
+                            $trackData['lot_no'] = $lotDetail->lot_no; // from ay_lot_details
+
+                            // Check in cross_check.ay_lot_master for master details
+                            try {
+                                $masterDetail = DB::connection($connection)->table('cross_check.ay_lot_master')
+                                    ->where('lot_no', $lotDetail->lot_no)
+                                    ->first();
+                                if ($masterDetail) {
+                                    $trackData['master_details'] = $masterDetail;
+                                }
+                            } catch (\Exception $e) {
+                                // ignore
+                            }
+
+                            // 5. check if approved_by is not null
+                            if (!empty($lotDetail->approved_by)) {
+                                $trackData['status'] = "Approved for {$monthName} lot Payment";
+                                $trackData['approved'] = true;
+                            }
+                        }
+                    } catch (\Exception $e) {
+                        // ignore
+                    }
+                }
+            } else {
+                // 3. Not eligible, check conditions
+                $trackData['status'] = 'Not Eligible';
+                $this->errorCauses = $this->findIneligibilityCauses($foundRecord);
+            }
         }
 
         $this->trackResult = $trackData;
     }
 
+    private function isTrue($value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_numeric($value)) {
+            return (int)$value === 1;
+        }
+        if (is_string($value)) {
+            $val = strtolower(trim($value));
+            return in_array($val, ['true', 't', '1', 'y', 'yes'], true);
+        }
+        return false;
+    }
+
     private function findIneligibilityCauses($record)
     {
         $causes = [];
+
+        if ((string)$this->paymentMonth === '8') {
+            if ($this->isTrue($record->govt_self_decl ?? false)) {
+                $causes[] = "Govt sector (Self Declaration)";
+            }
+            if ($this->isTrue($record->govt_fd ?? false)) {
+                $causes[] = "Govt sector (FD)";
+            }
+            if ($this->isTrue($record->govt_wbhs ?? false)) {
+                $causes[] = "Govt sector (WBHS)";
+            }
+            if ($this->isTrue($record->govt_asha ?? false)) {
+                $causes[] = "Govt sector (ASHA worker)";
+            }
+            if ($this->isTrue($record->govt_icds ?? false)) {
+                $causes[] = "Govt sector (ICDS worker)";
+            }
+            if ($this->isTrue($record->three_room_urb ?? false)) {
+                $causes[] = "Has three pucca rooms (Urban)";
+            }
+            if ($this->isTrue($record->land_mu_corp ?? false)) {
+                $causes[] = "Landholding in Municipality / Corporation area";
+            }
+            if ($this->isTrue($record->oth_madrassah ?? false)) {
+                $causes[] = "School type is Other Madrasah";
+            }
+            if ($this->isTrue($record->govt_fd_not_permanent ?? false)) {
+                $causes[] = "Govt sector (FD Not Permanent)";
+            }
+
+            if (empty($causes) && $this->isTrue($record->is_excluded ?? false)) {
+                $causes[] = "Excluded as per Month 8 exclusion criteria";
+            }
+
+            return $causes;
+        }
 
         if ($record->pays_income_or_professional_tax ?? false) {
             $causes[] = "Pays income or professional tax";
