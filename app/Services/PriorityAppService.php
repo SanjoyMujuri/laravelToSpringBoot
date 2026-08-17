@@ -384,10 +384,11 @@ class PriorityAppService
         DB::connection($connWrite)->beginTransaction();
         try {
             // Load selected members (only required columns, using ANY(?::uuid[]) to avoid IN)
+            $placeholders = implode(',', array_fill(0, count($memberIds), '?'));
             $members = DB::connection($connRead)
                 ->table('dbt_apy.family_members')
                 ->select(['id', 'family_id', 'lgd_district_code', 'family_serial'])
-                ->whereRaw("id = ANY(?::uuid[])", ['{' . implode(',', $memberIds) . '}'])
+                ->whereRaw("id = ANY(ARRAY[{$placeholders}]::uuid[])", $memberIds)
                 ->where('lgd_district_code', $districtCode)
                 ->where('is_deleted', false)
                 ->get();
@@ -477,10 +478,11 @@ class PriorityAppService
                     // Collect selected member IDs for this family
                     $selectedMemberIds = $mList->pluck('id')->all();
 
-                    // STEP 3: Update SELECTED members → 20 / P_VERIFIED (using ANY(?::uuid[]) to avoid IN)
+                    // STEP 3: Update SELECTED members → 20 / P_VERIFIED (using ANY(ARRAY[...]) to avoid IN)
+                    $pSelection = implode(',', array_fill(0, count($selectedMemberIds), '?'));
                     DB::connection($connWrite)->table('dbt_apy.family_members')
                         ->where('lgd_district_code', $districtCode)
-                        ->whereRaw("id = ANY(?::uuid[])", ['{' . implode(',', $selectedMemberIds) . '}'])
+                        ->whereRaw("id = ANY(ARRAY[{$pSelection}]::uuid[])", $selectedMemberIds)
                         ->update([
                             'next_level_role_id' => 20,
                             'application_status' => 'P_VERIFIED',
