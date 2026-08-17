@@ -124,7 +124,7 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
-        $this->canBulkApprove = WorkFlowPermissionHelper::canAYBulkApprove();
+        $this->canBulkApprove = WorkFlowPermissionHelper::canAyPriorityBulkApprove();
 
         // $this->conn = ZoneDB::getReadConnection();
         $this->conn = ZoneDB::getWriteConnection();

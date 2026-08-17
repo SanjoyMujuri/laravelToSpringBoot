@@ -342,7 +342,7 @@ class AYPriorityProcessController extends Controller
 
     public function bulkApproveList(Request $request)
     {
-        if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
+        if (!WorkFlowPermissionHelper::canAyPriorityBulkApprove()) {
             $msg = 'You do not have permission to bulk approve applications.';
             return back()
                 ->with('toastr', ['type' => 'error', 'message' => $msg])
