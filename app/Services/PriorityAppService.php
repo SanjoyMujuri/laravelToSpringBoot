@@ -81,107 +81,132 @@ class PriorityAppService
 
         $connRead = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
 
+        // Map filter/session LGD fields for families (f) and family_members (fm)
+        $fLgdFields = [
+            'lgd_district_code'          => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
+            'lgd_block_mc_code'          => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
+            'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
+            'lgd_gp_ward_code'           => $filters['gp_ward'] ?? null,
+        ];
+
+        $fmLgdFields = [
+            'lgd_district_code' => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
+            'lgd_block_mc_code' => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
+            'lgd_gp_ward_code'  => $filters['gp_ward'] ?? null,
+        ];
+
         $query = DB::connection($connRead)
             ->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', function ($join) {
-                $join->on('fm.family_id', '=', 'f.id')
-                    ->on('fm.lgd_district_code', '=', 'f.lgd_district_code');
-            })
-            ->leftJoin('dbt_apy.family_members as hof', function ($join) {
-                $join->on('hof.family_id', '=', 'f.id')
-                    ->on('hof.lgd_district_code', '=', 'f.lgd_district_code')
-                    ->where('hof.is_hof', true)
-                    ->where('hof.is_deleted', false);
-            })
             ->where('f.is_deleted', false)
-            ->where('fm.is_deleted', false)
-            ->where('fm.applying_for_annapurna_bhandar', true)
-            ->where('fm.priority_add', true);
+            ->whereExists(function ($q) use ($fmLgdFields) {
+                $q->select(DB::raw(1))
+                    ->from('dbt_apy.family_members as fm')
+                    ->whereColumn('fm.family_id', 'f.id')
+                    ->whereColumn('fm.lgd_district_code', 'f.lgd_district_code')
+                    ->where('fm.is_deleted', false)
+                    ->where('fm.applying_for_annapurna_bhandar', true)
+                    ->where('fm.priority_add', true);
 
+                foreach ($fmLgdFields as $column => $val) {
+                    if (!empty($val)) {
+                        $q->where("fm.{$column}", (int) $val);
+                    }
+                }
+            });
 
-        // Apply session LGD conditions as required
-        if (!empty($sessionLgd['district_id'])) {
-            $query->where('f.lgd_district_code', $sessionLgd['district_id']);
-            $query->where('fm.lgd_district_code', $sessionLgd['district_id']);
-        }
-        if (!empty($sessionLgd['block_id'])) {
-            $query->where('f.lgd_block_mc_code', $sessionLgd['block_id']);
-            $query->where('fm.lgd_block_mc_code', $sessionLgd['block_id']);
-        }
-        if (!empty($sessionLgd['subdivision_id'])) {
-            $query->where('f.created_by_local_body_code', $sessionLgd['subdivision_id']);
-            $query->where('fm.created_by_local_body_code', $sessionLgd['subdivision_id']);
+        foreach ($fLgdFields as $column => $val) {
+            if (!empty($val)) {
+                $query->where("f.{$column}", (int) $val);
+            }
         }
 
-        // Apply top LGD Filter overrides if user changed them in UI
-        if (!empty($filters['district_id'])) {
-            $query->where('f.lgd_district_code', (int) $filters['district_id']);
-            $query->where('fm.lgd_district_code', (int) $filters['district_id']);
-        }
-        if (!empty($filters['blockurban'])) {
-            $query->where('f.lgd_block_mc_code', (int) $filters['blockurban']);
-            $query->where('fm.lgd_block_mc_code', (int) $filters['blockurban']);
-        }
-        if (!empty($filters['subdivision_id'])) {
-            $query->where('f.created_by_local_body_code', (int) $filters['subdivision_id']);
-            $query->where('fm.created_by_local_body_code', (int) $filters['subdivision_id']);
-        }
-        if (!empty($filters['gp_ward'])) {
-            $query->where('f.lgd_gp_ward_code', (int) $filters['gp_ward']);
-            $query->where('fm.lgd_gp_ward_code', (int) $filters['gp_ward']);
-        }
-        // Filter by search term
+        // Search filter
         if (!empty($filters['search'])) {
             $rawSearch = trim($filters['search']);
             $term = '%' . $rawSearch . '%';
 
-            $query->where(function ($q) use ($term, $rawSearch) {
-                // Full app-id match (dist_code padded + serial)
+            $query->where(function ($q) use ($term, $rawSearch, $fmLgdFields) {
                 $q->where(DB::raw("CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text)"), 'ILIKE', $term)
-                    // app_serial alone
-                    ->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $term)
-                    // member fields
-                    ->orWhere('fm.member_name', 'ILIKE', $term)
-                    ->orWhere('fm.mobile_no', 'ILIKE', $term)
-                    ->orWhere('fm.aadhaar_no', 'ILIKE', $term)
-                    ->orWhere('fm.epic_no', 'ILIKE', $term);
+                    ->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $term);
 
-                // If input looks like a full app-id (>3 chars), also try serial-only from pos 3
                 if (strlen($rawSearch) > 3) {
                     $serialSuffix = '%' . substr($rawSearch, 3) . '%';
                     $q->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $serialSuffix);
                 }
+
+                $q->orWhereExists(function ($mq) use ($term, $fmLgdFields) {
+                    $mq->select(DB::raw(1))
+                        ->from('dbt_apy.family_members as sm')
+                        ->whereColumn('sm.family_id', 'f.id')
+                        ->whereColumn('sm.lgd_district_code', 'f.lgd_district_code')
+                        ->where('sm.is_deleted', false)
+                        ->where('sm.applying_for_annapurna_bhandar', true)
+                        ->where('sm.priority_add', true);
+
+                    foreach ($fmLgdFields as $column => $val) {
+                        if (!empty($val)) {
+                            $mq->where("sm.{$column}", (int) $val);
+                        }
+                    }
+
+                    $mq->where(function ($sq) use ($term) {
+                        $sq->where('sm.member_name', 'ILIKE', $term)
+                            ->orWhere('sm.mobile_no', 'ILIKE', $term)
+                            ->orWhere('sm.aadhaar_no', 'ILIKE', $term)
+                            ->orWhere('sm.epic_no', 'ILIKE', $term);
+                    });
+                });
             });
         }
 
-        // Filter according to active tab next_level_role_id condition
+        // Apply tab role filter
         $tabMap = self::getTabRoleMap();
         $tabConfig = $tabMap[$activeTab] ?? $tabMap['under_submitted'];
 
-        if ($tabConfig['role_condition'] === 'role_id_lt_zero') {
+        if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
             $query->where('f.next_level_role_id', '<', 0);
         } elseif (!empty($tabConfig['roles'])) {
             $query->whereIn('f.next_level_role_id', $tabConfig['roles']);
         }
 
-        $query->groupBy([
-            'f.id',
-            'f.app_serial',
-            'f.created_by_dist_code',
-            'f.created_by_local_body_code',
-            'f.lgd_district_code',
-            'f.lgd_block_mc_code',
-            'f.lgd_gp_ward_code',
-            'f.area_type',
-            'f.address',
-            'f.next_level_role_id',
-            'f.application_status',
-            'f.created_at',
-            'hof.member_name',
-            'hof.mobile_no',
-            'hof.aadhaar_no',
-            'hof.epic_no',
-        ]);
+        // LEFT JOIN LATERAL for HOF details (single index lookup per row)
+        $query->leftJoin(DB::raw("LATERAL (
+            SELECT
+                fm.member_name AS hof_name,
+                fm.mobile_no AS hof_mobile,
+                fm.aadhaar_no AS hof_aadhaar,
+                fm.epic_no AS hof_epic
+            FROM dbt_apy.family_members fm
+            WHERE fm.family_id = f.id
+              AND fm.lgd_district_code = f.lgd_district_code
+              AND fm.is_hof = true
+              AND fm.is_deleted = false
+            ORDER BY fm.id
+            LIMIT 1
+        ) hof"), DB::raw('true'), '=', DB::raw('true'));
+
+        // LEFT JOIN LATERAL for applying members JSON
+        $query->leftJoin(DB::raw("LATERAL (
+            SELECT
+                json_agg(
+                    json_build_object(
+                        'id', fm.id,
+                        'member_name', fm.member_name,
+                        'mobile_no', fm.mobile_no,
+                        'aadhaar_no', fm.aadhaar_no,
+                        'epic_no', fm.epic_no,
+                        'gender', fm.gender,
+                        'date_of_birth', fm.date_of_birth,
+                        'is_hof', fm.is_hof
+                    ) ORDER BY fm.is_hof DESC, fm.id ASC
+                ) AS members_json
+            FROM dbt_apy.family_members fm
+            WHERE fm.family_id = f.id
+              AND fm.lgd_district_code = f.lgd_district_code
+              AND fm.is_deleted = false
+              AND fm.applying_for_annapurna_bhandar = true
+              AND fm.priority_add = true
+        ) members"), DB::raw('true'), '=', DB::raw('true'));
 
         return $query->select([
             'f.id as family_id',
@@ -196,87 +221,105 @@ class PriorityAppService
             'f.next_level_role_id',
             'f.application_status',
             'f.created_at',
-            'hof.member_name as hof_name',
-            'hof.mobile_no as hof_mobile',
-            'hof.aadhaar_no as hof_aadhaar',
-            'hof.epic_no as hof_epic',
-            DB::raw("json_agg(
-                json_build_object(
-                    'id', fm.id,
-                    'member_name', fm.member_name,
-                    'mobile_no', fm.mobile_no,
-                    'aadhaar_no', fm.aadhaar_no,
-                    'epic_no', fm.epic_no,
-                    'gender', fm.gender,
-                    'date_of_birth', fm.date_of_birth,
-                    'is_hof', fm.is_hof
-                ) ORDER BY fm.is_hof DESC, fm.id ASC
-            ) as members_json"),
+            'hof.hof_name',
+            'hof.hof_mobile',
+            'hof.hof_aadhaar',
+            'hof.hof_epic',
+            'members.members_json',
         ])->orderBy('f.created_at', 'desc');
     }
 
-    /**
-     * Get record counts for each tab under current filters — single query using CASE-WHEN.
-     */
+    public function getApplicationsPaginated(string $activeTab, array $filters = [], ?array $sessionLgd = null, int $perPage = 10, string $pageName = 'page')
+    {
+        $sessionLgd = $sessionLgd ?? $this->getSessionLgdInfo();
+        $distCode   = $filters['district_id'] ?? $sessionLgd['district_id'];
+        $connRead   = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
+
+        $query = $this->getApplicationsQuery($activeTab, $filters, $sessionLgd);
+        $page  = \Illuminate\Pagination\Paginator::resolveCurrentPage($pageName);
+
+        // Fetch pagination aggregate count directly from family_members table with zero JOINs
+        if (empty($filters['search'])) {
+            $fmLgdFields = [
+                'lgd_district_code'          => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
+                'lgd_block_mc_code'          => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
+                'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
+                'lgd_gp_ward_code'           => $filters['gp_ward'] ?? null,
+            ];
+
+            $tabMap    = self::getTabRoleMap();
+            $tabConfig = $tabMap[$activeTab] ?? $tabMap['under_submitted'];
+
+            $countQ = DB::connection($connRead)
+                ->table('dbt_apy.family_members as fm')
+                ->where('fm.is_deleted', false)
+                ->where('fm.applying_for_annapurna_bhandar', true)
+                ->where('fm.priority_add', true);
+
+            foreach ($fmLgdFields as $column => $val) {
+                if (!empty($val)) {
+                    $countQ->where("fm.{$column}", (int) $val);
+                }
+            }
+
+            if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
+                $countQ->where('fm.next_level_role_id', '<', 0);
+            } elseif (!empty($tabConfig['roles'])) {
+                $countQ->whereIn('fm.next_level_role_id', $tabConfig['roles']);
+            }
+            $total = (int) $countQ->count(DB::raw('1'));
+        } else {
+            $countQuery = (clone $query);
+            $countQuery->joins = [];
+            $countQuery->columns = null;
+            $total = (int) $countQuery->count(DB::raw(1));
+        }
+
+        $items = $query->forPage($page, $perPage)->get();
+
+        return new \Illuminate\Pagination\LengthAwarePaginator(
+            $items,
+            $total,
+            $perPage,
+            $page,
+            [
+                'path'     => \Illuminate\Pagination\Paginator::resolveCurrentPath(),
+                'pageName' => $pageName,
+            ]
+        );
+    }
     public function getTabCounts(array $filters = [], ?array $sessionLgd = null): array
     {
         $sessionLgd = $sessionLgd ?? $this->getSessionLgdInfo();
         $distCode   = $filters['district_id'] ?? $sessionLgd['district_id'];
         $connRead   = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
 
-        // Build a single base query (no tab filter, no groupBy/select yet)
-        // We reuse the filter logic and then add CASE counts on top.
-        $base = DB::connection($connRead)
-            ->table('dbt_apy.families as f')
-            ->join('dbt_apy.family_members as fm', function ($join) {
-                $join->on('fm.family_id', '=', 'f.id')
-                     ->on('fm.lgd_district_code', '=', 'f.lgd_district_code');
-            })
-            ->where('f.is_deleted', false)
+        $fmLgdFields = [
+            'lgd_district_code'          => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
+            'lgd_block_mc_code'          => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
+            'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
+            'lgd_gp_ward_code'           => $filters['gp_ward'] ?? null,
+        ];
+
+        $query = DB::connection($connRead)
+            ->table('dbt_apy.family_members as fm')
             ->where('fm.is_deleted', false)
             ->where('fm.applying_for_annapurna_bhandar', true)
             ->where('fm.priority_add', true);
 
-        // Apply LGD session filters
-        if (!empty($sessionLgd['district_id'])) {
-            $base->where('f.lgd_district_code', $sessionLgd['district_id']);
-            $base->where('fm.lgd_district_code', $sessionLgd['district_id']);
-        }
-        if (!empty($sessionLgd['block_id'])) {
-            $base->where('f.lgd_block_mc_code', $sessionLgd['block_id']);
-            $base->where('fm.lgd_block_mc_code', $sessionLgd['block_id']);
-        }
-        if (!empty($sessionLgd['subdivision_id'])) {
-            $base->where('f.created_by_local_body_code', $sessionLgd['subdivision_id']);
-            $base->where('fm.created_by_local_body_code', $sessionLgd['subdivision_id']);
+        foreach ($fmLgdFields as $column => $val) {
+            if (!empty($val)) {
+                $query->where("fm.{$column}", (int) $val);
+            }
         }
 
-        // Apply user filter overrides
-        if (!empty($filters['district_id'])) {
-            $base->where('f.lgd_district_code', (int) $filters['district_id']);
-            $base->where('fm.lgd_district_code', (int) $filters['district_id']);
-        }
-        if (!empty($filters['blockurban'])) {
-            $base->where('f.lgd_block_mc_code', (int) $filters['blockurban']);
-            $base->where('fm.lgd_block_mc_code', (int) $filters['blockurban']);
-        }
-        if (!empty($filters['subdivision_id'])) {
-            $base->where('f.created_by_local_body_code', (int) $filters['subdivision_id']);
-            $base->where('fm.created_by_local_body_code', (int) $filters['subdivision_id']);
-        }
-        if (!empty($filters['gp_ward'])) {
-            $base->where('f.lgd_gp_ward_code', (int) $filters['gp_ward']);
-            $base->where('fm.lgd_gp_ward_code', (int) $filters['gp_ward']);
-        }
-
-        // Distinct families per tab via CASE-WHEN COUNT — one round-trip to DB
-        $row = $base->selectRaw("
-            COUNT(DISTINCT CASE WHEN f.next_level_role_id < 0 THEN f.id END)                            AS under_rejected,
-            COUNT(DISTINCT CASE WHEN f.next_level_role_id IN (4,5,6,7,8,9) THEN f.id END)               AS under_reverted,
-            COUNT(DISTINCT CASE WHEN f.next_level_role_id = 10 THEN f.id END)                           AS under_submitted,
-            COUNT(DISTINCT CASE WHEN f.next_level_role_id IN (13,15) THEN f.id END)                     AS enquiry_done,
-            COUNT(DISTINCT CASE WHEN f.next_level_role_id IN (11,17) THEN f.id END)                     AS under_further_verification,
-            COUNT(DISTINCT CASE WHEN f.next_level_role_id = 18 THEN f.id END)                           AS accepted_applications
+        $row = $query->selectRaw("
+            COUNT(CASE WHEN fm.next_level_role_id < 0 THEN 1 END)              AS under_rejected,
+            COUNT(CASE WHEN fm.next_level_role_id IN (4,5,6,7,8,9) THEN 1 END) AS under_reverted,
+            COUNT(CASE WHEN fm.next_level_role_id = 10 THEN 1 END)             AS under_submitted,
+            COUNT(CASE WHEN fm.next_level_role_id IN (13,15) THEN 1 END)       AS enquiry_done,
+            COUNT(CASE WHEN fm.next_level_role_id IN (11,17) THEN 1 END)       AS under_further_verification,
+            COUNT(CASE WHEN fm.next_level_role_id IN (18,20) THEN 1 END)       AS accepted_applications
         ")->first();
 
         return [
@@ -288,14 +331,8 @@ class PriorityAppService
             'accepted_applications'       => (int) ($row->accepted_applications ?? 0),
         ];
     }
-
     /**
-     * Perform Action (Verified or Rejected) on selected family IDs.
-     * Uses DB Stored Function depending on active tab.
-     */
-    /**
-     * Perform Action (Verified or Rejected) on selected family IDs.
-     * Uses DB Stored Function depending on active tab and action type.
+     * Perform Action (Verified or Rejected) on selected member IDs.
      */
     public function processTabAction(string $activeTab, array $memberIds, string $action, string $remarks, ?int $lgdDistrictCode = null): array
     {
@@ -303,7 +340,7 @@ class PriorityAppService
             return ['success' => false, 'message' => 'No member applications selected.'];
         }
 
-        $sessionLgd = $this->getSessionLgdInfo();
+        $sessionLgd   = $this->getSessionLgdInfo();
         $districtCode = $lgdDistrictCode ?? $sessionLgd['district_id'];
 
         if (!$districtCode) {
@@ -311,239 +348,238 @@ class PriorityAppService
         }
 
         $connWrite = ZoneDB::getWriteConnection((int) $districtCode);
-        $connRead = ZoneDB::getReadConnection((int) $districtCode);
-        $userId = (int) (Auth::id() ?? 0);
+        $connRead  = ZoneDB::getReadConnection((int) $districtCode);
+        $userId    = (int) (Auth::id() ?? 0);
         $ipAddress = request()->ip();
+
+        $isReject = (strtolower($action) === 'rejected');
 
         DB::connection($connWrite)->beginTransaction();
         try {
-            $isReject = (strtolower($action) === 'rejected');
-
             $members = DB::connection($connRead)->table('dbt_apy.family_members')
                 ->whereIn('id', $memberIds)
                 ->where('lgd_district_code', $districtCode)
                 ->where('is_deleted', false)
                 ->get();
 
-            $familyMemberGroup = $members->groupBy('family_id');
+            if ($isReject) {
+                // Reject Action Flow
+                foreach ($members as $m) {
+                    $family = DB::connection($connRead)->table('dbt_apy.families')
+                        ->where('id', $m->family_id)
+                        ->where('lgd_district_code', $districtCode)
+                        ->first();
 
-            foreach ($familyMemberGroup as $familyId => $mList) {
-                $family = DB::connection($connRead)->table('dbt_apy.families')
-                    ->where('id', $familyId)
-                    ->where('lgd_district_code', $districtCode)
-                    ->first();
+                    if (!$family) {
+                        continue;
+                    }
 
-                if (!$family) {
-                    continue;
+                    $this->executeMemberRejectAction(
+                        $connWrite,
+                        $m,
+                        $family,
+                        $remarks,
+                        (int) $districtCode,
+                        $userId,
+                        $ipAddress
+                    );
                 }
+            } else {
+                // Verify / Accept Action Flow
+                $familyMemberGroup = $members->groupBy('family_id');
 
-                $familyRoleId = (int) ($family->next_level_role_id ?? 0);
-                $skipFamilyUpdate = ($isReject && $familyRoleId === 18);
+                foreach ($familyMemberGroup as $familyId => $mList) {
+                    $family = DB::connection($connRead)->table('dbt_apy.families')
+                        ->where('id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->first();
 
-                foreach ($mList as $m) {
-                    if ($isReject) {
-                        $targetRoleId = -100;
-                        $opTypeToUse = 'REJECTED';
+                    if (!$family) {
+                        continue;
+                    }
 
-                        if (!$skipFamilyUpdate) {
-                            DB::connection($connWrite)->table('dbt_apy.families')
-                                ->where('id', $familyId)
-                                ->where('lgd_district_code', $districtCode)
-                                ->update([
-                                    'next_level_role_id' => $targetRoleId,
-                                    'application_status' => $opTypeToUse,
-                                    'updated_at' => now(),
-                                ]);
-                        }
+                    // Update family to 18 (P_ACCEPTED)
+                    DB::connection($connWrite)->table('dbt_apy.families')
+                        ->where('id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->update([
+                            'next_level_role_id' => 18,
+                            'application_status' => 'P_ACCEPTED',
+                            'updated_at'         => now(),
+                        ]);
 
-                        DB::connection($connWrite)->statement('SAVEPOINT sp_func');
-                        try {
-                            DB::connection($connWrite)->statement(
-                                "SELECT dbt_apy.reject_verify_priority_applications(
-                                    ?::uuid, ?::uuid, ?::text, ?::integer, ?::integer, ?::smallint, ?::integer, ?::text, ?::uuid, ?::integer, ?::integer, ?::integer, ?::text, ?::integer
-                                )",
-                                [
-                                    $m->id,                                                // p_member_id
-                                    $familyId,                                             // p_family_id
-                                    $remarks,                                              // p_remarks
-                                    (int) $districtCode,                                    // p_lgd_district_code
-                                    (int) $userId,                                          // p_user_id
-                                    (int) ($family->created_by_dist_code ?? $districtCode), // p_dist_code
-                                    (int) ($family->created_by_local_body_code ?? 0),    // p_local_body_code
-                                    $ipAddress,                                            // p_ip_address
-                                    $family->tmp_application_id ?? null,                   // p_tmp_application_id
-                                    (int) ($m->lgd_district_code ?? $districtCode),        // p_member_lgd_district_code
-                                    (int) ($family->app_serial ?? 0),                      // p_app_serial
-                                    (int) ($m->family_serial ?? 0),                        // p_family_serial
-                                    $opTypeToUse,                                          // p_in_op_type
-                                    (int) $targetRoleId                                    // p_in_nxt_level_role_id
-                                ]
-                            );
-                            DB::connection($connWrite)->statement('RELEASE SAVEPOINT sp_func');
-                        } catch (\Throwable $e) {
-                            DB::connection($connWrite)->statement('ROLLBACK TO SAVEPOINT sp_func');
-                            Log::warning('Call to reject_verify_priority_applications fallback: ' . $e->getMessage());
+                    // Update all members of this family to 18 (P_ACCEPTED)
+                    DB::connection($connWrite)->table('dbt_apy.family_members')
+                        ->where('family_id', $familyId)
+                        ->where('lgd_district_code', $districtCode)
+                        ->where('is_deleted', false)
+                        ->update([
+                            'next_level_role_id' => 18,
+                            'application_status' => 'P_ACCEPTED',
+                            'updated_at'         => now(),
+                        ]);
 
-                            DB::connection($connWrite)->table('dbt_apy.family_members')
-                                ->where('id', $m->id)
-                                ->where('lgd_district_code', $districtCode)
-                                ->update([
-                                    'next_level_role_id' => $targetRoleId,
-                                    'application_status' => $opTypeToUse,
-                                    'updated_by' => $userId,
-                                    'updated_at' => now(),
-                                ]);
-
-                            DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
-                                'family_id' => $familyId,
-                                'member_id' => $m->id,
-                                'op_type' => $opTypeToUse,
-                                'user_id' => $userId,
-                                'app_serial' => $family->app_serial ?? null,
-                                'family_serial' => $m->family_serial ?? null,
-                                'lgd_district_code' => $districtCode,
-                                'created_by_dist_code' => $family->created_by_dist_code ?? null,
-                                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                                'tmp_application_id' => $family->tmp_application_id ?? null,
-                                'remarks' => $remarks,
-                                'ip_address' => $ipAddress,
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ]);
-                        }
-                    } elseif ($activeTab === 'accepted_applications' || $activeTab === 'under_further_verification') {
-                        // Priority member verification action for already accepted applications (next_level_role_id = 18 -> 20)
-                        DB::connection($connWrite)->statement('SAVEPOINT sp_func');
-                        try {
-                            DB::connection($connWrite)->statement(
-                                "SELECT dbt_apy.ay_bulk_verify_member_piority(
-                                    ?::uuid, ?::uuid, ?::text, ?::integer, ?::integer, ?::smallint, ?::integer, ?::text, ?::uuid, ?::integer, ?::integer, ?::integer
-                                )",
-                                [
-                                    $m->id,                                                // p_member_id
-                                    $familyId,                                             // p_family_id
-                                    $remarks,                                              // p_remarks
-                                    (int) $districtCode,                                    // p_lgd_district_code
-                                    (int) $userId,                                          // p_user_id
-                                    (int) ($family->created_by_dist_code ?? $districtCode), // p_dist_code
-                                    (int) ($family->created_by_local_body_code ?? 0),    // p_local_body_code
-                                    $ipAddress,                                            // p_ip_address
-                                    $family->tmp_application_id ?? null,                   // p_tmp_application_id
-                                    (int) ($m->lgd_district_code ?? $districtCode),        // p_member_lgd_district_code
-                                    (int) ($family->app_serial ?? 0),                      // p_app_serial
-                                    (int) ($m->family_serial ?? 0)                         // p_family_serial
-                                ]
-                            );
-                            DB::connection($connWrite)->statement('RELEASE SAVEPOINT sp_func');
-                        } catch (\Throwable $e) {
-                            DB::connection($connWrite)->statement('ROLLBACK TO SAVEPOINT sp_func');
-                            Log::warning('Call to ay_bulk_verify_member_piority fallback: ' . $e->getMessage());
-
-                            DB::connection($connWrite)->table('dbt_apy.family_members')
-                                ->where('id', $m->id)
-                                ->where('lgd_district_code', $districtCode)
-                                ->update([
-                                    'next_level_role_id' => 20,
-                                    'application_status' => 'P_VERIFIED',
-                                    'verification_datetime' => now(),
-                                    'verified_by' => $userId,
-                                    'updated_by' => $userId,
-                                    'updated_at' => now(),
-                                ]);
-
-                            DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
-                                'family_id' => $familyId,
-                                'member_id' => $m->id,
-                                'op_type' => 'P_VERIFIED',
-                                'user_id' => $userId,
-                                'app_serial' => $family->app_serial ?? null,
-                                'family_serial' => $m->family_serial ?? null,
-                                'lgd_district_code' => $districtCode,
-                                'created_by_dist_code' => $family->created_by_dist_code ?? null,
-                                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                                'tmp_application_id' => $family->tmp_application_id ?? null,
-                                'remarks' => $remarks,
-                                'ip_address' => $ipAddress,
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ]);
-                        }
-                    } else {
-                        // Priority member accept action for submitted/reverted applications (sets next_level_role_id = 18, status = 'P_ACCEPTED')
-                        DB::connection($connWrite)->statement('SAVEPOINT sp_func');
-                        try {
-                            DB::connection($connWrite)->statement(
-                                "SELECT dbt_apy.bulk_accept_priority_applications(
-                                    ?::uuid, ?::uuid, ?::text, ?::integer, ?::integer, ?::smallint, ?::integer, ?::text, ?::uuid, ?::integer, ?::integer, ?::integer, ?::text, ?::integer
-                                )",
-                                [
-                                    $m->id,                                                // p_member_id
-                                    $familyId,                                             // p_family_id
-                                    $remarks,                                              // p_remarks
-                                    (int) $districtCode,                                    // p_lgd_district_code
-                                    (int) $userId,                                          // p_user_id
-                                    (int) ($family->created_by_dist_code ?? $districtCode), // p_dist_code
-                                    (int) ($family->created_by_local_body_code ?? 0),    // p_local_body_code
-                                    $ipAddress,                                            // p_ip_address
-                                    $family->tmp_application_id ?? null,                   // p_tmp_application_id
-                                    (int) ($m->lgd_district_code ?? $districtCode),        // p_member_lgd_district_code
-                                    (int) ($family->app_serial ?? 0),                      // p_app_serial
-                                    (int) ($m->family_serial ?? 0),                        // p_family_serial
-                                    'P_ACCEPTED',                                          // p_in_op_type
-                                    18                                                     // p_in_nxt_level_role_id
-                                ]
-                            );
-                            DB::connection($connWrite)->statement('RELEASE SAVEPOINT sp_func');
-                        } catch (\Throwable $e) {
-                            DB::connection($connWrite)->statement('ROLLBACK TO SAVEPOINT sp_func');
-                            Log::warning('Call to bulk_accept_priority_applications fallback: ' . $e->getMessage());
-
-                            DB::connection($connWrite)->table('dbt_apy.families')
-                                ->where('id', $familyId)
-                                ->where('lgd_district_code', $districtCode)
-                                ->update([
-                                    'next_level_role_id' => 18,
-                                    'application_status' => 'P_ACCEPTED',
-                                    'updated_at' => now(),
-                                ]);
-
-                            DB::connection($connWrite)->table('dbt_apy.family_members')
-                                ->where('id', $m->id)
-                                ->where('lgd_district_code', $districtCode)
-                                ->update([
-                                    'next_level_role_id' => 18,
-                                    'application_status' => 'P_ACCEPTED',
-                                    'updated_by' => $userId,
-                                    'updated_at' => now(),
-                                ]);
-
-                            DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
-                                'family_id' => $familyId,
-                                'member_id' => $m->id,
-                                'op_type' => 'P_ACCEPTED',
-                                'user_id' => $userId,
-                                'app_serial' => $family->app_serial ?? null,
-                                'family_serial' => $m->family_serial ?? null,
-                                'lgd_district_code' => $districtCode,
-                                'created_by_dist_code' => $family->created_by_dist_code ?? null,
-                                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                                'tmp_application_id' => $family->tmp_application_id ?? null,
-                                'remarks' => $remarks,
-                                'ip_address' => $ipAddress,
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ]);
-                        }
+                    foreach ($mList as $m) {
+                        $this->executeMemberAction(
+                            $connWrite,
+                            $m,
+                            $family,
+                            $remarks,
+                            (int) $districtCode,
+                            $userId,
+                            $ipAddress
+                        );
                     }
                 }
             }
 
             DB::connection($connWrite)->commit();
-            return ['success' => true, 'message' => count($memberIds) . ' member application(s) processed successfully as ' . ucfirst($action) . '.'];
+            $actionLabel = $isReject ? 'rejected' : 'verified';
+            return ['success' => true, 'message' => count($memberIds) . " member application(s) {$actionLabel} successfully."];
         } catch (\Exception $ex) {
             DB::connection($connWrite)->rollBack();
             Log::error('PriorityApp action processing error: ' . $ex->getMessage());
             return ['success' => false, 'message' => 'Action failed: ' . $ex->getMessage()];
+        }
+    }
+
+    /**
+     * Helper to execute stored function / fallback update for a single member verification.
+     */
+    private function executeMemberAction($connWrite, $m, $family, string $remarks, int $districtCode, int $userId, string $ipAddress): void
+    {
+        $familyId       = $family->id;
+        $distCode       = (int) ($family->created_by_dist_code ?? $districtCode);
+        $localBodyCode  = (int) ($family->created_by_local_body_code ?? 0);
+        $tmpAppId       = $family->tmp_application_id ?? null;
+        $memberDistCode = (int) ($m->lgd_district_code ?? $districtCode);
+        $appSerial      = (int) ($family->app_serial ?? 0);
+        $familySerial   = (int) ($m->family_serial ?? 0);
+
+        DB::connection($connWrite)->statement('SAVEPOINT sp_func');
+        try {
+            DB::connection($connWrite)->statement(
+                "SELECT dbt_apy.ay_bulk_verify_member_piority(
+                    ?::uuid, ?::uuid, ?::text, ?::integer, ?::integer, ?::smallint, ?::integer, ?::text, ?::uuid, ?::integer, ?::integer, ?::integer
+                )",
+                [
+                    $m->id,
+                    $familyId,
+                    $remarks,
+                    $districtCode,
+                    $userId,
+                    $distCode,
+                    $localBodyCode,
+                    $ipAddress,
+                    $tmpAppId,
+                    $memberDistCode,
+                    $appSerial,
+                    $familySerial
+                ]
+            );
+            DB::connection($connWrite)->statement('RELEASE SAVEPOINT sp_func');
+        } catch (\Throwable $e) {
+            DB::connection($connWrite)->statement('ROLLBACK TO SAVEPOINT sp_func');
+            Log::warning("Call to ay_bulk_verify_member_piority fallback: " . $e->getMessage());
+
+            DB::connection($connWrite)->table('dbt_apy.family_members')
+                ->where('id', $m->id)
+                ->where('lgd_district_code', $districtCode)
+                ->update([
+                    'next_level_role_id'    => 20,
+                    'application_status'    => 'P_VERIFIED',
+                    'verification_datetime' => now(),
+                    'verified_by'           => $userId,
+                    'updated_by'            => $userId,
+                    'updated_at'            => now(),
+                ]);
+
+            DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
+                'family_id'                  => $familyId,
+                'member_id'                  => $m->id,
+                'op_type'                    => 'P_VERIFIED',
+                'user_id'                    => $userId,
+                'app_serial'                 => $family->app_serial ?? null,
+                'family_serial'              => $m->family_serial ?? null,
+                'lgd_district_code'          => $districtCode,
+                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'tmp_application_id'         => $family->tmp_application_id ?? null,
+                'remarks'                    => $remarks,
+                'ip_address'                 => $ipAddress,
+                'created_at'                 => now(),
+                'updated_at'                 => now(),
+            ]);
+        }
+    }
+
+    /**
+     * Helper to execute stored function / fallback update for a single member rejection.
+     */
+    private function executeMemberRejectAction($connWrite, $m, $family, string $remarks, int $districtCode, int $userId, string $ipAddress): void
+    {
+        $familyId       = $family->id;
+        $distCode       = (int) ($family->created_by_dist_code ?? $districtCode);
+        $localBodyCode  = (int) ($family->created_by_local_body_code ?? 0);
+        $tmpAppId       = $family->tmp_application_id ?? null;
+        $memberDistCode = (int) ($m->lgd_district_code ?? $districtCode);
+        $appSerial      = (int) ($family->app_serial ?? 0);
+        $familySerial   = (int) ($m->family_serial ?? 0);
+
+        DB::connection($connWrite)->statement('SAVEPOINT sp_func');
+        try {
+            DB::connection($connWrite)->statement(
+                "SELECT dbt_apy.reject_verify_priority_applications(
+                    ?::uuid, ?::uuid, ?::text, ?::integer, ?::integer, ?::smallint, ?::integer, ?::text, ?::uuid, ?::integer, ?::integer, ?::integer, ?::text, ?::integer
+                )",
+                [
+                    $m->id,
+                    $familyId,
+                    $remarks,
+                    $districtCode,
+                    $userId,
+                    $distCode,
+                    $localBodyCode,
+                    $ipAddress,
+                    $tmpAppId,
+                    $memberDistCode,
+                    $appSerial,
+                    $familySerial,
+                    'REJECTED',
+                    -100
+                ]
+            );
+            DB::connection($connWrite)->statement('RELEASE SAVEPOINT sp_func');
+        } catch (\Throwable $e) {
+            DB::connection($connWrite)->statement('ROLLBACK TO SAVEPOINT sp_func');
+            Log::warning("Call to reject_verify_priority_applications fallback: " . $e->getMessage());
+
+            DB::connection($connWrite)->table('dbt_apy.family_members')
+                ->where('id', $m->id)
+                ->where('lgd_district_code', $districtCode)
+                ->update([
+                    'next_level_role_id'    => -100,
+                    'application_status'    => 'REJECTED',
+                    'updated_by'            => $userId,
+                    'updated_at'            => now(),
+                ]);
+
+            DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
+                'family_id'                  => $familyId,
+                'member_id'                  => $m->id,
+                'op_type'                    => 'REJECTED',
+                'user_id'                    => $userId,
+                'app_serial'                 => $family->app_serial ?? null,
+                'family_serial'              => $m->family_serial ?? null,
+                'lgd_district_code'          => $districtCode,
+                'created_by_dist_code'       => $family->created_by_dist_code ?? null,
+                'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
+                'tmp_application_id'         => $family->tmp_application_id ?? null,
+                'remarks'                    => $remarks,
+                'ip_address'                 => $ipAddress,
+                'created_at'                 => now(),
+                'updated_at'                 => now(),
+            ]);
         }
     }
 
