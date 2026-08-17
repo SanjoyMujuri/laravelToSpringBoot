@@ -126,9 +126,15 @@ class PriorityAppService
         }
         // Filter by search term
         if (!empty($filters['search'])) {
-            $term = '%' . trim($filters['search']) . '%';
-            $query->where(function ($q) use ($term) {
-                $q->where(DB::raw("f.app_serial::text"), 'ILIKE', $term)
+            $rawSearch = trim($filters['search']);
+            $term = '%' . $rawSearch . '%';
+            $trimmedFirst3 = (strlen($rawSearch) > 3) ? substr($rawSearch, 3) : $rawSearch;
+            $trimmedTerm = '%' . $trimmedFirst3 . '%';
+
+            $query->where(function ($q) use ($term, $trimmedTerm) {
+                $q->where(DB::raw("CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text)"), 'ILIKE', $term)
+                    ->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $term)
+                    ->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $trimmedTerm)
                     ->orWhere('fm.member_name', 'ILIKE', $term)
                     ->orWhere('fm.mobile_no', 'ILIKE', $term)
                     ->orWhere('fm.aadhaar_no', 'ILIKE', $term)

@@ -122,6 +122,27 @@ class PriorityAppList extends Component
         $this->resetSelection();
     }
 
+    public function doSearch($value = '')
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            $this->search = '';
+            $this->resetPage();
+            $this->resetSelection();
+            $this->dispatch('hideloader');
+            return;
+        }
+
+        if (strlen($value) >= 3) {
+            $this->search = $value;
+            $this->resetPage();
+            $this->resetSelection();
+        }
+
+        $this->dispatch('hideloader');
+    }
+
     public function updatedSelectAll($value)
     {
         if ($value) {
