@@ -161,7 +161,13 @@
                                 </svg>
                             </span>
                             <h5 class="text-sm font-bold text-gray-900 dark:text-white">Approved for Payment</h5>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Ready for {{ $trackResult['month_name'] ?? '' }} {{ ($paymentMonth ?? '7') == '7' ? 'lot ' : '' }}payment processing</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                @if(($paymentMonth ?? '7') == '8' && isset($trackResult['is_sent']) && !$trackResult['is_sent'])
+                                    <span class="text-amber-600 font-semibold dark:text-amber-400">Still not send for payment</span>
+                                @else
+                                    Ready for {{ $trackResult['month_name'] ?? '' }} {{ ($paymentMonth ?? '7') == '7' ? 'lot ' : '' }}payment processing
+                                @endif
+                            </p>
                             @else
                             <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-gray-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-gray-700">
                                 <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -187,7 +193,37 @@
                                 </span>
                             </div>
 
-                            @if($trackResult['lot_no'] && ($paymentMonth ?? '7') == '7')
+                            @if(isset($trackResult['priorityAdd']) && $trackResult['priorityAdd'] !== null)
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Priority Add</span>
+                                @if($trackResult['priorityAdd'])
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800">
+                                        Yes
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600">
+                                        No
+                                    </span>
+                                @endif
+                            </div>
+                            @endif
+
+                            @if(($paymentMonth ?? '7') == '8')
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Send Date</span>
+                                @if(!empty($trackResult['sendDate']))
+                                    <span class="font-medium text-gray-900 dark:text-white text-xs">
+                                        {{ date('d-m-Y H:i', strtotime($trackResult['sendDate'])) !== '01-01-1970 00:00' ? date('d-m-Y h:i A', strtotime($trackResult['sendDate'])) : $trackResult['sendDate'] }}
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800">
+                                        Still not send for payment
+                                    </span>
+                                @endif
+                            </div>
+                            @endif
+
+                            @if(!empty($trackResult['lot_no']) && ($paymentMonth ?? '7') == '7')
                             <div>
                                 <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Lot Number</span>
                                 <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['lot_no'] }}</span>

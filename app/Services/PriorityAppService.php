@@ -90,15 +90,19 @@ class PriorityAppService
         ];
 
         $fmLgdFields = [
-            'lgd_district_code' => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
-            'lgd_block_mc_code' => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
-            'lgd_gp_ward_code' => $filters['gp_ward'] ?? null,
+            'lgd_district_code'          => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
+            'lgd_block_mc_code'          => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
+            'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
+            'lgd_gp_ward_code'           => $filters['gp_ward'] ?? null,
         ];
+
+        $tabMap = self::getTabRoleMap();
+        $tabConfig = $tabMap[$activeTab] ?? $tabMap['under_submitted'];
 
         $query = DB::connection($connRead)
             ->table('dbt_apy.families as f')
             ->where('f.is_deleted', false)
-            ->whereExists(function ($q) use ($fmLgdFields) {
+            ->whereExists(function ($q) use ($fmLgdFields, $tabConfig) {
                 $q->select(DB::raw(1))
                     ->from('dbt_apy.family_members as fm')
                     ->whereColumn('fm.family_id', 'f.id')
@@ -111,6 +115,12 @@ class PriorityAppService
                     if (!empty($val)) {
                         $q->where("fm.{$column}", (int) $val);
                     }
+                }
+
+                if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
+                    $q->where('fm.next_level_role_id', '<', 0);
+                } elseif (!empty($tabConfig['roles'])) {
+                    $q->whereIn('fm.next_level_role_id', $tabConfig['roles']);
                 }
             });
 
@@ -125,7 +135,7 @@ class PriorityAppService
             $rawSearch = trim($filters['search']);
             $term = '%' . $rawSearch . '%';
 
-            $query->where(function ($q) use ($term, $rawSearch, $fmLgdFields) {
+            $query->where(function ($q) use ($term, $rawSearch, $fmLgdFields, $tabConfig) {
                 $q->where(DB::raw("CONCAT(LPAD(f.created_by_dist_code::text, 3, '0'), f.app_serial::text)"), 'ILIKE', $term)
                     ->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $term);
 
@@ -134,7 +144,7 @@ class PriorityAppService
                     $q->orWhere(DB::raw("f.app_serial::text"), 'ILIKE', $serialSuffix);
                 }
 
-                $q->orWhereExists(function ($mq) use ($term, $fmLgdFields) {
+                $q->orWhereExists(function ($mq) use ($term, $fmLgdFields, $tabConfig) {
                     $mq->select(DB::raw(1))
                         ->from('dbt_apy.family_members as sm')
                         ->whereColumn('sm.family_id', 'f.id')
@@ -149,6 +159,12 @@ class PriorityAppService
                         }
                     }
 
+                    if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
+                        $mq->where('sm.next_level_role_id', '<', 0);
+                    } elseif (!empty($tabConfig['roles'])) {
+                        $mq->whereIn('sm.next_level_role_id', $tabConfig['roles']);
+                    }
+
                     $mq->where(function ($sq) use ($term) {
                         $sq->where('sm.member_name', 'ILIKE', $term)
                             ->orWhere('sm.mobile_no', 'ILIKE', $term)
@@ -157,24 +173,6 @@ class PriorityAppService
                     });
                 });
             });
-        }
-
-        // Apply tab role filter
-        $tabMap = self::getTabRoleMap();
-        $tabConfig = $tabMap[$activeTab] ?? $tabMap['under_submitted'];
-
-        if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
-            $query->where('f.next_level_role_id', '<', 0);
-        } elseif (!empty($tabConfig['roles'])) {
-            if (count($tabConfig['roles']) === 1) {
-                $query->where('f.next_level_role_id', $tabConfig['roles'][0]);
-            } else {
-                $query->where(function ($q) use ($tabConfig) {
-                    foreach ($tabConfig['roles'] as $role) {
-                        $q->orWhere('f.next_level_role_id', $role);
-                    }
-                });
-            }
         }
 
         // LEFT JOIN LATERAL for HOF details (single index lookup per row)
@@ -192,6 +190,14 @@ class PriorityAppService
             ORDER BY fm.id
             LIMIT 1
         ) hof"), DB::raw('true'), '=', DB::raw('true'));
+
+        // Apply role filter in members JSON as well to only show eligible members in the current tab
+        $roleFilterSql = '';
+        if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
+            $roleFilterSql = 'AND fm.next_level_role_id < 0';
+        } elseif (!empty($tabConfig['roles'])) {
+            $roleFilterSql = 'AND fm.next_level_role_id IN (' . implode(',', $tabConfig['roles']) . ')';
+        }
 
         // LEFT JOIN LATERAL for applying members JSON
         $query->leftJoin(DB::raw("LATERAL (
@@ -214,6 +220,7 @@ class PriorityAppService
               AND fm.is_deleted = false
               AND fm.applying_for_annapurna_bhandar = true
               AND fm.priority_add = true
+              {$roleFilterSql}
         ) members"), DB::raw('true'), '=', DB::raw('true'));
 
         return $query->select([
@@ -246,50 +253,11 @@ class PriorityAppService
         $query = $this->getApplicationsQuery($activeTab, $filters, $sessionLgd);
         $page = \Illuminate\Pagination\Paginator::resolveCurrentPage($pageName);
 
-        // Fetch pagination aggregate count directly from family_members table with zero JOINs
-        if (empty($filters['search'])) {
-            $fmLgdFields = [
-                'lgd_district_code' => $filters['district_id'] ?? $sessionLgd['district_id'] ?? null,
-                'lgd_block_mc_code' => $filters['blockurban'] ?? $sessionLgd['block_id'] ?? null,
-                'created_by_local_body_code' => $filters['subdivision_id'] ?? $sessionLgd['subdivision_id'] ?? null,
-                'lgd_gp_ward_code' => $filters['gp_ward'] ?? null,
-            ];
-
-            $tabMap = self::getTabRoleMap();
-            $tabConfig = $tabMap[$activeTab] ?? $tabMap['under_submitted'];
-
-            $countQ = DB::connection($connRead)
-                ->table('dbt_apy.family_members as fm')
-                ->where('fm.is_deleted', false)
-                ->where('fm.applying_for_annapurna_bhandar', true)
-                ->where('fm.priority_add', true);
-
-            foreach ($fmLgdFields as $column => $val) {
-                if (!empty($val)) {
-                    $countQ->where("fm.{$column}", (int) $val);
-                }
-            }
-
-            if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
-                $countQ->where('fm.next_level_role_id', '<', 0);
-            } elseif (!empty($tabConfig['roles'])) {
-                if (count($tabConfig['roles']) === 1) {
-                    $countQ->where('fm.next_level_role_id', $tabConfig['roles'][0]);
-                } else {
-                    $countQ->where(function ($q) use ($tabConfig) {
-                        foreach ($tabConfig['roles'] as $role) {
-                            $q->orWhere('fm.next_level_role_id', $role);
-                        }
-                    });
-                }
-            }
-            $total = (int) $countQ->count(DB::raw('1'));
-        } else {
-            $countQuery = (clone $query);
-            $countQuery->joins = [];
-            $countQuery->columns = null;
-            $total = (int) $countQuery->count(DB::raw(1));
-        }
+        // Fetch pagination aggregate count by cloning the query
+        $countQuery = (clone $query);
+        $countQuery->joins = [];
+        $countQuery->columns = null;
+        $total = (int) $countQuery->count(DB::raw(1));
 
         $items = $query->forPage($page, $perPage)->get();
 
@@ -304,6 +272,7 @@ class PriorityAppService
             ]
         );
     }
+
     public function getTabCounts(array $filters = [], ?array $sessionLgd = null): array
     {
         $sessionLgd = $sessionLgd ?? $this->getSessionLgdInfo();
