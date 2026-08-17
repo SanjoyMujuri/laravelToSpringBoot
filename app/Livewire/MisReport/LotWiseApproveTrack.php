@@ -74,6 +74,9 @@ class LotWiseApproveTrack extends Component
             return;
         }
 
+        $sendDate = $foundRecord->send_at ?? $foundRecord->send_date ?? null;
+        $isSent = !empty($sendDate) || (isset($foundRecord->is_sent) ? $this->isTrue($foundRecord->is_sent) : false);
+
         $trackData = [
             'status' => 'Applied',
             'month_name' => $monthName,
@@ -85,8 +88,8 @@ class LotWiseApproveTrack extends Component
             'master_details' => null,
             'lot_no' => null,
             'priorityAdd' => isset($foundRecord->priority_add) ? $this->isTrue($foundRecord->priority_add) : null,
-            'is_sent' => isset($foundRecord->is_sent) ? $this->isTrue($foundRecord->is_sent) : null,
-            'sendDate' => $foundRecord->send_at ?? $foundRecord->send_date ?? null,
+            'is_sent' => $isSent,
+            'sendDate' => $sendDate,
             'applicant_details' => [
                 'member_name' => $foundRecord->member_name ?? 'N/A',
                 'mobile_no' => $foundRecord->mobile_no ?? 'N/A',
@@ -101,10 +104,11 @@ class LotWiseApproveTrack extends Component
         // 2. Check eligibility
         if ((string)$this->paymentMonth === '8') {
             $isExcluded = $this->isTrue($foundRecord->is_excluded ?? false);
-            $isSent = $this->isTrue($foundRecord->is_sent ?? false);
             $priorityAdd = $this->isTrue($foundRecord->priority_add ?? false);
             $trackData['priorityAdd'] = $priorityAdd;
             $trackData['is_sent'] = $isSent;
+            $trackData['sendDate'] = $sendDate;
+
             if ($isExcluded) {
                 $trackData['status'] = 'Not Eligible';
                 $trackData['eligible'] = false;
@@ -113,10 +117,9 @@ class LotWiseApproveTrack extends Component
                 $trackData['status'] = 'Eligible';
                 $trackData['eligible'] = true;
 
-                if (!empty($foundRecord->approved_by) || !empty($foundRecord->is_approved)) {
+                if (!empty($foundRecord->approved_by) || !empty($foundRecord->is_approved) || $isSent || !empty($sendDate)) {
                     $trackData['approved'] = true;
                     $trackData['status'] = "Approved for {$monthName} Payment";
-                    $trackData['sendDate'] = $foundRecord->send_at ?? $foundRecord->send_date ?? $trackData['sendDate'];
                 }
             }
         } else {
@@ -137,11 +140,14 @@ class LotWiseApproveTrack extends Component
                 if ($trackData['priorityAdd'] === null && isset($eligibleRecord->priority_add)) {
                     $trackData['priorityAdd'] = $this->isTrue($eligibleRecord->priority_add);
                 }
-                if ($trackData['is_sent'] === null && isset($eligibleRecord->is_sent)) {
-                    $trackData['is_sent'] = $this->isTrue($eligibleRecord->is_sent);
+                
+                $eligibleSendDate = $eligibleRecord->send_at ?? $eligibleRecord->send_date ?? null;
+                if (empty($trackData['sendDate']) && !empty($eligibleSendDate)) {
+                    $trackData['sendDate'] = $eligibleSendDate;
                 }
-                if (empty($trackData['sendDate'])) {
-                    $trackData['sendDate'] = $eligibleRecord->send_at ?? $eligibleRecord->send_date ?? null;
+                
+                if (!empty($trackData['sendDate']) || $this->isTrue($eligibleRecord->is_sent ?? false)) {
+                    $trackData['is_sent'] = true;
                 }
 
                 if ($trackData['lot_no'] != 0) {
@@ -163,8 +169,10 @@ class LotWiseApproveTrack extends Component
                             $trackData['lot_created'] = true;
                             $trackData['lot_no'] = $lotDetail->lot_no; // from ay_lot_details
 
-                            if (empty($trackData['sendDate'])) {
-                                $trackData['sendDate'] = $lotDetail->send_at ?? $lotDetail->send_date ?? null;
+                            $lotSendDate = $lotDetail->send_at ?? $lotDetail->send_date ?? null;
+                            if (empty($trackData['sendDate']) && !empty($lotSendDate)) {
+                                $trackData['sendDate'] = $lotSendDate;
+                                $trackData['is_sent'] = true;
                             }
 
                             // Check in cross_check.ay_lot_master for master details
@@ -180,7 +188,7 @@ class LotWiseApproveTrack extends Component
                             }
 
                             // 5. check if approved_by is not null
-                            if (!empty($lotDetail->approved_by)) {
+                            if (!empty($lotDetail->approved_by) || !empty($trackData['sendDate'])) {
                                 $trackData['status'] = "Approved for {$monthName} lot Payment";
                                 $trackData['approved'] = true;
                             }
