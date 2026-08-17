@@ -363,8 +363,11 @@ class PriorityAppService
                         ->where('id', $m->family_id)
                         ->where('lgd_district_code', $districtCode)
                         ->select([
-                            'id', 'lgd_district_code', 'app_serial',
-                            'created_by_dist_code', 'created_by_local_body_code',
+                            'id',
+                            'lgd_district_code',
+                            'app_serial',
+                            'created_by_dist_code',
+                            'created_by_local_body_code',
                             'tmp_application_id',
                         ])
                         ->first();
@@ -374,7 +377,13 @@ class PriorityAppService
                     }
 
                     $this->executeMemberRejectAction(
-                        $connWrite, $m, $family, $remarks, (int) $districtCode, $userId, $ipAddress
+                        $connWrite,
+                        $m,
+                        $family,
+                        $remarks,
+                        (int) $districtCode,
+                        $userId,
+                        $ipAddress
                     );
                 }
             } else {
@@ -388,8 +397,11 @@ class PriorityAppService
                         ->where('id', $familyId)
                         ->where('lgd_district_code', $districtCode)
                         ->select([
-                            'id', 'lgd_district_code', 'app_serial',
-                            'created_by_dist_code', 'created_by_local_body_code',
+                            'id',
+                            'lgd_district_code',
+                            'app_serial',
+                            'created_by_dist_code',
+                            'created_by_local_body_code',
                             'tmp_application_id',
                         ])
                         ->first();
