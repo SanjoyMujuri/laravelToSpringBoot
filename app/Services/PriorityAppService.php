@@ -120,7 +120,20 @@ class PriorityAppService
                 if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
                     $q->where('fm.next_level_role_id', '<', 0);
                 } elseif (!empty($tabConfig['roles'])) {
-                    $q->whereIn('fm.next_level_role_id', $tabConfig['roles']);
+                    $roles = $tabConfig['roles'];
+                    if (count($roles) === 1) {
+                        $q->where('fm.next_level_role_id', '=', $roles[0]);
+                    } else {
+                        $q->where(function ($sub) use ($roles) {
+                            foreach ($roles as $idx => $role) {
+                                if ($idx === 0) {
+                                    $sub->where('fm.next_level_role_id', '=', $role);
+                                } else {
+                                    $sub->orWhere('fm.next_level_role_id', '=', $role);
+                                }
+                            }
+                        });
+                    }
                 }
             });
 
@@ -162,7 +175,20 @@ class PriorityAppService
                     if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
                         $mq->where('sm.next_level_role_id', '<', 0);
                     } elseif (!empty($tabConfig['roles'])) {
-                        $mq->whereIn('sm.next_level_role_id', $tabConfig['roles']);
+                        $roles = $tabConfig['roles'];
+                        if (count($roles) === 1) {
+                            $mq->where('sm.next_level_role_id', '=', $roles[0]);
+                        } else {
+                            $mq->where(function ($sub) use ($roles) {
+                                foreach ($roles as $idx => $role) {
+                                    if ($idx === 0) {
+                                        $sub->where('sm.next_level_role_id', '=', $role);
+                                    } else {
+                                        $sub->orWhere('sm.next_level_role_id', '=', $role);
+                                    }
+                                }
+                            });
+                        }
                     }
 
                     $mq->where(function ($sq) use ($term) {
@@ -196,7 +222,16 @@ class PriorityAppService
         if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
             $roleFilterSql = 'AND fm.next_level_role_id < 0';
         } elseif (!empty($tabConfig['roles'])) {
-            $roleFilterSql = 'AND fm.next_level_role_id IN (' . implode(',', $tabConfig['roles']) . ')';
+            $roles = $tabConfig['roles'];
+            if (count($roles) === 1) {
+                $roleFilterSql = 'AND fm.next_level_role_id = ' . (int)$roles[0];
+            } else {
+                $conditions = [];
+                foreach ($roles as $role) {
+                    $conditions[] = 'fm.next_level_role_id = ' . (int)$role;
+                }
+                $roleFilterSql = 'AND (' . implode(' OR ', $conditions) . ')';
+            }
         }
 
         // LEFT JOIN LATERAL for applying members JSON
@@ -348,10 +383,11 @@ class PriorityAppService
 
         DB::connection($connWrite)->beginTransaction();
         try {
-            // Load selected members
+            // Load selected members (only required columns, using ANY(?::uuid[]) to avoid IN)
             $members = DB::connection($connRead)
                 ->table('dbt_apy.family_members')
-                ->whereIn('id', $memberIds)
+                ->select(['id', 'family_id', 'lgd_district_code', 'family_serial'])
+                ->whereRaw("id = ANY(?::uuid[])", ['{' . implode(',', $memberIds) . '}'])
                 ->where('lgd_district_code', $districtCode)
                 ->where('is_deleted', false)
                 ->get();
@@ -412,41 +448,22 @@ class PriorityAppService
 
                     // STEP 1: Update families row → 18 / P_ACCEPTED
                     DB::connection($connWrite)->table('dbt_apy.families')
+                        ->where('lgd_district_code', $districtCode)
                         ->where('id', $familyId)
-                        ->where('lgd_district_code', $districtCode)
                         ->update([
                             'next_level_role_id' => 18,
                             'application_status' => 'P_ACCEPTED',
                             'updated_at' => $now,
                             'updated_by' => Auth::id(),
                         ]);
-
-                    // STEP 2: Update ALL family_members of this family → 18 / P_ACCEPTED
-                    DB::connection($connWrite)->table('dbt_apy.family_members')
-                        ->where('family_id', $familyId)
-                        ->where('lgd_district_code', $districtCode)
-                        ->where('is_deleted', false)
-                        ->update([
-                            'next_level_role_id' => 18,
-                            'application_status' => 'P_ACCEPTED',
-                            'updated_at' => $now,
-                            'updated_by' => Auth::id(),
-                        ]);
-                    // Fetch all family members for P_ACCEPTED log (only required columns)
-                    $allFamilyMembers = DB::connection($connRead)->table('dbt_apy.family_members')
-                        ->where('family_id', $familyId)
-                        ->where('lgd_district_code', $districtCode)
-                        ->where('is_deleted', false)
-                        ->select(['id', 'family_serial'])
-                        ->get();
 
                     // Collect selected member IDs for this family
                     $selectedMemberIds = $mList->pluck('id')->all();
 
-                    // STEP 3: Update SELECTED members → 20 / P_VERIFIED
+                    // STEP 2: Update SELECTED members → 20 / P_VERIFIED (using ANY(?::uuid[]) to avoid IN)
                     DB::connection($connWrite)->table('dbt_apy.family_members')
-                        ->whereIn('id', $selectedMemberIds)
                         ->where('lgd_district_code', $districtCode)
+                        ->whereRaw("id = ANY(?::uuid[])", ['{' . implode(',', $selectedMemberIds) . '}'])
                         ->update([
                             'next_level_role_id' => 20,
                             'application_status' => 'P_VERIFIED',
@@ -456,10 +473,9 @@ class PriorityAppService
                             'updated_at' => $now,
                         ]);
 
-                    // STEP 4: Bulk insert into accept_reject_info
+                    // STEP 3: Bulk insert into accept_reject_info
                     // Row 1          : family-level P_ACCEPTED log (member_id = null)
-                    // Rows 2..N      : all family members P_ACCEPTED log
-                    // Rows N+1..N+M  : selected members P_VERIFIED log
+                    // Rows 2..N      : selected members P_VERIFIED log
                     $familyAcceptLog = [
                         'family_id' => $familyId,
                         'member_id' => null,
@@ -476,23 +492,6 @@ class PriorityAppService
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
-
-                    $allMemberAcceptedLogs = $allFamilyMembers->map(fn($fm) => [
-                        'family_id' => $familyId,
-                        'member_id' => $fm->id,
-                        'op_type' => 'P_ACCEPTED',
-                        'user_id' => $userId,
-                        'app_serial' => $family->app_serial ?? null,
-                        'family_serial' => $fm->family_serial ?? null,
-                        'lgd_district_code' => $districtCode,
-                        'created_by_dist_code' => $family->created_by_dist_code ?? null,
-                        'created_by_local_body_code' => $family->created_by_local_body_code ?? null,
-                        'tmp_application_id' => $family->tmp_application_id ?? null,
-                        'remarks' => $remarks,
-                        'ip_address' => $ipAddress,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ])->values()->all();
 
                     $memberVerifiedLogs = $mList->map(fn($m) => [
                         'family_id' => $familyId,
@@ -512,7 +511,7 @@ class PriorityAppService
                     ])->values()->all();
 
                     DB::connection($connWrite)->table('dbt_apy.accept_reject_info')
-                        ->insert(array_merge([$familyAcceptLog], $allMemberAcceptedLogs, $memberVerifiedLogs));
+                        ->insert(array_merge([$familyAcceptLog], $memberVerifiedLogs));
                 }
             }
 
