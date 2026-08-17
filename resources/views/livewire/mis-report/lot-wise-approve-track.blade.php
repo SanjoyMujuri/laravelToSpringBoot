@@ -208,6 +208,21 @@
                             </div>
                             @endif
 
+                            @if(isset($trackResult['priorityDelete']) && $trackResult['priorityDelete'] !== null)
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Priority Delete</span>
+                                @if($trackResult['priorityDelete'])
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800">
+                                        Yes
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600">
+                                        No
+                                    </span>
+                                @endif
+                            </div>
+                            @endif
+
                             @if(($paymentMonth ?? '7') == '8')
                             <div>
                                 <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Send Date</span>

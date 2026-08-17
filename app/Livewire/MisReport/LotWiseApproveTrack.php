@@ -95,6 +95,7 @@ class LotWiseApproveTrack extends Component
             'master_details' => null,
             'lot_no' => null,
             'priorityAdd' => isset($foundRecord->priority_add) ? $this->isTrue($foundRecord->priority_add) : null,
+            'priorityDelete' => isset($foundRecord->priority_del) ? $this->isTrue($foundRecord->priority_del) : (isset($foundRecord->priority_delete) ? $this->isTrue($foundRecord->priority_delete) : null),
             'is_sent' => $isSent,
             'sendDate' => $sendDate,
             'applicant_details' => [
@@ -112,7 +113,9 @@ class LotWiseApproveTrack extends Component
         if ((string)$this->paymentMonth === '8') {
             $isExcluded = $this->isTrue($foundRecord->is_excluded ?? false);
             $priorityAdd = $this->isTrue($foundRecord->priority_add ?? false);
+            $priorityDelete = isset($foundRecord->priority_del) ? $this->isTrue($foundRecord->priority_del) : (isset($foundRecord->priority_delete) ? $this->isTrue($foundRecord->priority_delete) : false);
             $trackData['priorityAdd'] = $priorityAdd;
+            $trackData['priorityDelete'] = $priorityDelete;
             $trackData['is_sent'] = $isSent;
             $trackData['sendDate'] = $sendDate;
 
@@ -147,12 +150,20 @@ class LotWiseApproveTrack extends Component
                 if ($trackData['priorityAdd'] === null && isset($eligibleRecord->priority_add)) {
                     $trackData['priorityAdd'] = $this->isTrue($eligibleRecord->priority_add);
                 }
-                
+
+                if ($trackData['priorityDelete'] === null) {
+                    if (isset($eligibleRecord->priority_del)) {
+                        $trackData['priorityDelete'] = $this->isTrue($eligibleRecord->priority_del);
+                    } elseif (isset($eligibleRecord->priority_delete)) {
+                        $trackData['priorityDelete'] = $this->isTrue($eligibleRecord->priority_delete);
+                    }
+                }
+
                 $eligibleSendDate = $eligibleRecord->send_at ?? $eligibleRecord->send_date ?? null;
                 if (empty($trackData['sendDate']) && !empty($eligibleSendDate)) {
                     $trackData['sendDate'] = $eligibleSendDate;
                 }
-                
+
                 if (!empty($trackData['sendDate']) || $this->isTrue($eligibleRecord->is_sent ?? false)) {
                     $trackData['is_sent'] = true;
                 }
