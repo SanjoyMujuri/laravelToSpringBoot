@@ -180,7 +180,6 @@
                         <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Head of Family</th>
                         <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Applicants</th>
                         <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Location</th>
-                        <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Area</th>
                         <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Status</th>
                         <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Actions</th>
                     </tr>
@@ -201,9 +200,9 @@
 
                             {{-- Select: Member Checkboxes --}}
                             <td class="px-3 py-3 align-top text-center">
-                                <div class="flex flex-col items-center gap-2">
+                                <div class="flex flex-col gap-2">
                                     @foreach ($membersList as $m)
-                                        <div class="flex items-center justify-center" title="{{ $m['member_name'] ?? '' }}">
+                                        <div class="min-h-[68px] flex items-center justify-center py-2" title="{{ $m['member_name'] ?? '' }}">
                                             <input
                                                 type="checkbox"
                                                 value="{{ (string) $m['id'] }}"
@@ -269,13 +268,28 @@
                             </td>
 
                             {{-- Applicants Column --}}
-                            <td class="px-4 py-3 align-top">
-                                <div class="flex flex-col gap-1.5">
+                            <td class="px-4 py-3 align-top min-w-[200px]">
+                                <div class="flex flex-col gap-2">
                                     @foreach ($membersList as $m)
-                                        <div class="flex items-center gap-1.5 text-xs bg-amber-50/80 dark:bg-amber-950/40 px-2 py-1 rounded-md border border-amber-200/60 dark:border-amber-900/40 w-fit">
-                                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $m['member_name'] ?? '—' }}</span>
+                                        <div class="p-2 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/40 shadow-2xs space-y-0.5 min-h-[68px] flex flex-col justify-center">
+                                            <div class="font-semibold text-xs text-gray-900 dark:text-gray-100 flex items-center gap-1">
+                                                <span>👤</span>
+                                                <span>{{ $m['member_name'] ?? '—' }}</span>
+                                            </div>
+                                            @if (!empty($m['mobile_no']))
+                                                <div class="font-mono text-[10px] text-gray-600 dark:text-gray-400 pl-4">
+                                                    📱 {{ $m['mobile_no'] }}
+                                                </div>
+                                            @endif
+                                            @if (!empty($m['aadhaar_no']))
+                                                <div class="font-mono text-[10px] text-gray-500 dark:text-gray-400 pl-4">
+                                                    🪪 {{ \App\Helpers\PdfReceiptHelper::maskAadhaar($m['aadhaar_no']) }}
+                                                </div>
+                                            @endif
                                             @if (!empty($m['epic_no']))
-                                                <span class="font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300">({{ $m['epic_no'] }})</span>
+                                                <div class="font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300 pl-4">
+                                                    🆔 {{ $m['epic_no'] }}
+                                                </div>
                                             @endif
                                         </div>
                                     @endforeach
@@ -309,18 +323,6 @@
                                         </div>
                                     @endif
                                 </div>
-                            </td>
-
-                            {{-- Area Type --}}
-                            <td class="px-4 py-3 text-center align-top">
-                                @php $areaType = strtoupper($app->area_type ?? ''); @endphp
-                                @if ($areaType)
-                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $areaType === 'RURAL' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700' }}">
-                                        {{ ucfirst(strtolower($app->area_type)) }}
-                                    </span>
-                                @else
-                                    <span class="text-gray-400">—</span>
-                                @endif
                             </td>
 
                             {{-- Status --}}
@@ -368,7 +370,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-6 py-14 text-center text-slate-500 dark:text-gray-400 bg-slate-50/50 dark:bg-gray-900/30">
+                            <td colspan="8" class="px-6 py-14 text-center text-slate-500 dark:text-gray-400 bg-slate-50/50 dark:bg-gray-900/30">
                                 <div class="flex flex-col items-center justify-center space-y-3">
                                     <svg class="w-12 h-12 text-amber-300 dark:text-amber-600/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
