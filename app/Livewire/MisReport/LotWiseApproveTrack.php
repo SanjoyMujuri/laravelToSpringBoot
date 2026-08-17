@@ -31,6 +31,13 @@ class LotWiseApproveTrack extends Component
             $this->paymentMonth = '7';
         }
     }
+
+    public function updatedPaymentMonth()
+    {
+        $this->trackResult = null;
+        $this->errorCauses = [];
+    }
+
     public function track()
     {
         $this->validate();
