@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Services\DocumentService;
 use App\Services\DraftDataComparisonService;
+use App\Services\PriorityApp\PriorityAppService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,9 +32,11 @@ class AYPriorityProcessController extends Controller
 
     public $distCode;
     public $localBodyCode;
+    protected ?PriorityAppService $priorityAppService = null;
 
-    public function __construct()
+    public function __construct(?PriorityAppService $priorityAppService = null)
     {
+        $this->priorityAppService = $priorityAppService ?? app(PriorityAppService::class);
         $this->connRead = ZoneDB::getWriteConnection();
         $this->connWrite = ZoneDB::getWriteConnection();
 
@@ -65,6 +68,10 @@ class AYPriorityProcessController extends Controller
 
     // ── Index Pages ──────────────────────────────────────────────────────────
 
+    public function index(Request $request)
+    {
+        return view('livewire.ay-priority-process.priority_index');
+    }
 
     public function approverIndex(Request $request)
     {
@@ -76,11 +83,24 @@ class AYPriorityProcessController extends Controller
         return view('livewire.ay-priority-process.verifier-index');
     }
 
-    // ── Detail Pages ─────────────────────────────────────────────────────────
+    // ── Detail & Preview Methods ──────────────────────────────────────────────
 
     /**
-     * Single dynamic details route — resolves verifier/approver context automatically.
+     * Get application preview details for modal view.
      */
+    public function getDetails(Request $request, $family_id)
+    {
+        $lgdDistrictCode = $request->query('lgd_district_code') ? (int) $request->query('lgd_district_code') : null;
+        $service = $this->priorityAppService ?? app(PriorityAppService::class);
+        $data = $service->getApplicationPreviewData($family_id, $lgdDistrictCode);
+
+        if (empty($data)) {
+            return response()->json(['status' => 'error', 'message' => 'Application details not found.'], 404);
+        }
+
+        return response()->json(['status' => 'success', 'data' => $data]);
+    }
+
     // ── Workflow Action Helpers ───────────────────────────────────────────────
 
     private function snapshotFamilyData(string $familyId, ?string $memberId = null): array
@@ -113,10 +133,8 @@ class AYPriorityProcessController extends Controller
     // Approver — Family-Level Actions
     // ─────────────────────────────────────────────────────────────────────────
 
-
     public function ayPriorityApprove(Request $request)
     {
-        // dd($request->all());
         $validated = $request->validate([
             'lgd_district_code' => 'required|integer',
             'family_id' => 'required|uuid',
@@ -131,8 +149,6 @@ class AYPriorityProcessController extends Controller
         $approverFilter = $request->input('approver_filter', $request->input('tab_value', 1));
         $distCode = (int) $validated['lgd_district_code'];
         $familyId = $validated['family_id'];
-
-
 
         $memberOps = [];
 
@@ -155,7 +171,10 @@ class AYPriorityProcessController extends Controller
         }
 
         if (empty($memberOps)) {
-            return redirect()->back()->with('error', 'No member operations specified. Please select an operation for at least one member.');
+            $msg = 'No member operations specified. Please select an operation for at least one member.';
+            return redirect()->back()
+                ->with('toastr', ['type' => 'error', 'message' => $msg])
+                ->with('error', $msg);
         }
 
         // Parse per-member remarks map { member_id => remarks }
@@ -170,15 +189,24 @@ class AYPriorityProcessController extends Controller
         // Validate member IDs, operations, and remarks rules
         foreach ($memberOps as $mid => $op) {
             if (!Str::isUuid($mid)) {
-                return redirect()->back()->with('error', 'Invalid member ID format detected.');
+                $msg = 'Invalid member ID format detected.';
+                return redirect()->back()
+                    ->with('toastr', ['type' => 'error', 'message' => $msg])
+                    ->with('error', $msg);
             }
             if (!in_array($op, ['approve_member', 'reject_member', 'temporary_hold_up'])) {
-                return redirect()->back()->with('error', 'Invalid operation specified for member.');
+                $msg = 'Invalid operation specified for member.';
+                return redirect()->back()
+                    ->with('toastr', ['type' => 'error', 'message' => $msg])
+                    ->with('error', $msg);
             }
             if ($op === 'reject_member') {
                 $rem = trim($memberRemarksMap[$mid] ?? $request->input('remarks', ''));
                 if (empty($rem) || mb_strlen($rem) < 15) {
-                    return redirect()->back()->with('error', 'Remarks of minimum 15 characters is required for rejecting a member.');
+                    $msg = 'Remarks of minimum 15 characters is required for rejecting a member.';
+                    return redirect()->back()
+                        ->with('toastr', ['type' => 'error', 'message' => $msg])
+                        ->with('error', $msg);
                 }
             }
         }
@@ -291,24 +319,34 @@ class AYPriorityProcessController extends Controller
             if ($processed > 0 && $processed === count($memberOps)) {
                 DB::connection($this->connWrite)->commit();
                 $detailsStr = implode(', ', $processedDetails);
-                return redirect()->back()->with('success', "Operation(s) applied to {$processed} member(s) successfully. {$detailsStr}");
+                $msg = "Operation(s) applied to {$processed} member(s) successfully. {$detailsStr}";
+                return redirect()->back()
+                    ->with('toastr', ['type' => 'success', 'message' => $msg])
+                    ->with('success', $msg);
             } else {
                 DB::connection($this->connWrite)->rollBack();
-                return redirect()->back()->with('error', "Operation failed for selected member(s). Please try again.");
+                $msg = "Operation failed for selected member(s). Please try again.";
+                return redirect()->back()
+                    ->with('toastr', ['type' => 'error', 'message' => $msg])
+                    ->with('error', $msg);
             }
         } catch (\Exception $e) {
             DB::connection($this->connWrite)->rollBack();
             Log::error('AYPriorityApprover Member Error: ' . $e->getMessage());
-            return redirect()->back()->with('error', "Operation failed: " . $e->getMessage());
+            $msg = "Operation failed: " . $e->getMessage();
+            return redirect()->back()
+                ->with('toastr', ['type' => 'error', 'message' => $msg])
+                ->with('error', $msg);
         }
     }
 
-
     public function bulkApproveList(Request $request)
     {
-        // dd('hello');
         if (!WorkFlowPermissionHelper::canAYBulkApprove()) {
-            return back()->with('error', 'You do not have permission to bulk approve applications.');
+            $msg = 'You do not have permission to bulk approve applications.';
+            return back()
+                ->with('toastr', ['type' => 'error', 'message' => $msg])
+                ->with('error', $msg);
         }
 
         $validator = Validator::make($request->all(), [
@@ -323,7 +361,10 @@ class AYPriorityProcessController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return back()->with('error', 'Invalid selection: ' . $validator->errors()->first());
+            $msg = 'Invalid selection: ' . $validator->errors()->first();
+            return back()
+                ->with('toastr', ['type' => 'error', 'message' => $msg])
+                ->with('error', $msg);
         }
 
         $familyIds = $request->input('family_id');
@@ -332,7 +373,10 @@ class AYPriorityProcessController extends Controller
         $familySerials = $request->input('family_serial', []);
 
         if (count($familyIds) !== count($memberIds)) {
-            return back()->with('error', 'Mismatched family and member selections.');
+            $msg = 'Mismatched family and member selections.';
+            return back()
+                ->with('toastr', ['type' => 'error', 'message' => $msg])
+                ->with('error', $msg);
         }
 
         $pairs = array_map(null, $familyIds, $memberIds, $appSerials, $familySerials);
@@ -378,7 +422,10 @@ class AYPriorityProcessController extends Controller
 
         if ($successCount === count($pairs)) {
             DB::connection($this->connWrite)->commit();
-            return back()->with('success', "Bulk Approved {$successCount} member(s) successfully.");
+            $msg = "Bulk Approved {$successCount} member(s) successfully.";
+            return back()
+                ->with('toastr', ['type' => 'success', 'message' => $msg])
+                ->with('success', $msg);
         }
 
         DB::connection($this->connWrite)->rollBack();
@@ -387,10 +434,8 @@ class AYPriorityProcessController extends Controller
             $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
         }
 
-        return back()->with('error', $msg);
+        return back()
+            ->with('toastr', ['type' => 'error', 'message' => $msg])
+            ->with('error', $msg);
     }
-
-
-
-
 }

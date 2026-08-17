@@ -160,134 +160,164 @@
             </div>
         </div>
 
+
         <!-- Data Table -->
         <div class="overflow-x-auto w-full">
-            <table class="min-w-full text-sm divide-y divide-orange-100 dark:divide-gray-750">
+            <table class="min-w-full text-sm">
                 <thead class="text-white uppercase text-[10px] tracking-wider font-bold">
                     <tr class="bg-[#9a3412] dark:bg-amber-900">
-                        <th scope="col" class="p-4 w-10 text-center">
+                        <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">#</th>
+                        <th scope="col" class="px-3 py-3.5 text-center whitespace-nowrap">
                             <input
                                 type="checkbox"
                                 wire:model.live="selectAll"
                                 class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
-                                style="accent-color: #ea580c; width: 1.15rem; height: 1.15rem;"
+                                style="accent-color: #ea580c; width: 1.1rem; height: 1.1rem;"
+                                title="Select All Members"
                             />
                         </th>
-                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Application ID</th>
-                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Applicant Name</th>
-                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Mobile & Aadhaar</th>
-                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">EPIC No</th>
-                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Location & Address</th>
-                        <th scope="col" class="px-5 py-3.5 text-left whitespace-nowrap">Status</th>
-                        <th scope="col" class="px-5 py-3.5 text-center whitespace-nowrap">Actions</th>
+                        <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Application No.</th>
+                        <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Head of Family</th>
+                        <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Location</th>
+                        <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Area</th>
+                        <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Status</th>
+                        <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-orange-100/60 dark:divide-gray-750 bg-white dark:bg-gray-800">
+                <tbody class="divide-y divide-orange-100/60 dark:divide-gray-700 bg-white dark:bg-gray-800">
                     @forelse ($applications as $app)
                         @php
                             $membersList = is_string($app->members_json ?? null) ? json_decode($app->members_json, true) : (array) ($app->members_json ?? []);
-                            $isAnySelected = collect($membersList)->pluck('id')->contains(fn($id) => in_array((string)$id, $selectedMemberIds));
+                            $hof = collect($membersList)->firstWhere('is_hof', true) ?? ($membersList[0] ?? null);
+                            $rowBg = $loop->even ? 'bg-white dark:bg-gray-800' : 'bg-amber-50/20 dark:bg-gray-750';
                         @endphp
-                        <tr class="hover:bg-amber-50/30 dark:hover:bg-gray-750/30 transition-colors duration-150 {{ $isAnySelected ? 'bg-amber-50/60 dark:bg-amber-950/20' : '' }}">
-                            <td class="p-4 w-10 text-center align-top">
-                                <div class="space-y-2.5">
+                        <tr class="{{ $rowBg }} hover:bg-orange-50/40 dark:hover:bg-gray-700/40 transition-colors duration-150">
+
+                            {{-- # Row Number --}}
+                            <td class="px-4 py-3 text-xs text-gray-400 font-mono align-top">
+                                {{ ($applications->currentPage() - 1) * $applications->perPage() + $loop->iteration }}
+                            </td>
+
+                            {{-- Select: Member Checkboxes --}}
+                            <td class="px-3 py-3 align-top text-center">
+                                <div class="flex flex-col items-center gap-2">
                                     @foreach ($membersList as $m)
-                                        <div class="pb-1 flex items-center justify-center">
+                                        <div class="flex items-center justify-center" title="{{ $m['member_name'] ?? '' }}">
                                             <input
                                                 type="checkbox"
                                                 value="{{ (string) $m['id'] }}"
                                                 wire:model.live="selectedMemberIds"
-                                                class="w-4 h-4 text-orange-600 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
-                                                style="accent-color: #ea580c; width: 1.15rem; height: 1.15rem;"
+                                                class="w-4 h-4 rounded border-gray-300 focus:ring-orange-500 cursor-pointer accent-orange-600"
+                                                style="accent-color: #ea580c; width: 1.1rem; height: 1.1rem;"
                                             />
                                         </div>
                                     @endforeach
                                 </div>
                             </td>
-                            <td class="px-5 py-4 whitespace-nowrap align-top">
-                                <span class="font-mono text-xs font-bold text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-md border border-amber-200/70 dark:border-amber-900/40 inline-block shadow-xs">
-                                    {{ $this->formatAppSerialNo($app) }}
-                                </span>
-                                @if (count($membersList) > 1)
-                                    <div class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-1.5 flex items-center gap-1">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                                        </svg>
-                                        <span>{{ count($membersList) }} Members</span>
+
+                            {{-- Application No. --}}
+                            <td class="px-4 py-3 whitespace-nowrap align-top">
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="font-mono text-xs font-bold text-amber-800 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-md border border-amber-200/70 dark:border-amber-900/40 inline-block shadow-xs w-fit">
+                                        {{ $this->formatAppSerialNo($app) }}
+                                    </span>
+                                    @if (count($membersList) > 1)
+                                        <div class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-1 flex items-center gap-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                            </svg>
+                                            <span>{{ count($membersList) }} Members</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            </td>
+
+                            {{-- Head of Family --}}
+                            <td class="px-4 py-3 align-top">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-8 h-8 rounded-full bg-amber-700 text-white flex items-center justify-center text-sm font-bold flex-shrink-0 shadow-sm">
+                                        {{ strtoupper(substr($hof['member_name'] ?? '?', 0, 1)) }}
                                     </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm leading-tight">
+                                            {{ $hof['member_name'] ?? '—' }}
+                                        </p>
+                                        @if (!empty($hof['mobile_no']))
+                                            <span class="font-mono text-[11px] text-gray-500 dark:text-gray-400">
+                                                📱 {{ $hof['mobile_no'] }}
+                                            </span>
+                                        @endif
+                                        @if (!empty($hof['aadhaar_no']))
+                                            <div class="font-mono text-[10px] text-gray-400">
+                                                🪪 {{ !empty($hof['aadhaar_no']) ? \App\Helpers\PdfReceiptHelper::maskAadhaar($hof['aadhaar_no']) : '' }}
+                                            </div>
+                                        @endif
+                                        @if (!empty($hof['epic_no']))
+                                            <div class="font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300 mt-0.5">
+                                                🆔 {{ $hof['epic_no'] }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+
+                            {{-- Location --}}
+                            <td class="px-4 py-3 text-xs max-w-[180px] text-gray-600 dark:text-gray-400 align-top">
+                                <div class="leading-snug space-y-0.5">
+                                    @php
+                                        $distName = $this->getDistrictName($app->lgd_district_code);
+                                        $blockName = $app->lgd_block_mc_code ? $this->getBlockName($app->lgd_block_mc_code) : '';
+                                        $gpName = $app->lgd_gp_ward_code ? $this->getGpName($app->lgd_gp_ward_code) : '';
+                                    @endphp
+                                    <div class="font-semibold text-slate-800 dark:text-gray-200">
+                                        {{ $distName }}
+                                    </div>
+                                    @if ($blockName && strcasecmp(trim($blockName), trim($distName)) !== 0)
+                                        <div class="text-[11px] text-slate-500 dark:text-gray-400">
+                                            {{ $blockName }}
+                                        </div>
+                                    @endif
+                                    @if ($gpName && strcasecmp(trim($gpName), trim($blockName)) !== 0 && strcasecmp(trim($gpName), trim($distName)) !== 0)
+                                        <div class="text-[11px] text-slate-500 dark:text-gray-400">
+                                            {{ $gpName }}
+                                        </div>
+                                    @endif
+                                    @if (!empty($app->address))
+                                        <div class="text-[11px] text-slate-400 dark:text-gray-500 truncate" title="{{ $app->address }}">
+                                            {{ $app->address }}
+                                        </div>
+                                    @endif
+                                </div>
+                            </td>
+
+                            {{-- Area Type --}}
+                            <td class="px-4 py-3 text-center align-top">
+                                @php $areaType = strtoupper($app->area_type ?? ''); @endphp
+                                @if ($areaType)
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded {{ $areaType === 'RURAL' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700' }}">
+                                        {{ ucfirst(strtolower($app->area_type)) }}
+                                    </span>
+                                @else
+                                    <span class="text-gray-400">—</span>
                                 @endif
                             </td>
-                            <td class="px-5 py-4 whitespace-normal align-top">
-                                <div class="space-y-2.5">
-                                    @foreach ($membersList as $m)
-                                        <div class="pb-1 border-b border-dashed border-slate-200 dark:border-gray-700 last:border-0 last:pb-0">
-                                            <div class="font-bold text-slate-800 dark:text-gray-150 text-sm">{{ $m['member_name'] ?? 'N/A' }}</div>
-                                            @if (!empty($m['is_hof']))
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800 mt-0.5">
-                                                    HOF / প্রধান
-                                                </span>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </td>
-                            <td class="px-5 py-4 whitespace-normal align-top">
-                                <div class="space-y-2.5">
-                                    @foreach ($membersList as $m)
-                                        <div class="space-y-0.5 pb-1 border-b border-dashed border-slate-200 dark:border-gray-700 last:border-0 last:pb-0 text-xs">
-                                            <div class="text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1.5">
-                                                <span>📱</span>
-                                                <span>{{ $m['mobile_no'] ?? 'N/A' }}</span>
-                                            </div>
-                                            <div class="font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                                <span>🪪</span>
-                                                <span>{{ !empty($m['aadhaar_no']) ? \App\Helpers\PdfReceiptHelper::maskAadhaar($m['aadhaar_no']) : 'N/A' }}</span>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </td>
-                            <td class="px-5 py-4 whitespace-normal align-top">
-                                <div class="space-y-2.5">
-                                    @foreach ($membersList as $m)
-                                        <div class="pb-1 border-b border-dashed border-slate-200 dark:border-gray-700 last:border-0 last:pb-0">
-                                            @if (!empty($m['epic_no']))
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800/50 shadow-xs">
-                                                    {{ $m['epic_no'] }}
-                                                </span>
-                                            @else
-                                                <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </td>
-                            <td class="px-5 py-4 text-xs max-w-xs whitespace-normal break-words">
-                                <div class="font-semibold text-slate-800 dark:text-gray-200">
-                                    {{ $this->getDistrictName($app->lgd_district_code) }}
-                                </div>
-                                <div class="text-[11px] text-slate-500 dark:text-gray-400 font-medium mt-0.5">
-                                    {{ $this->getBlockName($app->lgd_block_mc_code) ? $this->getBlockName($app->lgd_block_mc_code) . ' - ' : '' }}{{ $this->getGpName($app->lgd_gp_ward_code) }}
-                                </div>
-                                @if (!empty($app->address))
-                                    <div class="text-[11px] text-slate-500 dark:text-gray-400 truncate mt-0.5" title="{{ $app->address }}">
-                                        {{ $app->address }}
-                                    </div>
-                                @endif
-                            </td>
-                            <td class="px-5 py-4 whitespace-nowrap">
+
+                            {{-- Status --}}
+                            <td class="px-4 py-3 text-center whitespace-nowrap align-top">
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs {{ $this->getStatusBadgeStyle($app->next_level_role_id) }}">
-                                   {{ $this->getStatusLabel($app->next_level_role_id, $app->application_status) }}
+                                    {{ $this->getStatusLabel($app->next_level_role_id, $app->application_status) }}
                                 </span>
                             </td>
-                            <td class="px-5 py-4 whitespace-nowrap text-center">
-                                <div class="flex items-center justify-center gap-2">
+
+                            {{-- Actions --}}
+                            <td class="px-4 py-3 whitespace-nowrap text-center align-top">
+                                <div class="flex items-center justify-center gap-1.5">
                                     <button
                                         type="button"
                                         wire:click="openActionModal('{{ (string)$app->family_id }}')"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer"
                                     >
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                         </svg>
                                         <span>Process</span>
@@ -298,25 +328,26 @@
                                         wire:click="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})"
                                         wire:loading.attr="disabled"
                                         wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})"
-                                        class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75 cursor-pointer"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-[10px] font-semibold rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none disabled:opacity-75 cursor-pointer"
                                     >
-                                        <svg wire:loading.remove wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg wire:loading.remove wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                         </svg>
-                                        <svg wire:loading wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})" class="animate-spin w-3.5 h-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <svg wire:loading wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})" class="animate-spin w-3 h-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
-                                        <span wire:loading.remove wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})">View Details</span>
-                                        <span wire:loading wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})">Loading...</span>
+                                        <span wire:loading.remove wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})">View</span>
+                                        <span wire:loading wire:target="viewDetails('{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})">...</span>
                                     </button>
                                 </div>
                             </td>
+
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-slate-500 dark:text-gray-400 bg-slate-50/50 dark:bg-gray-900/30">
+                            <td colspan="8" class="px-6 py-14 text-center text-slate-500 dark:text-gray-400 bg-slate-50/50 dark:bg-gray-900/30">
                                 <div class="flex flex-col items-center justify-center space-y-3">
                                     <svg class="w-12 h-12 text-amber-300 dark:text-amber-600/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -338,6 +369,7 @@
             </div>
         @endif
     </div>
+
 
     <!-- Action Modal -->
     @if ($showActionModal)

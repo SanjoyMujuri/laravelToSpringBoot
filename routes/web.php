@@ -11,7 +11,6 @@ use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\AuthenticationTestController;
 use App\Http\Controllers\AYApplicationSearchController;
 use App\Http\Controllers\AYPriorityProcessController;
-use App\Http\Controllers\PriorityApp\PriorityAppController;
 use App\Http\Controllers\AYBenListingReportController;
 use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
@@ -422,9 +421,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-priority-approver-index', 'approverIndex')->name('ay-priority-approver-index');
         Route::post('/ay-priority-approve', 'ayPriorityApprove')->name('ay-priority-approve');
         Route::post('/ay-priority-bulk-approve', 'bulkApproveList')->name('ay-priority-bulk-approve');
-    });
-
-    Route::controller(PriorityAppController::class)->group(function () {
         Route::get('/priority-app', 'index')->name('priority-app.index');
         Route::get('/priority-app/details/{family_id}', 'getDetails')->name('priority-app.details');
     });
