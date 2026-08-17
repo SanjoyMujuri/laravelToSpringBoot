@@ -556,7 +556,7 @@ class PriorityAppList extends Component
         $tabCounts = $this->computeTabCounts();
         $tabMap    = PriorityAppService::getTabRoleMap();
 
-        return view('livewire.priority-app.priority-app-list', [
+        return view('livewire.ay-priority-process.priority-app-list', [
             'applications'  => $applications,
             'tabCounts'     => $tabCounts,
             'tabMap'        => $tabMap,

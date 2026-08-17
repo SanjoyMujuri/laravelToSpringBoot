@@ -1,5 +1,5 @@
 <x-layouts.app>
     <div class="w-full">
-        @livewire('priority-app.priority-app-list')
+        <livewire:a-y-priority-process.priority-app-list />
     </div>
 </x-layouts.app>
