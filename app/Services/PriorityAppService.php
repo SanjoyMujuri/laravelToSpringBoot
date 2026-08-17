@@ -433,7 +433,6 @@ class PriorityAppService
                             'application_status' => 'P_ACCEPTED',
                             'updated_at'         => $now,
                         ]);
-
                     // Fetch all family members for P_ACCEPTED log (only required columns)
                     $allFamilyMembers = DB::connection($connRead)->table('dbt_apy.family_members')
                         ->where('family_id', $familyId)
