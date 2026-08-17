@@ -84,6 +84,9 @@ class LotWiseApproveTrack extends Component
             'zone' => 'Consolidated DB',
             'master_details' => null,
             'lot_no' => null,
+            'priorityAdd' => isset($foundRecord->priority_add) ? $this->isTrue($foundRecord->priority_add) : null,
+            'is_sent' => isset($foundRecord->is_sent) ? $this->isTrue($foundRecord->is_sent) : null,
+            'sendDate' => $foundRecord->send_at ?? $foundRecord->send_date ?? null,
             'applicant_details' => [
                 'member_name' => $foundRecord->member_name ?? 'N/A',
                 'mobile_no' => $foundRecord->mobile_no ?? 'N/A',
@@ -98,6 +101,10 @@ class LotWiseApproveTrack extends Component
         // 2. Check eligibility
         if ((string)$this->paymentMonth === '8') {
             $isExcluded = $this->isTrue($foundRecord->is_excluded ?? false);
+            $isSent = $this->isTrue($foundRecord->is_sent ?? false);
+            $priorityAdd = $this->isTrue($foundRecord->priority_add ?? false);
+            $trackData['priorityAdd'] = $priorityAdd;
+            $trackData['is_sent'] = $isSent;
             if ($isExcluded) {
                 $trackData['status'] = 'Not Eligible';
                 $trackData['eligible'] = false;
@@ -109,6 +116,7 @@ class LotWiseApproveTrack extends Component
                 if (!empty($foundRecord->approved_by) || !empty($foundRecord->is_approved)) {
                     $trackData['approved'] = true;
                     $trackData['status'] = "Approved for {$monthName} Payment";
+                    $trackData['sendDate'] = $foundRecord->send_at ?? $foundRecord->send_date ?? $trackData['sendDate'];
                 }
             }
         } else {
@@ -125,6 +133,16 @@ class LotWiseApproveTrack extends Component
                 $trackData['status'] = 'Eligible';
                 $trackData['eligible'] = true;
                 $trackData['lot_no'] = $eligibleRecord->lot_no ?? 0;
+
+                if ($trackData['priorityAdd'] === null && isset($eligibleRecord->priority_add)) {
+                    $trackData['priorityAdd'] = $this->isTrue($eligibleRecord->priority_add);
+                }
+                if ($trackData['is_sent'] === null && isset($eligibleRecord->is_sent)) {
+                    $trackData['is_sent'] = $this->isTrue($eligibleRecord->is_sent);
+                }
+                if (empty($trackData['sendDate'])) {
+                    $trackData['sendDate'] = $eligibleRecord->send_at ?? $eligibleRecord->send_date ?? null;
+                }
 
                 if ($trackData['lot_no'] != 0) {
                     try {
@@ -144,6 +162,10 @@ class LotWiseApproveTrack extends Component
                             $trackData['status'] = 'Lot Created';
                             $trackData['lot_created'] = true;
                             $trackData['lot_no'] = $lotDetail->lot_no; // from ay_lot_details
+
+                            if (empty($trackData['sendDate'])) {
+                                $trackData['sendDate'] = $lotDetail->send_at ?? $lotDetail->send_date ?? null;
+                            }
 
                             // Check in cross_check.ay_lot_master for master details
                             try {
@@ -226,7 +248,7 @@ class LotWiseApproveTrack extends Component
             }
 
             if (empty($causes) && $this->isTrue($record->is_excluded ?? false)) {
-                $causes[] = "Excluded as per Month 8 exclusion criteria";
+                $causes[] = $record->exclusion_remarks ?? "Excluded";
             }
 
             return $causes;
