@@ -138,7 +138,7 @@
                         <div class="relative inline-block">
                             <select wire:model.live="perPage"
                                 class="appearance-none pl-3 pr-8 py-1.5 text-xs font-semibold bg-white dark:bg-gray-900 border border-orange-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:outline-none transition duration-150 cursor-pointer shadow-sm">
-                                @foreach ([10, 25, 50, 100] as $n)
+                                @foreach ([10, 25, 50] as $n)
                                     <option value="{{ $n }}">{{ $n }}</option>
                                 @endforeach
                             </select>
