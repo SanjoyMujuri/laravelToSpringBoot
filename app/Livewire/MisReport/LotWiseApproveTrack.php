@@ -105,17 +105,10 @@ class LotWiseApproveTrack extends Component
             } else {
                 $trackData['status'] = 'Eligible';
                 $trackData['eligible'] = true;
-                
-                $lotNo = $foundRecord->lot_no ?? null;
-                if (!empty($lotNo)) {
-                    $trackData['lot_no'] = $lotNo;
-                    $trackData['lot_created'] = true;
-                    $trackData['status'] = 'Lot Created';
-                }
 
                 if (!empty($foundRecord->approved_by) || !empty($foundRecord->is_approved)) {
                     $trackData['approved'] = true;
-                    $trackData['status'] = "Approved for {$monthName} lot Payment";
+                    $trackData['status'] = "Approved for {$monthName} Payment";
                 }
             }
         } else {

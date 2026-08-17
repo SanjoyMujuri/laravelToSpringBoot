@@ -130,7 +130,8 @@
                             @endif
                         </div>
 
-                        {{-- Step 3: Lot Created --}}
+                        {{-- Step 3: Lot Created (Month 7 only) --}}
+                        @if(($paymentMonth ?? '7') == '7')
                         <div class="relative pl-6">
                             @if($trackResult['lot_created'])
                             <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-emerald-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-emerald-900">
@@ -149,6 +150,7 @@
                             <h5 class="text-sm font-bold text-gray-500 dark:text-gray-400">Lot Created</h5>
                             @endif
                         </div>
+                        @endif
 
                         {{-- Step 4: Approved --}}
                         <div class="relative pl-6">
@@ -159,7 +161,7 @@
                                 </svg>
                             </span>
                             <h5 class="text-sm font-bold text-gray-900 dark:text-white">Approved for Payment</h5>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Ready for {{ $trackResult['month_name'] ?? '' }} lot payment processing</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Ready for {{ $trackResult['month_name'] ?? '' }} {{ ($paymentMonth ?? '7') == '7' ? 'lot ' : '' }}payment processing</p>
                             @else
                             <span class="absolute -left-3 flex items-center justify-center w-6 h-6 bg-gray-100 rounded-full ring-4 ring-white dark:ring-gray-800 dark:bg-gray-700">
                                 <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -185,7 +187,7 @@
                                 </span>
                             </div>
 
-                            @if($trackResult['lot_no'])
+                            @if($trackResult['lot_no'] && ($paymentMonth ?? '7') == '7')
                             <div>
                                 <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Lot Number</span>
                                 <span class="font-medium text-gray-900 dark:text-white">{{ $trackResult['lot_no'] }}</span>
