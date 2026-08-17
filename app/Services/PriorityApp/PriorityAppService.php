@@ -87,6 +87,12 @@ class PriorityAppService
                 $join->on('fm.family_id', '=', 'f.id')
                     ->on('fm.lgd_district_code', '=', 'f.lgd_district_code');
             })
+            ->leftJoin('dbt_apy.family_members as hof', function ($join) {
+                $join->on('hof.family_id', '=', 'f.id')
+                    ->on('hof.lgd_district_code', '=', 'f.lgd_district_code')
+                    ->where('hof.is_hof', true)
+                    ->where('hof.is_deleted', false);
+            })
             ->where('f.is_deleted', false)
             ->where('fm.is_deleted', false)
             ->where('fm.applying_for_annapurna_bhandar', true)
@@ -171,6 +177,10 @@ class PriorityAppService
             'f.next_level_role_id',
             'f.application_status',
             'f.created_at',
+            'hof.member_name',
+            'hof.mobile_no',
+            'hof.aadhaar_no',
+            'hof.epic_no',
         ]);
 
         return $query->select([
@@ -186,6 +196,10 @@ class PriorityAppService
             'f.next_level_role_id',
             'f.application_status',
             'f.created_at',
+            'hof.member_name as hof_name',
+            'hof.mobile_no as hof_mobile',
+            'hof.aadhaar_no as hof_aadhaar',
+            'hof.epic_no as hof_epic',
             DB::raw("json_agg(
                 json_build_object(
                     'id', fm.id,

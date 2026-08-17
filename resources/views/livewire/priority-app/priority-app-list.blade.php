@@ -178,6 +178,7 @@
                         </th>
                         <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Application No.</th>
                         <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Head of Family</th>
+                        <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Applicants</th>
                         <th scope="col" class="px-4 py-3.5 text-left whitespace-nowrap">Location</th>
                         <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Area</th>
                         <th scope="col" class="px-4 py-3.5 text-center whitespace-nowrap">Status</th>
@@ -234,30 +235,50 @@
 
                             {{-- Head of Family --}}
                             <td class="px-4 py-3 align-top">
+                                @php
+                                    $hName = $app->hof_name ?? ($hof['member_name'] ?? '—');
+                                    $hMobile = $app->hof_mobile ?? ($hof['mobile_no'] ?? null);
+                                    $hAadhaar = $app->hof_aadhaar ?? ($hof['aadhaar_no'] ?? null);
+                                    $hEpic = $app->hof_epic ?? ($hof['epic_no'] ?? null);
+                                @endphp
                                 <div class="flex items-center gap-2">
                                     <div class="w-8 h-8 rounded-full bg-amber-700 text-white flex items-center justify-center text-sm font-bold flex-shrink-0 shadow-sm">
-                                        {{ strtoupper(substr($hof['member_name'] ?? '?', 0, 1)) }}
+                                        {{ strtoupper(substr($hName ?? '?', 0, 1)) }}
                                     </div>
                                     <div>
                                         <p class="font-semibold text-gray-800 dark:text-gray-100 text-sm leading-tight">
-                                            {{ $hof['member_name'] ?? '—' }}
+                                            {{ $hName }}
                                         </p>
-                                        @if (!empty($hof['mobile_no']))
+                                        @if (!empty($hMobile))
                                             <span class="font-mono text-[11px] text-gray-500 dark:text-gray-400">
-                                                📱 {{ $hof['mobile_no'] }}
+                                                📱 {{ $hMobile }}
                                             </span>
                                         @endif
-                                        @if (!empty($hof['aadhaar_no']))
+                                        @if (!empty($hAadhaar))
                                             <div class="font-mono text-[10px] text-gray-400">
-                                                🪪 {{ !empty($hof['aadhaar_no']) ? \App\Helpers\PdfReceiptHelper::maskAadhaar($hof['aadhaar_no']) : '' }}
+                                                🪪 {{ \App\Helpers\PdfReceiptHelper::maskAadhaar($hAadhaar) }}
                                             </div>
                                         @endif
-                                        @if (!empty($hof['epic_no']))
+                                        @if (!empty($hEpic))
                                             <div class="font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300 mt-0.5">
-                                                🆔 {{ $hof['epic_no'] }}
+                                                🆔 {{ $hEpic }}
                                             </div>
                                         @endif
                                     </div>
+                                </div>
+                            </td>
+
+                            {{-- Applicants Column --}}
+                            <td class="px-4 py-3 align-top">
+                                <div class="flex flex-col gap-1.5">
+                                    @foreach ($membersList as $m)
+                                        <div class="flex items-center gap-1.5 text-xs bg-amber-50/80 dark:bg-amber-950/40 px-2 py-1 rounded-md border border-amber-200/60 dark:border-amber-900/40 w-fit">
+                                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $m['member_name'] ?? '—' }}</span>
+                                            @if (!empty($m['epic_no']))
+                                                <span class="font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300">({{ $m['epic_no'] }})</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
                                 </div>
                             </td>
 
@@ -347,7 +368,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-6 py-14 text-center text-slate-500 dark:text-gray-400 bg-slate-50/50 dark:bg-gray-900/30">
+                            <td colspan="9" class="px-6 py-14 text-center text-slate-500 dark:text-gray-400 bg-slate-50/50 dark:bg-gray-900/30">
                                 <div class="flex flex-col items-center justify-center space-y-3">
                                     <svg class="w-12 h-12 text-amber-300 dark:text-amber-600/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
