@@ -518,7 +518,7 @@ class AssemblyWiseEnquiryReportNew extends Component
                         'Beneficiary Status',
                         'Applicatation Status',
                         'Address',
-                    ]);
+                    ], ',', '"', '\\');
 
                     $index = 0;
                     foreach ($query->cursor() as $row) {
@@ -591,7 +591,7 @@ class AssemblyWiseEnquiryReportNew extends Component
                             $beneficiaryStatus,
                             $applicationStatus,
                             $cleanAddress,
-                        ]);
+                        ], ',', '"', '\\');
                     }
 
                     fclose($file);

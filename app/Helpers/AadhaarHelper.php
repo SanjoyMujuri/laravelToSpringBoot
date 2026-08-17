@@ -67,13 +67,13 @@ class AadhaarHelper
         if (curl_errno($curl)) {
             $error_msg = curl_error($curl);
             \Illuminate\Support\Facades\Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
-            curl_close($curl);
+            // curl_close() deprecated since PHP 8.5 (no effect since PHP 8.0)
             return [
                 'status' => false,
                 'message' => 'The Aadhaar verification server is currently unreachable. Please try again later. (আধার যাচাই করার সার্ভারের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন)'
             ];
         }
-        curl_close($curl);
+        // curl_close() deprecated since PHP 8.5 (no effect since PHP 8.0)
 
         $response = json_decode($response, true);
         if (!empty($response['is_duplicate'])) {
@@ -110,13 +110,13 @@ class AadhaarHelper
         if (curl_errno($curl)) {
             $error_msg = curl_error($curl);
             \Illuminate\Support\Facades\Log::error('Aadhaar duplicate check cURL error: ' . $error_msg);
-            curl_close($curl);
+            // curl_close() deprecated since PHP 8.5 (no effect since PHP 8.0)
             return [
                 'status' => false,
                 'message' => 'The Aadhaar verification server is currently unreachable. Please try again later. (আধার যাচাই করার সার্ভারের সাথে সংযোগ করা যাচ্ছে না। অনুগ্রহ করে পরে আবার চেষ্টা করুন)'
             ];
         }
-        curl_close($curl);
+        // curl_close() deprecated since PHP 8.5 (no effect since PHP 8.0)
 
         $response = json_decode($response, true);
         if (!empty($response['is_duplicate'])) {

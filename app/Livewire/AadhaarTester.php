@@ -56,7 +56,7 @@ class AadhaarTester extends Component
         } else {
             $this->response = json_decode($response, true);
         }
-        curl_close($curl);
+        // curl_close() deprecated since PHP 8.5 (no effect since PHP 8.0)
     }
 
     #[Layout('components.layouts.app')]
