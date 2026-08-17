@@ -52,10 +52,6 @@ class AYPriorityProcessController extends Controller
             ? (int) Crypt::decryptString($lgd['district_id'])
             : null;
 
-        if (empty($userdistCode)) {
-            abort(403, 'Unauthorized access: Invalid session or missing district context.');
-        }
-
         $userLocalBodyCode = null;
         if (!empty($lgd['block_id'])) {
             $userLocalBodyCode = (int) Crypt::decryptString($lgd['block_id']);

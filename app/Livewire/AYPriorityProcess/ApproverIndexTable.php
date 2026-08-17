@@ -124,7 +124,11 @@ class ApproverIndexTable extends Component
 
     public function mount()
     {
-        $this->canBulkApprove = WorkFlowPermissionHelper::canAyPriorityBulkApprove();
+        try {
+            $this->canBulkApprove = WorkFlowPermissionHelper::canAyPriorityBulkApprove();
+        } catch (\Throwable $e) {
+            $this->canBulkApprove = false;
+        }
 
         // $this->conn = ZoneDB::getReadConnection();
         $this->conn = ZoneDB::getWriteConnection();
@@ -143,18 +147,22 @@ class ApproverIndexTable extends Component
         // ── Fall back: populate from the user's login lgd_session ─────────────
         $select_lgd = session('lgd_session');
 
-        if (!empty($select_lgd['district_id'])) {
-            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
-        }
+        try {
+            if (!empty($select_lgd['district_id'])) {
+                $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+            }
 
-        if (!empty($select_lgd['block_id'])) {
-            $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
-            $this->rural_urban = 2;
-        }
+            if (!empty($select_lgd['block_id'])) {
+                $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
+                $this->rural_urban = 2;
+            }
 
-        if (!empty($select_lgd['subdivision_id'])) {
-            $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
-            $this->rural_urban = 1;
+            if (!empty($select_lgd['subdivision_id'])) {
+                $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+                $this->rural_urban = 1;
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('ApproverIndexTable decrypt error in mount: ' . $e->getMessage());
         }
     }
 
@@ -173,16 +181,20 @@ class ApproverIndexTable extends Component
         $this->gp_ward = null;
 
         $select_lgd = session('lgd_session');
-        if (!empty($select_lgd['district_id'])) {
-            $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
-        }
-        if (!empty($select_lgd['block_id'])) {
-            $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
-            $this->rural_urban = 2;
-        }
-        if (!empty($select_lgd['subdivision_id'])) {
-            $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
-            $this->rural_urban = 1;
+        try {
+            if (!empty($select_lgd['district_id'])) {
+                $this->district_id = (int) Crypt::decryptString($select_lgd['district_id']);
+            }
+            if (!empty($select_lgd['block_id'])) {
+                $this->blockurban = (int) Crypt::decryptString($select_lgd['block_id']);
+                $this->rural_urban = 2;
+            }
+            if (!empty($select_lgd['subdivision_id'])) {
+                $this->subdivision_id = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+                $this->rural_urban = 1;
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('ApproverIndexTable decrypt error in resetFilters: ' . $e->getMessage());
         }
 
         $this->resetPage();
@@ -205,7 +217,7 @@ class ApproverIndexTable extends Component
                 $where,
                 $bindings,
                 $this->district_id,
-                '_AY_Approver_' . $tabName . '_Data',
+                '_AY_Priority_Approver_' . $tabName . '_Data',
                 [],       // use default headings
                 $tabName, // tab name
                 false     // exclude Tab/Criteria column
@@ -332,56 +344,160 @@ class ApproverIndexTable extends Component
 
     public function render()
     {
-        [$where, $bindings] = $this->buildWhere();
+        try {
+            [$where, $bindings] = $this->buildWhere();
 
-        $joinHof = "";
-        if ($this->search !== '') {
-            $joinHof = "LEFT JOIN dbt_apy.family_members hof 
-                        ON hof.family_id = f.id 
-                       AND hof.lgd_district_code = f.lgd_district_code 
-                       AND COALESCE(hof.is_hof, false) = true";
-        }
+            $joinHof = "";
+            if ($this->search !== '') {
+                $joinHof = "LEFT JOIN dbt_apy.family_members hof 
+                            ON hof.family_id = f.id 
+                           AND hof.lgd_district_code = f.lgd_district_code 
+                           AND COALESCE(hof.is_hof, false) = true";
+            }
 
-        // ── 1. Count distinct families ───────────────────────────────────────
-        $countSql = "
-            SELECT COUNT(DISTINCT f.id) AS total
-            FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm 
-                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            {$joinHof}
-            WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false
-        ";
+            // ── 1. Count distinct families ───────────────────────────────────────
+            $countSql = "
+                SELECT COUNT(DISTINCT f.id) AS total
+                FROM   dbt_apy.families f
+                JOIN   dbt_apy.family_members fm 
+                       ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+                {$joinHof}
+                WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false
+            ";
 
-        $total = (int) DB::connection($this->conn)
-            ->selectOne($countSql, $bindings)
-            ->total;
+            $totalResult = DB::connection($this->conn)->selectOne($countSql, $bindings);
+            $total = (int) ($totalResult->total ?? 0);
 
-        // ── 2. Get paginated family IDs ──────────────────────────────────────
-        $page = $this->getPage();
-        $offset = ($page - 1) * $this->perPage;
+            // ── 2. Get paginated family IDs ──────────────────────────────────────
+            $page = $this->getPage();
+            $offset = ($page - 1) * $this->perPage;
 
-        $familyIdsSql = "
-            SELECT DISTINCT f.id AS family_id, f.verification_datetime
-            FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm 
-                   ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
-            {$joinHof}
-            WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false AND fm.next_level_role_id >=20 and fm.next_level_role_id <30
-            ORDER  BY f.verification_datetime DESC, f.id ASC
-            LIMIT  ? OFFSET ?
-        ";
+            $familyIdsSql = "
+                SELECT DISTINCT f.id AS family_id, f.verification_datetime
+                FROM   dbt_apy.families f
+                JOIN   dbt_apy.family_members fm 
+                       ON fm.family_id = f.id AND fm.lgd_district_code = f.lgd_district_code
+                {$joinHof}
+                WHERE  {$where} AND fm.is_deleted = false AND f.is_deleted = false AND fm.next_level_role_id >=20 and fm.next_level_role_id <30
+                ORDER  BY f.verification_datetime DESC, f.id ASC
+                LIMIT  ? OFFSET ?
+            ";
 
-        $familyIdRows = DB::connection($this->conn)
-            ->select($familyIdsSql, array_merge($bindings, [$this->perPage, $offset]));
+            $familyIdRows = DB::connection($this->conn)
+                ->select($familyIdsSql, array_merge($bindings, [$this->perPage, $offset]));
 
-        $familyIds = array_map(fn($r) => $r->family_id, $familyIdRows);
+            $familyIds = array_map(fn($r) => $r->family_id, $familyIdRows);
 
-        if (empty($familyIds)) {
+            if (empty($familyIds)) {
+                $paginator = new LengthAwarePaginator(
+                    collect(),
+                    $total,
+                    $this->perPage,
+                    $page,
+                    ['path' => request()->url(), 'query' => request()->query()]
+                );
+                return view('livewire.ay-priority-process.approver-index-table', [
+                    'families' => collect(),
+                    'paginator' => $paginator,
+                ]);
+            }
+
+            // ── 3. Fetch family + all members for those families ─────────────────
+            $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
+
+            $districtFilter = "";
+            $memberBindings = [];
+            if ($this->district_id) {
+                $districtFilter = "f.lgd_district_code = ? AND fm.lgd_district_code = ? AND ";
+                $memberBindings[] = $this->district_id;
+                $memberBindings[] = $this->district_id;
+            }
+            $memberBindings = array_merge($memberBindings, $familyIds);
+
+            $memberRoleId = match ((int) $this->approver_filter) {
+                2 => 25,
+                3 => 26,
+                4 => 27,
+                default => 20,
+            };
+
+            $membersSql = "
+                SELECT
+                    f.id                               AS family_id,
+                    f.app_serial,
+                    f.created_by_dist_code,
+                    f.next_level_role_id               AS family_role_id,
+                    f.total_family_members,
+                    f.area_type,
+                    f.lgd_district_code                AS family_lgd_district_code,
+                    f.lgd_block_mc_code,
+                    f.lgd_gp_ward_code,
+                    f.created_at,
+                    f.verification_datetime,
+                    f.create_mode,
+                    CAST(f.tmp_application_id AS TEXT) AS application_id,
+                    hof.member_name                    AS hof_name,
+                    hof.mobile_no                      AS hof_mobile,
+                    fm.id                              AS member_id,
+                    fm.member_name,
+                    fm.is_hof,
+                    fm.gender,
+                    fm.date_of_birth,
+                    fm.aadhaar_no,
+                    fm.epic_no,
+                    fm.mobile_no,
+                    fm.applying_for_annapurna_bhandar,
+                    fm.next_level_role_id              AS member_role_id,
+                    fm.family_serial,
+                    fm.lgd_district_code               AS member_lgd_district_code
+                FROM   dbt_apy.families f
+                JOIN   dbt_apy.family_members fm 
+                       ON fm.family_id = f.id 
+                      AND fm.lgd_district_code = f.lgd_district_code 
+                      AND fm.applying_for_annapurna_bhandar = true 
+                      AND fm.next_level_role_id = {$memberRoleId}
+                LEFT JOIN dbt_apy.family_members hof 
+                       ON hof.family_id = f.id 
+                      AND hof.lgd_district_code = f.lgd_district_code 
+                      AND COALESCE(hof.is_hof, false) = true 
+                      AND hof.is_deleted = false
+                WHERE  {$districtFilter}
+                       f.id IN ({$placeholders}) 
+                       AND fm.is_deleted = false 
+                       AND f.is_deleted = false
+                       AND fm.next_level_role_id >=20 and fm.next_level_role_id <30
+                ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
+            ";
+
+            $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
+
+            // ── 4. Resolve location names ────────────────────────────────────────
+            $this->resolveLocationNames($rows);
+
+            // ── 5. Group by family_id ────────────────────────────────────────────
+            $families = collect($rows)->groupBy('family_id');
+
+            // ── 6. Paginator ─────────────────────────────────────────────────────
             $paginator = new LengthAwarePaginator(
-                collect(),
+                $families,
                 $total,
                 $this->perPage,
                 $page,
+                ['path' => request()->url(), 'query' => request()->query()]
+            );
+
+            return view('livewire.ay-priority-process.approver-index-table', [
+                'families' => $families,
+                'paginator' => $paginator,
+            ]);
+        } catch (\Throwable $e) {
+            dd($e);
+            \Illuminate\Support\Facades\Log::error('ApproverIndexTable render error: ' . $e->getMessage());
+            $paginator = new LengthAwarePaginator(
+                collect(),
+                0,
+                $this->perPage,
+                1,
                 ['path' => request()->url(), 'query' => request()->query()]
             );
             return view('livewire.ay-priority-process.approver-index-table', [
@@ -389,95 +505,6 @@ class ApproverIndexTable extends Component
                 'paginator' => $paginator,
             ]);
         }
-
-        // ── 3. Fetch family + all members for those families ─────────────────
-        $placeholders = implode(',', array_fill(0, count($familyIds), '?::uuid'));
-
-        $districtFilter = "";
-        $memberBindings = [];
-        if ($this->district_id) {
-            $districtFilter = "f.lgd_district_code = ? AND fm.lgd_district_code = ? AND ";
-            $memberBindings[] = $this->district_id;
-            $memberBindings[] = $this->district_id;
-        }
-        $memberBindings = array_merge($memberBindings, $familyIds);
-
-        $memberRoleId = match ((int) $this->approver_filter) {
-            2 => 25,
-            3 => 26,
-            4 => 27,
-            default => 20,
-        };
-
-        $membersSql = "
-            SELECT
-                f.id                               AS family_id,
-                f.app_serial,
-                f.created_by_dist_code,
-                f.next_level_role_id               AS family_role_id,
-                f.total_family_members,
-                f.area_type,
-                f.lgd_district_code                AS family_lgd_district_code,
-                f.lgd_block_mc_code,
-                f.lgd_gp_ward_code,
-                f.created_at,
-                f.verification_datetime,
-                f.create_mode,
-                CAST(f.tmp_application_id AS TEXT) AS application_id,
-                hof.member_name                    AS hof_name,
-                hof.mobile_no                      AS hof_mobile,
-                fm.id                              AS member_id,
-                fm.member_name,
-                fm.is_hof,
-                fm.gender,
-                fm.date_of_birth,
-                fm.aadhaar_no,
-                fm.epic_no,
-                fm.mobile_no,
-                fm.applying_for_annapurna_bhandar,
-                fm.next_level_role_id              AS member_role_id,
-                fm.family_serial,
-                fm.lgd_district_code               AS member_lgd_district_code
-            FROM   dbt_apy.families f
-            JOIN   dbt_apy.family_members fm 
-                   ON fm.family_id = f.id 
-                  AND fm.lgd_district_code = f.lgd_district_code 
-                  AND fm.applying_for_annapurna_bhandar = true 
-                  AND fm.next_level_role_id = {$memberRoleId}
-            LEFT JOIN dbt_apy.family_members hof 
-                   ON hof.family_id = f.id 
-                  AND hof.lgd_district_code = f.lgd_district_code 
-                  AND COALESCE(hof.is_hof, false) = true 
-                  AND hof.is_deleted = false
-            WHERE  {$districtFilter}
-                   f.id IN ({$placeholders}) 
-                   AND fm.is_deleted = false 
-                   AND f.is_deleted = false
-                   AND fm.next_level_role_id >=20 and fm.next_level_role_id <30
-            ORDER  BY f.verification_datetime DESC, f.id ASC, fm.is_hof DESC, fm.id ASC
-        ";
-
-        $rows = DB::connection($this->conn)->select($membersSql, $memberBindings);
-
-        // ── 4. Resolve location names ────────────────────────────────────────
-        $this->resolveLocationNames($rows);
-
-        // ── 5. Group by family_id ────────────────────────────────────────────
-        $families = collect($rows)->groupBy('family_id');
-
-        // ── 6. Paginator ─────────────────────────────────────────────────────
-        $paginator = new LengthAwarePaginator(
-            $families,
-            $total,
-            $this->perPage,
-            $page,
-            ['path' => request()->url(), 'query' => request()->query()]
-        );
-
-        return view('livewire.ay-priority-process.approver-index-table', [
-            'families' => $families,
-            'paginator' => $paginator,
-        ]);
     }
 
 
@@ -490,57 +517,62 @@ class ApproverIndexTable extends Component
         if (empty($rows))
             return;
 
-        $districtIds = [];
-        $blockIds = [];
-        $gpIds = [];
-        $ulbIds = [];
-        $wardIds = [];
+        try {
+            $districtIds = [];
+            $blockIds = [];
+            $gpIds = [];
+            $ulbIds = [];
+            $wardIds = [];
 
-        foreach ($rows as $row) {
-            $distCode = $row->family_lgd_district_code ?? null;
-            $blockCode = $row->lgd_block_mc_code ?? null;
-            $gpCode = $row->lgd_gp_ward_code ?? null;
-            $areaType = strtoupper($row->area_type ?? '');
+            foreach ($rows as $row) {
+                $distCode = $row->family_lgd_district_code ?? null;
+                $blockCode = $row->lgd_block_mc_code ?? null;
+                $gpCode = $row->lgd_gp_ward_code ?? null;
+                $areaType = strtoupper($row->area_type ?? '');
 
-            if ($distCode)
-                $districtIds[] = $distCode;
-            if ($areaType === 'RURAL') {
-                if ($blockCode)
-                    $blockIds[] = $blockCode;
-                if ($gpCode)
-                    $gpIds[] = $gpCode;
-            } else {
-                if ($blockCode)
-                    $ulbIds[] = $blockCode;
-                if ($gpCode)
-                    $wardIds[] = $gpCode;
+                if ($distCode)
+                    $districtIds[] = $distCode;
+                if ($areaType === 'RURAL') {
+                    if ($blockCode)
+                        $blockIds[] = $blockCode;
+                    if ($gpCode)
+                        $gpIds[] = $gpCode;
+                } else {
+                    if ($blockCode)
+                        $ulbIds[] = $blockCode;
+                    if ($gpCode)
+                        $wardIds[] = $gpCode;
+                }
             }
-        }
 
-        $districts = !empty($districtIds) ? District::whereIn('lgd_code', array_unique($districtIds))->pluck('name', 'lgd_code') : collect();
-        $blocks = !empty($blockIds) ? Block::whereIn('lgd_code', array_unique($blockIds))->pluck('name', 'lgd_code') : collect();
-        $gps = !empty($gpIds) ? Panchayat::whereIn('lgd_code', array_unique($gpIds))->pluck('name', 'lgd_code') : collect();
-        $ulbs = !empty($ulbIds) ? Municipality::whereIn('lgd_code', array_unique($ulbIds))->pluck('name', 'lgd_code') : collect();
-        $wards = !empty($wardIds) ? Ward::whereIn('lgd_code', array_unique($wardIds))->pluck('name', 'lgd_code') : collect();
+            $districts = !empty($districtIds) ? DB::table('districts')->whereIn('lgd_code', array_unique($districtIds))->pluck('name', 'lgd_code') : collect();
+            $blocks = !empty($blockIds) ? DB::table('blocks')->whereIn('lgd_code', array_unique($blockIds))->pluck('name', 'lgd_code') : collect();
+            $gps = !empty($gpIds) ? DB::table('panchayats')->whereIn('lgd_code', array_unique($gpIds))->pluck('name', 'lgd_code') : collect();
+            $ulbs = !empty($ulbIds) ? DB::table('municipalities')->whereIn('lgd_code', array_unique($ulbIds))->pluck('name', 'lgd_code') : collect();
+            $wards = !empty($wardIds) ? DB::table('wards')->whereIn('lgd_code', array_unique($wardIds))->pluck('name', 'lgd_code') : collect();
 
-        foreach ($rows as $row) {
-            $distCode = $row->family_lgd_district_code ?? null;
-            $blockCode = $row->lgd_block_mc_code ?? null;
-            $gpCode = $row->lgd_gp_ward_code ?? null;
-            $areaType = strtoupper($row->area_type ?? '');
+            foreach ($rows as $row) {
+                $distCode = $row->family_lgd_district_code ?? null;
+                $blockCode = $row->lgd_block_mc_code ?? null;
+                $gpCode = $row->lgd_gp_ward_code ?? null;
+                $areaType = strtoupper($row->area_type ?? '');
 
-            $row->district = $districts[$distCode] ?? null;
-            if ($areaType === 'RURAL') {
-                $row->block = $blocks[$blockCode] ?? null;
-                $row->gp = $gps[$gpCode] ?? null;
-                $row->ward = null;
-                $row->ulb = null;
-            } else {
-                $row->block = null;
-                $row->gp = null;
-                $row->ulb = $ulbs[$blockCode] ?? null;
-                $row->ward = $wards[$gpCode] ?? null;
+                $row->district = $districts[$distCode] ?? null;
+                if ($areaType === 'RURAL') {
+                    $row->block = $blocks[$blockCode] ?? null;
+                    $row->gp = $gps[$gpCode] ?? null;
+                    $row->ward = null;
+                    $row->ulb = null;
+                } else {
+                    $row->block = null;
+                    $row->gp = null;
+                    $row->ulb = $ulbs[$blockCode] ?? null;
+                    $row->ward = $wards[$gpCode] ?? null;
+                }
             }
+        } catch (\Throwable $e) {
+            dd($e);
+            \Illuminate\Support\Facades\Log::error('Error resolving location names in ApproverIndexTable: ' . $e->getMessage());
         }
     }
 }
