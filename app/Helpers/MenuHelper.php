@@ -563,6 +563,12 @@ class MenuHelper
                         'permission' => 'canAyPriorityApproverIndex',
                         'icon' => $icons['levelcode_icon'],
                     ],
+                    [
+                        'label' => 'Verified Application',
+                        'route' => 'priority-app',
+                        'permission' => 'canPriorityVerifier',
+                        'icon' => $icons['levelcode_icon'],
+                    ],
                 ],
             ],
 
