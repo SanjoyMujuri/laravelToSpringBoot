@@ -262,7 +262,7 @@ class AssemblyWiseEnquiryReport extends Component
                     'Beneficiary Status',
                     'Applicatation Status',
                     'Address',
-                ]);
+                ], ',', '"', '\\');
 
                 $index = 0;
                 foreach (
@@ -362,7 +362,7 @@ class AssemblyWiseEnquiryReport extends Component
                         $beneficiaryStatus,
                         $applicationStatus,
                         $cleanAddress,
-                    ]);
+                    ], ',', '"', '\\');
                 }
                 fclose($file);
             }, $fileName, [

@@ -795,7 +795,7 @@ class LotApproval extends Component
         return response()->streamDownload(function () use ($csvData) {
             $file = fopen('php://output', 'w');
             foreach ($csvData as $row) {
-                fputcsv($file, $row);
+                fputcsv($file, $row, ',', '"', '\\');
             }
             fclose($file);
         }, $fileName);

@@ -614,7 +614,7 @@ class AyApplicantListReport extends Component
                         'Beneficiary Status',
                         'Application Status',
                         'Address',
-                    ]);
+                    ], ',', '"', '\\');
 
                     $index = 0;
                     foreach ($query->cursor() as $row) {
@@ -689,7 +689,7 @@ class AyApplicantListReport extends Component
                             $beneficiaryStatus,
                             $applicationStatus,
                             $cleanAddress,
-                        ]);
+                        ], ',', '"', '\\');
                     }
 
                     fclose($file);
