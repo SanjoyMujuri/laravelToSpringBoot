@@ -162,8 +162,6 @@ class ApproverIndexTable extends Component
                 $this->rural_urban = 1;
             }
         } catch (\Throwable $e) {
-            dump('ok1');
-            dd($e);
             \Illuminate\Support\Facades\Log::error('ApproverIndexTable decrypt error in mount: ' . $e->getMessage());
         }
     }
@@ -196,8 +194,6 @@ class ApproverIndexTable extends Component
                 $this->rural_urban = 1;
             }
         } catch (\Throwable $e) {
-            dump('ok2');
-            dd($e);
             \Illuminate\Support\Facades\Log::error('ApproverIndexTable decrypt error in resetFilters: ' . $e->getMessage());
         }
 
@@ -227,8 +223,6 @@ class ApproverIndexTable extends Component
                 false     // exclude Tab/Criteria column
             );
         } catch (\Exception $e) {
-            dump('ok3');
-            dd($e);
             session()->flash('error', $e->getMessage());
             return;
         }
@@ -497,8 +491,6 @@ class ApproverIndexTable extends Component
                 'paginator' => $paginator,
             ]);
         } catch (\Throwable $e) {
-            dump('ok4');
-            dd($e);
             \Illuminate\Support\Facades\Log::error('ApproverIndexTable render error: ' . $e->getMessage());
             $paginator = new LengthAwarePaginator(
                 collect(),
@@ -578,8 +570,6 @@ class ApproverIndexTable extends Component
                 }
             }
         } catch (\Throwable $e) {
-            dump('ok5');
-            dd($e);
             \Illuminate\Support\Facades\Log::error('Error resolving location names in ApproverIndexTable: ' . $e->getMessage());
         }
     }
