@@ -572,11 +572,14 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-priority-bulk-approve', $schemeId);
     }
+    public static function canPriorityVerifier($schemeId = null): bool
+    {
+        return self::hasPermission('priority-app', $schemeId);
+    }
     public static function canAnyPriorityProcessApplicationMenu($schemeId = null): bool
     {
-        return self::hasPermission('ay-priority-approver-index', $schemeId) || self::hasPermission('ay-priority-bulk-approve', $schemeId);
+        return self::hasPermission('ay-priority-approver-index', $schemeId) || self::hasPermission('ay-priority-bulk-approve', $schemeId) || self::canPriorityVerifier($schemeId);
     }
-
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

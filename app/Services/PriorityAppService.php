@@ -299,12 +299,12 @@ class PriorityAppService
         }
 
         $row = $query->selectRaw("
-            COUNT(DISTINCT CASE WHEN fm.next_level_role_id < 0 THEN fm.family_id END)              AS under_rejected,
-            COUNT(DISTINCT CASE WHEN fm.next_level_role_id IN (4,5,6,7,8,9) THEN fm.family_id END) AS under_reverted,
-            COUNT(DISTINCT CASE WHEN fm.next_level_role_id = 10 THEN fm.family_id END)             AS under_submitted,
-            COUNT(DISTINCT CASE WHEN fm.next_level_role_id IN (13,15) THEN fm.family_id END)       AS enquiry_done,
-            COUNT(DISTINCT CASE WHEN fm.next_level_role_id IN (11,17) THEN fm.family_id END)       AS under_further_verification,
-            COUNT(DISTINCT CASE WHEN fm.next_level_role_id =18 THEN fm.family_id END)       AS accepted_applications
+            COUNT(CASE WHEN fm.next_level_role_id < 0 THEN 1 END) AS under_rejected,
+            COUNT(CASE WHEN fm.next_level_role_id = 4 OR fm.next_level_role_id = 5 OR fm.next_level_role_id = 6 OR fm.next_level_role_id = 7 OR fm.next_level_role_id = 8 OR fm.next_level_role_id = 9 THEN 1 END) AS under_reverted,
+            COUNT(CASE WHEN fm.next_level_role_id = 10 THEN 1 END) AS under_submitted,
+            COUNT(CASE WHEN fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 THEN 1 END) AS enquiry_done,
+            COUNT(CASE WHEN fm.next_level_role_id = 11 OR fm.next_level_role_id = 17 THEN 1 END) AS under_further_verification,
+            COUNT(CASE WHEN fm.next_level_role_id = 18 THEN 1 END) AS accepted_applications
         ")->first();
 
         return [
