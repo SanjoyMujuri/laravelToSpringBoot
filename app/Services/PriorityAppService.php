@@ -166,7 +166,15 @@ class PriorityAppService
         if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
             $query->where('f.next_level_role_id', '<', 0);
         } elseif (!empty($tabConfig['roles'])) {
-            $query->whereIn('f.next_level_role_id', $tabConfig['roles']);
+            if (count($tabConfig['roles']) === 1) {
+                $query->where('f.next_level_role_id', $tabConfig['roles'][0]);
+            } else {
+                $query->where(function ($q) use ($tabConfig) {
+                    foreach ($tabConfig['roles'] as $role) {
+                        $q->orWhere('f.next_level_role_id', $role);
+                    }
+                });
+            }
         }
 
         // LEFT JOIN LATERAL for HOF details (single index lookup per row)
@@ -265,7 +273,15 @@ class PriorityAppService
             if (($tabConfig['role_condition'] ?? '') === 'role_id_lt_zero') {
                 $countQ->where('fm.next_level_role_id', '<', 0);
             } elseif (!empty($tabConfig['roles'])) {
-                $countQ->whereIn('fm.next_level_role_id', $tabConfig['roles']);
+                if (count($tabConfig['roles']) === 1) {
+                    $countQ->where('fm.next_level_role_id', $tabConfig['roles'][0]);
+                } else {
+                    $countQ->where(function ($q) use ($tabConfig) {
+                        foreach ($tabConfig['roles'] as $role) {
+                            $q->orWhere('fm.next_level_role_id', $role);
+                        }
+                    });
+                }
             }
             $total = (int) $countQ->count(DB::raw('1'));
         } else {
@@ -314,12 +330,12 @@ class PriorityAppService
         }
 
         $row = $query->selectRaw("
-            COUNT(CASE WHEN fm.next_level_role_id < 0 THEN 1 END)              AS under_rejected,
-            COUNT(CASE WHEN fm.next_level_role_id IN (4,5,6,7,8,9) THEN 1 END) AS under_reverted,
-            COUNT(CASE WHEN fm.next_level_role_id = 10 THEN 1 END)             AS under_submitted,
-            COUNT(CASE WHEN fm.next_level_role_id IN (13,15) THEN 1 END)       AS enquiry_done,
-            COUNT(CASE WHEN fm.next_level_role_id IN (11,17) THEN 1 END)       AS under_further_verification,
-            COUNT(CASE WHEN fm.next_level_role_id = 18 THEN 1 END)             AS accepted_applications
+            COUNT(CASE WHEN fm.next_level_role_id < 0 THEN 1 END) AS under_rejected,
+            COUNT(CASE WHEN fm.next_level_role_id = 4 OR fm.next_level_role_id = 5 OR fm.next_level_role_id = 6 OR fm.next_level_role_id = 7 OR fm.next_level_role_id = 8 OR fm.next_level_role_id = 9 THEN 1 END) AS under_reverted,
+            COUNT(CASE WHEN fm.next_level_role_id = 10 THEN 1 END) AS under_submitted,
+            COUNT(CASE WHEN fm.next_level_role_id = 13 OR fm.next_level_role_id = 15 THEN 1 END) AS enquiry_done,
+            COUNT(CASE WHEN fm.next_level_role_id = 11 OR fm.next_level_role_id = 17 THEN 1 END) AS under_further_verification,
+            COUNT(CASE WHEN fm.next_level_role_id = 18 THEN 1 END) AS accepted_applications
         ")->first();
 
         return [
