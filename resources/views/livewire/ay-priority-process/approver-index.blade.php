@@ -20,7 +20,7 @@
         </div>
 
         {{-- Livewire Table Component --}}
-        <livewire:ay-priority-process.approver-index-table />
+        <livewire:a-y-priority-process.approver-index-table />
 
     </div>
 </x-layouts.app>
