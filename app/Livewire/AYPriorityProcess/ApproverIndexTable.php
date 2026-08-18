@@ -477,34 +477,10 @@ class ApproverIndexTable extends Component
             // ── 5. Group by family_id ────────────────────────────────────────────
             $families = collect($rows)->groupBy('family_id');
 
-            // ── 6. Fetch Recommend-for-Reject remarks (Tab 4 only) ──────────────
-            $remarksMap = [];
-            if ((int) $this->approver_filter === 4 && !empty($rows)) {
-                try {
-                    $memberIds = array_values(array_unique(array_map(fn($r) => $r->member_id, $rows)));
-                    $rmPlaceholders = implode(',', array_fill(0, count($memberIds), '?::uuid'));
-                    $districtBind  = $this->district_id ? [$this->district_id] : [];
-                    $districtCond  = $this->district_id ? 'lgd_district_code = ? AND ' : '';
-
-                    $rmSql = "
-                        SELECT DISTINCT ON (member_id)
-                            member_id,
-                            remarks
-                        FROM dbt_apy.accept_reject_info
-                        WHERE {$districtCond}
-                              op_type = 'RECOMEND_FOR_REJECT'
-                              AND member_id IN ({$rmPlaceholders})
-                        ORDER BY member_id, created_at DESC
-                    ";
-
-                    $rmRows = DB::connection($this->conn)->select($rmSql, array_merge($districtBind, $memberIds));
-                    foreach ($rmRows as $rm) {
-                        $remarksMap[(string) $rm->member_id] = $rm->remarks;
-                    }
-                } catch (\Throwable $rmEx) {
-                    \Illuminate\Support\Facades\Log::warning('ApproverIndexTable: remarks fetch failed – ' . $rmEx->getMessage());
-                }
-            }
+            // ── 6. Fetch Recommend-for-Reject remarks + actor info (Tab 4 only) ──
+            $remarksMap = ((int) $this->approver_filter === 4 && !empty($rows))
+                ? $this->fetchRejectionRemarksMap($rows)
+                : [];
 
             // ── 7. Paginator ─────────────────────────────────────────────────────
             $paginator = new LengthAwarePaginator(
@@ -603,5 +579,104 @@ class ApproverIndexTable extends Component
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Error resolving location names in ApproverIndexTable: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Fetch the latest RECOMEND_FOR_REJECT remark + actor info for every
+     * member in the current page, keyed by member_id (UUID string).
+     *
+     * Queries:
+     *   1. Zone DB  → dbt_apy.accept_reject_info  (remarks, user_id, ip, created_at)
+     *   2. Public DB → users                       (name, designation)
+     *   3. Public DB → user_role_scheme_office_mappings + office_masters (office name)
+     *
+     * @param  object[]  $rows  Raw DB rows from the members query.
+     * @return array<string, array>  Map of member_id => info array.
+     */
+    protected function fetchRejectionRemarksMap(array $rows): array
+    {
+        $map = [];
+
+        try {
+            // ── 1. Collect unique member UUIDs from this page ────────────────────
+            $memberIds      = array_values(array_unique(array_map(fn($r) => $r->member_id, $rows)));
+            $rmPlaceholders = implode(',', array_fill(0, count($memberIds), '?::uuid'));
+            $districtBind   = $this->district_id ? [$this->district_id] : [];
+            $districtCond   = $this->district_id ? 'lgd_district_code = ? AND ' : '';
+
+            // ── 2. Latest RECOMEND_FOR_REJECT row per member (zone DB) ──────────
+            //    DISTINCT ON + ORDER BY member_id, created_at DESC gives the
+            //    most-recent entry without a subquery.
+            $rmSql = "
+                SELECT DISTINCT ON (member_id)
+                    member_id,
+                    remarks,
+                    user_id,
+                    ip_address,
+                    created_at          -- action timestamp
+                FROM dbt_apy.accept_reject_info
+                WHERE {$districtCond}
+                      op_type = 'RECOMEND_FOR_REJECT'
+                      AND member_id IN ({$rmPlaceholders})
+                ORDER BY member_id, created_at DESC
+            ";
+
+            $rmRows = DB::connection($this->conn)
+                ->select($rmSql, array_merge($districtBind, $memberIds));
+
+            if (empty($rmRows)) {
+                return $map;
+            }
+
+            // ── 3. Look up acting user details (public DB) ────────────────────
+            $userIds     = array_values(array_unique(
+                array_filter(array_map(fn($r) => $r->user_id, $rmRows))
+            ));
+            $userInfoMap = [];
+
+            if (!empty($userIds)) {
+                $userRows = DB::table('users')
+                    ->whereIn('id', $userIds)
+                    ->select('id', 'name', 'designation')
+                    ->get()
+                    ->keyBy('id');
+
+                // ── 4. Office name via mapping table ─────────────────────────
+                $officeRows = DB::table('user_role_scheme_office_mappings as m')
+                    ->join('office_masters as o', 'o.id', '=', 'm.office_id')
+                    ->whereIn('m.user_id', $userIds)
+                    ->where('m.is_active', 1)
+                    ->select('m.user_id', 'o.name as office_name')
+                    ->get()
+                    ->keyBy('user_id');
+
+                foreach ($userRows as $u) {
+                    $userInfoMap[$u->id] = [
+                        'name'        => $u->name        ?? '—',
+                        'designation' => $u->designation ?? '—',
+                        'office'      => $officeRows[$u->id]->office_name ?? '—',
+                    ];
+                }
+            }
+
+            // ── 5. Build final map keyed by member_id ─────────────────────────
+            foreach ($rmRows as $rm) {
+                $info = $userInfoMap[$rm->user_id] ?? [];
+                $map[(string) $rm->member_id] = [
+                    'remarks'     => $rm->remarks,
+                    'user_name'   => $info['name']        ?? '—',
+                    'designation' => $info['designation'] ?? '—',
+                    'office'      => $info['office']      ?? '—',
+                    'ip_address'  => $rm->ip_address      ?? '—',
+                    'created_at'  => $rm->created_at      ?? null, // raw timestamp; format in blade
+                ];
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning(
+                'ApproverIndexTable::fetchRejectionRemarksMap failed – ' . $e->getMessage()
+            );
+        }
+
+        return $map;
     }
 }

@@ -46,6 +46,11 @@ return [
         'actor' => 'Office',
         'icon' => 'reject'
     ],
+    'REJECTED' => [
+        'title' => 'Application Rejected',
+        'actor' => 'Office',
+        'icon' => 'reject'
+    ],
     'REJECT_FAMILY' => [
         'title' => 'Application Rejected (Family Level)',
         'actor' => 'Office',
