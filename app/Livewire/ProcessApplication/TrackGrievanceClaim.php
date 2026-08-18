@@ -365,8 +365,9 @@ class TrackGrievanceClaim extends Component
             $category = $this->modal_type;
             $app = $this->selected_application;
 
-            $referencePrefix = $category === 'grievance' ? 'GRV' : 'CLM';
-            $referenceNo = $referencePrefix . date('YmdHis') . rand(100, 999);
+            $referenceNo = $category === 'grievance' 
+                ? $this->generateGrievanceReferenceNo() 
+                : $this->generateClaimReferenceNumber();
 
             $documentPath = null;
             $docWarning = '';
@@ -740,6 +741,22 @@ class TrackGrievanceClaim extends Component
     public function render()
     {
         return view('livewire.process-application.track-grievance-claim');
+    }
+
+    protected function generateGrievanceReferenceNo(): string
+    {
+        $dateString = date('Ymd');
+        $randomNumber = sprintf('%06d', mt_rand(0, 999999));
+        $randomLetter = chr(mt_rand(65, 90));
+        return "FLDCOBJ{$dateString}{$randomNumber}{$randomLetter}";
+    }
+
+    protected function generateClaimReferenceNumber(): string
+    {
+        $dateString = date('Ymd');
+        $randomNumber = sprintf('%06d', mt_rand(0, 999999));
+        $randomLetter = chr(mt_rand(65, 90));
+        return "FLDCCLM{$dateString}{$randomNumber}{$randomLetter}";
     }
 
     private function getMasterDataArray($filename)
