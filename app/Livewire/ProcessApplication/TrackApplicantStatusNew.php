@@ -93,7 +93,6 @@ class TrackApplicantStatusNew extends Component
                 $results = $this->queryDatabaseFallback($type, $value);
             }
         } catch (\Exception $dbException) {
-            dd($dbException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
             return;
@@ -243,7 +242,6 @@ class TrackApplicantStatusNew extends Component
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
                     'fm.is_excluded',
-                    'fm.exclusion_remarks',
                     'fm.aadhaar_seeding_status',
                     'fm.is_sent'
                 ])
@@ -286,7 +284,6 @@ class TrackApplicantStatusNew extends Component
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
                     'fm.is_excluded',
-                    'fm.exclusion_remarks',
                     'fm.aadhaar_seeding_status',
                     'fm.is_sent'
                 ])
