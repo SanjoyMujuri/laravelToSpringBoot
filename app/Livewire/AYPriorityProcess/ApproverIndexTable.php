@@ -598,30 +598,39 @@ class ApproverIndexTable extends Component
         $map = [];
 
         try {
-            // ── 1. Collect unique member UUIDs from this page ────────────────────
-            $memberIds      = array_values(array_unique(array_map(fn($r) => $r->member_id, $rows)));
-            $rmPlaceholders = implode(',', array_fill(0, count($memberIds), '?::uuid'));
-            $districtBind   = $this->district_id ? [$this->district_id] : [];
-            $districtCond   = $this->district_id ? 'lgd_district_code = ? AND ' : '';
+            // ── 1. Collect unique member UUID strings from this page ─────────────
+            $memberIds = array_values(array_unique(array_filter(array_map(fn($r) => (string) ($r->member_id ?? ''), $rows))));
+            if (empty($memberIds)) {
+                return $map;
+            }
+
+            $rmPlaceholders = implode(',', array_fill(0, count($memberIds), '?'));
+            $districtBind   = [];
+            $districtCond   = '';
+
+            if (!empty($this->district_id)) {
+                $districtCond = 'lgd_district_code = ? AND ';
+                $districtBind[] = (int) $this->district_id;
+            }
 
             // ── 2. Latest RECOMEND_FOR_REJECT row per member (zone DB) ──────────
-            //    DISTINCT ON + ORDER BY member_id, created_at DESC gives the
-            //    most-recent entry without a subquery.
+            //    DISTINCT ON (member_id) ... ORDER BY member_id, created_at DESC
+            //    Using CAST(member_id AS TEXT) avoids type mismatch if member_id is VARCHAR or UUID.
             $rmSql = "
                 SELECT DISTINCT ON (member_id)
-                    member_id,
+                    CAST(member_id AS TEXT) AS member_id,
                     remarks,
                     user_id,
-                    ip_address,
-                    created_at          -- action timestamp
+                    created_at
                 FROM dbt_apy.accept_reject_info
                 WHERE {$districtCond}
                       op_type = 'RECOMEND_FOR_REJECT'
-                      AND member_id IN ({$rmPlaceholders})
+                      AND CAST(member_id AS TEXT) IN ({$rmPlaceholders})
                 ORDER BY member_id, created_at DESC
             ";
 
-            $rmRows = DB::connection($this->conn)
+            $connName = $this->conn ?: ZoneDB::getWriteConnection();
+            $rmRows = DB::connection($connName)
                 ->select($rmSql, array_merge($districtBind, $memberIds));
 
             if (empty($rmRows)) {
@@ -629,7 +638,7 @@ class ApproverIndexTable extends Component
             }
 
             // ── 3. Look up acting user details (public DB) ────────────────────
-            $userIds     = array_values(array_unique(
+            $userIds = array_values(array_unique(
                 array_filter(array_map(fn($r) => $r->user_id, $rmRows))
             ));
             $userInfoMap = [];
@@ -637,7 +646,7 @@ class ApproverIndexTable extends Component
             if (!empty($userIds)) {
                 $userRows = DB::table('users')
                     ->whereIn('id', $userIds)
-                    ->select('id', 'name', 'designation')
+                    ->select('id', 'name')
                     ->get()
                     ->keyBy('id');
 
@@ -652,9 +661,8 @@ class ApproverIndexTable extends Component
 
                 foreach ($userRows as $u) {
                     $userInfoMap[$u->id] = [
-                        'name'        => $u->name        ?? '—',
-                        'designation' => $u->designation ?? '—',
-                        'office'      => $officeRows[$u->id]->office_name ?? '—',
+                        'name'   => $u->name ?? '—',
+                        'office' => $officeRows[$u->id]->office_name ?? '—',
                     ];
                 }
             }
@@ -662,13 +670,12 @@ class ApproverIndexTable extends Component
             // ── 5. Build final map keyed by member_id ─────────────────────────
             foreach ($rmRows as $rm) {
                 $info = $userInfoMap[$rm->user_id] ?? [];
-                $map[(string) $rm->member_id] = [
-                    'remarks'     => $rm->remarks,
-                    'user_name'   => $info['name']        ?? '—',
-                    'designation' => $info['designation'] ?? '—',
-                    'office'      => $info['office']      ?? '—',
-                    'ip_address'  => $rm->ip_address      ?? '—',
-                    'created_at'  => $rm->created_at      ?? null, // raw timestamp; format in blade
+                $key  = trim((string) $rm->member_id);
+                $map[$key] = [
+                    'remarks'    => $rm->remarks,
+                    'user_name'  => $info['name']   ?? '—',
+                    'office'     => $info['office'] ?? '—',
+                    'created_at' => $rm->created_at ?? null, // raw timestamp; format in blade
                 ];
             }
         } catch (\Throwable $e) {
