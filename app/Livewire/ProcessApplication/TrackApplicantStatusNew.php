@@ -89,12 +89,9 @@ class TrackApplicantStatusNew extends Component
             $elresults = $this->queryElasticsearch($type, $value);
             if (!empty($elresults)) {
                 $results = $elresults;
-                dump('elastic search');
             } else {
                 $results = $this->queryDatabaseFallback($type, $value);
-                dump('database fallback');
             }
-            die;
         } catch (\Exception $dbException) {
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
@@ -248,8 +245,7 @@ class TrackApplicantStatusNew extends Component
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
-                ->where('fm.applying_for_annapurna_bhandar', true)
-                ->where('fm.next_level_role_id', '<>', '0');
+                ->where('fm.applying_for_annapurna_bhandar', true);
 
             if ($this->selected_district) {
                 $query->where('fm.lgd_district_code', (int) $this->selected_district)
@@ -287,8 +283,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.aadhaar_seeding_status'
                 ])
                 ->where('fm.applying_for_annapurna_bhandar', true)
-                ->where('fm.is_deleted', false)
-                ->where('fm.next_level_role_id', '<>', '0');
+                ->where('fm.is_deleted', false);
 
             if ($this->selected_district) {
                 $query->where('fm.lgd_district_code', (int) $this->selected_district);
