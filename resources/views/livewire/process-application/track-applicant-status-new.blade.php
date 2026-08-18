@@ -208,73 +208,35 @@
                                     </td>
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @php
-                                        $statusClass = 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
-                                        $dotClass = 'bg-gray-400';
-                                        $label = $result['status_label'] ?? '';
-
-                                        if ($label === 'Approved') {
-                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                        $dotClass = 'bg-emerald-500';
-                                        } elseif ($label === 'Approved In Lot - Approved') {
-                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                        $dotClass = 'bg-emerald-500';
-                                        } elseif (str_contains($label, 'Further Verification')) {
-                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
-                                        $dotClass = 'bg-amber-500';
-                                        } elseif ($label === 'Approved In Lot - Enquiry Pending') {
-                                        $statusClass = 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800';
-                                        $dotClass = 'bg-purple-500';
-                                        } elseif ($label === 'Approved In Lot - Verification Pending') {
-                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
-                                        $dotClass = 'bg-teal-500';
-                                        } elseif ($label === 'Approved In Lot - Final Approval Pending') {
-                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
-                                        $dotClass = 'bg-indigo-500';
-                                        } elseif ($label === 'Approved In Lot - Reverted for Enquiry') {
-                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
-                                        $dotClass = 'bg-orange-500';
-                                        } elseif ($label === 'Enquiry Pending') {
-                                        $statusClass = 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400 dark:border-cyan-800';
-                                        $dotClass = 'bg-cyan-500';
-                                        } elseif ($label === 'Verification Pending') {
-                                        $statusClass = 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800';
-                                        $dotClass = 'bg-teal-500';
-                                        } elseif ($label === 'Final Approval Pending') {
-                                        $statusClass = 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800';
-                                        $dotClass = 'bg-indigo-500';
-                                        } elseif ($label === 'Reverted for Enquiry') {
-                                        $statusClass = 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800';
-                                        $dotClass = 'bg-orange-500';
-                                        } elseif ($label === 'In Process') {
                                         $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
                                         $dotClass = 'bg-blue-500';
+                                        $label = $result['status_label'] ?? '';
+
+                                        if (str_contains($label, 'Further Verification')) {
+                                            $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                            $dotClass = 'bg-amber-500';
+                                        } elseif ($label === 'Bank Validation Failed') {
+                                            $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                            $dotClass = 'bg-rose-500';
+                                        } elseif ($label === 'Approved For Payment') {
+                                            $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                            $dotClass = 'bg-emerald-500';
+                                        } elseif ($label === 'Under Process') {
+                                            $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                            $dotClass = 'bg-blue-500';
                                         } elseif ($label === 'Rejected') {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
+                                            $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                            $dotClass = 'bg-rose-500';
                                         } elseif ($label === 'Not applied for AY') {
-                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
-                                        $dotClass = 'bg-slate-400';
-                                        } elseif ($label === 'Payment Failed') {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
+                                            $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                            $dotClass = 'bg-slate-400';
                                         }
                                         @endphp
-                                        <div class="flex flex-col items-center gap-1.5">
+                                         <div class="flex flex-col items-center gap-1.5">
                                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
                                                 <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
                                                 {{ $result['status_label'] }}
                                             </span>
-                                            @if(!empty($result['show_pay_details']))
-                                            <button type="button"
-                                                wire:click="showPaymentDetails('{{ $result['member_id'] }}', '{{ str_replace("'", "\\'", $result['member_name']) }}')"
-                                                class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded shadow transition-all duration-200">
-                                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                                </svg>
-                                                <span>Payment Details</span>
-                                            </button>
-                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -289,66 +251,7 @@
         @endif
     </div>
 
-    {{-- Payment Details Dialog Modal --}}
-    @if($showPaymentModal)
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-        <div class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 overflow-hidden transform transition-all">
-            {{-- Modal Header --}}
-            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-blue-600 to-indigo-600 flex justify-between items-center text-white">
-                <div>
-                    <h3 class="text-base font-bold">Cross Check Payment Details</h3>
-                    <p class="text-blue-100 text-xs mt-0.5">Member: {{ $selectedMemberName }}</p>
-                </div>
-                <button type="button" wire:click="closePaymentModal" class="text-blue-100 hover:text-white transition-colors duration-150">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
 
-            {{-- Modal Body --}}
-            <div class="p-6 space-y-4">
-                @if($paymentDetails)
-                <div class="space-y-4">
-                    <div class="p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 space-y-3">
-                        @if($paymentDetails['has_payment_status'])
-                        <div>
-                            <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Payment Status</span>
-                            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['payment_status_text'] }}</span>
-                        </div>
-                        @else
-                        <div>
-                            <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Aadhaar Seeding Status</span>
-                            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['aadhaar_seeding_status_text'] }}</span>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-0.5">Aadhaar Seeding Remarks</span>
-                            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $paymentDetails['aadhaar_seeding_remarks'] }}</span>
-                        </div>
-                        @endif
-                    </div>
-                </div>
-                @else
-                <div class="flex flex-col items-center justify-center py-6">
-                    <svg class="animate-spin w-8 h-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span class="text-xs text-gray-500 mt-2">Loading details...</span>
-                </div>
-                @endif
-            </div>
-
-            {{-- Modal Footer --}}
-            <div class="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700">
-                <button type="button" wire:click="closePaymentModal"
-                    class="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 dark:text-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 text-sm font-semibold rounded-lg shadow-sm transition-all duration-150">
-                    Close
-                </button>
-            </div>
-        </div>
-    </div>
-    @endif
 
     <script>
         function validateTrackForm(event) {
