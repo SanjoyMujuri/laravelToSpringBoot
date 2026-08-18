@@ -89,9 +89,12 @@ class TrackApplicantStatusNew extends Component
             $elresults = $this->queryElasticsearch($type, $value);
             if (!empty($elresults)) {
                 $results = $elresults;
+                dump('elastic search');
             } else {
                 $results = $this->queryDatabaseFallback($type, $value);
+                dump('database fallback');
             }
+            die;
         } catch (\Exception $dbException) {
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
