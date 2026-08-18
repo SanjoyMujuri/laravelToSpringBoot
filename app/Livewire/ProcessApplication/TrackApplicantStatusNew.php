@@ -7,7 +7,6 @@ use App\Models\District;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use App\Facades\ZoneDB;
 
 class TrackApplicantStatusNew extends Component
@@ -219,7 +218,6 @@ class TrackApplicantStatusNew extends Component
                 return $results;
             }
         } catch (\Exception $e) {
-            Log::warning('Elasticsearch query error in TrackApplicantStatusNew: ' . $e->getMessage());
         }
 
         return [];
@@ -243,7 +241,6 @@ class TrackApplicantStatusNew extends Component
                     'fm.lgd_district_code',
                     'f.app_serial',
                     'f.area_type',
-                    'fm.detail_status',
                     'fm.next_level_role_id',
                     'fm.under_enquiry',
                     'fm.july_payment',
@@ -286,7 +283,6 @@ class TrackApplicantStatusNew extends Component
                     'fm.epic_no',
                     'fm.created_by_dist_code',
                     'fm.lgd_district_code',
-                    'fm.detail_status',
                     'fm.next_level_role_id',
                     'fm.under_enquiry',
                     'fm.july_payment',
@@ -402,11 +398,7 @@ class TrackApplicantStatusNew extends Component
             $blockMcName = 'Municipality - ' . $ulbName;
             $gpWardName = 'Ward - ' . $wardName;
         }
-        $detailStatus = $row['detail_status'] ?? null;
-        $isEligible = ($detailStatus !== null && (int)$detailStatus === -1) ? false : true;
-        $showPayDetails = 0;
-
-        $entryModeVal = $row['create_mode'] ?? $row['createmode'] ?? null;
+        $entryModeVal = $row['create_mode'];
         $entryModeLabel = 'N/A';
         if (strtolower((string)$entryModeVal) === 'o') {
             $entryModeLabel = 'Office';
@@ -415,12 +407,9 @@ class TrackApplicantStatusNew extends Component
         } elseif (!empty($entryModeVal)) {
             $entryModeLabel = $entryModeVal;
         }
-
-        $statusLabel = 'In Process';
-        $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? $row['applyingforannapurnabhandar'] ?? null;
-        $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
-
-        if (!$applyingForAy) {
+        $statusLabel = '';
+        $applyingForAyVal = $row['applying_for_annapurna_bhandar'];
+        if (!$applyingForAyVal) {
             $statusLabel = 'Not applied for AY';
         } else {
             $nextLevelRoleId = null;
@@ -429,18 +418,15 @@ class TrackApplicantStatusNew extends Component
             } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
                 $nextLevelRoleId = (int) $row['nextlevelroleid'];
             }
-            $isExcludedVal = $row['is_excluded'] ?? $row['isexcluded'] ?? false;
-            $isBankVal = $row['aadhaar_validation_status'] ?? $row['aadhaarvalidationstatus'] ?? null;
-            $isSentVal = $row['is_sent'] ?? $row['issent'] ?? false;
-            $isExcluded = ($isExcludedVal === true || $isExcludedVal === 'true' || $isExcludedVal == 1 || $isExcludedVal === 't');
-            $isSent = ($isSentVal === true || $isSentVal === 'true' || $isSentVal == 1 || $isSentVal === 't');
-
-            if ($isExcluded) {
+            $isExcludedVal = $row['is_excluded'];
+            $isBankVal = $row['aadhaar_seeding_status'];
+            $isSentVal = $row['is_sent'];
+            if ($isExcludedVal) {
                 $remarks = !empty($row['exclusion_remarks']) ? '(' . $row['exclusion_remarks'] . ')' : '';
                 $statusLabel = 'Further Verification Required' . $remarks;
-            } elseif (!empty($isBankVal) && $isBankVal != '0' && $isBankVal != '00') {
+            } elseif ($isBankVal != '0' || $isBankVal != '00') {
                 $statusLabel = 'Bank Validation Failed';
-            } elseif ($isSent) {
+            } elseif ($isSentVal) {
                 $statusLabel = 'Approved For Payment';
             } else {
                 if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
@@ -459,8 +445,6 @@ class TrackApplicantStatusNew extends Component
             'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
             'entry_mode' => $entryModeLabel,
             'status_label' => $statusLabel,
-            'is_eligible' => $isEligible,
-            'eligibility_label' => ($isEligible === true) ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => null,
             'raw_data' => $row,
             'blockMcName' => $blockMcName,

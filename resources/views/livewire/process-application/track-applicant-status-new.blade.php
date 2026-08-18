@@ -39,7 +39,7 @@
                         </label>
                         <select id="selected_district" wire:model="selected_district"
                             @if($is_district_disabled) disabled @endif
-                            onchange="let err = document.getElementById('error-district'); if(err) err.innerText = ''"
+                            onchange="var err = document.getElementById('error-district'); if(err) err.innerText = ''"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
                             <option value="">Select District</option>
                             @foreach($districts as $d)
@@ -80,16 +80,16 @@
                         <input type="text" id="search_value" wire:model="search_value"
                             @if($search_type==='aadhaar_no' )
                             maxlength="12"
-                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
+                            oninput="var err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
                             @elseif($search_type==='mobile_no' )
                             maxlength="10"
-                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
+                            oninput="var err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
                             @elseif($search_type==='epic_no' )
                             maxlength="20"
-                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                            oninput="var err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
                             @elseif($search_type==='application_id' )
                             maxlength="12"
-                            oninput="let err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
+                            oninput="var err = document.getElementById('error-value'); if(err) err.innerText = ''; this.value = this.value.replace(/[^0-9]/g, '')"
                             @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                             placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : ($search_type === 'epic_no' ? 'EPIC No (e.g. WBG0145612)' : 'Application ID')) }}">
