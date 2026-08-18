@@ -93,9 +93,13 @@ class TrackApplicantStatusNew extends Component
             }
         }
         try {
-            $results = $this->queryDatabaseFallback($type, $value);
+            $elresults = $this->queryElasticsearch($type, $value);
+            if (!empty($elresults)) {
+                $results = $elresults;
+            } else {
+                $results = $this->queryDatabaseFallback($type, $value);
+            }
         } catch (\Exception $dbException) {
-            Log::error('Database tracking failed in TrackApplicantStatusNew: ' . $dbException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
             return;
@@ -154,7 +158,7 @@ class TrackApplicantStatusNew extends Component
     protected function queryElasticsearch(string $type, string $value): array
     {
         $elkHost = 'http://172.25.145.141:9200';
-        $index = 'apy_july';
+        $index = 'apy_aug_v2';
         $url = "{$elkHost}/{$index}/_search";
 
         $field = $type === 'application_id' ? 'app_serial' : $type;
