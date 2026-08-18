@@ -477,7 +477,36 @@ class ApproverIndexTable extends Component
             // ── 5. Group by family_id ────────────────────────────────────────────
             $families = collect($rows)->groupBy('family_id');
 
-            // ── 6. Paginator ─────────────────────────────────────────────────────
+            // ── 6. Fetch Recommend-for-Reject remarks (Tab 4 only) ──────────────
+            $remarksMap = [];
+            if ((int) $this->approver_filter === 4 && !empty($rows)) {
+                try {
+                    $memberIds = array_values(array_unique(array_map(fn($r) => $r->member_id, $rows)));
+                    $rmPlaceholders = implode(',', array_fill(0, count($memberIds), '?::uuid'));
+                    $districtBind  = $this->district_id ? [$this->district_id] : [];
+                    $districtCond  = $this->district_id ? 'lgd_district_code = ? AND ' : '';
+
+                    $rmSql = "
+                        SELECT DISTINCT ON (member_id)
+                            member_id,
+                            remarks
+                        FROM dbt_apy.accept_reject_info
+                        WHERE {$districtCond}
+                              op_type = 'RECOMEND_FOR_REJECT'
+                              AND member_id IN ({$rmPlaceholders})
+                        ORDER BY member_id, created_at DESC
+                    ";
+
+                    $rmRows = DB::connection($this->conn)->select($rmSql, array_merge($districtBind, $memberIds));
+                    foreach ($rmRows as $rm) {
+                        $remarksMap[(string) $rm->member_id] = $rm->remarks;
+                    }
+                } catch (\Throwable $rmEx) {
+                    \Illuminate\Support\Facades\Log::warning('ApproverIndexTable: remarks fetch failed – ' . $rmEx->getMessage());
+                }
+            }
+
+            // ── 7. Paginator ─────────────────────────────────────────────────────
             $paginator = new LengthAwarePaginator(
                 $families,
                 $total,
@@ -487,8 +516,9 @@ class ApproverIndexTable extends Component
             );
 
             return view('livewire.ay-priority-process.approver-index-table', [
-                'families' => $families,
-                'paginator' => $paginator,
+                'families'   => $families,
+                'paginator'  => $paginator,
+                'remarksMap' => $remarksMap,
             ]);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('ApproverIndexTable render error: ' . $e->getMessage());
@@ -500,8 +530,9 @@ class ApproverIndexTable extends Component
                 ['path' => request()->url(), 'query' => request()->query()]
             );
             return view('livewire.ay-priority-process.approver-index-table', [
-                'families' => collect(),
-                'paginator' => $paginator,
+                'families'   => collect(),
+                'paginator'  => $paginator,
+                'remarksMap' => [],
             ]);
         }
     }
