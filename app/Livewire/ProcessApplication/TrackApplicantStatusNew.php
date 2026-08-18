@@ -93,6 +93,7 @@ class TrackApplicantStatusNew extends Component
                 $results = $this->queryDatabaseFallback($type, $value);
             }
         } catch (\Exception $dbException) {
+            dd($dbException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
             return;
@@ -419,14 +420,14 @@ class TrackApplicantStatusNew extends Component
             $isSentVal = $row['is_sent'] ?? false;
             if ($isExcludedVal) {
                 $remarks = !empty($row['exclusion_remarks']) ? '(' . $row['exclusion_remarks'] . ')' : '';
-                $statusLabel = 'Further Verification Required' . $remarks;
+                $statusLabel = 'For Further Verification' . $remarks;
             } elseif ($isBankVal != '0' && $isBankVal != '00' && $isBankVal !== null) {
                 $statusLabel = 'Bank Validation Failed';
             } elseif ($isSentVal) {
                 $statusLabel = 'Approved For Payment';
             } else {
                 if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
-                    $statusLabel = 'Rejected';
+                    $statusLabel = 'Rejected & Maybe Further verified';
                 } else {
                     $statusLabel = 'Under Process';
                 }
