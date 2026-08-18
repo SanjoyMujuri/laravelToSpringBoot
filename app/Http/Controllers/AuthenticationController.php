@@ -117,8 +117,8 @@ class AuthenticationController extends Controller
         $request->validated();
 
         return view('auth.otpverification', [
-            'user_id' => Crypt::decrypt($request->get('token_id')),
-            'source_type' => Crypt::decrypt($request->get('source_type')),
+            'user_id' => Crypt::decrypt($request->input('token_id')),
+            'source_type' => Crypt::decrypt($request->input('source_type')),
         ]);
     }
 
@@ -126,8 +126,8 @@ class AuthenticationController extends Controller
     {
         $request->validated();
 
-        $user_id = Crypt::decrypt($request->get('token_id'));
-        $source_type = Crypt::decrypt($request->get('source_type'));
+        $user_id = Crypt::decrypt($request->input('token_id'));
+        $source_type = Crypt::decrypt($request->input('source_type'));
 
         $user = User::where('id', $user_id)->where('is_active', 1)->first();
 
@@ -135,7 +135,7 @@ class AuthenticationController extends Controller
             return redirect('login')->withErrors(['errors' => [__('messages.invalidSignature')]]);
         }
 
-        if (md5($request->get('otp')) !== $user->last_otp) {
+        if (md5($request->input('otp')) !== $user->last_otp) {
             return back()->withErrors(['otp' => [__('messages.invalidOtp')]]);
         }
 
@@ -167,8 +167,8 @@ class AuthenticationController extends Controller
 
     public function resendOtp(Request $request)
     {
-        $user_id = Crypt::decrypt($request->get('token_id'));
-        $source_type = Crypt::decrypt($request->get('source_type'));
+        $user_id = Crypt::decrypt($request->input('token_id'));
+        $source_type = Crypt::decrypt($request->input('source_type'));
         $user_obj = $this->userService->find($user_id);
 
         return $this->sendOtpAndRedirect(
@@ -185,8 +185,8 @@ class AuthenticationController extends Controller
         $request->validated();
 
         return view('auth.resetpassword', [
-            'user_id' => Crypt::decrypt($request->get('token_id')),
-            'source_type' => Crypt::decrypt($request->get('source_type')),
+            'user_id' => Crypt::decrypt($request->input('token_id')),
+            'source_type' => Crypt::decrypt($request->input('source_type')),
         ]);
     }
 
@@ -194,8 +194,8 @@ class AuthenticationController extends Controller
     {
         $request->validated();
 
-        $user_id = Crypt::decrypt($request->get('token_id'));
-        $source_type = Crypt::decrypt($request->get('source_type'));
+        $user_id = Crypt::decrypt($request->input('token_id'));
+        $source_type = Crypt::decrypt($request->input('source_type'));
         $user_obj = $this->userService->find($user_id);
 
         if ($source_type != 1) {
@@ -241,7 +241,7 @@ class AuthenticationController extends Controller
 
     public function alreadyLoggedIn(Request $request)
     {
-        $user_id = Crypt::decrypt($request->get('token_id'));
+        $user_id = Crypt::decrypt($request->input('token_id'));
         $user = User::where('id', $user_id)->where('is_active', 1)->first();
 
         if (! $user) {
