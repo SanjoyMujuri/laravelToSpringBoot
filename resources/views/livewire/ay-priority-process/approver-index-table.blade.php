@@ -609,25 +609,23 @@
                                                         {{-- "Why Reject?" button for Tab 4: Recommended for Rejection --}}
                                                         @if((int) $approver_filter === 4)
                                                             @php
-                                                                $ri          = $remarksMap[(string) $m->member_id] ?? null;
-                                                                $riRemarks   = $ri['remarks']    ?? null;
-                                                                $riUserName  = $ri['user_name']  ?? null;
-                                                                $riDesig     = $ri['designation'] ?? null;
-                                                                $riOffice    = $ri['office']      ?? null;
-                                                                $riIp        = $ri['ip_address']  ?? null;
-                                                                $riCreatedAt = $ri['created_at']  ?? null;
+                                                                $riKey       = trim((string) $m->member_id);
+                                                                $ri          = $remarksMap[$riKey] ?? null;
+                                                                $riRemarks   = $ri['remarks']   ?? null;
+                                                                $riUserName  = $ri['user_name'] ?? null;
+                                                                $riOffice    = $ri['office']    ?? null;
+                                                                $riCreatedAt = $ri['created_at'] ?? null;
                                                                 $riActionAt  = $riCreatedAt
                                                                     ? \Carbon\Carbon::parse($riCreatedAt)->format('d M Y, h:i A')
                                                                     : null;
                                                             @endphp
                                                             <button type="button"
                                                                 @click.stop="$dispatch('open-rejection-info', {
-                                                                    memberId:    '{{ $distCodePadded }}{{ $m->family_serial }}',
-                                                                    remarks:     {{ json_encode($riRemarks) }},
-                                                                    userName:    {{ json_encode($riUserName) }},
-                                                                    designation: {{ json_encode($riDesig) }},
-                                                                    office:      {{ json_encode($riOffice) }},
-                                                                    actionAt:    {{ json_encode($riActionAt) }}
+                                                                    memberId: '{{ $distCodePadded }}{{ $m->family_serial }}',
+                                                                    remarks:  {{ json_encode($riRemarks) }},
+                                                                    userName: {{ json_encode($riUserName) }},
+                                                                    office:   {{ json_encode($riOffice) }},
+                                                                    actionAt: {{ json_encode($riActionAt) }}
                                                                 })"
                                                                 class="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold rounded border transition-all
                                                                     {{ $riRemarks ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100' : 'bg-gray-50 text-gray-400 border-gray-200 hover:bg-gray-100' }}"
@@ -1289,7 +1287,6 @@
             memberId: '',
             remarks: null,
             userName: null,
-            designation: null,
             office: null,
             actionAt: null,
         }"
@@ -1297,7 +1294,6 @@
             memberId    = $event.detail.memberId;
             remarks     = $event.detail.remarks;
             userName    = $event.detail.userName;
-            designation = $event.detail.designation;
             office      = $event.detail.office;
             actionAt    = $event.detail.actionAt;
             show = true;
@@ -1357,22 +1353,21 @@
                             <p class="text-[9px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
                                 <i class="fas fa-user-shield text-violet-500 text-[8px]"></i> Action Taken By
                             </p>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-2">
-                                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Officer Name</p>
-                                    <p class="text-[11px] font-semibold text-gray-800 dark:text-gray-100 truncate" x-text="userName || '—'"></p>
+                            <div class="grid grid-cols-1 gap-2">
+                                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-2 flex items-center justify-between">
+                                    <div>
+                                        <p class="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Officer Name</p>
+                                        <p class="text-[11px] font-semibold text-gray-800 dark:text-gray-100" x-text="userName || '—'"></p>
+                                    </div>
+                                    <i class="fas fa-user-check text-gray-300 dark:text-gray-600 text-sm"></i>
                                 </div>
-                                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-2">
-                                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Designation</p>
-                                    <p class="text-[11px] font-semibold text-gray-800 dark:text-gray-100 truncate" x-text="designation || '—'"></p>
-                                </div>
-                                <div class="col-span-2 bg-violet-50/80 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900 rounded-lg p-2">
+                                <div class="bg-violet-50/80 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900 rounded-lg p-2">
                                     <p class="text-[8px] font-bold text-violet-400 uppercase tracking-wider flex items-center gap-1">
                                         <i class="fas fa-building text-[8px]"></i> Office
                                     </p>
                                     <p class="text-[11px] font-semibold text-violet-800 dark:text-violet-200" x-text="office || '—'"></p>
                                 </div>
-                                <div class="col-span-2 bg-amber-50/80 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900 rounded-lg p-2 flex items-center gap-2">
+                                <div class="bg-amber-50/80 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900 rounded-lg p-2 flex items-center gap-2">
                                     <i class="fas fa-clock text-amber-500 text-xs flex-shrink-0"></i>
                                     <div class="min-w-0">
                                         <p class="text-[8px] font-bold text-amber-500 uppercase tracking-wider">Action Taken At</p>
