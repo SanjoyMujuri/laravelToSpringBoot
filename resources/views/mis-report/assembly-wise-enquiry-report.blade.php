@@ -6,7 +6,7 @@
             style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 50%, #3730a3 100%);">
             <div>
                 <h1 class="text-lg font-bold text-white tracking-wide">
-                    {{ config('jblbConf.headLine') }} — Assembly Wise Annapurna Bhandar Report
+                    {{ config('jblbConf.headLine') }} — Assembly Wise Annapurna Yojona Report
                 </h1>
             </div>
             <x-icon.mis-report />

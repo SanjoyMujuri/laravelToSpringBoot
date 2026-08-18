@@ -24,7 +24,7 @@
                 <h3 class="text-3xl font-black mt-2 tracking-tight">
                     {{ number_format($totalRecords) }}
                 </h3>
-                <p class="text-indigo-200 text-xs mt-1">Annapurna Bhandar applicants</p>
+                <p class="text-indigo-200 text-xs mt-1">Annapurna Yojona applicants</p>
             </div>
 
             {{-- Location Card --}}

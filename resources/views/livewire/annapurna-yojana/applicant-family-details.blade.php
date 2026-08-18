@@ -360,8 +360,8 @@
                 <span class="text-[11px] text-gray-500 uppercase font-bold tracking-wider">Enquiry Attachment:</span>
                 <button type="button" @click.prevent="openDocViewer('{{ $enquiryAttachmentUrl }}')"
                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold
-                                                      bg-violet-50 text-violet-700 border border-violet-200
-                                                      hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
+                                                          bg-violet-50 text-violet-700 border border-violet-200
+                                                          hover:bg-violet-100 hover:text-violet-900 transition-colors duration-150 shadow-sm focus:outline-none">
                     <i class="fas fa-file-alt text-[10px]"></i>
                     View Attachment
                     <i class="fas fa-external-link-alt text-[10px] ml-0.5 opacity-70"></i>
@@ -617,7 +617,7 @@
 
             <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm overflow-hidden"
                 x-init="activeMemberTab['{{ $m->memberIdKey }}'] = 'family_identity';
-                                                aadhaarVisible['{{ $m->memberIdKey }}'] = false">
+                                                    aadhaarVisible['{{ $m->memberIdKey }}'] = false">
 
                 {{-- Profile Summary Header --}}
                 <div
@@ -657,13 +657,13 @@
                                         <span
                                             class="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded border animate-pulse"
                                             :class="memberDecisions['{{ $m->id }}'].op_type === 'Verify' ?
-                                                                                                                'bg-blue-50 text-blue-700 border-blue-200' :
-                                                                                                                (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ?
-                                                                                                                    'bg-orange-50 text-orange-700 border-orange-200' :
-                                                                                                                    'bg-red-50 text-red-700 border-red-200')">
+                                                                                                                        'bg-blue-50 text-blue-700 border-blue-200' :
+                                                                                                                        (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ?
+                                                                                                                            'bg-orange-50 text-orange-700 border-orange-200' :
+                                                                                                                            'bg-red-50 text-red-700 border-red-200')">
                                             <span
                                                 x-text="memberDecisions['{{ $m->id }}'].op_type === 'Verify' ? 'To be Verified' :
-                                                                                                                      (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ? 'To be Reverted' : 'To be Rejected')"></span>
+                                                                                                                              (memberDecisions['{{ $m->id }}'].op_type === 'Revert' ? 'To be Reverted' : 'To be Rejected')"></span>
                                             (Draft)
                                         </span>
                                     </template>
@@ -806,8 +806,8 @@
                     @foreach ($memberTabs as $tabKey => $tabLabel)
                         <button @click="activeMemberTab['{{ $m->memberIdKey }}'] = '{{ $tabKey }}'"
                             :class="activeMemberTab['{{ $m->memberIdKey }}'] === '{{ $tabKey }}' ?
-                                                                                                'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
-                                                                                                'border-transparent hover:text-gray-700 hover:border-gray-300'"
+                                                                                                        'border-{{ $isApprover ? 'emerald' : 'violet' }}-600 text-{{ $isApprover ? 'emerald' : 'violet' }}-600 font-bold border-b-2' :
+                                                                                                        'border-transparent hover:text-gray-700 hover:border-gray-300'"
                             class="px-4 py-3 transition duration-150">
                             {{ $tabLabel }}
                         </button>
@@ -1702,7 +1702,7 @@
                                     'healthInsuranceUrn' => 'Health Insurance URN',
                                     'digitalRationCardNo' => 'Digital Ration Card No',
                                     'digitalRationCardType' => 'Digital Ration Card Type',
-                                    'applyingForAnnapurnaBhandar' => 'Applying for Annapurna Bhandar',
+                                    'applyingForAnnapurnaBhandar' => 'Applying for Annapurna Yojona',
                                     'assemblyConstituencyNo' => 'Assembly Constituency No',
                                     'partNo' => 'Part No',
                                     'schoolName' => 'School Name',
@@ -1964,8 +1964,8 @@
                                 {{-- Held-Up Family --}}
                                 <button @click="showHeldUpFamilyModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                                       bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
-                                                                                                       hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
+                                                                                                                   bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-xl
+                                                                                                                   hover:from-fuchsia-600 hover:to-pink-700 shadow-lg shadow-fuchsia-500/20 transition">
                                     <i class="fas fa-pause-circle text-base"></i>
                                     Further verification required
                                 </button>
@@ -1975,8 +1975,8 @@
                                 {{-- Accept --}}
                                 <button @click="showAcceptModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                                       bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
-                                                                                                       hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
+                                                                                                                   bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl
+                                                                                                                   hover:from-blue-600 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition">
                                     <i class="fas fa-check-circle text-base"></i>
                                     Accept the Application
                                 </button>
@@ -1986,8 +1986,8 @@
                                 {{-- Revert (only for Office create_mode O/o) --}}
                                 <button @click="showRevertFamilyModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                                                               bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl
-                                                                                                                               hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/20 transition">
+                                                                                                                                           bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl
+                                                                                                                                           hover:from-amber-600 hover:to-orange-700 shadow-lg shadow-amber-500/20 transition">
                                     <i class="fas fa-undo text-base"></i>
                                     Revert the Application
                                 </button>
@@ -1997,8 +1997,8 @@
                                 {{-- Reject --}}
                                 <button @click="showRejectFamilyModal = true"
                                     class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white
-                                                                                                       bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
-                                                                                                       hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
+                                                                                                                   bg-gradient-to-r from-red-500 to-rose-600 rounded-xl
+                                                                                                                   hover:from-red-600 hover:to-rose-700 shadow-lg shadow-rose-500/20 transition">
                                     <i class="fas fa-times-circle text-base"></i>
                                     Reject the Application
                                 </button>
@@ -2013,8 +2013,8 @@
                                         </span>
                                         <button type="button" @click="tryConfirmVerification()"
                                             :class="Object.keys(memberDecisions).length === eligibleMemberIds.length ?
-                                                                                                                                                                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 text-white cursor-pointer' :
-                                                                                                                                                                            'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-60'"
+                                                                                                                                                                                            'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/20 text-white cursor-pointer' :
+                                                                                                                                                                                            'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed opacity-60'"
                                             class="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold rounded-xl transition">
                                             <i class="fas fa-check-double text-base"></i>
                                             Confirm Verification

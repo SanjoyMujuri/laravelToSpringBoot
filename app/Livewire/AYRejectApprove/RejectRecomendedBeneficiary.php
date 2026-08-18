@@ -275,7 +275,7 @@ class RejectRecomendedBeneficiary extends Component
                 LIMIT 1
             ";
 
-            $connName = $this->connRead ?: ZoneDB::getReadConnection((int) $this->district_id);
+            $connName = $this->connWrite ?: ($this->connRead ?: ZoneDB::getWriteConnection((int) $this->district_id));
             $rmRow = DB::connection($connName)
                 ->selectOne($rmSql, array_merge($districtBind, [(string) $memberId]));
 

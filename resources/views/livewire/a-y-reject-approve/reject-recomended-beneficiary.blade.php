@@ -92,7 +92,7 @@
                                 <button type="button"
                                     wire:click="openRejectionInfoModal('{{ $res->member_id }}', '{{ $memberSerialLabel }}')"
                                     wire:loading.attr="disabled"
-                                    class="inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-bold rounded border bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100 transition-all shadow-xs disabled:opacity-50"
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 text-[9px] font-bold rounded border bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100 transition-all shadow-xs cursor-pointer disabled:opacity-50"
                                     title="View rejection details">
                                     <span wire:loading.remove wire:target="openRejectionInfoModal('{{ $res->member_id }}', '{{ $memberSerialLabel }}')">
                                         <i class="fas fa-info-circle"></i> Why Reject?
@@ -234,11 +234,12 @@
             actionAt: null,
         }"
         @open-rejection-info.window="
-            memberId = $event.detail.memberId;
-            remarks  = $event.detail.remarks;
-            userName = $event.detail.userName;
-            office   = $event.detail.office;
-            actionAt = $event.detail.actionAt;
+            const data = $event.detail?.[0] || $event.detail || {};
+            memberId = data.memberId || '';
+            remarks  = data.remarks || null;
+            userName = data.userName || null;
+            office   = data.office || null;
+            actionAt = data.actionAt || null;
             show = true;
         "
         x-show="show"

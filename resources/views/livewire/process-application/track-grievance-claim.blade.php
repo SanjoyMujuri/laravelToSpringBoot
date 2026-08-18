@@ -21,7 +21,7 @@
                         Submit Grievance or Claim
                     </h2>
                     <p class="text-orange-100 text-xs mt-0.5 font-medium">
-                        Search for an Annapurna Bhandar application to file a grievance or claim
+                        Search for an Annapurna Yojona application to file a grievance or claim
                     </p>
                 </div>
             </div>

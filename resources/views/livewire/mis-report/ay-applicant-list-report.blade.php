@@ -24,7 +24,7 @@
                 <h3 class="text-3xl font-black mt-2 tracking-tight">
                     {{ number_format($totalRecords) }}
                 </h3>
-                <p class="text-indigo-200 text-xs mt-1">Annapurna Bhandar applicants</p>
+                <p class="text-indigo-200 text-xs mt-1">Annapurna Yojona applicants</p>
             </div>
 
             {{-- Location Card --}}
@@ -154,7 +154,7 @@
                             @php
                                 $nextRole = isset($row->next_level_role_id) && $row->next_level_role_id !== '' && $row->next_level_role_id !== null ? (int) $row->next_level_role_id : null;
                                 $jksId = isset($row->jks_id) ? trim((string) $row->jks_id) : null;
-                                $underEnq = in_array($row->under_enquiry ?? false, [true, 't', 'true', 1, '1'], true) 
+                                $underEnq = in_array($row->under_enquiry ?? false, [true, 't', 'true', 1, '1'], true)
                                     || in_array($row->member_under_enquiry ?? false, [true, 't', 'true', 1, '1'], true)
                                     || in_array($row->family_under_enquiry ?? false, [true, 't', 'true', 1, '1'], true);
 
