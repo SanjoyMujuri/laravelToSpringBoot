@@ -26,10 +26,6 @@ class TrackApplicantStatusNew extends Component
     public ?array $trackResult = null;
     public string $connRead = 'psql_conRead';
 
-    public bool $showPaymentModal = false;
-    public ?array $paymentDetails = null;
-    public string $selectedMemberName = '';
-
     protected $validationAttributes = [
         'selected_district' => 'district',
         'search_value' => 'search value',
@@ -158,7 +154,7 @@ class TrackApplicantStatusNew extends Component
     protected function queryElasticsearch(string $type, string $value): array
     {
         $elkHost = 'http://172.25.145.141:9200';
-        $index = 'apy_aug_v2';
+        $index = 'apy_aug_v3';
         $url = "{$elkHost}/{$index}/_search";
 
         $field = $type === 'application_id' ? 'app_serial' : $type;
@@ -433,67 +429,24 @@ class TrackApplicantStatusNew extends Component
             } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
                 $nextLevelRoleId = (int) $row['nextlevelroleid'];
             }
-
             $isExcludedVal = $row['is_excluded'] ?? $row['isexcluded'] ?? false;
+            $isBankVal = $row['aadhaar_validation_status'] ?? $row['aadhaarvalidationstatus'] ?? null;
+            $isSentVal = $row['is_sent'] ?? $row['issent'] ?? false;
             $isExcluded = ($isExcludedVal === true || $isExcludedVal === 'true' || $isExcludedVal == 1 || $isExcludedVal === 't');
+            $isSent = ($isSentVal === true || $isSentVal === 'true' || $isSentVal == 1 || $isSentVal === 't');
 
             if ($isExcluded) {
-                $statusLabel = 'Further Verification Required';
+                $remarks = !empty($row['exclusion_remarks']) ? '(' . $row['exclusion_remarks'] . ')' : '';
+                $statusLabel = 'Further Verification Required' . $remarks;
+            } elseif (!empty($isBankVal) && $isBankVal != '0' && $isBankVal != '00') {
+                $statusLabel = 'Bank Validation Failed';
+            } elseif ($isSent) {
+                $statusLabel = 'Approved For Payment';
             } else {
-                $julyPaymentVal = $row['july_payment'] ?? $row['julypayment'] ?? null;
-                $julyPayment = ($julyPaymentVal === true || $julyPaymentVal === 'true' || $julyPaymentVal == 1 || $julyPaymentVal === 't');
-
                 if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
                     $statusLabel = 'Rejected';
-                } elseif ($nextLevelRoleId == 30 && !$julyPayment) {
-                    $statusLabel = 'Approved';
-                } elseif ($julyPayment) {
-                    if (in_array($nextLevelRoleId, [25, 26, 17])) {
-                        $statusLabel = 'Approved In Lot - Further Verification Pending (Under Process - Not in Worklist)';
-                        $showPayDetails = 1;
-                    } elseif ($nextLevelRoleId == 10) {
-                        $statusLabel = 'Approved In Lot - Enquiry Pending';
-                        $showPayDetails = 1;
-                    } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
-                        $statusLabel = 'Approved In Lot - Verification Pending';
-                        $showPayDetails = 1;
-                    } elseif ($nextLevelRoleId == 20) {
-                        $statusLabel = 'Approved In Lot - Final Approval Pending';
-                        $showPayDetails = 1;
-                    } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
-                        $statusLabel = 'Approved In Lot - Reverted for Enquiry';
-                        $showPayDetails = 1;
-                    } elseif ($nextLevelRoleId == 30) {
-                        $statusLabel = 'Approved In Lot - Approved';
-                        $showPayDetails = 1;
-                    } elseif ($nextLevelRoleId === 0) {
-                        $statusLabel = 'Draft';
-                    } else {
-                        $statusLabel = 'In Process';
-                    }
                 } else {
-                    if (in_array($nextLevelRoleId, [25, 26, 17])) {
-                        $statusLabel = 'Further Verification Pending (Under Process - Not in Worklist)';
-                    } elseif ($nextLevelRoleId == 10) {
-                        $statusLabel = 'Enquiry Pending';
-                    } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
-                        $statusLabel = 'Verification Pending';
-                    } elseif ($nextLevelRoleId == 20) {
-                        $statusLabel = 'Final Approval Pending';
-                    } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
-                        $statusLabel = 'Reverted for Enquiry';
-                    } elseif ($nextLevelRoleId == 30) {
-                        $statusLabel = 'Approved';
-                    } elseif ($nextLevelRoleId === 0) {
-                        $statusLabel = 'Draft';
-                    } else {
-                        $appStatus = $row['application_status'] ?? $row['applicationstatus'] ?? null;
-                        if (!empty($appStatus)) {
-                            $statusLabel = ucfirst(strtolower($appStatus));
-                        } else {
-                            $statusLabel = 'In Process';
-                        }
-                    }
+                    $statusLabel = 'Under Process';
                 }
             }
         }
@@ -505,106 +458,14 @@ class TrackApplicantStatusNew extends Component
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
             'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
             'entry_mode' => $entryModeLabel,
-            'payment_status' => null,
             'status_label' => $statusLabel,
             'is_eligible' => $isEligible,
             'eligibility_label' => ($isEligible === true) ? 'Eligible' : 'Not Eligible',
             'ekyc_issue' => null,
             'raw_data' => $row,
-            'show_pay_details' => $showPayDetails,
             'blockMcName' => $blockMcName,
             'gpWardName' => $gpWardName,
         ];
-    }
-
-    public function getPaymentStatusLabel($status, $isEligible = null, $ekycIssue = null, $detailStatus = null): string
-    {
-        $statusStr = ($status !== null && $status !== '') ? (string) $status : null;
-        $isEligibleBool = ($isEligible === true || $isEligible == 1 || $isEligible === 'true' || $isEligible === 't');
-
-        // 1. Approved
-        if ($isEligibleBool && ($statusStr === '0' || $statusStr === '00')) {
-            return 'Approved';
-        }
-        // 2. Payment Failure
-        if ($isEligibleBool && $statusStr !== null && $statusStr !== '0' && $statusStr !== '00') {
-            return 'Payment Failed';
-        }
-        // 3. In Process
-        if (
-            (!empty($ekycIssue) && !$isEligibleBool) || ($isEligibleBool && $statusStr === null)
-        ) {
-            return 'In Process';
-        }
-        // 4. Rejected
-        if (
-            !$isEligibleBool || ($detailStatus !== null && (int) $detailStatus === -1)
-        ) {
-            return 'Rejected';
-        }
-
-        return 'Response Pending';
-    }
-
-    public function showPaymentDetails($memberId, $memberName)
-    {
-        $this->selectedMemberName = $memberName;
-        $this->paymentDetails = null;
-
-        try {
-            $connection = ZoneDB::getReadConnection((int) $this->selected_district);
-            $details = DB::connection($connection)
-                ->table('cross_check.family_members_apy_july_final')
-                ->select(['aadhaar_seeding_status', 'aadhaar_seeding_remarks', 'payment_status'])
-                ->where('lgd_district_code', $this->selected_district)
-                ->where('id', $memberId)
-                ->first();
-
-            if ($details) {
-                $payStatus = isset($details->payment_status) ? trim($details->payment_status) : '';
-                $hasPaymentStatus = ($payStatus !== '' && $payStatus !== 'N/A' && $payStatus !== 'Error');
-
-                if ($hasPaymentStatus) {
-                    $payDesc = config("constants.payment_status_descriptions.{$payStatus}") ?? 'Unknown Status';
-                    $this->paymentDetails = [
-                        'has_payment_status' => true,
-                        'payment_status_text' => "{$payStatus} - {$payDesc}",
-                    ];
-                } else {
-                    $seedStatus = isset($details->aadhaar_seeding_status) ? trim($details->aadhaar_seeding_status) : '';
-                    $seedDesc = config("constants.aadhaar_seeding_status_descriptions.{$seedStatus}") ?? null;
-                    $seedingStatusText = $seedDesc ? "{$seedStatus} - {$seedDesc}" : ($details->aadhaar_seeding_status ?? 'N/A');
-
-                    $this->paymentDetails = [
-                        'has_payment_status' => false,
-                        'aadhaar_seeding_status_text' => $seedingStatusText,
-                        'aadhaar_seeding_remarks' => $details->aadhaar_seeding_remarks ?? 'N/A',
-                    ];
-                }
-            } else {
-                $this->paymentDetails = [
-                    'has_payment_status' => false,
-                    'aadhaar_seeding_status_text' => 'N/A',
-                    'aadhaar_seeding_remarks' => 'Record not found in cross check table',
-                ];
-            }
-        } catch (\Exception $e) {
-            Log::error('Failed to fetch payment details: ' . $e->getMessage());
-            $this->paymentDetails = [
-                'has_payment_status' => false,
-                'aadhaar_seeding_status_text' => 'Error',
-                'aadhaar_seeding_remarks' => 'Failed to load details from database',
-            ];
-        }
-
-        $this->showPaymentModal = true;
-    }
-
-    public function closePaymentModal()
-    {
-        $this->showPaymentModal = false;
-        $this->paymentDetails = null;
-        $this->selectedMemberName = '';
     }
 
     public function resetSearch(): void
