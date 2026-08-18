@@ -436,18 +436,22 @@
                                 @error('objector_mobile') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
-                            <div class="min-w-0">
-                                <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">
                                     Select Reason <span class="text-red-500">*</span>
                                 </label>
-                                <select wire:model.defer="reason_id" required
-                                    class="w-full truncate px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 cursor-pointer">
-                                    <option value="">-- Select Reason --</option>
+                                <div class="space-y-2.5">
                                     @foreach($reasons as $reason)
-                                    <option value="{{ $reason['id'] }}" title="{{ $reason['name'] }}">{{ $reason['name'] }}</option>
+                                    <label for="reason_{{ $reason['id'] }}" class="flex items-start gap-3 p-3 bg-white dark:bg-gray-700/60 border border-gray-200 dark:border-gray-600 rounded-xl cursor-pointer hover:bg-orange-50/50 dark:hover:bg-orange-950/20 hover:border-orange-300 dark:hover:border-orange-600 transition-all group shadow-2xs">
+                                        <input type="radio" id="reason_{{ $reason['id'] }}" name="reason_id" value="{{ $reason['id'] }}" wire:model.defer="reason_id" required
+                                            class="mt-0.5 w-4 h-4 text-orange-600 border-gray-300 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-800 dark:focus:ring-orange-600 dark:checked:bg-orange-500 cursor-pointer flex-shrink-0">
+                                        <span class="text-xs font-medium text-gray-800 dark:text-gray-200 group-hover:text-orange-900 dark:group-hover:text-orange-200 leading-snug">
+                                            {{ $reason['name'] }}
+                                        </span>
+                                    </label>
                                     @endforeach
-                                </select>
-                                @error('reason_id') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                                </div>
+                                @error('reason_id') <span class="text-red-500 text-xs mt-1.5 block font-semibold">{{ $message }}</span> @enderror
                             </div>
 
                             @if($modal_type === 'grievance')
