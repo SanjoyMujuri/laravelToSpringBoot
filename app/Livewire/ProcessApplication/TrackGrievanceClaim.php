@@ -298,18 +298,39 @@ class TrackGrievanceClaim extends Component
 
     protected function loadReasons(string $category)
     {
-        $districtId = $this->selected_district ?: ($this->selected_application['lgd_district_code'] ?? null);
-        $connection = $districtId ? \App\Facades\ZoneDB::getReadConnection((int) $districtId) : null;
-        $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
-
-        $query = $connection ? DB::connection($connection)->table($table) : DB::table($table);
-
-        $this->reasons = $query->get()->map(function ($r) {
-            return [
-                'id' => $r->reason_id,
-                'name' => $r->reason_name
+        if ($category === 'claim') {
+            $this->reasons = [
+                ['id' => 1, 'name' => 'Application details incorrect'],
+                ['id' => 2, 'name' => 'Wrongly marked as ineligible/application rejected'],
             ];
-        })->toArray();
+        } else {
+            $this->reasons = [
+                ['id' => 1, 'name' => 'Applicant does not reside within West Bengal'],
+                ['id' => 2, 'name' => 'Application is not aged between 25 to 60 years'],
+                ['id' => 3, 'name' => 'Applicant is in any permanent government employment getting regular salary/ pension under the union or this state government, any statutory body, government undertaking, panchayat, municipal body, local body; teaching or non-teaching employment under this state government\'s aided educational institution, etc.'],
+                ['id' => 4, 'name' => 'Applicant pays income tax'],
+            ];
+        }
+
+        try {
+            $districtId = $this->selected_district ?: ($this->selected_application['lgd_district_code'] ?? null);
+            $connection = $districtId ? \App\Facades\ZoneDB::getReadConnection((int) $districtId) : null;
+            $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
+
+            $query = $connection ? DB::connection($connection)->table($table) : DB::table($table);
+            $dbReasons = $query->get()->map(function ($r) {
+                return [
+                    'id' => $r->reason_id,
+                    'name' => $r->reason_name
+                ];
+            })->toArray();
+
+            if (!empty($dbReasons)) {
+                $this->reasons = $dbReasons;
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Could not load reasons from DB for {$category}: " . $e->getMessage());
+        }
     }
 
 
@@ -363,49 +384,51 @@ class TrackGrievanceClaim extends Component
             if ($category === 'grievance') {
                 $grievanceData = [
                     'grievance_reference_no' => $referenceNo,
-                    'objector_name' => trim($this->objector_name),
-                    'father_name' => trim($this->father_name),
-                    'mobile_no' => trim($this->objector_mobile),
-                    'address' => trim($this->objector_address),
-                    'lgd_district_code' => $app['lgd_district_code'],
-                    'lgd_block_mc_code' => $app['lgd_block_mc_code'],
-                    'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
-                    'app_serial' => $app['app_serial'] === 'N/A' ? null : $app['app_serial'],
-                    'family_serial' => $app['family_serial'] ?? null,
-                    'family_id' => $app['family_id'],
-                    'member_id' => $app['member_id'],
-                    'applicant_name' => $app['name'],
-                    'aadhaar_no' => $app['aadhaar_no'],
-                    'remarks' => trim($this->remarks),
-                    'document_path' => $documentPath,
-                    'grievance_reason' => $this->reason_id,
-                    'grievance_status' => 0, // Submitted
-                    'created_by' => Auth::id(),
-                    'created_at' => now()
+                    'objector_name'          => trim($this->objector_name),
+                    'father_name'            => trim($this->father_name),
+                    'mobile_no'              => trim($this->objector_mobile),
+                    'address'                => trim($this->objector_address),
+                    'lgd_district_code'      => !empty($app['lgd_district_code']) ? (int)$app['lgd_district_code'] : null,
+                    'lgd_block_mc_code'      => !empty($app['lgd_block_mc_code']) ? (int)$app['lgd_block_mc_code'] : null,
+                    'lgd_gp_ward_code'       => !empty($app['lgd_gp_ward_code']) ? (int)$app['lgd_gp_ward_code'] : null,
+                    'app_serial'             => (!empty($app['app_serial']) && $app['app_serial'] !== 'N/A' && is_numeric($app['app_serial'])) ? (int)$app['app_serial'] : null,
+                    'family_serial'          => (!empty($app['family_serial']) && $app['family_serial'] !== 'N/A' && is_numeric($app['family_serial'])) ? (int)$app['family_serial'] : null,
+                    'family_id'              => (!empty($app['family_id']) && $app['family_id'] !== 'N/A') ? $app['family_id'] : null,
+                    'member_id'              => (!empty($app['member_id']) && $app['member_id'] !== 'N/A') ? $app['member_id'] : null,
+                    'applicant_name'         => $app['name'] ?? null,
+                    'aadhaar_no'             => (!empty($app['aadhaar_no']) && $app['aadhaar_no'] !== 'N/A') ? $app['aadhaar_no'] : null,
+                    'grievance_reason'       => (int) $this->reason_id,
+                    'remarks'                => trim($this->remarks) ?: null,
+                    'document_path'          => $documentPath,
+                    'grievance_status'       => 0, // Submitted
+                    'created_by'             => Auth::id(),
+                    'created_at'             => now()
                 ];
 
                 DB::connection($connWrite)->table('dbt_apy.grievance')->insert($grievanceData);
             } else {
                 $claimData = [
                     'claim_reference_number' => $referenceNo,
-                    'member_name' => trim($this->objector_name),
-                    'mobile_no' => trim($this->objector_mobile),
-                    'lgd_district_code' => $app['lgd_district_code'],
-                    'lgd_block_mc_code' => $app['lgd_block_mc_code'],
-                    'lgd_gp_ward_code' => $app['lgd_gp_ward_code'],
-                    'app_serial' => $app['app_serial'] === 'N/A' ? null : $app['app_serial'],
-                    'family_serial' => $app['family_serial'] ?? null,
-                    'family_id' => $app['family_id'],
-                    'member_id' => $app['member_id'],
-                    'head_of_family_id' => $app['head_of_family_id'] ?? null,
-                    'aadhaar_no' => $app['aadhaar_no'],
-                    'claim_reason' => $this->reason_id,
-                    'remarks' => trim($this->remarks),
-                    'document_path' => $documentPath,
-                    'claim_status' => 0,
-                    'claim_by' => Auth::id(),
-                    'claim_date' => now(),
-                    'created_at' => now()
+                    'member_id'              => (!empty($app['member_id']) && $app['member_id'] !== 'N/A') ? $app['member_id'] : null,
+                    'family_id'              => (!empty($app['family_id']) && $app['family_id'] !== 'N/A') ? $app['family_id'] : null,
+                    'head_of_family_id'      => (!empty($app['head_of_family_id']) && $app['head_of_family_id'] !== 'N/A') ? $app['head_of_family_id'] : null,
+                    'lgd_district_code'      => !empty($app['lgd_district_code']) ? (int)$app['lgd_district_code'] : null,
+                    'lgd_block_mc_code'      => !empty($app['lgd_block_mc_code']) ? (int)$app['lgd_block_mc_code'] : null,
+                    'lgd_gp_ward_code'       => !empty($app['lgd_gp_ward_code']) ? (int)$app['lgd_gp_ward_code'] : null,
+                    'member_name'            => $app['name'] ?? trim($this->objector_name),
+                    'aadhaar_no'             => (!empty($app['aadhaar_no']) && $app['aadhaar_no'] !== 'N/A') ? $app['aadhaar_no'] : null,
+                    'mobile_no'              => trim($this->objector_mobile) ?: ((!empty($app['mobile_no']) && $app['mobile_no'] !== 'N/A') ? $app['mobile_no'] : null),
+                    'app_serial'             => (!empty($app['app_serial']) && $app['app_serial'] !== 'N/A' && is_numeric($app['app_serial'])) ? (int)$app['app_serial'] : null,
+                    'family_serial'          => (!empty($app['family_serial']) && $app['family_serial'] !== 'N/A' && is_numeric($app['family_serial'])) ? (int)$app['family_serial'] : null,
+                    'create_mode'            => $app['create_mode'] ?? null,
+                    'detail_status'          => (isset($app['detail_status']) && is_numeric($app['detail_status'])) ? (int)$app['detail_status'] : null,
+                    'claim_reason'           => (int) $this->reason_id,
+                    'remarks'                => trim($this->remarks) ?: null,
+                    'document_path'          => $documentPath,
+                    'claim_status'           => 0,
+                    'claim_by'               => Auth::id(),
+                    'claim_date'             => now(),
+                    'created_at'             => now()
                 ];
                 DB::connection($connWrite)->table('dbt_apy.claim')->insert($claimData);
             }
@@ -416,7 +439,6 @@ class TrackGrievanceClaim extends Component
                 'message' => "Successfully submitted " . ucfirst($category) . " with Reference No: " . $referenceNo . $docWarning
             ]);
             return $this->redirect(route('grievance-claim-track'));
-            $this->is_submitting = false;
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error("Failed to submit {$this->modal_type}: " . $e->getMessage());
@@ -426,28 +448,6 @@ class TrackGrievanceClaim extends Component
             ]);
             $this->is_submitting = false;
         }
-    }
-
-    protected function validateInput(string $type, string $value): bool
-    {
-        if (empty($value)) {
-            $this->addError('search_value', 'Please enter a search value.');
-            return false;
-        }
-
-        if ($type === 'mobile_no') {
-            if (! is_numeric($value) || strlen($value) !== 10) {
-                $this->addError('search_value', 'Mobile Number must be a 10-digit number.');
-                return false;
-            }
-        } elseif ($type === 'aadhaar_no') {
-            if (! is_numeric($value) || strlen($value) !== 12) {
-                $this->addError('search_value', 'Aadhaar Number must be a 12-digit number.');
-                return false;
-            }
-        }
-
-        return true;
     }
 
     protected function formatQueryResults($results, $familiesMap)
@@ -482,17 +482,39 @@ class TrackGrievanceClaim extends Component
             $hasDeletedRole30 = (bool) ($rowArray['has_deleted_role30_in_family'] ?? ($row->has_deleted_role30_in_family ?? ($familyData->has_deleted_role30_in_family ?? false)));
             $loc = $this->resolveLocationNames($rowArray, $familyData);
 
+            $appSerialVal = ($familyData->app_serial ?? null) ?? $rowArray['app_serial'] ?? ($row->app_serial ?? 'N/A');
+            $distCodeVal = ($familyData->lgd_district_code ?? null) ?? $rowArray['lgd_district_code'] ?? ($row->lgd_district_code ?? $this->selected_district);
+
+            $displayAppId = 'N/A';
+            if (!empty($appSerialVal) && $appSerialVal !== 'N/A') {
+                if (strlen((string)$appSerialVal) === 12) {
+                    $displayAppId = (string)$appSerialVal;
+                } elseif (is_numeric($appSerialVal) && !empty($distCodeVal)) {
+                    $displayAppId = str_pad((string)$distCodeVal, 3, '0', STR_PAD_LEFT) . str_pad((string)$appSerialVal, 9, '0', STR_PAD_LEFT);
+                } else {
+                    $displayAppId = (string)$appSerialVal;
+                }
+            }
+
+            $aadhaarVal = trim((string)($rowArray['aadhaar_no'] ?? ($row->aadhaar_no ?? 'N/A')));
+            $maskedAadhaar = 'N/A';
+            if (!empty($aadhaarVal) && $aadhaarVal !== 'N/A' && strlen($aadhaarVal) >= 4) {
+                $maskedAadhaar = str_repeat('×', max(0, strlen($aadhaarVal) - 4)) . substr($aadhaarVal, -4);
+            }
+
             $item = [
                 'family_id' => $familyId,
                 'member_id' => $rowArray['member_id'] ?? $rowArray['id'] ?? ($row->member_id ?? null),
-                'lgd_district_code' => ($familyData->lgd_district_code ?? null) ?? $rowArray['lgd_district_code'] ?? ($row->lgd_district_code ?? $this->selected_district),
+                'lgd_district_code' => $distCodeVal,
                 'lgd_block_mc_code' => ($familyData->lgd_block_mc_code ?? null) ?? $rowArray['lgd_block_mc_code'] ?? ($row->lgd_block_mc_code ?? null),
                 'lgd_gp_ward_code' => ($familyData->lgd_gp_ward_code ?? null) ?? $rowArray['lgd_gp_ward_code'] ?? ($row->lgd_gp_ward_code ?? null),
-                'app_serial' => ($familyData->app_serial ?? null) ?? $rowArray['app_serial'] ?? ($row->app_serial ?? 'N/A'),
+                'app_serial' => $appSerialVal,
+                'display_app_id' => $displayAppId,
                 'family_serial' => ($familyData->family_serial ?? null) ?? $rowArray['family_serial'] ?? ($row->family_serial ?? null),
                 'head_of_family_id' => $rowArray['head_of_family_id'] ?? ($row->head_of_family_id ?? null),
                 'name' => $rowArray['name'] ?? $rowArray['member_name'] ?? ($row->member_name ?? ($row->name ?? 'N/A')),
-                'aadhaar_no' => $rowArray['aadhaar_no'] ?? ($row->aadhaar_no ?? 'N/A'),
+                'aadhaar_no' => $aadhaarVal,
+                'masked_aadhaar' => $maskedAadhaar,
                 'mobile_no' => $rowArray['mobile_no'] ?? ($row->mobile_no ?? 'N/A'),
                 'created_at' => isset($familyData->created_at) && $familyData->created_at ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : ($rowArray['created_at'] ?? ($row->created_at ?? 'N/A')),
                 'next_level_role_id' => $nextLevelRoleId,
@@ -501,6 +523,7 @@ class TrackGrievanceClaim extends Component
                 'has_deleted_role30_in_family' => $hasDeletedRole30,
                 'detail_status' => $detailStatus,
                 'july_payment' => $julyPayment,
+                'create_mode' => $rowArray['create_mode'] ?? $rowArray['createmode'] ?? ($row->create_mode ?? null),
                 'entry_mode' => $loc['entry_mode'],
                 'blockMcName' => $loc['blockMcName'],
                 'gpWardName' => $loc['gpWardName'],
