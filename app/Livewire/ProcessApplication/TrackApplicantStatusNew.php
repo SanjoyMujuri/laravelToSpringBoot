@@ -238,7 +238,6 @@ class TrackApplicantStatusNew extends Component
                     'f.app_serial',
                     'f.area_type',
                     'fm.next_level_role_id',
-                    'fm.applying_for_annapurna_bhandar',
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
@@ -249,6 +248,7 @@ class TrackApplicantStatusNew extends Component
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
+                ->where('fm.applying_for_annapurna_bhandar', true)
                 ->where('fm.next_level_role_id', '<>', '0');
 
             if ($this->selected_district) {
@@ -280,7 +280,6 @@ class TrackApplicantStatusNew extends Component
                     'fm.created_by_dist_code',
                     'fm.lgd_district_code',
                     'fm.next_level_role_id',
-                    'fm.applying_for_annapurna_bhandar',
                     'fm.family_id',
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
@@ -290,6 +289,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.aadhaar_seeding_status',
                     'fm.is_sent'
                 ])
+                ->where('fm.applying_for_annapurna_bhandar', true)
                 ->where('fm.is_deleted', false)
                 ->where('fm.next_level_role_id', '<>', '0');
 
