@@ -256,111 +256,113 @@ class PriorityAppList extends Component
     }
 
     /**
-     * Export Priority Applications data to Excel using DynamicExcelService.
+     * Export Priority Applications data to CSV stream for large datasets (e.g. 49,000+ records).
      */
-    public function exportExcel(DynamicExcelService $dynamicExcelService)
+    public function exportExcel()
     {
         try {
-            ini_set('memory_limit', '512M');
-            set_time_limit(300);
+            ini_set('memory_limit', '1024M');
+            set_time_limit(0);
 
             $queryFilters = array_merge($this->filters, ['search' => $this->search]);
             $query = $this->priorityAppService->getApplicationsQuery($this->activeTab, $queryFilters);
-            $applications = $query->get();
-
-            if ($applications->isEmpty()) {
-                $this->dispatch('toastr', [
-                    'type' => 'warning',
-                    'message' => 'No applications found to export for the current tab and filters.',
-                ]);
-                return;
-            }
-
-            $exportData = [];
-            $slNo = 1;
-
-            foreach ($applications as $app) {
-                $membersList = is_string($app->members_json ?? null)
-                    ? json_decode($app->members_json, true)
-                    : (array) ($app->members_json ?? []);
-
-                $appSerialDisplay = $this->formatAppSerialNo($app);
-                $distName = $this->getDistrictName($app->lgd_district_code);
-                $blockName = $app->lgd_block_mc_code ? $this->getBlockName($app->lgd_block_mc_code) : '';
-                $gpName = $app->lgd_gp_ward_code ? $this->getGpName($app->lgd_gp_ward_code) : '';
-
-                if (empty($membersList)) {
-                    $rawAadhaar = $app->hof_aadhaar ?? '';
-                    $maskedAadhaar = $rawAadhaar ? str_repeat('X', max(0, strlen($rawAadhaar) - 4)) . substr($rawAadhaar, -4) : '';
-
-                    $exportData[] = [
-                        $slNo++,
-                        '="' . $appSerialDisplay . '"',
-                        $app->hof_name ?? '—',
-                        $app->hof_mobile ?? '—',
-                        $maskedAadhaar ?: '—',
-                        $app->hof_epic ?? '—',
-                        $app->hof_name ?? '—',
-                        $distName,
-                        $blockName,
-                        $gpName,
-                        $app->address ?? '—',
-                    ];
-                } else {
-                    foreach ($membersList as $m) {
-                        $rawAadhaar = $m['aadhaar_no'] ?? '';
-                        $maskedAadhaar = $rawAadhaar ? str_repeat('X', max(0, strlen($rawAadhaar) - 4)) . substr($rawAadhaar, -4) : '';
-
-                        $exportData[] = [
-                            $slNo++,
-                            '="' . $appSerialDisplay . '"',
-                            $m['member_name'] ?? '—',
-                            $m['mobile_no'] ?? '—',
-                            $maskedAadhaar ?: '—',
-                            $m['epic_no'] ?? '—',
-                            $app->hof_name ?? ($m['member_name'] ?? '—'),
-                            $distName,
-                            $blockName,
-                            $gpName,
-                            $app->address ?? '—',
-                        ];
-                    }
-                }
-            }
 
             $tabMap = PriorityAppService::getTabRoleMap();
             $tabTitle = $tabMap[$this->activeTab]['name'] ?? ucwords(str_replace('_', ' ', $this->activeTab));
             $reportTitle = 'Annapurna Yojana Priority Applications - ' . strtoupper($tabTitle);
-
-            $columnHeadings = [
-                'Sl. No.',
-                'Application No.',
-                'Applicant Name',
-                'Mobile No.',
-                'Aadhaar No.',
-                'EPIC No.',
-                'Head of Family (HOF)',
-                'District',
-                'Block/Municipality',
-                'GP/Ward',
-                'Address',
-            ];
-
-            $headings = [
-                [$reportTitle],
-                [],
-                $columnHeadings,
-            ];
-
             $cleanTabName = preg_replace('/[^A-Za-z0-9]/', '_', $tabTitle);
-            $fileName = 'Priority_Applications_' . $cleanTabName;
+            $fileName = 'Priority_Applications_' . $cleanTabName . '_' . date('Ymd_His') . '.csv';
 
-            return $dynamicExcelService->export($exportData, $headings, $fileName);
+            return response()->streamDownload(
+                function () use ($query, $reportTitle) {
+                    $file = fopen('php://output', 'w');
+
+                    // UTF-8 BOM for Excel / CSV compatibility
+                    fputs($file, "\xEF\xBB\xBF");
+
+                    // Title Header row
+                    fputcsv($file, [$reportTitle], ',', '"', '\\');
+                    fputcsv($file, [], ',', '"', '\\');
+
+                    // Column Headings
+                    fputcsv($file, [
+                        'Sl. No.',
+                        'Application No.',
+                        'Applicant Name',
+                        'Mobile No.',
+                        'Aadhaar No.',
+                        'EPIC No.',
+                        'Head of Family (HOF)',
+                        'District',
+                        'Block/Municipality',
+                        'GP/Ward',
+                        'Address',
+                    ], ',', '"', '\\');
+
+                    $slNo = 1;
+
+                    foreach ($query->cursor() as $app) {
+                        $membersList = is_string($app->members_json ?? null)
+                            ? json_decode($app->members_json, true)
+                            : (array) ($app->members_json ?? []);
+
+                        $appSerialDisplay = $this->formatAppSerialNo($app);
+                        $distName = $this->getDistrictName($app->lgd_district_code);
+                        $blockName = $app->lgd_block_mc_code ? $this->getBlockName($app->lgd_block_mc_code) : '';
+                        $gpName = $app->lgd_gp_ward_code ? $this->getGpName($app->lgd_gp_ward_code) : '';
+
+                        if (empty($membersList)) {
+                            $rawAadhaar = $app->hof_aadhaar ?? '';
+                            $maskedAadhaar = $rawAadhaar ? str_repeat('X', max(0, strlen($rawAadhaar) - 4)) . substr($rawAadhaar, -4) : '';
+
+                            fputcsv($file, [
+                                $slNo++,
+                                '="' . $appSerialDisplay . '"',
+                                $app->hof_name ?? '—',
+                                $app->hof_mobile ?? '—',
+                                $maskedAadhaar ?: '—',
+                                $app->hof_epic ?? '—',
+                                $app->hof_name ?? '—',
+                                $distName,
+                                $blockName,
+                                $gpName,
+                                $app->address ?? '—',
+                            ], ',', '"', '\\');
+                        } else {
+                            foreach ($membersList as $m) {
+                                $rawAadhaar = $m['aadhaar_no'] ?? '';
+                                $maskedAadhaar = $rawAadhaar ? str_repeat('X', max(0, strlen($rawAadhaar) - 4)) . substr($rawAadhaar, -4) : '';
+
+                                fputcsv($file, [
+                                    $slNo++,
+                                    '="' . $appSerialDisplay . '"',
+                                    $m['member_name'] ?? '—',
+                                    $m['mobile_no'] ?? '—',
+                                    $maskedAadhaar ?: '—',
+                                    $m['epic_no'] ?? '—',
+                                    $app->hof_name ?? ($m['member_name'] ?? '—'),
+                                    $distName,
+                                    $blockName,
+                                    $gpName,
+                                    $app->address ?? '—',
+                                ], ',', '"', '\\');
+                            }
+                        }
+                    }
+
+                    fclose($file);
+                },
+                $fileName,
+                [
+                    'Content-Type' => 'text/csv; charset=UTF-8',
+                    'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+                ]
+            );
         } catch (\Exception $e) {
-            Log::error('PriorityAppList exportExcel error: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('PriorityAppList exportCsv error: ' . $e->getMessage(), ['exception' => $e]);
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Failed to export Excel: ' . $e->getMessage(),
+                'message' => 'Failed to export CSV: ' . $e->getMessage(),
             ]);
         }
     }
