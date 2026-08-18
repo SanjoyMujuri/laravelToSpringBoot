@@ -192,7 +192,7 @@ class TrackGrievanceClaim extends Component
     public function track(): void
     {
         $this->resetSearchState();
-        
+
         if (!$this->verifyDistrictAuthorization()) {
             return;
         }
@@ -228,7 +228,7 @@ class TrackGrievanceClaim extends Component
 
         $this->trackResult = $results;
         if (empty($results)) {
-            $this->addError('search_value', 'No records found matching the search criteria or applicant has not applied for Annapurna Bhandar.');
+            $this->addError('search_value', 'No records found matching the search criteria or applicant has not applied for Annapurna Yojana.');
         }
     }
 
@@ -393,8 +393,8 @@ class TrackGrievanceClaim extends Component
             $category = $this->modal_type;
             $app = $this->selected_application;
 
-            $referenceNo = $category === 'grievance' 
-                ? $this->generateGrievanceReferenceNo() 
+            $referenceNo = $category === 'grievance'
+                ? $this->generateGrievanceReferenceNo()
                 : $this->generateClaimReferenceNumber();
 
             $documentPath = null;
