@@ -606,6 +606,61 @@
                                                             class="ml-1 font-mono text-[9px] text-teal-600 bg-teal-50 px-1 rounded border border-teal-100">
                                                             {{ $distCodePadded }}{{ $m->family_serial }}
                                                         </span>
+                                                        {{-- Remarks tooltip for Tab 4: Recommended for Rejection --}}
+                                                        @if((int) $approver_filter === 4)
+                                                            @php $memberRemark = $remarksMap[(string) $m->member_id] ?? null; @endphp
+                                                            <span
+                                                                x-data="{ open: false }"
+                                                                class="relative inline-flex items-center ml-1"
+                                                                @mouseenter="open = true"
+                                                                @mouseleave="open = false"
+                                                                @click.stop="open = !open">
+                                                                {{-- Icon: rose if remarks exist, grey if not --}}
+                                                                <button type="button"
+                                                                    class="inline-flex items-center justify-center w-4 h-4 rounded-full border transition-colors cursor-pointer focus:outline-none
+                                                                        {{ $memberRemark ? 'bg-rose-100 text-rose-600 hover:bg-rose-200 border-rose-200' : 'bg-gray-100 text-gray-400 hover:bg-gray-200 border-gray-200' }}"
+                                                                    :aria-expanded="open.toString()"
+                                                                    title="{{ $memberRemark ? 'View rejection remarks' : 'No remarks available' }}">
+                                                                    <i class="{{ $memberRemark ? 'fas fa-comment-alt-exclamation' : 'fas fa-comment-slash' }}" style="font-size:7px;"></i>
+                                                                </button>
+                                                                {{-- Tooltip panel --}}
+                                                                <div
+                                                                    x-show="open"
+                                                                    x-transition:enter="transition ease-out duration-150"
+                                                                    x-transition:enter-start="opacity-0 scale-95 translate-y-1"
+                                                                    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                                                                    x-transition:leave="transition ease-in duration-100"
+                                                                    x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                                                                    x-transition:leave-end="opacity-0 scale-95 translate-y-1"
+                                                                    @click.outside="open = false"
+                                                                    class="absolute bottom-full left-0 mb-1.5 z-50 w-64 rounded-xl shadow-xl border bg-white dark:bg-gray-800 overflow-hidden
+                                                                        {{ $memberRemark ? 'border-rose-200' : 'border-gray-200' }}"
+                                                                    style="display:none; min-width:220px;">
+                                                                    {{-- Header --}}
+                                                                    <div class="px-3 py-2 flex items-center gap-1.5
+                                                                        {{ $memberRemark ? 'bg-rose-600' : 'bg-gray-500' }}">
+                                                                        <i class="fas fa-flag text-white text-[10px]"></i>
+                                                                        <span class="text-[10px] font-bold text-white uppercase tracking-wider">Rejection Remarks</span>
+                                                                    </div>
+                                                                    {{-- Body --}}
+                                                                    <div class="px-3 py-2.5">
+                                                                        @if($memberRemark)
+                                                                            <p class="text-[11px] text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">{{ $memberRemark }}</p>
+                                                                        @else
+                                                                            <p class="text-[11px] text-gray-400 italic">N/A – No Remarks Available</p>
+                                                                        @endif
+                                                                    </div>
+                                                                    {{-- Footer --}}
+                                                                    <div class="px-3 py-1.5 border-t
+                                                                        {{ $memberRemark ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-100 dark:border-rose-900' : 'bg-gray-50 dark:bg-gray-900/20 border-gray-100 dark:border-gray-700' }}">
+                                                                        <span class="text-[9px] font-semibold uppercase tracking-wider
+                                                                            {{ $memberRemark ? 'text-rose-500' : 'text-gray-400' }}">
+                                                                            {{ $distCodePadded }}{{ $m->family_serial }}
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
+                                                            </span>
+                                                        @endif
                                                     @endif
                                                 </div>
                                             </div>

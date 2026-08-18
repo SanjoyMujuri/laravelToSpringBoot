@@ -1,6 +1,6 @@
 <div class="w-full space-y-6 relative">
     <!-- Full Page Loader -->
-    <x-full-page-loader wire:target="search, doSearch, switchTab, perPage, openActionModal, viewDetails, submitAction, selectAll, exportExcel" />
+    <x-full-page-loader wire:target="search, doSearch, switchTab, perPage, openActionModal, viewDetails, submitAction, selectAll, openRejectionModal, exportExcel" />
 
     <!-- Header Section -->
     <div class="bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -347,9 +347,31 @@
 
                             {{-- Status --}}
                             <td class="px-4 py-3 text-center whitespace-nowrap align-top">
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs {{ $this->getStatusBadgeStyle($app->next_level_role_id) }}">
-                                    {{ $this->getStatusLabel($app->next_level_role_id, $app->application_status) }}
-                                </span>
+                                <div class="flex flex-col gap-2">
+                                    @foreach ($membersList as $m)
+                                        @php $mRoleId = (int) ($m['next_level_role_id'] ?? 0); @endphp
+                                        <div class="min-h-[68px] flex flex-col items-center justify-center gap-1.5 py-1">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border shadow-xs {{ $this->getStatusBadgeStyle($mRoleId) }}">
+                                                {{ $this->getStatusLabel($mRoleId, $m['application_status'] ?? null) }}
+                                            </span>
+                                            @if ($mRoleId < 0)
+                                                <button
+                                                    type="button"
+                                                    wire:click="openRejectionModal('{{ (string)($m['id'] ?? '') }}', '{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})"
+                                                    wire:loading.attr="disabled"
+                                                    wire:target="openRejectionModal('{{ (string)($m['id'] ?? '') }}', '{{ (string)$app->family_id }}', {{ $app->lgd_district_code ?? 'null' }})"
+                                                    class="inline-flex items-center gap-1 px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 text-[9px] font-bold rounded-lg border border-red-300 transition-colors cursor-pointer disabled:opacity-60"
+                                                    title="View rejection remarks"
+                                                >
+                                                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                    </svg>
+                                                    <span>Why Rejected?</span>
+                                                </button>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
                             </td>
 
                             {{-- Actions --}}
@@ -485,4 +507,100 @@
 
     <!-- Preview Modal -->
     @include('livewire.process-application.partials.application-preview-modal')
+
+    <!-- Rejection Info Modal -->
+    @if ($showRejectionModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-gray-700 max-w-lg w-full overflow-hidden">
+                <!-- Modal Header -->
+                <div class="bg-gradient-to-r from-red-600 to-rose-700 px-6 py-4 text-white flex justify-between items-center">
+                    <div>
+                        <h3 class="text-base font-bold flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                            </svg>
+                            Rejection Info
+                        </h3>
+                        <p class="text-xs text-red-100 mt-0.5">Member ID: <span class="font-mono font-bold text-white">{{ $rejectionModalMemberName }}</span></p>
+                    </div>
+                    <button type="button" wire:click="$set('showRejectionModal', false)" class="text-red-100 hover:text-white text-2xl font-bold focus:outline-none leading-none">&times;</button>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+                    @forelse ($rejectionInfoList as $log)
+                        @php
+                            $opKey      = strtoupper(trim($log['op_type'] ?? ''));
+                            $opMap      = config('ay_op_type_map.' . $opKey, []);
+                            $opTitle    = $opMap['title'] ?? $opKey;
+                            $opActor    = $opMap['actor'] ?? null;
+                            $opIcon     = $opMap['icon'] ?? 'default';
+                            $badgeStyle = match($opIcon) {
+                                'reject'  => 'bg-red-200 text-red-900 border-red-300/60 dark:bg-red-900/50 dark:text-red-200',
+                                'revert'  => 'bg-orange-200 text-orange-900 border-orange-300/60 dark:bg-orange-900/50 dark:text-orange-200',
+                                'approve' => 'bg-emerald-200 text-emerald-900 border-emerald-300/60 dark:bg-emerald-900/50 dark:text-emerald-200',
+                                'verify'  => 'bg-blue-200 text-blue-900 border-blue-300/60 dark:bg-blue-900/50 dark:text-blue-200',
+                                'enquiry' => 'bg-purple-200 text-purple-900 border-purple-300/60 dark:bg-purple-900/50 dark:text-purple-200',
+                                'heldup'  => 'bg-yellow-200 text-yellow-900 border-yellow-300/60 dark:bg-yellow-900/50 dark:text-yellow-200',
+                                default   => 'bg-slate-200 text-slate-800 border-slate-300/60',
+                            };
+                        @endphp
+                        <div class="border border-red-200 dark:border-red-900/50 rounded-xl p-4 bg-red-50/60 dark:bg-red-950/20 space-y-2">
+                            <div class="flex items-start justify-between gap-2 flex-wrap">
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-bold rounded-full border {{ $badgeStyle }}">
+                                        {{ $opTitle }}
+                                        @if ($opKey && $opKey !== $opTitle)
+                                            <span class="font-mono opacity-60 text-[9px]">({{ $opKey }})</span>
+                                        @endif
+                                    </span>
+                                    @if ($opActor || !empty($log['user_name']))
+                                        <span class="text-[10px] text-gray-500 dark:text-gray-400 pl-1 flex items-center gap-1">
+                                            <svg class="w-2.5 h-2.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                            </svg>
+                                            @if (!empty($log['user_name']))
+                                                <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $log['user_name'] }}</span>
+                                                @if ($opActor)
+                                                    <span class="opacity-50">({{ $opActor }})</span>
+                                                @endif
+                                            @else
+                                                <span>{{ $opActor }}</span>
+                                            @endif
+                                        </span>
+                                    @endif
+                                </div>
+                                @if (!empty($log['created_at']))
+                                    <span class="text-[10px] text-gray-400 font-mono shrink-0">
+                                        {{ \Carbon\Carbon::parse($log['created_at'])->format('d-M-Y h:i A') }}
+                                    </span>
+                                @endif
+                            </div>
+                            <div class="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
+                                {{ $log['remarks'] ?? '(কোনো remarks নেই)' }}
+                            </div>
+                        </div>
+                    @empty
+                        <div class="flex flex-col items-center justify-center py-10 text-center space-y-3">
+                            <svg class="w-10 h-10 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <p class="text-sm font-semibold text-slate-600 dark:text-gray-400">কোনো rejection তথ্য পাওয়া যায়নি।</p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="bg-slate-50 dark:bg-gray-900/50 px-6 py-3 border-t border-slate-200 dark:border-gray-700 flex justify-end">
+                    <button
+                        type="button"
+                        wire:click="$set('showRejectionModal', false)"
+                        class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
+                    >
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

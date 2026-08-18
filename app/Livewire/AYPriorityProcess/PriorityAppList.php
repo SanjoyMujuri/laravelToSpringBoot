@@ -2,9 +2,12 @@
 
 namespace App\Livewire\AYPriorityProcess;
 
+use App\Facades\ZoneDB;
+
 use App\Helpers\PdfReceiptHelper;
 use App\Services\DynamicExcelService;
 use App\Services\PriorityAppService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -41,6 +44,11 @@ class PriorityAppList extends Component
     public string $previewHofName = '';
     public string $previewDate = '';
     public array $uploadedDocuments = [];
+
+    // Rejection Info Modal state
+    public bool $showRejectionModal = false;
+    public array $rejectionInfoList = [];
+    public string $rejectionModalMemberName = '';
 
     // Location maps
     public array $districtsMap = [];
@@ -94,7 +102,8 @@ class PriorityAppList extends Component
             foreach ($this->getMasterDataArray('gps.js') as $g) $this->gpsMap[$g['id']] = strtoupper($g['text']);
             foreach ($this->getMasterDataArray('ulb_wards.js') as $w) $this->gpsMap[$w['id']] = strtoupper($w['text']);
         } catch (\Exception $e) {
-            Log::error('Error loading location maps: ' . $e->getMessage());
+            // Log::error('Error loading location maps: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load location maps.']);
         }
     }
 
@@ -256,8 +265,66 @@ class PriorityAppList extends Component
     }
 
     /**
-     * Export Priority Applications data to CSV stream for large datasets (e.g. 49,000+ records).
+     * Open Rejection Info Modal — load all reject logs for given member.
      */
+    public function openRejectionModal(string $memberId, string $familyId, ?int $lgdDistrictCode = null): void
+    {
+        try {
+            $sessionLgd  = $this->priorityAppService->getSessionLgdInfo();
+            $distCode    = $lgdDistrictCode ?: ($this->filters['district_id'] ?? $sessionLgd['district_id'] ?? null);
+            $connRead    = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
+
+            // Only fetch reject-type op_types (icon = 'reject' in ay_op_type_map)
+            $rejectOpTypes = collect(config('ay_op_type_map', []))
+                ->filter(fn($v) => ($v['icon'] ?? '') === 'reject')
+                ->keys()
+                ->all();
+
+            $rows = DB::connection($connRead)
+                ->table('dbt_apy.accept_reject_info')
+                ->where('lgd_district_code', (int) $distCode)
+                ->where('member_id', $memberId)
+                ->where('family_id', $familyId)
+                ->whereRaw('op_type = ANY(?::text[])', ['{' . implode(',', $rejectOpTypes) . '}'])
+                ->orderByDesc('created_at')
+                ->get(['remarks', 'op_type', 'created_at', 'user_id'])
+                ->toArray();
+
+            $this->rejectionInfoList = array_map(fn($r) => (array) $r, $rows);
+
+            // Batch-fetch user names for all user_ids in one query
+            $userIds = collect($this->rejectionInfoList)
+                ->pluck('user_id')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            $userNames = DB::connection('psql_conRead')
+                ->table('users')
+                ->whereRaw('id = ANY(?::int[])', ['{' . implode(',', $userIds) . '}'])
+                ->pluck('name', 'id')
+                ->all();
+
+            // Attach user name to each row
+            $this->rejectionInfoList = array_map(function ($row) use ($userNames) {
+                $row['user_name'] = $userNames[$row['user_id'] ?? null] ?? null;
+                return $row;
+            }, $this->rejectionInfoList);
+
+            $this->rejectionModalMemberName = $memberId;
+            $this->showRejectionModal = true;
+        } catch (\Exception $e) {
+            // Log::error('PriorityApp rejection modal error: ' . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type'    => 'error',
+                'message' => 'Failed to load rejection info: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+
+
     public function exportExcel()
     {
         try {
@@ -431,7 +498,7 @@ class PriorityAppList extends Component
 
             $this->previewModalOpen = true;
         } catch (\Exception $e) {
-            Log::error('PriorityApp preview error: ' . $e->getMessage());
+            // Log::error('PriorityApp preview error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data: ' . $e->getMessage()]);
         }
     }
@@ -451,7 +518,7 @@ class PriorityAppList extends Component
                 $this->previewFamilyId == $familyId ? $this->previewDate : null
             );
         } catch (\Exception $e) {
-            Log::error('PriorityApp download error: ' . $e->getMessage(), ['exception' => $e]);
+            // Log::error('PriorityApp download error: ' . $e->getMessage(), ['exception' => $e]);
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application: ' . $e->getMessage()]);
         }
     }
@@ -478,7 +545,8 @@ class PriorityAppList extends Component
                 ];
             }
         } catch (\Throwable $e) {
-            Log::error('Secure doc url error: ' . $e->getMessage());
+            // Log::error('Secure doc url error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to retrieve document.']);
         }
 
         return ['success' => false, 'message' => 'Failed to retrieve document.'];
@@ -527,7 +595,8 @@ class PriorityAppList extends Component
                 ]);
             }
         } catch (\Throwable $e) {
-            Log::error('Download document error: ' . $e->getMessage());
+            // Log::error('Download document error: ' . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download document.']);
         }
 
         $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download document.']);
