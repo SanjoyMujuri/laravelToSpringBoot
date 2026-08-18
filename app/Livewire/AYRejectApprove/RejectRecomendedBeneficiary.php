@@ -200,6 +200,7 @@ class RejectRecomendedBeneficiary extends Component
                     'fm.mobile_no',
                     'fm.date_of_birth',
                     'fm.family_id',
+                    'fm.family_serial',
                     'fm.applying_for_annapurna_bhandar',
                     'f.app_serial',
                     'f.created_by_dist_code',
@@ -245,6 +246,79 @@ class RejectRecomendedBeneficiary extends Component
             'district_id' => $this->district_id,
             'localBodyCode' => $this->blockurban ?? $this->subdivision_id,
         ]);
+    }
+
+    /**
+     * On-demand fetch of rejection remarks and actor info for a single member when clicked.
+     */
+    public function openRejectionInfoModal($memberId, $memberSerial = ''): void
+    {
+        try {
+            $districtBind = [];
+            $districtCond = '';
+            if (!empty($this->district_id)) {
+                $districtCond = 'lgd_district_code = ? AND ';
+                $districtBind[] = (int) $this->district_id;
+            }
+
+            $rmSql = "
+                SELECT
+                    CAST(member_id AS TEXT) AS member_id,
+                    remarks,
+                    user_id,
+                    created_at
+                FROM dbt_apy.accept_reject_info
+                WHERE {$districtCond}
+                      op_type = 'RECOMEND_FOR_REJECT'
+                      AND CAST(member_id AS TEXT) = ?
+                ORDER BY created_at DESC
+                LIMIT 1
+            ";
+
+            $connName = $this->connRead ?: ZoneDB::getReadConnection((int) $this->district_id);
+            $rmRow = DB::connection($connName)
+                ->selectOne($rmSql, array_merge($districtBind, [(string) $memberId]));
+
+            $userName   = '—';
+            $officeName = '—';
+            $remarks    = null;
+            $actionAt   = null;
+
+            if ($rmRow) {
+                $remarks  = $rmRow->remarks;
+                $actionAt = $rmRow->created_at ? \Carbon\Carbon::parse($rmRow->created_at)->format('d M Y, h:i A') : null;
+
+                if (!empty($rmRow->user_id)) {
+                    $user = DB::table('users')->where('id', $rmRow->user_id)->select('name')->first();
+                    $userName = $user->name ?? '—';
+
+                    $office = DB::table('user_role_scheme_office_mappings as m')
+                        ->join('office_masters as o', 'o.id', '=', 'm.office_id')
+                        ->where('m.user_id', $rmRow->user_id)
+                        ->where('m.is_active', 1)
+                        ->select('o.name as office_name')
+                        ->first();
+                    $officeName = $office->office_name ?? '—';
+                }
+            }
+
+            $this->dispatch('open-rejection-info', [
+                'memberId' => $memberSerial ?: $memberId,
+                'remarks'  => $remarks,
+                'userName' => $userName,
+                'office'   => $officeName,
+                'actionAt' => $actionAt,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('RejectRecomendedBeneficiary::openRejectionInfoModal error: ' . $e->getMessage());
+            $this->dispatch('open-rejection-info', [
+                'memberId' => $memberSerial ?: $memberId,
+                'remarks'  => null,
+                'userName' => '—',
+                'office'   => '—',
+                'actionAt' => null,
+            ]);
+        }
     }
 
     protected function resolveLocationNames(array $rows): void
