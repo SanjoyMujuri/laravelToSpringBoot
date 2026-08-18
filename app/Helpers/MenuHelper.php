@@ -571,6 +571,20 @@ class MenuHelper
                     ],
                 ],
             ],
+            [
+                'label' => 'Grievance & Claim Management',
+                'key' => 'GrievanceClaimManagement',
+                'icon' => $icons['form_doc'],
+                'permission' => 'canGrievanceClaimManagement',
+                'children' => [
+                    [
+                        'label' => 'Track Grievance / Claim',
+                        'route' => 'grievance-claim-track',
+                        'permission' => 'canGrievanceClaimTrack',
+                        'icon' => $icons['child_doc'],
+                    ],
+                ],
+            ],
 
         ];
     }

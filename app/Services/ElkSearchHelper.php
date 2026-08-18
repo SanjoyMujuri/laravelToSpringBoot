@@ -170,14 +170,6 @@ class ElkSearchHelper
                         }
 
                         foreach ($members as $member) {
-                            // Filter: must have applied for annapurna bhandar
-                            $applyingVal = $member['applying_for_annapurna_bhandar'] ?? null;
-                            $isApplying = ($applyingVal === true || $applyingVal === 'true' || $applyingVal == 1 || $applyingVal === 't');
-
-                            if (!$isApplying) {
-                                continue;
-                            }
-
                             // If searching by mobile/aadhaar/epic, only return the specific matching member
                             if ($type === 'mobile_no') {
                                 $memberMobile = $member['mobile_no'] ?? $member['mobile'] ?? '';
@@ -336,6 +328,7 @@ class ElkSearchHelper
                         'fm.applying_for_annapurna_bhandar',
                         'fm.detail_status',
                         'fm.july_payment',
+                        'fm.create_mode',
                         'f.created_at'
                     )->orderBy('f.created_at', 'desc')->get();
 
@@ -352,11 +345,13 @@ class ElkSearchHelper
                             'fm.aadhaar_no',
                             'fm.lgd_district_code',
                             'fm.family_id',
+                            'fm.head_of_family_id',
                             'fm.next_level_role_id',
                             'fm.is_deleted',
                             'fm.applying_for_annapurna_bhandar',
                             'fm.detail_status',
                             'fm.july_payment',
+                            'fm.create_mode',
                         ])
                         ->where(function ($q) {
                             $q->where('fm.is_deleted', false)

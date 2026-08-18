@@ -580,6 +580,14 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-priority-approver-index', $schemeId) || self::hasPermission('ay-priority-bulk-approve', $schemeId) || self::canPriorityVerifier($schemeId);
     }
+    public static function canGrievanceClaimTrack($schemeId = null): bool
+    {
+        return self::hasPermission('grievance-claim-track', $schemeId);
+    }
+    public static function canGrievanceClaimManagement($schemeId = null): bool
+    {
+        return self::canGrievanceClaimTrack($schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
