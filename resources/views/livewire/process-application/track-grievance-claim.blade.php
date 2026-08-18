@@ -468,7 +468,7 @@
 
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    {{ $documentRules['button_text'] ?? 'Upload Document / দাবি নথি আপলোড করুন' }} (Optional)
+                                    {{ $documentRules['button_text'] ?? 'Upload Document / দাবি নথি আপলোড করুন' }} <span class="text-red-500">*</span>
                                 </label>
                                 <div class="flex items-center justify-center w-full">
                                     <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-orange-200 dark:border-gray-700 rounded-xl cursor-pointer bg-orange-50/5 hover:bg-orange-50/15 dark:bg-gray-800/10 dark:hover:bg-gray-700/20 hover:border-orange-400 dark:hover:border-orange-500 transition-all duration-200 group relative">
@@ -550,17 +550,17 @@
                                     @endif
                                 </div>
                                 @endif
-                                @error('document') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                                @error('document') <span class="text-red-500 text-xs mt-1 block font-semibold">{{ $message }}</span> @enderror
                             </div>
 
                             <div class="@if($modal_type !== 'grievance') md:col-span-2 @endif">
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    Remarks
+                                    Remarks <span class="text-red-500">*</span>
                                 </label>
-                                <textarea wire:model.defer="remarks" rows="3" maxlength="1000"
+                                <textarea wire:model.defer="remarks" rows="3" maxlength="1000" required
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 resize-none h-[96px]"
-                                    placeholder="Write your remarks here (optional)"></textarea>
-                                @error('remarks') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                                    placeholder="Write your remarks here"></textarea>
+                                @error('remarks') <span class="text-red-500 text-xs mt-1 block font-semibold">{{ $message }}</span> @enderror
                             </div>
                         </div>
                     </form>

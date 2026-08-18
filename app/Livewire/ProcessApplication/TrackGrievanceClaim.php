@@ -375,8 +375,8 @@ class TrackGrievanceClaim extends Component
             'objector_name' => 'required|string|max:250',
             'objector_mobile' => 'required|numeric|digits:10',
             'reason_id' => 'required|integer',
-            'remarks' => 'nullable|string|max:1000',
-            'document' => "nullable|file|mimes:{$extensions}|min:{$minSize}|max:{$maxSize}",
+            'remarks' => 'required|string|max:1000',
+            'document' => "required|file|mimes:{$extensions}|min:{$minSize}|max:{$maxSize}",
         ];
         if ($this->modal_type === 'grievance') {
             $rules['father_name'] = 'required|string|max:250';
