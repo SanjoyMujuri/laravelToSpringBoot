@@ -9,6 +9,7 @@ use App\Http\Controllers\AnnapurnaYojanaVerificationController;
 use App\Http\Controllers\AnnapurnaYojanaLotController;
 use App\Http\Controllers\AuthenticationController;
 use App\Http\Controllers\AuthenticationTestController;
+use App\Http\Controllers\ApplicationStatusSearchController;
 use App\Http\Controllers\AYApplicationSearchController;
 use App\Http\Controllers\AYPriorityProcessController;
 use App\Http\Controllers\AYBenListingReportController;
@@ -199,7 +200,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('track-beneficiary-details', [TrackBeneficiaryDetailsController::class, 'TrackBeneficiaryDetails'])->middleware('permission.redirect:canTrackBeneficiaryDetails')->name('track-beneficiary-details');
 
     // Application Status Search (O & C)
-    Route::get('/application-status-search', ApplicationStatusSearch::class)->middleware('permission.redirect:canApplicationStatusSearch')->name('application-status-search');
+    Route::get('/application-status-search', [ApplicationStatusSearchController::class, 'index'])->middleware('permission.redirect:canApplicationStatusSearch')->name('application-status-search');
 
     Route::controller(CreateAssignOtherFormFieldController::class)->group(function () {
         Route::get('/create-dynamicformfield', 'createdynamicformfield')->name('create-dynamicformfield');
