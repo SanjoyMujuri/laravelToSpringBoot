@@ -3,7 +3,6 @@
 namespace App\Livewire\ProcessApplication;
 
 use Livewire\Component;
-use App\Models\District;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -23,7 +22,6 @@ class TrackApplicantStatusNew extends Component
     public $districts = [];
 
     public ?array $trackResult = null;
-    public string $connRead = 'psql_conRead';
 
     protected $validationAttributes = [
         'selected_district' => 'district',
@@ -33,7 +31,7 @@ class TrackApplicantStatusNew extends Component
 
     public function mount()
     {
-        $rawDistricts = $this->getMasterDataArray('districts.js', 'districts');
+        $rawDistricts = $this->getMasterDataArray('districts.js');
         $this->districts = array_map(function ($d) {
             return [
                 'lgd_code' => $d['id'],
@@ -156,8 +154,6 @@ class TrackApplicantStatusNew extends Component
         $index = 'apy_aug_v3';
         $url = "{$elkHost}/{$index}/_search";
 
-        $field = $type === 'application_id' ? 'app_serial' : $type;
-
         $mustConditions = [];
 
         if ($type === 'application_id') {
@@ -177,7 +173,7 @@ class TrackApplicantStatusNew extends Component
         } else {
             $mustConditions[] = [
                 'match' => [
-                    $field => $value
+                    $type => $value
                 ]
             ];
         }
@@ -218,6 +214,7 @@ class TrackApplicantStatusNew extends Component
                 return $results;
             }
         } catch (\Exception $e) {
+            // Silently fallback to database query
         }
 
         return [];
@@ -228,7 +225,6 @@ class TrackApplicantStatusNew extends Component
         $connection = ZoneDB::getReadConnection((int) $this->selected_district);
 
         if ($type === 'application_id') {
-            // Join tables when searching by application_id
             $query = DB::connection($connection)
                 ->table('dbt_apy.family_members as fm')
                 ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
@@ -242,13 +238,14 @@ class TrackApplicantStatusNew extends Component
                     'f.app_serial',
                     'f.area_type',
                     'fm.next_level_role_id',
-                    'fm.under_enquiry',
-                    'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
-                    'fm.is_excluded'
+                    'fm.is_excluded',
+                    'fm.exclusion_remarks',
+                    'fm.aadhaar_seeding_status',
+                    'fm.is_sent'
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
@@ -268,11 +265,10 @@ class TrackApplicantStatusNew extends Component
             $results = $query->get();
             $formatted = [];
             foreach ($results as $row) {
-                $formatted[] = $this->formatResultRow((array) $row, true);
+                $formatted[] = $this->formatResultRow((array) $row);
             }
             return $formatted;
         } else {
-            // Search directly in family_members when searching by aadhaar_no, mobile_no, or epic_no
             $query = DB::connection($connection)
                 ->table('dbt_apy.family_members as fm')
                 ->select([
@@ -284,14 +280,15 @@ class TrackApplicantStatusNew extends Component
                     'fm.created_by_dist_code',
                     'fm.lgd_district_code',
                     'fm.next_level_role_id',
-                    'fm.under_enquiry',
-                    'fm.july_payment',
                     'fm.applying_for_annapurna_bhandar',
                     'fm.family_id',
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
-                    'fm.is_excluded'
+                    'fm.is_excluded',
+                    'fm.exclusion_remarks',
+                    'fm.aadhaar_seeding_status',
+                    'fm.is_sent'
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('fm.next_level_role_id', '<>', '0');
@@ -316,7 +313,6 @@ class TrackApplicantStatusNew extends Component
 
             $results = $query->get();
 
-            // Fetch app_serial separately to avoid slow joins
             $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
             $familiesMap = [];
             if (!empty($familyIds)) {
@@ -340,13 +336,13 @@ class TrackApplicantStatusNew extends Component
                 $family = $familiesMap[$rowArray['family_id'] ?? ''] ?? null;
                 $rowArray['app_serial'] = $family ? $family->app_serial : null;
                 $rowArray['area_type'] = $family ? $family->area_type : null;
-                $formatted[] = $this->formatResultRow($rowArray, true);
+                $formatted[] = $this->formatResultRow($rowArray);
             }
             return $formatted;
         }
     }
 
-    protected function formatResultRow(array $row, bool $isDb = false): array
+    protected function formatResultRow(array $row): array
     {
         $appSerial = $row['app_serial'] ?? $row['appaserial'] ?? 'N/A';
         $distCode = $row['lgd_district_code'] ?? $row['created_by_dist_code'] ?? '';
@@ -358,7 +354,7 @@ class TrackApplicantStatusNew extends Component
         if ($areaType == 'RURAL') {
             if (self::$blocksCache === null) {
                 self::$blocksCache = [];
-                foreach ($this->getMasterDataArray('blocks.js', 'blocks') as $item) {
+                foreach ($this->getMasterDataArray('blocks.js') as $item) {
                     if (isset($item['id'])) {
                         self::$blocksCache[(int)$item['id']] = $item['text'] ?? '';
                     }
@@ -366,7 +362,7 @@ class TrackApplicantStatusNew extends Component
             }
             if (self::$gpsCache === null) {
                 self::$gpsCache = [];
-                foreach ($this->getMasterDataArray('gps.js', 'gps') as $item) {
+                foreach ($this->getMasterDataArray('gps.js') as $item) {
                     if (isset($item['id'])) {
                         self::$gpsCache[(int)$item['id']] = $item['text'] ?? '';
                     }
@@ -379,7 +375,7 @@ class TrackApplicantStatusNew extends Component
         } else {
             if (self::$ulbsCache === null) {
                 self::$ulbsCache = [];
-                foreach ($this->getMasterDataArray('ulbs.js', 'ulbs') as $item) {
+                foreach ($this->getMasterDataArray('ulbs.js') as $item) {
                     if (isset($item['id'])) {
                         self::$ulbsCache[(int)$item['id']] = $item['text'] ?? '';
                     }
@@ -387,7 +383,7 @@ class TrackApplicantStatusNew extends Component
             }
             if (self::$wardsCache === null) {
                 self::$wardsCache = [];
-                foreach ($this->getMasterDataArray('ulb_wards.js', 'ulb_wards') as $item) {
+                foreach ($this->getMasterDataArray('ulb_wards.js') as $item) {
                     if (isset($item['id'])) {
                         self::$wardsCache[(int)$item['id']] = $item['text'] ?? '';
                     }
@@ -398,7 +394,7 @@ class TrackApplicantStatusNew extends Component
             $blockMcName = 'Municipality - ' . $ulbName;
             $gpWardName = 'Ward - ' . $wardName;
         }
-        $entryModeVal = $row['create_mode'];
+        $entryModeVal = $row['create_mode'] ?? null;
         $entryModeLabel = 'N/A';
         if (strtolower((string)$entryModeVal) === 'o') {
             $entryModeLabel = 'Office';
@@ -408,7 +404,7 @@ class TrackApplicantStatusNew extends Component
             $entryModeLabel = $entryModeVal;
         }
         $statusLabel = '';
-        $applyingForAyVal = $row['applying_for_annapurna_bhandar'];
+        $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? null;
         if (!$applyingForAyVal) {
             $statusLabel = 'Not applied for AY';
         } else {
@@ -418,13 +414,13 @@ class TrackApplicantStatusNew extends Component
             } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
                 $nextLevelRoleId = (int) $row['nextlevelroleid'];
             }
-            $isExcludedVal = $row['is_excluded'];
-            $isBankVal = $row['aadhaar_seeding_status'];
-            $isSentVal = $row['is_sent'];
+            $isExcludedVal = $row['is_excluded'] ?? false;
+            $isBankVal = $row['aadhaar_seeding_status'] ?? null;
+            $isSentVal = $row['is_sent'] ?? false;
             if ($isExcludedVal) {
                 $remarks = !empty($row['exclusion_remarks']) ? '(' . $row['exclusion_remarks'] . ')' : '';
                 $statusLabel = 'Further Verification Required' . $remarks;
-            } elseif ($isBankVal != '0' || $isBankVal != '00') {
+            } elseif ($isBankVal != '0' && $isBankVal != '00' && $isBankVal !== null) {
                 $statusLabel = 'Bank Validation Failed';
             } elseif ($isSentVal) {
                 $statusLabel = 'Approved For Payment';
@@ -438,15 +434,12 @@ class TrackApplicantStatusNew extends Component
         }
 
         return [
-            'member_id' => $row['id'] ?? null,
             'application_id' => $distCode . $appSerial,
             'member_name' => $row['member_name'] ?? $row['membername'] ?? 'N/A',
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
             'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
             'entry_mode' => $entryModeLabel,
             'status_label' => $statusLabel,
-            'ekyc_issue' => null,
-            'raw_data' => $row,
             'blockMcName' => $blockMcName,
             'gpWardName' => $gpWardName,
         ];
@@ -465,7 +458,7 @@ class TrackApplicantStatusNew extends Component
         return view('livewire.process-application.track-applicant-status-new');
     }
 
-    private function getMasterDataArray($filename, $varName)
+    private function getMasterDataArray(string $filename): array
     {
         $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
