@@ -163,20 +163,47 @@ class TrackApplicantStatusNew extends Component
 
         $field = $type === 'application_id' ? 'app_serial' : $type;
 
+        $mustConditions = [];
+
+        if ($type === 'application_id') {
+            if (is_numeric($value)) {
+                $mustConditions[] = [
+                    'match' => [
+                        'app_serial' => (int) $value
+                    ]
+                ];
+            } else {
+                $mustConditions[] = [
+                    'match' => [
+                        'app_serial' => $value
+                    ]
+                ];
+            }
+        } else {
+            $mustConditions[] = [
+                'match' => [
+                    $field => $value
+                ]
+            ];
+        }
+
+        if (!empty($this->selected_district)) {
+            $mustConditions[] = [
+                'match' => [
+                    'lgd_district_code' => (int) $this->selected_district
+                ]
+            ];
+        }
+
         $payload = [
             'size' => 100,
             'query' => [
                 'bool' => [
-                    'must' => [
-                        [
-                            'match' => [
-                                $field => $value,
-                            ]
-                        ]
-                    ]
+                    'must' => $mustConditions
                 ]
             ]
         ];
+
         try {
             $response = Http::timeout(5)
                 ->withHeaders(['Content-Type' => 'application/json'])
@@ -186,7 +213,12 @@ class TrackApplicantStatusNew extends Component
                 $hits = $data['hits']['hits'] ?? [];
                 $results = [];
                 foreach ($hits as $hit) {
-                    $results[] = $this->formatResultRow($hit['_source'] ?? []);
+                    $source = $hit['_source'] ?? [];
+                    $isDeleted = $source['is_deleted'] ?? false;
+                    if ($isDeleted === true || $isDeleted === 'true' || $isDeleted == 1 || $isDeleted === 't') {
+                        continue;
+                    }
+                    $results[] = $this->formatResultRow($source);
                 }
                 return $results;
             }
@@ -326,9 +358,9 @@ class TrackApplicantStatusNew extends Component
     {
         $appSerial = $row['app_serial'] ?? $row['appaserial'] ?? 'N/A';
         $distCode = $row['lgd_district_code'] ?? $row['created_by_dist_code'] ?? '';
-        $blockMcNo = $row['lgd_block_mc_code'];
-        $gpWardNo = $row['lgd_gp_ward_code'];
-        $areaType = $row['area_type'];
+        $blockMcNo = $row['lgd_block_mc_code'] ?? null;
+        $gpWardNo = $row['lgd_gp_ward_code'] ?? null;
+        $areaType = $row['area_type'] ?? null;
         $blockMcName = '';
         $gpWardName = '';
         if ($areaType == 'RURAL') {
@@ -388,6 +420,7 @@ class TrackApplicantStatusNew extends Component
             $entryModeLabel = $entryModeVal;
         }
 
+        $statusLabel = 'In Process';
         $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? $row['applyingforannapurnabhandar'] ?? null;
         $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
 
@@ -395,64 +428,74 @@ class TrackApplicantStatusNew extends Component
             $statusLabel = 'Not applied for AY';
         } else {
             $nextLevelRoleId = null;
-            if (isset($row['next_level_role_id'])) {
+            if (isset($row['next_level_role_id']) && $row['next_level_role_id'] !== null) {
                 $nextLevelRoleId = (int) $row['next_level_role_id'];
-            } elseif (isset($row['nextlevelroleid'])) {
+            } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
                 $nextLevelRoleId = (int) $row['nextlevelroleid'];
             }
-            $isExcluded = $row['is_excluded'] ?? null;
+
+            $isExcludedVal = $row['is_excluded'] ?? $row['isexcluded'] ?? false;
+            $isExcluded = ($isExcludedVal === true || $isExcludedVal === 'true' || $isExcludedVal == 1 || $isExcludedVal === 't');
+
             if ($isExcluded) {
                 $statusLabel = 'Further Verification Required';
+            } else {
+                $julyPaymentVal = $row['july_payment'] ?? $row['julypayment'] ?? null;
+                $julyPayment = ($julyPaymentVal === true || $julyPaymentVal === 'true' || $julyPaymentVal == 1 || $julyPaymentVal === 't');
+
+                if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
+                    $statusLabel = 'Rejected';
+                } elseif ($nextLevelRoleId == 30 && !$julyPayment) {
+                    $statusLabel = 'Approved';
+                } elseif ($julyPayment) {
+                    if (in_array($nextLevelRoleId, [25, 26, 17])) {
+                        $statusLabel = 'Approved In Lot - Further Verification Pending (Under Process - Not in Worklist)';
+                        $showPayDetails = 1;
+                    } elseif ($nextLevelRoleId == 10) {
+                        $statusLabel = 'Approved In Lot - Enquiry Pending';
+                        $showPayDetails = 1;
+                    } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                        $statusLabel = 'Approved In Lot - Verification Pending';
+                        $showPayDetails = 1;
+                    } elseif ($nextLevelRoleId == 20) {
+                        $statusLabel = 'Approved In Lot - Final Approval Pending';
+                        $showPayDetails = 1;
+                    } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                        $statusLabel = 'Approved In Lot - Reverted for Enquiry';
+                        $showPayDetails = 1;
+                    } elseif ($nextLevelRoleId == 30) {
+                        $statusLabel = 'Approved In Lot - Approved';
+                        $showPayDetails = 1;
+                    } elseif ($nextLevelRoleId === 0) {
+                        $statusLabel = 'Draft';
+                    } else {
+                        $statusLabel = 'In Process';
+                    }
+                } else {
+                    if (in_array($nextLevelRoleId, [25, 26, 17])) {
+                        $statusLabel = 'Further Verification Pending (Under Process - Not in Worklist)';
+                    } elseif ($nextLevelRoleId == 10) {
+                        $statusLabel = 'Enquiry Pending';
+                    } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
+                        $statusLabel = 'Verification Pending';
+                    } elseif ($nextLevelRoleId == 20) {
+                        $statusLabel = 'Final Approval Pending';
+                    } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
+                        $statusLabel = 'Reverted for Enquiry';
+                    } elseif ($nextLevelRoleId == 30) {
+                        $statusLabel = 'Approved';
+                    } elseif ($nextLevelRoleId === 0) {
+                        $statusLabel = 'Draft';
+                    } else {
+                        $appStatus = $row['application_status'] ?? $row['applicationstatus'] ?? null;
+                        if (!empty($appStatus)) {
+                            $statusLabel = ucfirst(strtolower($appStatus));
+                        } else {
+                            $statusLabel = 'In Process';
+                        }
+                    }
+                }
             }
-            // $julyPaymentVal = $row['july_payment'] ?? $row['julypayment'] ?? null;
-            // $julyPayment = ($julyPaymentVal === true || $julyPaymentVal === 'true' || $julyPaymentVal == 1 || $julyPaymentVal === 't');
-            // if (($nextLevelRoleId !== null && $nextLevelRoleId < 0)) {
-            //     $statusLabel = 'Rejected';
-            // } elseif ($nextLevelRoleId == 30 && !$julyPayment) {
-            //     $statusLabel = 'Approved';
-            // } elseif ($julyPayment) {
-            //     if (in_array($nextLevelRoleId, [25, 26, 17])) {
-            //         $statusLabel = 'Approved In Lot - Further Verification Pending (Under Process - Not in Worklist)';
-            //         $showPayDetails = 1;
-            //     } elseif ($nextLevelRoleId == 10) {
-            //         $statusLabel = 'Approved In Lot - Enquiry Pending';
-            //         $showPayDetails = 1;
-            //     } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
-            //         $statusLabel = 'Approved In Lot - Verification Pending';
-            //         $showPayDetails = 1;
-            //     } elseif ($nextLevelRoleId == 20) {
-            //         $statusLabel = 'Approved In Lot - Final Approval Pending';
-            //         $showPayDetails = 1;
-            //     } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
-            //         $statusLabel = 'Approved In Lot - Reverted for Enquiry';
-            //         $showPayDetails = 1;
-            //     } elseif ($nextLevelRoleId == 30) {
-            //         $statusLabel = 'Approved In Lot - Approved';
-            //         $showPayDetails = 1;
-            //     } elseif ($nextLevelRoleId == 0) {
-            //         $statusLabel = 'Draft';
-            //     } else {
-            //         $statusLabel = 'In Process';
-            //     }
-            // } else {
-            //     if (in_array($nextLevelRoleId, [25, 26, 17])) {
-            //         $statusLabel = 'Further Verification Pending (Under Process - Not in Worklist)';
-            //     } elseif ($nextLevelRoleId == 10) {
-            //         $statusLabel = 'Enquiry Pending';
-            //     } elseif ($nextLevelRoleId > 10 && $nextLevelRoleId < 20) {
-            //         $statusLabel = 'Verification Pending';
-            //     } elseif ($nextLevelRoleId == 20) {
-            //         $statusLabel = 'Final Approval Pending';
-            //     } elseif ($nextLevelRoleId > 0 && $nextLevelRoleId < 10) {
-            //         $statusLabel = 'Reverted for Enquiry';
-            //     } elseif ($nextLevelRoleId == 30) {
-            //         $statusLabel = 'Approved';
-            //     } elseif ($nextLevelRoleId == 0) {
-            //         $statusLabel = 'Draft';
-            //     } else {
-            //         $statusLabel = 'In Process';
-            //     }
-            // }
         }
 
         return [
