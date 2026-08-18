@@ -127,15 +127,46 @@ class TrackGrievanceClaim extends Component
     {
         $select_lgd = session('lgd_session');
         if (!empty($select_lgd['district_id'])) {
-            $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
-            $this->is_district_disabled = true;
+            try {
+                $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
+                $this->is_district_disabled = true;
+            } catch (\Throwable $e) {
+                $this->is_district_disabled = false;
+            }
         } else {
             $this->is_district_disabled = false;
         }
     }
 
+    protected function verifyDistrictAuthorization(): bool
+    {
+        $select_lgd = session('lgd_session');
+        if (!empty($select_lgd['district_id'])) {
+            try {
+                $sessionDist = (int) Crypt::decryptString($select_lgd['district_id']);
+                if ((int)$this->selected_district !== $sessionDist) {
+                    $this->selected_district = $sessionDist;
+                    $this->is_district_disabled = true;
+
+                    $this->dispatch('toastr', [
+                        'type' => 'error',
+                        'message' => 'Unauthorized district change detected! You can only perform actions for your assigned district.'
+                    ]);
+                    $this->addError('selected_district', 'Unauthorized district selection.');
+                    return false;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+        return true;
+    }
+
     public function updatedSelectedDistrict(): void
     {
+        if (!$this->verifyDistrictAuthorization()) {
+            $this->resetSearchState();
+            return;
+        }
         if ($this->is_district_disabled) {
             $this->enforceDistrictLock();
         }
@@ -161,19 +192,12 @@ class TrackGrievanceClaim extends Component
     public function track(): void
     {
         $this->resetSearchState();
-        $this->enforceDistrictLock();
-
-        if ($this->is_district_disabled && session('lgd_session.district_id')) {
-            try {
-                $sessionDist = (int) Crypt::decryptString(session('lgd_session.district_id'));
-                if ((int)$this->selected_district !== $sessionDist) {
-                    $this->addError('selected_district', 'You are not authorized to search records for other districts.');
-                    return;
-                }
-            } catch (\Throwable $e) {
-            }
+        
+        if (!$this->verifyDistrictAuthorization()) {
+            return;
         }
 
+        $this->enforceDistrictLock();
         $this->validate();
 
         $type = $this->search_type;
@@ -338,6 +362,10 @@ class TrackGrievanceClaim extends Component
     {
         $this->resetErrorBag();
         if (!$this->selected_application || !$this->is_modal_open) {
+            return;
+        }
+
+        if (!$this->verifyDistrictAuthorization()) {
             return;
         }
         $minSize = $this->documentRules['minSize'] ?? 50;
