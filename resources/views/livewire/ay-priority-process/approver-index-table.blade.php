@@ -609,21 +609,29 @@
                                                         {{-- "Why Reject?" button for Tab 4: Recommended for Rejection --}}
                                                         @if((int) $approver_filter === 4)
                                                             @php
-                                                                $ri = $remarksMap[(string) $m->member_id] ?? null;
+                                                                $ri          = $remarksMap[(string) $m->member_id] ?? null;
+                                                                $riRemarks   = $ri['remarks']    ?? null;
+                                                                $riUserName  = $ri['user_name']  ?? null;
+                                                                $riDesig     = $ri['designation'] ?? null;
+                                                                $riOffice    = $ri['office']      ?? null;
+                                                                $riIp        = $ri['ip_address']  ?? null;
+                                                                $riCreatedAt = $ri['created_at']  ?? null;
+                                                                $riActionAt  = $riCreatedAt
+                                                                    ? \Carbon\Carbon::parse($riCreatedAt)->format('d M Y, h:i A')
+                                                                    : null;
                                                             @endphp
                                                             <button type="button"
                                                                 @click.stop="$dispatch('open-rejection-info', {
                                                                     memberId:    '{{ $distCodePadded }}{{ $m->family_serial }}',
-                                                                    remarks:     {{ json_encode($ri['remarks'] ?? null) }},
-                                                                    userName:    {{ json_encode($ri['user_name'] ?? null) }},
-                                                                    designation: {{ json_encode($ri['designation'] ?? null) }},
-                                                                    office:      {{ json_encode($ri['office'] ?? null) }},
-                                                                    ipAddress:   {{ json_encode($ri['ip_address'] ?? null) }},
-                                                                    actionAt:    {{ json_encode($ri['created_at'] ? \Carbon\Carbon::parse($ri['created_at'])->format('d M Y, h:i A') : null) }}
+                                                                    remarks:     {{ json_encode($riRemarks) }},
+                                                                    userName:    {{ json_encode($riUserName) }},
+                                                                    designation: {{ json_encode($riDesig) }},
+                                                                    office:      {{ json_encode($riOffice) }},
+                                                                    actionAt:    {{ json_encode($riActionAt) }}
                                                                 })"
                                                                 class="mt-0.5 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold rounded border transition-all
-                                                                    {{ $ri && $ri['remarks'] ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100' : 'bg-gray-50 text-gray-400 border-gray-200 hover:bg-gray-100' }}"
-                                                                title="{{ $ri && $ri['remarks'] ? 'View rejection details' : 'No remarks available' }}">
+                                                                    {{ $riRemarks ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100' : 'bg-gray-50 text-gray-400 border-gray-200 hover:bg-gray-100' }}"
+                                                                title="{{ $riRemarks ? 'View rejection details' : 'No remarks available' }}">
                                                                 <i class="fas fa-info-circle"></i> Why Reject?
                                                             </button>
                                                         @endif
@@ -1283,7 +1291,6 @@
             userName: null,
             designation: null,
             office: null,
-            ipAddress: null,
             actionAt: null,
         }"
         @open-rejection-info.window="
@@ -1292,7 +1299,6 @@
             userName    = $event.detail.userName;
             designation = $event.detail.designation;
             office      = $event.detail.office;
-            ipAddress   = $event.detail.ipAddress;
             actionAt    = $event.detail.actionAt;
             show = true;
         "
@@ -1301,7 +1307,7 @@
         class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm"
         @keydown.escape.window="show = false">
 
-        <div class="relative w-full max-w-lg mx-4" @click.outside="show = false">
+        <div class="relative w-full max-w-md mx-4" @click.outside="show = false">
             <div
                 x-transition:enter="transition ease-out duration-200"
                 x-transition:enter-start="opacity-0 scale-95"
@@ -1312,86 +1318,78 @@
                 class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden border border-rose-100 dark:border-rose-900">
 
                 {{-- Modal Header --}}
-                <div class="flex items-center justify-between px-5 py-4"
+                <div class="flex items-center justify-between px-4 py-3"
                     style="background: linear-gradient(135deg, #9f1239 0%, #be123c 50%, #e11d48 100%);">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                            <i class="fas fa-info-circle text-white text-sm"></i>
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-info-circle text-white text-xs"></i>
                         </div>
                         <div>
-                            <h3 class="text-white font-black text-sm">Why Recommended for Rejection?</h3>
-                            <p class="text-rose-200 text-xs mt-0.5" x-text="'Member: ' + memberId"></p>
+                            <h3 class="text-white font-bold text-xs tracking-tight">Why Recommended for Rejection?</h3>
+                            <p class="text-rose-200 text-[10px] leading-tight" x-text="'Member: ' + memberId"></p>
                         </div>
                     </div>
                     <button type="button" @click="show = false"
-                        class="p-1.5 text-white/70 hover:text-white rounded-full transition hover:bg-white/10">
-                        <i class="fas fa-times text-base"></i>
+                        class="p-1 text-white/70 hover:text-white rounded-full transition hover:bg-white/10">
+                        <i class="fas fa-times text-sm"></i>
                     </button>
                 </div>
 
                 {{-- Modal Body --}}
-                <div class="divide-y divide-gray-100 dark:divide-gray-700">
+                <div class="p-4 space-y-3">
 
                     {{-- Remarks section --}}
-                    <div class="px-5 py-4">
-                        <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-2 flex items-center gap-1">
-                            <i class="fas fa-flag"></i> Rejection Remarks
+                    <div>
+                        <p class="text-[9px] font-bold text-rose-600 uppercase tracking-wider mb-1 flex items-center gap-1">
+                            <i class="fas fa-flag text-[8px]"></i> Rejection Remarks
                         </p>
-                        <div class="bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900 rounded-xl px-4 py-3">
-                            <p class="text-sm text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap"
+                        <div class="bg-rose-50/80 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900 rounded-lg px-3 py-2">
+                            <p class="text-xs text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap font-medium"
                                x-text="remarks || 'N/A – No Remarks Available'"
-                               :class="!remarks ? 'italic text-gray-400' : ''">
+                               :class="!remarks ? 'italic text-gray-400 font-normal text-[11px]' : ''">
                             </p>
                         </div>
                     </div>
 
-                    {{-- Action taken by --}}
-                    <div class="px-5 py-4">
-                        <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-1">
-                            <i class="fas fa-user-shield text-violet-500"></i> Action Taken By
-                        </p>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl px-3 py-2.5">
-                                <p class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Officer Name</p>
-                                <p class="text-xs font-semibold text-gray-800 dark:text-gray-100" x-text="userName || '—'"></p>
-                            </div>
-                            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl px-3 py-2.5">
-                                <p class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Designation</p>
-                                <p class="text-xs font-semibold text-gray-800 dark:text-gray-100" x-text="designation || '—'"></p>
-                            </div>
-                            <div class="col-span-2 bg-violet-50 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900 rounded-xl px-3 py-2.5">
-                                <p class="text-[9px] font-bold text-violet-400 uppercase tracking-wider mb-0.5">
-                                    <i class="fas fa-building"></i> Office
-                                </p>
-                                <p class="text-xs font-semibold text-violet-800 dark:text-violet-200" x-text="office || '—'"></p>
-                            </div>
-                            {{-- Action timestamp – prominent amber card --}}
-                            <div class="col-span-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900 rounded-xl px-3 py-2.5 flex items-center gap-2">
-                                <i class="fas fa-clock text-amber-500 text-sm flex-shrink-0"></i>
-                                <div>
-                                    <p class="text-[9px] font-bold text-amber-500 uppercase tracking-wider mb-0.5">Action Taken At</p>
-                                    <p class="text-xs font-semibold text-amber-800 dark:text-amber-200" x-text="actionAt || '—'"></p>
+                    {{-- Action taken by (only shown if remarks exist) --}}
+                    <template x-if="remarks">
+                        <div class="space-y-2 pt-1 border-t border-gray-100 dark:border-gray-700/60">
+                            <p class="text-[9px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+                                <i class="fas fa-user-shield text-violet-500 text-[8px]"></i> Action Taken By
+                            </p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-2">
+                                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Officer Name</p>
+                                    <p class="text-[11px] font-semibold text-gray-800 dark:text-gray-100 truncate" x-text="userName || '—'"></p>
+                                </div>
+                                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-2">
+                                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-wider">Designation</p>
+                                    <p class="text-[11px] font-semibold text-gray-800 dark:text-gray-100 truncate" x-text="designation || '—'"></p>
+                                </div>
+                                <div class="col-span-2 bg-violet-50/80 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900 rounded-lg p-2">
+                                    <p class="text-[8px] font-bold text-violet-400 uppercase tracking-wider flex items-center gap-1">
+                                        <i class="fas fa-building text-[8px]"></i> Office
+                                    </p>
+                                    <p class="text-[11px] font-semibold text-violet-800 dark:text-violet-200" x-text="office || '—'"></p>
+                                </div>
+                                <div class="col-span-2 bg-amber-50/80 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900 rounded-lg p-2 flex items-center gap-2">
+                                    <i class="fas fa-clock text-amber-500 text-xs flex-shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <p class="text-[8px] font-bold text-amber-500 uppercase tracking-wider">Action Taken At</p>
+                                        <p class="text-[11px] font-semibold text-amber-800 dark:text-amber-200" x-text="actionAt || '—'"></p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-
-                    {{-- Meta footer: IP only --}}
-                    <div class="px-5 py-3 bg-gray-50 dark:bg-gray-900/30 flex flex-wrap items-center gap-4">
-                        <div class="flex items-center gap-1.5 text-xs text-gray-500">
-                            <i class="fas fa-network-wired text-gray-400 text-[10px]"></i>
-                            <span class="font-medium text-gray-400">IP:</span>
-                            <span x-text="ipAddress || '—'"></span>
-                        </div>
-                    </div>
+                    </template>
                 </div>
 
                 {{-- Modal Footer --}}
-                <div class="px-5 py-3 border-t border-gray-100 dark:border-gray-700 flex justify-end">
+                <div class="px-4 py-2.5 bg-gray-50/60 dark:bg-gray-900/30 border-t border-gray-100 dark:border-gray-700 flex justify-end">
                     <button type="button" @click="show = false"
-                        class="px-5 py-2 text-xs font-bold text-white rounded-xl shadow transition"
+                        class="px-4 py-1.5 text-[11px] font-bold text-white rounded-lg shadow-sm transition"
                         style="background: linear-gradient(135deg, #e11d48, #be123c);">
-                        <i class="fas fa-times-circle mr-1"></i> Close
+                        <i class="fas fa-times-circle mr-1 text-[10px]"></i> Close
                     </button>
                 </div>
             </div>
