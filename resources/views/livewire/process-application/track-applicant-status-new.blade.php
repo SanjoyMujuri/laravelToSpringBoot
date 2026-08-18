@@ -156,8 +156,7 @@
                                     <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Mobile No</th>
                                     <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Aadhaar No</th>
                                     <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Entry Mode</th>
-                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Block/Municipality Name</th>
-                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Panchayat/Ward Name</th>
+                                    <th scope="col" class="px-6 py-3.5 whitespace-nowrap">Address</th>
                                     <th scope="col" class="px-6 py-3.5 text-center whitespace-nowrap">Status</th>
                                 </tr>
                             </thead>
@@ -201,10 +200,7 @@
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                                        {{ $result['blockMcName'] }}
-                                    </td>
-                                    <td class="px-6 py-4 font-medium text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                                        {{ $result['gpWardName'] }}
+                                        {{ $result['blockMcName'] }}, {{ $result['gpWardName'] }}
                                     </td>
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @php
