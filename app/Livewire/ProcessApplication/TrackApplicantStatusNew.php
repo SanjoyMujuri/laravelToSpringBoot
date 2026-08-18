@@ -241,9 +241,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
-                    'fm.is_excluded',
-                    'fm.aadhaar_seeding_status',
-                    'fm.is_sent'
+                    'fm.aadhaar_seeding_status'
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
@@ -283,9 +281,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
-                    'fm.is_excluded',
-                    'fm.aadhaar_seeding_status',
-                    'fm.is_sent'
+                    'fm.aadhaar_seeding_status'
                 ])
                 ->where('fm.applying_for_annapurna_bhandar', true)
                 ->where('fm.is_deleted', false)
