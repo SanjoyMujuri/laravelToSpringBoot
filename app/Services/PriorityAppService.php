@@ -246,7 +246,9 @@ class PriorityAppService
                         'epic_no', fm.epic_no,
                         'gender', fm.gender,
                         'date_of_birth', fm.date_of_birth,
-                        'is_hof', fm.is_hof
+                        'is_hof', fm.is_hof,
+                        'next_level_role_id', fm.next_level_role_id,
+                        'application_status', fm.application_status
                     ) ORDER BY fm.is_hof DESC, fm.id ASC
                 ) AS members_json
             FROM dbt_apy.family_members fm

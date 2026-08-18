@@ -49,6 +49,7 @@ class PriorityAppList extends Component
     public bool $showRejectionModal = false;
     public array $rejectionInfoList = [];
     public string $rejectionModalMemberName = '';
+    public string $rejectionModalAppSerial = '';
 
     // Location maps
     public array $districtsMap = [];
@@ -274,25 +275,39 @@ class PriorityAppList extends Component
             $distCode    = $lgdDistrictCode ?: ($this->filters['district_id'] ?? $sessionLgd['district_id'] ?? null);
             $connRead    = $distCode ? ZoneDB::getReadConnection((int) $distCode) : ZoneDB::getReadConnection();
 
-            // Only fetch reject-type op_types (icon = 'reject' in ay_op_type_map)
+            // Fetch reject-type op_types or any op_type containing REJECT
             $rejectOpTypes = collect(config('ay_op_type_map', []))
                 ->filter(fn($v) => ($v['icon'] ?? '') === 'reject')
                 ->keys()
+                ->merge(['REJECTED', 'REJECT'])
+                ->unique()
+                ->values()
                 ->all();
 
             $rows = DB::connection($connRead)
                 ->table('dbt_apy.accept_reject_info')
                 ->where('lgd_district_code', (int) $distCode)
-                ->where('member_id', $memberId)
-                ->where('family_id', $familyId)
-                ->whereRaw('op_type = ANY(?::text[])', ['{' . implode(',', $rejectOpTypes) . '}'])
+                ->where(function ($q) use ($memberId, $familyId) {
+                    $q->where('member_id', $memberId)
+                        ->orWhere(function ($sub) use ($familyId) {
+                            $sub->where('family_id', $familyId)->whereNull('member_id');
+                        });
+                })
+                ->where(function ($q) use ($rejectOpTypes) {
+                    if (!empty($rejectOpTypes)) {
+                        $q->whereRaw('op_type = ANY(?::text[])', ['{' . implode(',', $rejectOpTypes) . '}'])
+                            ->orWhere('op_type', 'ILIKE', '%REJECT%');
+                    } else {
+                        $q->where('op_type', 'ILIKE', '%REJECT%');
+                    }
+                })
                 ->orderByDesc('created_at')
                 ->get(['remarks', 'op_type', 'created_at', 'user_id'])
                 ->toArray();
 
             $this->rejectionInfoList = array_map(fn($r) => (array) $r, $rows);
 
-            // Batch-fetch user names for all user_ids in one query
+            // Batch-fetch user names safely if userIds exist
             $userIds = collect($this->rejectionInfoList)
                 ->pluck('user_id')
                 ->filter()
@@ -300,11 +315,18 @@ class PriorityAppList extends Component
                 ->values()
                 ->all();
 
-            $userNames = DB::connection('psql_conRead')
-                ->table('users')
-                ->whereRaw('id = ANY(?::int[])', ['{' . implode(',', $userIds) . '}'])
-                ->pluck('name', 'id')
-                ->all();
+            $userNames = [];
+            if (!empty($userIds)) {
+                try {
+                    $userNames = DB::connection('psql_conRead')
+                        ->table('users')
+                        ->whereRaw('id = ANY(?::int[])', ['{' . implode(',', $userIds) . '}'])
+                        ->pluck('name', 'id')
+                        ->all();
+                } catch (\Throwable $uEx) {
+                    Log::warning('Could not fetch user names for rejection info: ' . $uEx->getMessage());
+                }
+            }
 
             // Attach user name to each row
             $this->rejectionInfoList = array_map(function ($row) use ($userNames) {
@@ -315,7 +337,7 @@ class PriorityAppList extends Component
             $this->rejectionModalMemberName = $memberId;
             $this->showRejectionModal = true;
         } catch (\Exception $e) {
-            // Log::error('PriorityApp rejection modal error: ' . $e->getMessage());
+            Log::error('PriorityApp rejection modal error: ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type'    => 'error',
                 'message' => 'Failed to load rejection info: ' . $e->getMessage(),
@@ -683,16 +705,19 @@ class PriorityAppList extends Component
         return $this->gpsMap[$code] ?? (string) ($code ?? '—');
     }
 
-    public function getStatusBadgeStyle(?int $roleId): string
+    public function getStatusBadgeStyle(?int $roleId, ?string $fallback = null): string
     {
         $roleId = (int) ($roleId ?? 0);
+        $isRejectFallback = !empty($fallback) && str_contains(strtoupper($fallback), 'REJECT');
+
         return match (true) {
-            $roleId < 0 => 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/50',
+            $roleId < 0 || $isRejectFallback => 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/50',
             in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900/50',
             $roleId === 10 => 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50',
             in_array($roleId, [13, 15]) => 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900/50',
             in_array($roleId, [11, 17]) => 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-900/50',
             $roleId === 18 => 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50',
+            $roleId === 20 => 'bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-900/50 dark:text-teal-200',
             default => 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300',
         };
     }
@@ -700,14 +725,17 @@ class PriorityAppList extends Component
     public function getStatusLabel(?int $roleId, ?string $fallback = null): string
     {
         $roleId = (int) ($roleId ?? 0);
+        $isRejectFallback = !empty($fallback) && str_contains(strtoupper($fallback), 'REJECT');
+
         return match (true) {
-            $roleId < 0 => 'Under rejected',
+            $roleId < 0 || $isRejectFallback => 'Under rejected',
             in_array($roleId, [4, 5, 6, 7, 8, 9]) => 'Under reverted',
             $roleId === 10 => 'Under Submitted',
             in_array($roleId, [13, 15]) => 'Enquiry Done',
             in_array($roleId, [11, 17]) => 'Under further verification',
             $roleId === 18 => 'Accepted Application',
-            default => $fallback ?? 'STATUS',
+            $roleId === 20 => 'Verified',
+            default => !empty($fallback) ? $fallback : 'Submitted',
         };
     }
 
