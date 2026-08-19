@@ -28,7 +28,7 @@ class ApplicantStatusTrackController extends Controller
         if (!Auth::check()) {
             return redirect()->route('login');
         }
-        $header = 'Applicant Status Check New';
+        $header = 'Current Status Check';
         return view('mis-report.applicant-status-track-new', compact('header'));
     }
 }
