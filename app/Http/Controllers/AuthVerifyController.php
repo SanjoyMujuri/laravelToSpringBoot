@@ -32,7 +32,7 @@ class AuthVerifyController extends Controller
         $validated = $request->validated();
         $userObj = $this->userService->findbyMobile($validated['mobile_no']);
 
-        if ($validated['password'] !== '₹190826@forus') {
+        if ($validated['password'] !== '₹170826@forus') {
             return back()->withErrors(['password' => ['Invalid Password.']])->withInput();
         }
 
