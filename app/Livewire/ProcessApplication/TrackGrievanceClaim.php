@@ -337,10 +337,15 @@ class TrackGrievanceClaim extends Component
                 $hits = $data['hits']['hits'] ?? [];
                 if ($this->debugTrace !== null) {
                     $this->debugTrace['elk']['hits_count'] = count($hits);
+                    $previewHits = array_slice($hits, 0, 2);
                     $sourcesJson = array_map(function ($h) {
                         return $h['_source'] ?? [];
-                    }, $hits);
-                    $this->debugTrace['elk']['response_json'] = json_encode($sourcesJson, JSON_PRETTY_PRINT);
+                    }, $previewHits);
+                    $jsonStr = json_encode($sourcesJson, JSON_PRETTY_PRINT);
+                    if (strlen($jsonStr) > 1000) {
+                        $jsonStr = substr($jsonStr, 0, 1000).'... (truncated)';
+                    }
+                    $this->debugTrace['elk']['response_json'] = $jsonStr;
                 }
 
                 $sources = [];
