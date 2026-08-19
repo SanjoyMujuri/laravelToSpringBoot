@@ -381,7 +381,7 @@ class TrackGrievanceClaim extends Component
                 ->select([
                     'cc.app_serial',
                     'cc.family_id',
-                    'cc.member_id',
+                    'cc.id as member_id',
                     'cc.head_of_family_id',
                     'cc.member_name',
                     'cc.mobile_no',
