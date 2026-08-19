@@ -584,7 +584,7 @@ class MenuHelper
                 'permission' => 'canGrievanceClaimManagement',
                 'children' => [
                     [
-                        'label' => 'Track Grievance / Claim',
+                        'label' => 'Grievance / Claim',
                         'route' => 'grievance-claim-track',
                         'permission' => 'canGrievanceClaimTrack',
                         'icon' => $icons['child_doc'],
