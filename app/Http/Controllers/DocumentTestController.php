@@ -50,10 +50,10 @@ class DocumentTestController extends Controller
         }
 
         // Retrieve values from session
-        $districtId       = session('dt_district_id');
-        $mobileNo         = session('dt_mobile_no');
-        $familyMemberId   = session('dt_family_member_id');
-        $responseId       = null;
+        $districtId = session('dt_district_id');
+        $mobileNo = session('dt_mobile_no');
+        $familyMemberId = session('dt_family_member_id');
+        $responseId = null;
 
         // Fetch all active districts for the dropdown
         $districts = collect();
@@ -63,7 +63,7 @@ class DocumentTestController extends Controller
             $errorMsg = "Main DB connection failed: " . $e->getMessage();
             session()->flash('error', $errorMsg);
             session()->flash('toastr', [
-                'type'    => 'error',
+                'type' => 'error',
                 'message' => $errorMsg,
             ]);
         }
@@ -77,7 +77,7 @@ class DocumentTestController extends Controller
                 $selectedDistrict = \App\Models\District::find($districtId);
             } catch (\Throwable $e) {
                 if ($districtId == 318) {
-                    $selectedDistrict = (object)['id' => 318, 'name' => 'MEDINIPUR WEST', 'lgd_code' => 318];
+                    $selectedDistrict = (object) ['id' => 318, 'name' => 'MEDINIPUR WEST', 'lgd_code' => 318];
                 }
             }
 
@@ -89,7 +89,7 @@ class DocumentTestController extends Controller
                     $errorMsg = "Could not resolve zone connection for district ID: {$districtId}. Error: " . $e->getMessage();
                     session()->flash('error', $errorMsg);
                     session()->flash('toastr', [
-                        'type'    => 'error',
+                        'type' => 'error',
                         'message' => $errorMsg,
                     ]);
                 }
@@ -107,9 +107,9 @@ class DocumentTestController extends Controller
 
         // ── Fetch documents for the selected family_member_id ──
         $matchedMembers = [];
-        $documents   = [];
+        $documents = [];
         $membersList = [];
-        $familyId    = null;
+        $familyId = null;
 
         if ($lgdDistrictCode) {
             try {
@@ -168,9 +168,9 @@ class DocumentTestController extends Controller
                                 $documents[] = [
                                     'doc_type_id' => $doc->doc_type_id,
                                     'response_id' => $doc->response_id,
-                                    'doc_name'    => $docName,
-                                    'view_url'    => route('document-tester.view', ['response_id' => $doc->response_id]),
-                                    'created_at'  => $doc->created_at,
+                                    'doc_name' => $docName,
+                                    'view_url' => route('document-tester.view', ['response_id' => $doc->response_id]),
+                                    'created_at' => $doc->created_at,
                                 ];
                             }
                         }
@@ -184,26 +184,169 @@ class DocumentTestController extends Controller
         }
 
         return view('document-tester', [
-            'responseId'      => $responseId,
-            'districtId'      => $districtId,
-            'mobileNo'        => $mobileNo,
-            'familyMemberId'  => $familyMemberId,
+            'responseId' => $responseId,
+            'districtId' => $districtId,
+            'mobileNo' => $mobileNo,
+            'familyMemberId' => $familyMemberId,
             'lgdDistrictCode' => $lgdDistrictCode,
-            'documents'       => $documents,
-            'membersList'     => $membersList,
-            'familyId'        => $familyId,
-            'docMasterMap'    => $docMasterMap,
-            'districts'       => $districts,
-            'matchedMembers'  => $matchedMembers,
+            'documents' => $documents,
+            'membersList' => $membersList,
+            'familyId' => $familyId,
+            'docMasterMap' => $docMasterMap,
+            'districts' => $districts,
+            'matchedMembers' => $matchedMembers,
         ]);
+    }
+
+    /**
+     * Dedicated page to look up and view a document from dbt_apy.family_member_documents
+     * by response_id only.
+     * Route: GET /document-response-viewer
+     *
+     * @param Request $request
+     */
+    public function viewByResponseId(Request $request)
+    {
+        $responseId = trim($request->query('response_id', ''));
+
+        // Load document master JSON for type names
+        $documentMasterPath = public_path('js/document-master.json');
+        $documentMaster = [];
+        if (file_exists($documentMasterPath)) {
+            $documentMaster = json_decode(file_get_contents($documentMasterPath), true) ?? [];
+        }
+        $docMasterMap = collect($documentMaster)->keyBy('doc_type_id')->toArray();
+
+        $searched = !empty($responseId);
+        $result   = null;
+
+        if ($searched) {
+            $result = $this->findDocumentByResponseId($responseId, $docMasterMap);
+        }
+
+        return view('document-response-viewer', [
+            'responseId' => $responseId,
+            'searched'   => $searched,
+            'result'     => $result,
+        ]);
+    }
+
+    /**
+     * Search dbt_apy.family_member_documents across database zone connections using only response_id.
+     *
+     * @param string $responseId
+     * @param array $docMasterMap
+     * @return array|null
+     */
+    public function findDocumentByResponseId(string $responseId, array $docMasterMap = []): ?array
+    {
+        $responseId = trim($responseId);
+        if (empty($responseId)) {
+            return null;
+        }
+
+        // Build list of candidate connections across active zones and default DB
+        $candidateConnections = [];
+        $zones = config('zone_database.zones', []);
+        foreach ($zones as $zone) {
+            if (!empty($zone['zone_read'])) {
+                $candidateConnections[] = $zone['zone_read'];
+            }
+        }
+        $candidateConnections = array_unique(array_merge($candidateConnections, [
+            'zone1_read',
+            'zone2_read',
+            config('database.default', 'pgsql'),
+        ]));
+
+        foreach ($candidateConnections as $connName) {
+            try {
+                $docRow = DB::connection($connName)->table('dbt_apy.family_member_documents')
+                    ->where('response_id', $responseId)
+                    ->first();
+
+                if ($docRow) {
+                    $memberRow = null;
+                    if (!empty($docRow->family_member_id)) {
+                        try {
+                            $memberQuery = DB::connection($connName)->table('dbt_apy.family_members')
+                                ->where('id', $docRow->family_member_id);
+                            if (!empty($docRow->lgd_district_code)) {
+                                $memberQuery->where('lgd_district_code', $docRow->lgd_district_code);
+                            }
+                            $memberRow = $memberQuery->first();
+                        } catch (\Throwable $e) {
+                            // ignore member lookup error
+                        }
+                    }
+
+                    $familyRow = null;
+                    if ($memberRow && !empty($memberRow->family_id)) {
+                        try {
+                            $familyQuery = DB::connection($connName)->table('dbt_apy.families')
+                                ->where('family_id', $memberRow->family_id);
+                            if (!empty($docRow->lgd_district_code)) {
+                                $familyQuery->where('lgd_district_code', $docRow->lgd_district_code);
+                            }
+                            $familyRow = $familyQuery->first();
+                        } catch (\Throwable $e) {
+                            // ignore family lookup error
+                        }
+                    }
+
+                    $district = null;
+                    $districtName = null;
+                    if (!empty($docRow->lgd_district_code)) {
+                        try {
+                            $district = \App\Models\District::where('lgd_code', $docRow->lgd_district_code)->first();
+                            $districtName = $district ? $district->name : ('LGD ' . $docRow->lgd_district_code);
+                        } catch (\Throwable $e) {
+                            $districtName = 'LGD ' . $docRow->lgd_district_code;
+                        }
+                    }
+
+                    $docTypeId = $docRow->doc_type_id ?? null;
+                    $docName = $docMasterMap[$docTypeId]['doc_name'] ?? ($docTypeId ? "Document Type {$docTypeId}" : 'Unknown Document');
+
+                    return [
+                        'found'             => true,
+                        'connection'        => $connName,
+                        'document'          => $docRow,
+                        'member'            => $memberRow,
+                        'family'            => $familyRow,
+                        'district'          => $district,
+                        'doc_name'          => $docName,
+                        'district_name'     => $districtName ?? 'N/A',
+                        'response_id'       => $responseId,
+                        'doc_type_id'       => $docTypeId,
+                        'family_member_id'  => $docRow->family_member_id ?? null,
+                        'member_name'       => $memberRow->member_name ?? 'N/A',
+                        'is_hof'            => (bool)($memberRow->is_hof ?? false),
+                        'family_serial'     => $memberRow->family_serial ?? null,
+                        'family_id'         => $memberRow->family_id ?? ($familyRow->family_id ?? 'N/A'),
+                        'mobile_no'         => $memberRow->mobile_no ?? 'N/A',
+                        'lgd_district_code' => $docRow->lgd_district_code ?? null,
+                        'created_at'        => $docRow->created_at ?? null,
+                        'updated_at'        => $docRow->updated_at ?? null,
+                        'created_by'        => $docRow->created_by ?? null,
+                        'is_deleted'        => (bool)($docRow->is_deleted ?? false),
+                        'view_url'          => route('document-tester.view', ['response_id' => $responseId]),
+                    ];
+                }
+            } catch (\Throwable $e) {
+                // Connection or query failed on this connection, try next
+                continue;
+            }
+        }
+
+        return null;
     }
 
     /**
      * Stream / view a document by its response_id (document storage ID).
      * Route: GET /document-tester/view/{response_id}
      *
-     * This method does NOT perform the district-level access check that the
-     * production viewDocument() does, making it suitable for quick dev testing.
+     * This method fetches the document from the document service and streams it inline.
      */
     public function viewDocument($responseId)
     {
@@ -215,8 +358,25 @@ class DocumentTestController extends Controller
                 $fileData    = $response->body();
                 $contentType = $response->header('Content-Type');
                 $typeString  = is_array($contentType)
-                    ? ($contentType[0] ?? 'application/octet-stream')
-                    : ($contentType ?? 'application/octet-stream');
+                    ? ($contentType[0] ?? '')
+                    : ($contentType ?? '');
+
+                // Magic byte detection if content-type is generic or missing
+                if (empty($typeString) || str_contains($typeString, 'octet-stream') || str_contains($typeString, 'text/plain')) {
+                    if (str_starts_with($fileData, '%PDF-')) {
+                        $typeString = 'application/pdf';
+                    } elseif (str_starts_with($fileData, "\xFF\xD8\xFF")) {
+                        $typeString = 'image/jpeg';
+                    } elseif (str_starts_with($fileData, "\x89PNG\x0D\x0A\x1A\x0A")) {
+                        $typeString = 'image/png';
+                    } elseif (str_starts_with($fileData, 'GIF87a') || str_starts_with($fileData, 'GIF89a')) {
+                        $typeString = 'image/gif';
+                    } elseif (str_starts_with($fileData, 'RIFF') && substr($fileData, 8, 4) === 'WEBP') {
+                        $typeString = 'image/webp';
+                    } else {
+                        $typeString = 'application/pdf';
+                    }
+                }
 
                 return response($fileData, 200)
                     ->header('Content-Type', $typeString)
@@ -224,15 +384,11 @@ class DocumentTestController extends Controller
             }
 
             return response()->json([
-                'error'     => 'Document not found or inaccessible.',
+                'error'     => 'Document not found or inaccessible in Document Storage.',
                 'http_code' => $response->status(),
             ], 404);
         } catch (\Throwable $e) {
             session()->flash('error', $e->getMessage());
-            // Log::error('DocumentTestController::viewDocument failed', [
-            //     'response_id' => $responseId,
-            //     'error'       => $e->getMessage(),
-            // ]);
 
             return response()->json([
                 'error'   => 'Failed to fetch document.',
@@ -279,7 +435,7 @@ class DocumentTestController extends Controller
         try {
             $conn = \App\Facades\ZoneDB::getWriteConnection($selectedDistrict->id);
         } catch (\Throwable $e) {
-            
+
             // Log::error("Could not resolve write connection for district ID: {$districtId}. Error: " . $e->getMessage());
             return back()->with('error', 'Failed to resolve database connection for writing.');
         }
@@ -328,7 +484,7 @@ class DocumentTestController extends Controller
             $exists = DB::connection($conn)->table('dbt_apy.family_member_documents')
                 ->where('family_member_id', $familyMemberId)
                 ->where('lgd_district_code', $lgdDistrictCode)
-                ->where('doc_type_id', (string)$docTypeId)
+                ->where('doc_type_id', (string) $docTypeId)
                 ->where('is_deleted', false)
                 ->exists();
 
@@ -337,7 +493,7 @@ class DocumentTestController extends Controller
                 DB::connection($conn)->table('dbt_apy.family_member_documents')
                     ->where('family_member_id', $familyMemberId)
                     ->where('lgd_district_code', $lgdDistrictCode)
-                    ->where('doc_type_id', (string)$docTypeId)
+                    ->where('doc_type_id', (string) $docTypeId)
                     ->where('is_deleted', false)
                     ->update([
                         'response_id' => $responseId
@@ -347,7 +503,7 @@ class DocumentTestController extends Controller
                 $insertData = [
                     'family_member_id' => $familyMemberId,
                     'lgd_district_code' => $lgdDistrictCode,
-                    'doc_type_id' => (string)$docTypeId,
+                    'doc_type_id' => (string) $docTypeId,
                     'response_id' => $responseId,
                     'is_deleted' => false,
                     'created_at' => $now,

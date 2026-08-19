@@ -1,11 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document Tester — Dev Tool</title>
     <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
         body {
             background: #0f172a;
@@ -21,6 +28,7 @@
             gap: 1rem;
             margin-bottom: 2rem;
         }
+
         .header-badge {
             background: linear-gradient(135deg, #f97316, #ea580c);
             color: #fff;
@@ -31,6 +39,7 @@
             border-radius: 999px;
             text-transform: uppercase;
         }
+
         .header h1 {
             font-size: 1.5rem;
             font-weight: 700;
@@ -47,6 +56,7 @@
             padding: 1.5rem;
             margin-bottom: 1.5rem;
         }
+
         .card-title {
             font-size: 0.875rem;
             font-weight: 600;
@@ -58,6 +68,7 @@
             align-items: center;
             gap: 0.5rem;
         }
+
         .card-title span.dot {
             width: 8px;
             height: 8px;
@@ -72,12 +83,19 @@
             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 1rem;
         }
-        .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
         .form-group label {
             font-size: 0.8rem;
             font-weight: 500;
             color: #94a3b8;
         }
+
         .form-group input,
         .form-group select {
             background: #0f172a;
@@ -91,12 +109,16 @@
             outline: none;
             width: 100%;
         }
+
         .form-group input:focus,
         .form-group select:focus {
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
-        .form-group select option { background: #1e293b; }
+
+        .form-group select option {
+            background: #1e293b;
+        }
 
         /* ── Buttons ── */
         .btn {
@@ -112,32 +134,63 @@
             transition: all 0.18s;
             text-decoration: none;
         }
+
         .btn-primary {
             background: linear-gradient(135deg, #3b82f6, #2563eb);
             color: #fff;
         }
-        .btn-primary:hover { background: linear-gradient(135deg, #60a5fa, #3b82f6); transform: translateY(-1px); }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            transform: translateY(-1px);
+        }
+
         .btn-success {
             background: linear-gradient(135deg, #22c55e, #16a34a);
             color: #fff;
         }
-        .btn-success:hover { background: linear-gradient(135deg, #4ade80, #22c55e); transform: translateY(-1px); }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #4ade80, #22c55e);
+            transform: translateY(-1px);
+        }
+
         .btn-outline {
             background: transparent;
             color: #94a3b8;
             border: 1px solid #334155;
         }
-        .btn-outline:hover { color: #e2e8f0; border-color: #64748b; }
-        .btn-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+
+        .btn-outline:hover {
+            color: #e2e8f0;
+            border-color: #64748b;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
 
         /* ── Divider ── */
-        .divider { border: none; border-top: 1px solid #334155; margin: 1.25rem 0; }
+        .divider {
+            border: none;
+            border-top: 1px solid #334155;
+            margin: 1.25rem 0;
+        }
 
         /* ── Document Table ── */
-        .doc-table { width: 100%; border-collapse: collapse; }
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
         .doc-table thead tr {
             background: #0f172a;
         }
+
         .doc-table th {
             font-size: 0.75rem;
             font-weight: 600;
@@ -148,14 +201,21 @@
             text-align: left;
             border-bottom: 1px solid #334155;
         }
+
         .doc-table td {
             padding: 0.85rem 1rem;
             border-bottom: 1px solid #1e293b;
             font-size: 0.875rem;
             vertical-align: middle;
         }
-        .doc-table tbody tr { transition: background 0.15s; }
-        .doc-table tbody tr:hover { background: #1e293b; }
+
+        .doc-table tbody tr {
+            transition: background 0.15s;
+        }
+
+        .doc-table tbody tr:hover {
+            background: #1e293b;
+        }
 
         .badge {
             display: inline-block;
@@ -164,8 +224,16 @@
             font-size: 0.7rem;
             font-weight: 600;
         }
-        .badge-blue { background: rgba(59,130,246,0.15); color: #93c5fd; }
-        .badge-green { background: rgba(34,197,94,0.15); color: #86efac; }
+
+        .badge-blue {
+            background: rgba(59, 130, 246, 0.15);
+            color: #93c5fd;
+        }
+
+        .badge-green {
+            background: rgba(34, 197, 94, 0.15);
+            color: #86efac;
+        }
 
         .response-id {
             font-family: 'Courier New', monospace;
@@ -193,8 +261,15 @@
             padding: 3rem 1rem;
             color: #475569;
         }
-        .empty-state .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
-        .empty-state p { font-size: 0.9rem; }
+
+        .empty-state .icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .empty-state p {
+            font-size: 0.9rem;
+        }
 
         /* ── Alert ── */
         .alert {
@@ -206,12 +281,31 @@
             gap: 0.65rem;
             margin-bottom: 1rem;
         }
-        .alert-warning { background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.25); color: #fde68a; }
-        .alert-info    { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25); color: #bfdbfe; }
+
+        .alert-warning {
+            background: rgba(234, 179, 8, 0.1);
+            border: 1px solid rgba(234, 179, 8, 0.25);
+            color: #fde68a;
+        }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            color: #bfdbfe;
+        }
 
         /* ── Two-col layout ── */
-        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-        @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
 
         /* ── Quick test box ── */
         .quick-box {
@@ -220,6 +314,7 @@
             padding: 1.1rem;
             background: #0f172a;
         }
+
         .quick-box-label {
             font-size: 0.75rem;
             font-weight: 600;
@@ -230,191 +325,195 @@
         }
     </style>
 </head>
+
 <body>
 
-<!-- ── Header ── -->
-<div class="header">
-    <span class="header-badge">Dev Tool</span>
-    <h1>Document Tester</h1>
-</div>
-
-<div class="alert alert-warning">
-    ⚠️ This page is for development/testing only. It should be removed or protected before production deployment.
-</div>
-
-@if(session('success'))
-    <div class="alert alert-info" style="background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25); color: #86efac; margin-bottom: 1rem;">
-        ✅ {{ session('success') }}
+    <!-- ── Header ── -->
+    <div class="header">
+        <span class="header-badge">Dev Tool</span>
+        <h1>Document Tester</h1>
     </div>
-@endif
 
-@if(session('error'))
-    <div class="alert alert-warning" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #fca5a5; margin-bottom: 1rem;">
-        ❌ {{ session('error') }}
+    <div class="alert alert-warning">
+        ⚠️ This page is for development/testing only. It should be removed or protected before production deployment.
     </div>
-@endif
 
-<!-- ══════════════════════════════════════════════════
+    @if(session('success'))
+        <div class="alert alert-info"
+            style="background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25); color: #86efac; margin-bottom: 1rem;">
+            ✅ {{ session('success') }}
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-warning"
+            style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #fca5a5; margin-bottom: 1rem;">
+            ❌ {{ session('error') }}
+        </div>
+    @endif
+
+    <!-- ══════════════════════════════════════════════════
      SECTION: Browse documents by family member
      ══════════════════════════════════════════════════ -->
-<div class="card">
-    <div class="card-title"><span class="dot" style="background:#8b5cf6"></span> Browse Documents by Family Member</div>
+    <div class="card">
+        <div class="card-title"><span class="dot" style="background:#8b5cf6"></span> Browse Documents by Family Member
+        </div>
 
-    <form method="GET" action="{{ route('document-tester.index') }}" id="member-form">
-        <div class="form-grid">
-            <div class="form-group">
-                <label>District</label>
-                <select name="district_id" id="district_id" required>
-                    <option value="">-- Select District --</option>
-                    @foreach($districts as $d)
-                        <option value="{{ $d->id }}" {{ $d->id == $districtId ? 'selected' : '' }}>
-                            {{ $d->name }} (LGD: {{ $d->lgd_code }})
+        <form method="GET" action="{{ route('document-tester.index') }}" id="member-form">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>District</label>
+                    <select name="district_id" id="district_id" required>
+                        <option value="">-- Select District --</option>
+                        @foreach($districts as $d)
+                            <option value="{{ $d->id }}" {{ $d->id == $districtId ? 'selected' : '' }}>
+                                {{ $d->name }} (LGD: {{ $d->lgd_code }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Mobile Number</label>
+                    <input type="text" name="mobile_no" id="mobile_no" value="{{ $mobileNo }}"
+                        placeholder="Enter 10-digit mobile number" />
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" class="btn btn-primary">🔎 Load Documents</button>
+                @if($familyMemberId || $mobileNo || $districtId)
+                    <a href="{{ route('document-tester.index', ['clear' => 1]) }}" class="btn btn-outline">✕ Clear</a>
+                @endif
+            </div>
+        </form>
+
+        {{-- ── Matched Members by Mobile No ── --}}
+        @if(!empty($matchedMembers))
+            <hr class="divider">
+            <div style="margin-bottom: 1rem;">
+                <div class="card-title" style="margin-bottom: 0.5rem;"><span class="dot" style="background:#3b82f6"></span>
+                    Family Members found with Mobile No: {{ $mobileNo }}</div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    @foreach($matchedMembers as $member)
+                        <a href="{{ route('document-tester.index', ['family_member_id' => $member->id]) }}"
+                            class="btn {{ $member->id === $familyMemberId ? 'btn-primary' : 'btn-outline' }}"
+                            style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                            {{ $member->member_name }} {{ $member->is_hof ? '(HoF)' : '' }} - Family Serial:
+                            #{{ $member->family_serial }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        {{-- ── Dropdown: Switch member within same family ── --}}
+        @if(!empty($membersList))
+            <hr class="divider">
+            <div class="form-group" style="max-width: 420px;">
+                <label>Switch Member (same family)</label>
+                <select id="member-switcher" onchange="switchMember(this.value)">
+                    @foreach($membersList as $m)
+                        <option value="{{ $m->id }}" {{ $m->id === $familyMemberId ? 'selected' : '' }}>
+                            #{{ $m->family_serial ?? '?' }} — {{ $m->member_name }}
+                            {{ $m->is_hof ? '(HoF)' : '' }}
                         </option>
                     @endforeach
                 </select>
             </div>
-            <div class="form-group">
-                <label>Mobile Number</label>
-                <input type="text" name="mobile_no"
-                       id="mobile_no"
-                       value="{{ $mobileNo }}"
-                       placeholder="Enter 10-digit mobile number" />
-            </div>
-        </div>
-
-        <div class="btn-row">
-            <button type="submit" class="btn btn-primary">🔎 Load Documents</button>
-            @if($familyMemberId || $mobileNo || $districtId)
-                <a href="{{ route('document-tester.index', ['clear' => 1]) }}" class="btn btn-outline">✕ Clear</a>
-            @endif
-        </div>
-    </form>
-
-    {{-- ── Matched Members by Mobile No ── --}}
-    @if(!empty($matchedMembers))
-        <hr class="divider">
-        <div style="margin-bottom: 1rem;">
-            <div class="card-title" style="margin-bottom: 0.5rem;"><span class="dot" style="background:#3b82f6"></span> Family Members found with Mobile No: {{ $mobileNo }}</div>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                @foreach($matchedMembers as $member)
-                    <a href="{{ route('document-tester.index', ['family_member_id' => $member->id]) }}" 
-                       class="btn {{ $member->id === $familyMemberId ? 'btn-primary' : 'btn-outline' }}"
-                       style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
-                       {{ $member->member_name }} {{ $member->is_hof ? '(HoF)' : '' }} - Family Serial: #{{ $member->family_serial }}
-                    </a>
-                @endforeach
-            </div>
-        </div>
-    @endif
-
-    {{-- ── Dropdown: Switch member within same family ── --}}
-    @if(!empty($membersList))
-        <hr class="divider">
-        <div class="form-group" style="max-width: 420px;">
-            <label>Switch Member (same family)</label>
-            <select id="member-switcher" onchange="switchMember(this.value)">
-                @foreach($membersList as $m)
-                    <option value="{{ $m->id }}"
-                        {{ $m->id === $familyMemberId ? 'selected' : '' }}>
-                        #{{ $m->family_serial ?? '?' }} — {{ $m->member_name }}
-                        {{ $m->is_hof ? '(HoF)' : '' }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
-    @endif
-
-    {{-- ── Documents Table ── --}}
-    @if($familyMemberId)
-        <hr class="divider">
-
-        @if(empty($documents))
-            <div class="empty-state">
-                <div class="icon">📂</div>
-                <p>No documents found for this family member.</p>
-            </div>
-        @else
-            <div class="alert alert-info" style="margin-bottom:1rem;">
-                ✅ Found <strong>{{ count($documents) }}</strong> document(s) for this family member.
-            </div>
-
-            <div style="overflow-x:auto;">
-                <table class="doc-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Document Type</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($documents as $i => $doc)
-                            <tr>
-                                <td>{{ $i + 1 }}</td>
-                                <td>
-                                    <span class="badge badge-blue">{{ $doc['doc_name'] }}</span>
-                                </td>
-                                <td>
-                                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                                        {{-- Open in new tab --}}
-                                        <a href="{{ $doc['view_url'] }}"
-                                           target="_blank"
-                                           class="btn btn-success"
-                                           style="padding:0.35rem 0.8rem;font-size:0.78rem;">
-                                            👁 View
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
         @endif
 
-        <hr class="divider">
-        <div style="margin-top: 1.5rem;">
-            <div class="card-title" style="margin-bottom: 0.5rem;"><span class="dot" style="background:#22c55e"></span> Upload New Document</div>
-            <form action="{{ route('document-tester.upload') }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                <input type="hidden" name="district_id" value="{{ $districtId }}">
-                <input type="hidden" name="family_member_id" value="{{ $familyMemberId }}">
-                
-                <div class="form-grid" style="margin-top: 1rem;">
-                    <div class="form-group">
-                        <label>Document Type</label>
-                        <select name="doc_type_id" required>
-                            <option value="">-- Select Document Type --</option>
-                            @foreach($docMasterMap as $typeId => $type)
-                                <option value="{{ $typeId }}">{{ $type['doc_name'] ?? 'Type '.$typeId }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Select File (PDF, JPEG, JPG, PNG)</label>
-                        <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required style="padding: 0.45rem 0.85rem;" />
-                    </div>
-                </div>
-                
-                <div class="btn-row">
-                    <button type="submit" class="btn btn-success">📤 Upload & Save</button>
-                </div>
-            </form>
-        </div>
-    @endif
-</div>
+        {{-- ── Documents Table ── --}}
+        @if($familyMemberId)
+            <hr class="divider">
 
-<script>
-/**
- * When the user picks a different member from the dropdown,
- * reload the page preserving other query parameters.
- */
-function switchMember(memberId) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('family_member_id', memberId);
-    window.location.href = url.toString();
-}
-</script>
+            @if(empty($documents))
+                <div class="empty-state">
+                    <div class="icon">📂</div>
+                    <p>No documents found for this family member.</p>
+                </div>
+            @else
+                <div class="alert alert-info" style="margin-bottom:1rem;">
+                    ✅ Found <strong>{{ count($documents) }}</strong> document(s) for this family member.
+                </div>
+
+                <div style="overflow-x:auto;">
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Document Type</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($documents as $i => $doc)
+                                <tr>
+                                    <td>{{ $i + 1 }}</td>
+                                    <td>
+                                        <span class="badge badge-blue">{{ $doc['doc_name'] }}</span>
+                                    </td>
+                                    <td>
+                                        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                                            {{-- Open in new tab --}}
+                                            <a href="{{ $doc['view_url'] }}" target="_blank" class="btn btn-success"
+                                                style="padding:0.35rem 0.8rem;font-size:0.78rem;">
+                                                👁 View
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
+            <hr class="divider">
+            <div style="margin-top: 1.5rem;">
+                <div class="card-title" style="margin-bottom: 0.5rem;"><span class="dot" style="background:#22c55e"></span>
+                    Upload New Document</div>
+                <form action="{{ route('document-tester.upload') }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="district_id" value="{{ $districtId }}">
+                    <input type="hidden" name="family_member_id" value="{{ $familyMemberId }}">
+
+                    <div class="form-grid" style="margin-top: 1rem;">
+                        <div class="form-group">
+                            <label>Document Type</label>
+                            <select name="doc_type_id" required>
+                                <option value="">-- Select Document Type --</option>
+                                @foreach($docMasterMap as $typeId => $type)
+                                    <option value="{{ $typeId }}">{{ $type['doc_name'] ?? 'Type ' . $typeId }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Select File (PDF, JPEG, JPG, PNG)</label>
+                            <input type="file" name="document_file" accept=".pdf,.jpg,.jpeg,.png" required
+                                style="padding: 0.45rem 0.85rem;" />
+                        </div>
+                    </div>
+
+                    <div class="btn-row">
+                        <button type="submit" class="btn btn-success">📤 Upload & Save</button>
+                    </div>
+                </form>
+            </div>
+        @endif
+    </div>
+
+    <script>
+        /**
+         * When the user picks a different member from the dropdown,
+         * reload the page preserving other query parameters.
+         */
+        function switchMember(memberId) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('family_member_id', memberId);
+            window.location.href = url.toString();
+        }
+    </script>
 
 </body>
+
 </html>
