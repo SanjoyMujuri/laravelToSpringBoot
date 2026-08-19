@@ -818,7 +818,7 @@ class TrackGrievanceClaim extends Component
                     'mobile_no' => trim($this->objector_mobile) ?: ((! empty($app['mobile_no']) && $app['mobile_no'] !== 'N/A') ? $app['mobile_no'] : null),
                     'app_serial' => (! empty($app['app_serial']) && $app['app_serial'] !== 'N/A' && is_numeric($app['app_serial'])) ? (int) $app['app_serial'] : null,
                     'family_serial' => (! empty($app['family_serial']) && $app['family_serial'] !== 'N/A' && is_numeric($app['family_serial'])) ? (int) $app['family_serial'] : null,
-                    'create_mode' => 'O',
+                    'create_mode' => 'o',
                     'detail_status' => (isset($app['detail_status']) && is_numeric($app['detail_status'])) ? (int) $app['detail_status'] : null,
                     'claim_reason' => (int) $this->reason_id,
                     'remarks' => trim($this->remarks) ?: null,
@@ -829,6 +829,27 @@ class TrackGrievanceClaim extends Component
                     'created_at' => now(),
                 ];
                 DB::connection($connWrite)->table('dbt_apy.claim')->insert($claimData);
+            }
+
+            if ($documentPath) {
+                $memberId = (! empty($app['member_id']) && $app['member_id'] !== 'N/A') ? $app['member_id'] : null;
+                $districtCode = ! empty($app['lgd_district_code']) ? (int) $app['lgd_district_code'] : (int) $this->selected_district;
+                $docTypeId = $category === 'grievance' ? 124 : 125;
+
+                if ($memberId && $districtCode) {
+                    DB::connection($connWrite)->table('dbt_apy.family_member_documents')->insert([
+                        'family_member_id' => $memberId,
+                        'doc_type_id' => $docTypeId,
+                        'response_id' => $documentPath,
+                        'lgd_district_code' => $districtCode,
+                        'created_at' => now(),
+                        'created_by' => Auth::id(),
+                        'create_mode' => 'o',
+                        'updated_at' => now(),
+                        'updated_by' => Auth::id(),
+                        'is_deleted' => false,
+                    ]);
+                }
             }
 
             DB::commit();
