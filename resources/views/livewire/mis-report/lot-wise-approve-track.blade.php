@@ -126,7 +126,16 @@
                                 </svg>
                                 @endif
                             </span>
-                            <h5 class="text-sm font-bold text-gray-900 dark:text-white {{ !$trackResult['applied'] ? 'opacity-50' : '' }}">Eligible</h5>
+                            <h5 class="text-sm font-bold text-gray-900 dark:text-white {{ !$trackResult['applied'] ? 'opacity-50' : '' }}">
+                                @if(isset($trackResult['bankStatus']) && !in_array($trackResult['bankStatus'], ['0', '00']))
+                                    <span class="text-red-600 dark:text-red-400">Bank Validation Failed</span>
+                                @else
+                                    Eligible
+                                @endif
+                            </h5>
+                            @if(isset($trackResult['bankStatus']) && !in_array($trackResult['bankStatus'], ['0', '00']))
+                                <p class="text-xs text-red-500 dark:text-red-400 font-medium mt-0.5">Bank Validation Failed (Status: {{ $trackResult['bankStatus'] ?? 'N/A' }})</p>
+                            @endif
                             @endif
                         </div>
 
@@ -188,10 +197,25 @@
                         <div class="grid grid-cols-2 gap-y-3 gap-x-4 mb-4">
                             <div>
                                 <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Current Status</span>
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold {{ $trackResult['status'] === 'Bank Validation Failed' ? 'bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800' : 'bg-blue-100 text-blue-800 border border-blue-200' }}">
                                     {{ $trackResult['status'] }}
                                 </span>
                             </div>
+
+                            @if(isset($trackResult['bankStatus']) && $trackResult['bankStatus'] !== null)
+                            <div>
+                                <span class="block text-[10px] text-gray-500 uppercase font-semibold mb-0.5">Bank Validation</span>
+                                @if(!in_array($trackResult['bankStatus'], ['0', '00']))
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800">
+                                        Failed (Status: {{ $trackResult['bankStatus'] }})
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800">
+                                        Passed (Status: {{ $trackResult['bankStatus'] }})
+                                    </span>
+                                @endif
+                            </div>
+                            @endif
 
                             @if(isset($trackResult['priorityAdd']) && $trackResult['priorityAdd'] !== null)
                             <div>
