@@ -227,7 +227,7 @@ class TrackApplicantStatusNew extends Component
 
     protected function queryCrossCheck(string $type, string $value): array
     {
-        dd($type, $value);
+        // dd($type, $value);
         try {
             $query = DB::connection('pgsql')
                 ->table('cross_check.apy_data_prep_07082026_1526 as cc')
