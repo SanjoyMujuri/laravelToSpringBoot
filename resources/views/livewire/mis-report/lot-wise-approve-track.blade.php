@@ -83,7 +83,11 @@
 
                         {{-- Step 2: Eligible --}}
                         <div class="relative pl-6">
-                            @if($trackResult['eligible'])
+                            @if($trackResult['status'] === 'Bank Validation Failed')
+                                <span class="absolute -left-[13px] top-0 flex items-center justify-center w-6 h-6 bg-red-500 text-white rounded-full text-xs font-bold">✕</span>
+                                <h5 class="text-sm font-bold text-red-600">Bank Validation Failed</h5>
+                                <p class="text-xs text-red-500">Bank validation check failed</p>
+                            @elseif($trackResult['eligible'])
                                 <span class="absolute -left-[13px] top-0 flex items-center justify-center w-6 h-6 bg-emerald-500 text-white rounded-full text-xs font-bold">✓</span>
                                 <h5 class="text-sm font-bold text-gray-800">Eligible</h5>
                                 <p class="text-xs text-gray-500">Passed all eligibility checks</p>
@@ -138,10 +142,21 @@
                     <div class="grid grid-cols-2 gap-3 pb-3 border-b border-gray-200">
                         <div>
                             <span class="block text-gray-500 font-medium">Current Status</span>
-                            <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold {{ $trackResult['eligible'] ? 'bg-emerald-100 text-emerald-800' : ($trackResult['status'] === 'Not Eligible' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800') }}">
+                            <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold {{ $trackResult['status'] === 'Bank Validation Failed' || $trackResult['status'] === 'Not Eligible' ? 'bg-red-100 text-red-800' : ($trackResult['eligible'] ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800') }}">
                                 {{ $trackResult['status'] }}
                             </span>
                         </div>
+
+                        @if(isset($trackResult['bankStatus']) && $trackResult['bankStatus'] !== null)
+                        <div>
+                            <span class="block text-gray-500 font-medium">Bank Validation</span>
+                            @if(!in_array($trackResult['bankStatus'], ['0', '00']))
+                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800">Failed</span>
+                            @else
+                                <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800">Passed</span>
+                            @endif
+                        </div>
+                        @endif
 
                         @if(isset($trackResult['priorityAdd']) && $trackResult['priorityAdd'] !== null)
                         <div>
@@ -193,6 +208,15 @@
                             <div><span class="text-gray-500">Mobile:</span> <span class="font-semibold">{{ $trackResult['applicant_details']['mobile_no'] }}</span></div>
                             <div><span class="text-gray-500">EPIC:</span> <span class="font-semibold">{{ $trackResult['applicant_details']['epic_no'] }}</span></div>
                             <div class="col-span-2"><span class="text-gray-500">eKYC:</span> <span class="font-semibold">{{ $trackResult['applicant_details']['ekyc_status'] }}</span></div>
+                        </div>
+                    </div>
+                    @endif
+
+                    @if($trackResult['master_details'])
+                    <div class="pt-3 border-t border-gray-200">
+                        <h5 class="font-bold text-gray-700 mb-2">Master Lot Payload</h5>
+                        <div class="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                            <pre class="text-[11px] text-green-400 font-mono leading-relaxed">{{ json_encode($trackResult['master_details'], JSON_PRETTY_PRINT) }}</pre>
                         </div>
                     </div>
                     @endif
