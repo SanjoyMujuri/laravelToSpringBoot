@@ -118,7 +118,7 @@ class ApproverIndexTable extends Component
     public function boot(): void
     {
         if (empty($this->conn)) {
-            $this->conn = ZoneDB::getWriteConnection();
+            $this->conn = ZoneDB::getReadConnection();
         }
     }
 
@@ -131,7 +131,7 @@ class ApproverIndexTable extends Component
         }
 
         // $this->conn = ZoneDB::getReadConnection();
-        $this->conn = ZoneDB::getWriteConnection();
+        $this->conn = ZoneDB::getReadConnection();
 
         // ── Restore persisted LGD filter (set when user changed the filter) ──
         $saved = session('apy_approver_lgd_filter');
@@ -492,8 +492,8 @@ class ApproverIndexTable extends Component
             );
 
             return view('livewire.ay-priority-process.approver-index-table', [
-                'families'   => $families,
-                'paginator'  => $paginator,
+                'families' => $families,
+                'paginator' => $paginator,
                 'remarksMap' => $remarksMap,
             ]);
         } catch (\Throwable $e) {
@@ -506,8 +506,8 @@ class ApproverIndexTable extends Component
                 ['path' => request()->url(), 'query' => request()->query()]
             );
             return view('livewire.ay-priority-process.approver-index-table', [
-                'families'   => collect(),
-                'paginator'  => $paginator,
+                'families' => collect(),
+                'paginator' => $paginator,
                 'remarksMap' => [],
             ]);
         }
@@ -605,8 +605,8 @@ class ApproverIndexTable extends Component
             }
 
             $rmPlaceholders = implode(',', array_fill(0, count($memberIds), '?'));
-            $districtBind   = [];
-            $districtCond   = '';
+            $districtBind = [];
+            $districtCond = '';
 
             if (!empty($this->district_id)) {
                 $districtCond = 'lgd_district_code = ? AND ';
@@ -629,7 +629,7 @@ class ApproverIndexTable extends Component
                 ORDER BY member_id, created_at DESC
             ";
 
-            $connName = $this->conn ?: ZoneDB::getWriteConnection();
+            $connName = $this->conn ?: ZoneDB::getReadConnection();
             $rmRows = DB::connection($connName)
                 ->select($rmSql, array_merge($districtBind, $memberIds));
 
@@ -661,7 +661,7 @@ class ApproverIndexTable extends Component
 
                 foreach ($userRows as $u) {
                     $userInfoMap[$u->id] = [
-                        'name'   => $u->name ?? '—',
+                        'name' => $u->name ?? '—',
                         'office' => $officeRows[$u->id]->office_name ?? '—',
                     ];
                 }
@@ -670,11 +670,11 @@ class ApproverIndexTable extends Component
             // ── 5. Build final map keyed by member_id ─────────────────────────
             foreach ($rmRows as $rm) {
                 $info = $userInfoMap[$rm->user_id] ?? [];
-                $key  = trim((string) $rm->member_id);
+                $key = trim((string) $rm->member_id);
                 $map[$key] = [
-                    'remarks'    => $rm->remarks,
-                    'user_name'  => $info['name']   ?? '—',
-                    'office'     => $info['office'] ?? '—',
+                    'remarks' => $rm->remarks,
+                    'user_name' => $info['name'] ?? '—',
+                    'office' => $info['office'] ?? '—',
                     'created_at' => $rm->created_at ?? null, // raw timestamp; format in blade
                 ];
             }

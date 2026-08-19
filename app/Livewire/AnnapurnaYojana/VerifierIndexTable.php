@@ -89,14 +89,14 @@ class VerifierIndexTable extends Component
     public function boot(): void
     {
         if (empty($this->conn)) {
-            $this->conn = ZoneDB::getWriteConnection();
+            $this->conn = ZoneDB::getReadConnection();
         }
     }
 
     public function mount()
     {
         // $this->conn = ZoneDB::getReadConnection();
-        $this->conn = ZoneDB::getWriteConnection();
+        $this->conn = ZoneDB::getReadConnection();
 
         // ── Restore persisted LGD filter (set when user changed the filter) ──
         $saved = session('apy_verifier_lgd_filter');

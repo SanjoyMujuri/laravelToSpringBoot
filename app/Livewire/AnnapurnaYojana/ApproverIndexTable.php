@@ -92,7 +92,7 @@ class ApproverIndexTable extends Component
     public function boot(): void
     {
         if (empty($this->conn)) {
-            $this->conn = ZoneDB::getWriteConnection();
+            $this->conn = ZoneDB::getReadConnection();
         }
     }
 
@@ -101,7 +101,7 @@ class ApproverIndexTable extends Component
         $this->canBulkApprove = WorkFlowPermissionHelper::canAYBulkApprove();
 
         // $this->conn = ZoneDB::getReadConnection();
-        $this->conn = ZoneDB::getWriteConnection();
+        $this->conn = ZoneDB::getReadConnection();
 
         // ── Restore persisted LGD filter (set when user changed the filter) ──
         $saved = session('apy_approver_lgd_filter');
