@@ -24,13 +24,15 @@ class TrackGrievanceClaim extends Component
 
     public bool $is_district_disabled = false;
 
-    public $districts = [];
+    public array $districts = [];
 
     public ?array $trackResult = null;
 
     public ?array $debugTrace = null;
 
-    public $reasons = [];
+    public bool $show_debug = false;
+
+    public array $reasons = [];
 
     public string $elk_connection = 'track_application';
 
@@ -596,14 +598,17 @@ class TrackGrievanceClaim extends Component
             $this->modal_type = $type;
 
             $this->objector_name = '';
+            $this->father_name = '';
             $this->objector_mobile = '';
+            $this->objector_address = '';
             $this->reason_id = '';
             $this->remarks = '';
+            $this->document = null;
             $this->success_message = '';
             $this->resetErrorBag();
 
             $this->loadReasons($type);
-            $docTypeId = $type === 'grievance' ? 126 : 125;
+            $docTypeId = $type === 'grievance' ? 124 : 125;
             $this->documentRules = $this->getDocumentRules($docTypeId);
             $this->is_modal_open = true;
         }
@@ -650,6 +655,7 @@ class TrackGrievanceClaim extends Component
                 'Content-Type' => $this->document->getMimeType(),
             ]);
         }
+
         $this->dispatch('toastr', [
             'type' => 'error',
             'message' => 'Document not found.',
@@ -812,7 +818,7 @@ class TrackGrievanceClaim extends Component
                     'mobile_no' => trim($this->objector_mobile) ?: ((! empty($app['mobile_no']) && $app['mobile_no'] !== 'N/A') ? $app['mobile_no'] : null),
                     'app_serial' => (! empty($app['app_serial']) && $app['app_serial'] !== 'N/A' && is_numeric($app['app_serial'])) ? (int) $app['app_serial'] : null,
                     'family_serial' => (! empty($app['family_serial']) && $app['family_serial'] !== 'N/A' && is_numeric($app['family_serial'])) ? (int) $app['family_serial'] : null,
-                    'create_mode' => $app['create_mode'] ?? null,
+                    'create_mode' => 'O',
                     'detail_status' => (isset($app['detail_status']) && is_numeric($app['detail_status'])) ? (int) $app['detail_status'] : null,
                     'claim_reason' => (int) $this->reason_id,
                     'remarks' => trim($this->remarks) ?: null,

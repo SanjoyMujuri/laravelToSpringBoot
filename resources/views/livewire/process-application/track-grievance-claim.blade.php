@@ -53,7 +53,7 @@
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
                             <option value="">Select District</option>
                             @foreach($districts as $d)
-                            <option value="{{ $d['lgd_code'] }}">{{ strtoupper($d['name']) }}</option>
+                            <option wire:key="dist-{{ $d['lgd_code'] }}" value="{{ $d['lgd_code'] }}">{{ strtoupper($d['name']) }}</option>
                             @endforeach
                         </select>
                         <span id="error-district" class="text-red-500 text-xs mt-1 font-semibold block"></span>
@@ -129,7 +129,7 @@
         </div>
 
         {{-- Live Search Query & Connection Trace --}}
-        @if($debugTrace !== null)
+        @if($show_debug && $debugTrace !== null)
         <div class="px-6 py-5 bg-slate-900 text-slate-100 border-t border-b border-slate-800 font-mono text-xs space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -273,7 +273,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200/80 dark:divide-gray-700/60 bg-white dark:bg-gray-800">
                             @foreach($trackResult as $index => $result)
-                            <tr class="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-all duration-150 group">
+                            <tr wire:key="track-row-{{ $index }}" class="hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition-all duration-150 group">
                                 <td class="px-5 py-4 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
                                     {{ $index + 1 }}
                                 </td>
@@ -304,23 +304,23 @@
                                     $label = $result['status_label'] ?? '';
 
                                     if (str_contains($label, 'Further Verification') || str_contains($label, 'Further verified')) {
-                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
-                                        $dotClass = 'bg-amber-500';
+                                    $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                    $dotClass = 'bg-amber-500';
                                     } elseif ($label === 'Bank Validation Failed') {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
+                                    $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                    $dotClass = 'bg-rose-500';
                                     } elseif ($label === 'Approved For Payment') {
-                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                        $dotClass = 'bg-emerald-500';
+                                    $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                    $dotClass = 'bg-emerald-500';
                                     } elseif ($label === 'Under Process') {
-                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
-                                        $dotClass = 'bg-blue-500';
+                                    $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                    $dotClass = 'bg-blue-500';
                                     } elseif (str_contains($label, 'Rejected')) {
-                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                        $dotClass = 'bg-rose-500';
+                                    $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                    $dotClass = 'bg-rose-500';
                                     } elseif (str_contains(strtolower($label), 'not applying') || str_contains(strtolower($label), 'not applied')) {
-                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
-                                        $dotClass = 'bg-slate-400';
+                                    $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                    $dotClass = 'bg-slate-400';
                                     }
                                     @endphp
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs {{ $statusClass }}">
@@ -440,31 +440,39 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    Submitter Name <span class="text-red-500">*</span>
+                                    @if($modal_type === 'grievance')
+                                        Objector Name / অভিযোগকারীর নাম <span class="text-red-500">*</span>
+                                    @else
+                                        Claimant Name / দাবিদার ব্যক্তির নাম <span class="text-red-500">*</span>
+                                    @endif
                                 </label>
-                                <input type="text" wire:model.defer="objector_name" required maxlength="250"
+                                <input type="text" wire:model="objector_name" required maxlength="250"
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600"
-                                    placeholder="Enter Name">
+                                    placeholder="Enter @if($modal_type === 'grievance') Objector Name @else Claimant Name @endif">
                                 @error('objector_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
                             @if($modal_type === 'grievance')
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    Father's Name <span class="text-red-500">*</span>
+                                    Objector's Father's Name / অভিযোগকারীর পিতার নাম <span class="text-red-500">*</span>
                                 </label>
-                                <input type="text" wire:model.defer="father_name" required maxlength="250"
+                                <input type="text" wire:model="father_name" required maxlength="250"
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600"
-                                    placeholder="Enter Father's Name">
+                                    placeholder="Enter Objector's Father Name">
                                 @error('father_name') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             @endif
 
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    Mobile Number <span class="text-red-500">*</span>
+                                    @if($modal_type === 'grievance')
+                                        Objector Mobile Number / অভিযোগকারীর মোবাইল নম্বর <span class="text-red-500">*</span>
+                                    @else
+                                        Claimant Mobile Number / দাবিদার ব্যক্তির মোবাইল নম্বর <span class="text-red-500">*</span>
+                                    @endif
                                 </label>
-                                <input type="text" wire:model.defer="objector_mobile" required maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
+                                <input type="text" wire:model="objector_mobile" required maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600"
                                     placeholder="10-digit Mobile No">
                                 @error('objector_mobile') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
@@ -472,12 +480,12 @@
 
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">
-                                    Select Reason <span class="text-red-500">*</span>
+                                    Select @if($modal_type === 'grievance') Grievance Reason / অভিযোগের কারণ @else Claim Reason / দাবির কারণ @endif <span class="text-red-500">*</span>
                                 </label>
                                 <div class="space-y-2.5">
                                     @foreach($reasons as $reason)
-                                    <label for="reason_{{ $reason['id'] }}" class="flex items-start gap-3 p-3 bg-white dark:bg-gray-700/60 border border-gray-200 dark:border-gray-600 rounded-xl cursor-pointer hover:bg-orange-50/50 dark:hover:bg-orange-950/20 hover:border-orange-300 dark:hover:border-orange-600 transition-all group shadow-2xs">
-                                        <input type="radio" id="reason_{{ $reason['id'] }}" name="reason_id" value="{{ $reason['id'] }}" wire:model.defer="reason_id" required
+                                    <label wire:key="reason-{{ $reason['id'] }}" for="reason_{{ $reason['id'] }}" class="flex items-start gap-3 p-3 bg-white dark:bg-gray-700/60 border border-gray-200 dark:border-gray-600 rounded-xl cursor-pointer hover:bg-orange-50/50 dark:hover:bg-orange-950/20 hover:border-orange-300 dark:hover:border-orange-600 transition-all group shadow-2xs">
+                                        <input type="radio" id="reason_{{ $reason['id'] }}" name="reason_id" value="{{ $reason['id'] }}" wire:model="reason_id" required
                                             class="mt-0.5 w-4 h-4 text-orange-600 border-gray-300 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-800 dark:focus:ring-orange-600 dark:checked:bg-orange-500 cursor-pointer flex-shrink-0">
                                         <span class="text-xs font-medium text-gray-800 dark:text-gray-200 group-hover:text-orange-900 dark:group-hover:text-orange-200 leading-snug">
                                             {{ $reason['name'] }}
@@ -491,9 +499,9 @@
                             @if($modal_type === 'grievance')
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    Full Address (District, Block/Municipality, GP/Ward) <span class="text-red-500">*</span>
+                                    Full Address (District, Block/Municipality, GP/Ward) / পূর্ণ ঠিকানা <span class="text-red-500">*</span>
                                 </label>
-                                <textarea wire:model.defer="objector_address" rows="2" maxlength="1000" required
+                                <textarea wire:model="objector_address" rows="2" maxlength="1000" required
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 resize-none"
                                     placeholder="E.g. District Name, Block/Municipality Name, GP/Ward Name"></textarea>
                                 @error('objector_address') <span class="text-red-500 text-xs mt-1 block">{{ $message }}</span> @enderror
@@ -591,7 +599,7 @@
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     Remarks
                                 </label>
-                                <textarea wire:model.defer="remarks" rows="3" maxlength="1000"
+                                <textarea wire:model="remarks" rows="3" maxlength="1000"
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 resize-none h-[96px]"
                                     placeholder="Write your remarks here"></textarea>
                                 @error('remarks') <span class="text-red-500 text-xs mt-1 block font-semibold">{{ $message }}</span> @enderror
