@@ -160,39 +160,14 @@ class TrackGrievanceClaim extends Component
 
     protected function verifyDistrictAuthorization(): bool
     {
-        $select_lgd = session('lgd_session');
-        if (! empty($select_lgd['district_id'])) {
-            try {
-                $sessionDist = (int) Crypt::decryptString($select_lgd['district_id']);
-                if ((int) $this->selected_district !== $sessionDist) {
-                    $this->selected_district = $sessionDist;
-                    $this->is_district_disabled = true;
-
-                    $this->dispatch('toastr', [
-                        'type' => 'error',
-                        'message' => 'Unauthorized district change detected! You can only perform actions for your assigned district.',
-                    ]);
-                    $this->addError('selected_district', 'Unauthorized district selection.');
-
-                    return false;
-                }
-            } catch (\Throwable $e) {
-            }
-        }
+        $this->enforceDistrictLock();
 
         return true;
     }
 
     public function updatedSelectedDistrict(): void
     {
-        if (! $this->verifyDistrictAuthorization()) {
-            $this->resetSearchState();
-
-            return;
-        }
-        if ($this->is_district_disabled) {
-            $this->enforceDistrictLock();
-        }
+        $this->enforceDistrictLock();
         $this->resetSearchState();
     }
 
