@@ -90,7 +90,12 @@ class TrackApplicantStatusNew extends Component
             if (!empty($elresults)) {
                 $results = $elresults;
             } else {
-                $results = $this->queryDatabaseFallback($type, $value);
+                $crossResults = $this->queryCrossCheck($type, $value);
+                if (!empty($crossResults)) {
+                    $results = $crossResults;
+                } else {
+                    $results = $this->queryDatabaseFallback($type, $value);
+                }
             }
         } catch (\Exception $dbException) {
             $this->addError('search_value', 'An error occurred while tracking.');
@@ -151,7 +156,7 @@ class TrackApplicantStatusNew extends Component
     protected function queryElasticsearch(string $type, string $value): array
     {
         $elkHost = 'http://172.25.145.141:9200';
-        $index = 'apy_aug_v3';
+        $index = 'apy_aug_v2';
         $url = "{$elkHost}/{$index}/_search";
 
         $mustConditions = [];
@@ -209,12 +214,74 @@ class TrackApplicantStatusNew extends Component
                     if ($isDeleted === true || $isDeleted === 'true' || $isDeleted == 1 || $isDeleted === 't') {
                         continue;
                     }
-                    $results[] = $this->formatResultRow($source);
+                    $results[] = $this->formatResultRow($source, true);
                 }
                 return $results;
             }
         } catch (\Exception $e) {
             // Silently fallback to database query
+        }
+
+        return [];
+    }
+
+    protected function queryCrossCheck(string $type, string $value): array
+    {
+        // dd($type, $value);
+        try {
+            $query = DB::connection('pgsql')
+                ->table('cross_check.apy_data_prep_07082026_1526 as cc')
+                ->select([
+                    'cc.app_serial',
+                    'cc.member_name',
+                    'cc.mobile_no',
+                    'cc.aadhaar_no',
+                    'cc.epic_no',
+                    'cc.lgd_district_code',
+                    'cc.created_by_dist_code',
+                    'cc.next_level_role_id',
+                    'cc.create_mode',
+                    'cc.lgd_block_mc_code',
+                    'cc.lgd_gp_ward_code',
+                    'cc.area_type',
+                    'cc.aadhaar_seeding_status',
+                    'cc.is_excluded',
+                    'cc.exclusion_remarks',
+                    'cc.is_sent',
+                    'cc.applying_for_annapurna_bhandar',
+                ]);
+
+            if (!empty($this->selected_district)) {
+                $query->where('cc.lgd_district_code', (int) $this->selected_district);
+            }
+
+            if ($type === 'application_id') {
+                if (is_numeric($value)) {
+                    $query->where('cc.app_serial', (int) $value);
+                } else {
+                    $query->whereRaw('cc.app_serial::text = ?', [$value]);
+                }
+            } elseif ($type === 'aadhaar_no') {
+                $query->where('cc.aadhaar_no', $value);
+            } elseif ($type === 'mobile_no') {
+                $query->where('cc.mobile_no', $value);
+            } elseif ($type === 'epic_no') {
+                $cleanInput = strtoupper(trim($value));
+                $rawSearch  = preg_replace('/[^A-Z0-9]/', '', $cleanInput);
+                $query->whereRaw(
+                    "(UPPER(TRIM(cc.epic_no)) = ? OR REGEXP_REPLACE(UPPER(TRIM(cc.epic_no)), '[^A-Z0-9]', '', 'g') = ?)",
+                    [$cleanInput, $rawSearch]
+                );
+            }
+
+            $rows = $query->get();
+            $formatted = [];
+            foreach ($rows as $row) {
+                $formatted[] = $this->formatResultRow((array) $row, true);
+            }
+            return $formatted;
+        } catch (\Exception $e) {
+            // Silently skip cross-check on failure
         }
 
         return [];
@@ -238,6 +305,7 @@ class TrackApplicantStatusNew extends Component
                     'f.app_serial',
                     'f.area_type',
                     'fm.next_level_role_id',
+                    'fm.applying_for_annapurna_bhandar',
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
@@ -245,7 +313,6 @@ class TrackApplicantStatusNew extends Component
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
-                ->where('fm.applying_for_annapurna_bhandar', true)
                 ->where('fm.next_level_role_id', '<>', '0');
 
             if ($this->selected_district) {
@@ -262,7 +329,7 @@ class TrackApplicantStatusNew extends Component
             $results = $query->get();
             $formatted = [];
             foreach ($results as $row) {
-                $formatted[] = $this->formatResultRow((array) $row);
+                $formatted[] = $this->formatResultRow((array) $row, false);
             }
             return $formatted;
         } else {
@@ -277,13 +344,13 @@ class TrackApplicantStatusNew extends Component
                     'fm.created_by_dist_code',
                     'fm.lgd_district_code',
                     'fm.next_level_role_id',
+                    'fm.applying_for_annapurna_bhandar',
                     'fm.family_id',
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
                     'fm.aadhaar_seeding_status'
                 ])
-                ->where('fm.applying_for_annapurna_bhandar', true)
                 ->where('fm.is_deleted', false)
                 ->where('fm.next_level_role_id', '<>', '0');
 
@@ -330,13 +397,13 @@ class TrackApplicantStatusNew extends Component
                 $family = $familiesMap[$rowArray['family_id'] ?? ''] ?? null;
                 $rowArray['app_serial'] = $family ? $family->app_serial : null;
                 $rowArray['area_type'] = $family ? $family->area_type : null;
-                $formatted[] = $this->formatResultRow($rowArray);
+                $formatted[] = $this->formatResultRow($rowArray, false);
             }
             return $formatted;
         }
     }
 
-    protected function formatResultRow(array $row): array
+    protected function formatResultRow(array $row, bool $isElastic = true): array
     {
         $appSerial = $row['app_serial'] ?? $row['appaserial'] ?? 'N/A';
         $distCode = $row['lgd_district_code'] ?? $row['created_by_dist_code'] ?? '';
@@ -397,28 +464,48 @@ class TrackApplicantStatusNew extends Component
         } elseif (!empty($entryModeVal)) {
             $entryModeLabel = $entryModeVal;
         }
+
         $statusLabel = '';
-        $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? null;
-        if (!$applyingForAyVal) {
-            $statusLabel = 'Not applied for AY';
-        } else {
-            $nextLevelRoleId = null;
-            if (isset($row['next_level_role_id']) && $row['next_level_role_id'] !== null) {
-                $nextLevelRoleId = (int) $row['next_level_role_id'];
-            } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
-                $nextLevelRoleId = (int) $row['nextlevelroleid'];
-            }
-            $isExcludedVal = $row['is_excluded'] ?? false;
-            $isBankVal = $row['aadhaar_seeding_status'] ?? null;
-            $isSentVal = $row['is_sent'] ?? false;
-            if ($isExcludedVal) {
-                $remarks = !empty($row['exclusion_remarks']) ? '(' . $row['exclusion_remarks'] . ')' : '';
-                $statusLabel = 'For Further Verification' . $remarks;
-            } elseif ($isBankVal != '0' && $isBankVal != '00' && $isBankVal !== null) {
-                $statusLabel = 'Bank Validation Failed';
-            } elseif ($isSentVal) {
-                $statusLabel = 'Approved For Payment';
+        if ($isElastic) {
+            $statusRemarks = $row['status_remarks'] ?? $row['statusremarks'] ?? null;
+            $exclusionRemarks = $row['exclusion_remarks'] ?? $row['exclusionremarks'] ?? null;
+
+            if (!empty($statusRemarks) || !empty($exclusionRemarks)) {
+                $remarks = !empty($exclusionRemarks) ? ' - ' . $exclusionRemarks : '';
+                $statusLabel = trim(($statusRemarks ?? '') . $remarks, ' -');
             } else {
+                $isSentVal = $row['is_sent'] ?? false;
+                if ($isSentVal) {
+                    $statusLabel = 'Approved For Payment';
+                } else {
+                    $nextLevelRoleId = null;
+                    if (isset($row['next_level_role_id']) && $row['next_level_role_id'] !== null) {
+                        $nextLevelRoleId = (int) $row['next_level_role_id'];
+                    } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
+                        $nextLevelRoleId = (int) $row['nextlevelroleid'];
+                    }
+
+                    if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
+                        $statusLabel = 'Rejected & Maybe Further verified';
+                    } else {
+                        $statusLabel = 'Under Process';
+                    }
+                }
+            }
+        } else {
+            $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? $row['applyingforannapurnabhandar'] ?? null;
+            $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
+
+            if (! $applyingForAy) {
+                $statusLabel = 'Not applying for AY';
+            } else {
+                $nextLevelRoleId = null;
+                if (isset($row['next_level_role_id']) && $row['next_level_role_id'] !== null) {
+                    $nextLevelRoleId = (int) $row['next_level_role_id'];
+                } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
+                    $nextLevelRoleId = (int) $row['nextlevelroleid'];
+                }
+
                 if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
                     $statusLabel = 'Rejected & Maybe Further verified';
                 } else {
