@@ -78,6 +78,8 @@ use App\Livewire\AadhaarTester;
 use App\Livewire\MisReport\AnnapurnaYojanaConsolidatedMIS;
 use App\Livewire\ProcessApplication\VerifierApplicationsList;
 use App\Livewire\ProcessApplication\ApproverApplicationsList;
+use App\Livewire\ProcessApplication\GrievanceClaimProcessingList;
+use App\Livewire\ProcessApplication\GrievanceClaimApprovalList;
 use App\Livewire\MisReport\OtherLocationEntriesReport;
 use App\Livewire\MisReport\LotMisReport;
 use App\Livewire\MisReport\LotWiseApproveTrack;
@@ -371,6 +373,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('applicant-status-check1', [ApplicantStatusTrackController::class, 'index1'])->name('applicant-status-check1');
     Route::get('applicant-status-check-new', [ApplicantStatusTrackController::class, 'indexNew'])->middleware('permission.redirect:canApplicantStatusCheckNew')->name('applicant-status-check-new');
     Route::get('grievance-claim-track', [GrievanceClaimTrackController::class, 'index'])->middleware('permission.redirect:canGrievanceClaimTrack')->name('grievance-claim-track');
+    Route::get('grievance-claim-processing', GrievanceClaimProcessingList::class)->middleware('permission.redirect:canGrievanceClaimProcessing')->name('grievance-claim-processing');
+    Route::get('grievance-claim-approval', GrievanceClaimApprovalList::class)->middleware('permission.redirect:canGrievanceClaimApproval')->name('grievance-claim-approval');
     Route::get('elasticsearch-tester', ElasticSearchTester::class)->name('elasticsearch-tester');
     Route::get('aadhaar-tester', AadhaarTester::class)->name('aadhaar-tester');
 
