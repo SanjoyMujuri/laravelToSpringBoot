@@ -608,7 +608,7 @@ class TrackGrievanceClaim extends Component
             $this->resetErrorBag();
 
             $this->loadReasons($type);
-            $docTypeId = $type === 'grievance' ? 124 : 125;
+            $docTypeId = $type === 'grievance' ? 126 : 125;
             $this->documentRules = $this->getDocumentRules($docTypeId);
             $this->is_modal_open = true;
         }
@@ -834,7 +834,7 @@ class TrackGrievanceClaim extends Component
             if ($documentPath) {
                 $memberId = (! empty($app['member_id']) && $app['member_id'] !== 'N/A') ? $app['member_id'] : null;
                 $districtCode = ! empty($app['lgd_district_code']) ? (int) $app['lgd_district_code'] : (int) $this->selected_district;
-                $docTypeId = $category === 'grievance' ? 124 : 125;
+                $docTypeId = $category === 'grievance' ? 126 : 125;
 
                 if ($memberId && $districtCode) {
                     DB::connection($connWrite)->table('dbt_apy.family_member_documents')->insert([
@@ -843,10 +843,8 @@ class TrackGrievanceClaim extends Component
                         'response_id' => $documentPath,
                         'lgd_district_code' => $districtCode,
                         'created_at' => now(),
-                        'created_by' => Auth::id(),
                         'create_mode' => 'o',
                         'updated_at' => now(),
-                        'updated_by' => Auth::id(),
                         'is_deleted' => false,
                     ]);
                 }
