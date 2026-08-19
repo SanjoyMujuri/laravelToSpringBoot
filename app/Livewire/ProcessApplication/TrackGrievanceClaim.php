@@ -247,7 +247,7 @@ class TrackGrievanceClaim extends Component
                 }
             }
         } catch (\Throwable $searchException) {
-            Log::error('Search failed in TrackGrievanceClaim: '.$searchException->getMessage());
+            Log::error('Search failed in TrackGrievanceClaim: ' . $searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
 
@@ -337,7 +337,7 @@ class TrackGrievanceClaim extends Component
                     }, $previewHits);
                     $jsonStr = json_encode($sourcesJson, JSON_PRETTY_PRINT);
                     if (strlen($jsonStr) > 1000) {
-                        $jsonStr = substr($jsonStr, 0, 1000).'... (truncated)';
+                        $jsonStr = substr($jsonStr, 0, 1000) . '... (truncated)';
                     }
                     $this->debugTrace['elk']['response_json'] = $jsonStr;
                 }
@@ -355,13 +355,13 @@ class TrackGrievanceClaim extends Component
                 return $this->formatQueryResults($sources, null, true);
             } else {
                 if ($this->debugTrace !== null) {
-                    $this->debugTrace['elk']['error'] = 'HTTP '.$response->status().': '.$response->body();
+                    $this->debugTrace['elk']['error'] = 'HTTP ' . $response->status() . ': ' . $response->body();
                 }
             }
         } catch (\Throwable $e) {
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Elasticsearch error: '.$e->getMessage(),
+                'message' => 'Elasticsearch error: ' . $e->getMessage(),
             ]);
             if ($this->debugTrace !== null) {
                 $this->debugTrace['elk']['error'] = $e->getMessage();
@@ -442,7 +442,7 @@ class TrackGrievanceClaim extends Component
         } catch (\Throwable $e) {
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Cross-check query error: '.$e->getMessage(),
+                'message' => 'Cross-check query error: ' . $e->getMessage(),
             ]);
         }
 
@@ -581,7 +581,7 @@ class TrackGrievanceClaim extends Component
         } catch (\Throwable $e) {
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Database query error: '.$e->getMessage(),
+                'message' => 'Database query error: ' . $e->getMessage(),
             ]);
             if ($this->debugTrace !== null) {
                 $this->debugTrace['db']['error'] = $e->getMessage();
@@ -719,7 +719,7 @@ class TrackGrievanceClaim extends Component
         } catch (\Throwable $e) {
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => "Could not load reasons from DB for {$category}: ".$e->getMessage(),
+                'message' => "Could not load reasons from DB for {$category}: " . $e->getMessage(),
             ]);
         }
     }
@@ -754,8 +754,8 @@ class TrackGrievanceClaim extends Component
         $this->validate($rules, [], $customAttributes);
         $this->is_submitting = true;
         try {
-            DB::beginTransaction();
             $connWrite = ZoneDB::getWriteConnection((int) $this->selected_district);
+            DB::connection($connWrite)->beginTransaction();
             $category = $this->modal_type;
             $app = $this->selected_application;
 
@@ -773,7 +773,7 @@ class TrackGrievanceClaim extends Component
                 } catch (\Throwable $e) {
                     $this->dispatch('toastr', [
                         'type' => 'error',
-                        'message' => 'Document upload failed: '.$e->getMessage(),
+                        'message' => 'Document upload failed: ' . $e->getMessage(),
                     ]);
                     $docWarning = ' However, document upload failed. You may need to upload it later.';
                 }
@@ -850,18 +850,20 @@ class TrackGrievanceClaim extends Component
                 }
             }
 
-            DB::commit();
+            DB::connection($connWrite)->commit();
             session()->flash('toastr', [
                 'type' => 'success',
-                'message' => 'Successfully submitted '.ucfirst($category).' with Reference No: '.$referenceNo.$docWarning,
+                'message' => 'Successfully submitted ' . ucfirst($category) . ' with Reference No: ' . $referenceNo . $docWarning,
             ]);
 
             return $this->redirect(route('grievance-claim-track'));
         } catch (\Throwable $e) {
-            DB::rollBack();
+            if (isset($connWrite)) {
+                DB::connection($connWrite)->rollBack();
+            }
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Failed to submit data. Please try again. Error: '.$e->getMessage(),
+                'message' => 'Failed to submit data. Please try again. Error: ' . $e->getMessage(),
             ]);
             $this->is_submitting = false;
         }
@@ -904,7 +906,7 @@ class TrackGrievanceClaim extends Component
                 if (strlen((string) $appSerialVal) === 12) {
                     $displayAppId = (string) $appSerialVal;
                 } elseif (is_numeric($appSerialVal) && ! empty($distCodeVal)) {
-                    $displayAppId = str_pad((string) $distCodeVal, 3, '0', STR_PAD_LEFT).str_pad((string) $appSerialVal, 9, '0', STR_PAD_LEFT);
+                    $displayAppId = str_pad((string) $distCodeVal, 3, '0', STR_PAD_LEFT) . str_pad((string) $appSerialVal, 9, '0', STR_PAD_LEFT);
                 } else {
                     $displayAppId = (string) $appSerialVal;
                 }
@@ -912,7 +914,7 @@ class TrackGrievanceClaim extends Component
             $aadhaarVal = trim((string) ($rowArray['aadhaar_no'] ?? (is_object($row) ? ($row->aadhaar_no ?? 'N/A') : 'N/A')));
             $maskedAadhaar = 'N/A';
             if (! empty($aadhaarVal) && $aadhaarVal !== 'N/A' && strlen($aadhaarVal) >= 4) {
-                $maskedAadhaar = str_repeat('×', max(0, strlen($aadhaarVal) - 4)).substr($aadhaarVal, -4);
+                $maskedAadhaar = str_repeat('×', max(0, strlen($aadhaarVal) - 4)) . substr($aadhaarVal, -4);
             }
             $item = [
                 'family_id' => $familyId,
@@ -949,9 +951,9 @@ class TrackGrievanceClaim extends Component
             $exclusionRemarks = $rowArray['exclusion_remarks'] ?? $rowArray['exclusionremarks'] ?? null;
 
             if (! empty($statusRemarks) || ! empty($exclusionRemarks)) {
-                $remarks = ! empty($exclusionRemarks) ? ' - '.$exclusionRemarks : '';
+                $remarks = ! empty($exclusionRemarks) ? ' - ' . $exclusionRemarks : '';
 
-                return trim(($statusRemarks ?? '').$remarks, ' -');
+                return trim(($statusRemarks ?? '') . $remarks, ' -');
             }
             $isSentVal = $rowArray['is_sent'] ?? $rowArray['issent'] ?? false;
             $isSent = ($isSentVal === true || $isSentVal === 'true' || $isSentVal == 1 || $isSentVal === 't');
@@ -1022,9 +1024,9 @@ class TrackGrievanceClaim extends Component
 
     private function getMasterDataArray($filename)
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }
