@@ -441,9 +441,9 @@
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     @if($modal_type === 'grievance')
-                                        Objector Name / অভিযোগকারীর নাম <span class="text-red-500">*</span>
+                                    Objector Name <span class="text-red-500">*</span>
                                     @else
-                                        Claimant Name / দাবিদার ব্যক্তির নাম <span class="text-red-500">*</span>
+                                    Claimant Name <span class="text-red-500">*</span>
                                     @endif
                                 </label>
                                 <input type="text" wire:model="objector_name" required maxlength="250"
@@ -455,7 +455,7 @@
                             @if($modal_type === 'grievance')
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    Objector's Father's Name / অভিযোগকারীর পিতার নাম <span class="text-red-500">*</span>
+                                    Objector's Father's Name <span class="text-red-500">*</span>
                                 </label>
                                 <input type="text" wire:model="father_name" required maxlength="250"
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600"
@@ -467,9 +467,9 @@
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
                                     @if($modal_type === 'grievance')
-                                        Objector Mobile Number / অভিযোগকারীর মোবাইল নম্বর <span class="text-red-500">*</span>
+                                    Objector Mobile Number <span class="text-red-500">*</span>
                                     @else
-                                        Claimant Mobile Number / দাবিদার ব্যক্তির মোবাইল নম্বর <span class="text-red-500">*</span>
+                                    Claimant Mobile Number <span class="text-red-500">*</span>
                                     @endif
                                 </label>
                                 <input type="text" wire:model="objector_mobile" required maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
@@ -480,11 +480,11 @@
 
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">
-                                    Select @if($modal_type === 'grievance') Grievance Reason / অভিযোগের কারণ @else Claim Reason / দাবির কারণ @endif <span class="text-red-500">*</span>
+                                    Select @if($modal_type === 'grievance') Grievance Reason @else Claim Reason @endif <span class="text-red-500">*</span>
                                 </label>
                                 <div class="space-y-2.5">
                                     @foreach($reasons as $reason)
-                                    <label wire:key="reason-{{ $reason['id'] }}" for="reason_{{ $reason['id'] }}" class="flex items-start gap-3 p-3 bg-white dark:bg-gray-700/60 border border-gray-200 dark:border-gray-600 rounded-xl cursor-pointer hover:bg-orange-50/50 dark:hover:bg-orange-950/20 hover:border-orange-300 dark:hover:border-orange-600 transition-all group shadow-2xs">
+                                    <label for="reason_{{ $reason['id'] }}" class="flex items-start gap-3 p-3 bg-white dark:bg-gray-700/60 border border-gray-200 dark:border-gray-600 rounded-xl cursor-pointer hover:bg-orange-50/50 dark:hover:bg-orange-950/20 hover:border-orange-300 dark:hover:border-orange-600 transition-all group shadow-2xs">
                                         <input type="radio" id="reason_{{ $reason['id'] }}" name="reason_id" value="{{ $reason['id'] }}" wire:model="reason_id" required
                                             class="mt-0.5 w-4 h-4 text-orange-600 border-gray-300 focus:ring-orange-500 dark:border-gray-600 dark:bg-gray-800 dark:focus:ring-orange-600 dark:checked:bg-orange-500 cursor-pointer flex-shrink-0">
                                         <span class="text-xs font-medium text-gray-800 dark:text-gray-200 group-hover:text-orange-900 dark:group-hover:text-orange-200 leading-snug">
@@ -499,7 +499,7 @@
                             @if($modal_type === 'grievance')
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    Full Address (District, Block/Municipality, GP/Ward) / পূর্ণ ঠিকানা <span class="text-red-500">*</span>
+                                    Objector's Full Address (District, Block/Municipality, GP/Ward) <span class="text-red-500">*</span>
                                 </label>
                                 <textarea wire:model="objector_address" rows="2" maxlength="1000" required
                                     class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 dark:border-gray-700 rounded-xl focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 dark:bg-gray-700 dark:text-white transition-all shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] hover:border-gray-300 dark:hover:border-gray-600 resize-none"
@@ -510,7 +510,7 @@
 
                             <div>
                                 <label class="block text-xs font-bold text-gray-600 dark:text-gray-400 mb-1.5">
-                                    {{ $documentRules['button_text'] ?? 'Upload Document / দাবি নথি আপলোড করুন' }}
+                                    {{ explode(' / ', $documentRules['button_text'] ?? 'Upload Document')[0] }}
                                 </label>
                                 <div class="flex items-center justify-center w-full">
                                     <label for="dropzone-file" class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-orange-200 dark:border-gray-700 rounded-xl cursor-pointer bg-orange-50/5 hover:bg-orange-50/15 dark:bg-gray-800/10 dark:hover:bg-gray-700/20 hover:border-orange-400 dark:hover:border-orange-500 transition-all duration-200 group relative">
