@@ -96,6 +96,7 @@ class LotWiseApproveTrack extends Component
             'lot_no' => null,
             'priorityAdd' => isset($foundRecord->priority_add) ? $this->isTrue($foundRecord->priority_add) : null,
             'priorityDelete' => isset($foundRecord->priority_del) ? $this->isTrue($foundRecord->priority_del) : (isset($foundRecord->priority_delete) ? $this->isTrue($foundRecord->priority_delete) : null),
+            'bankStatus' => $foundRecord->aadhaar_seeding_status,
             'is_sent' => $isSent,
             'sendDate' => $sendDate,
             'applicant_details' => [
@@ -111,6 +112,12 @@ class LotWiseApproveTrack extends Component
 
         // 2. Check eligibility
         if ((string)$this->paymentMonth === '8') {
+            if (!in_array($trackData['bankStatus'], ['0', '00'])) {
+                $trackData['status'] = 'Bank Validation Failed';
+                $trackData['eligible'] = false;
+            } else {
+                $trackData['eligible'] = true;
+            }
             $isExcluded = $this->isTrue($foundRecord->is_excluded ?? false);
             $priorityAdd = $this->isTrue($foundRecord->priority_add ?? false);
             $priorityDelete = isset($foundRecord->priority_del) ? $this->isTrue($foundRecord->priority_del) : (isset($foundRecord->priority_delete) ? $this->isTrue($foundRecord->priority_delete) : false);
