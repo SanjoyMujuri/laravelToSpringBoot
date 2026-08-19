@@ -15,7 +15,7 @@
                     <svg class="w-5 h-5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                     </svg>
-                    Applicant Tracking Panel (New)
+                    Current Status Check
                 </h2>
                 <p class="text-orange-100 text-xs mt-0.5">
                     Search and track details of Annapurna Yojana applicants
@@ -209,26 +209,26 @@
                                         $label = $result['status_label'] ?? '';
 
                                         if (str_contains($label, 'Further Verification')) {
-                                            $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
-                                            $dotClass = 'bg-amber-500';
+                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                        $dotClass = 'bg-amber-500';
                                         } elseif ($label === 'Bank Validation Failed') {
-                                            $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                            $dotClass = 'bg-rose-500';
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
                                         } elseif ($label === 'Approved For Payment') {
-                                            $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                            $dotClass = 'bg-emerald-500';
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
                                         } elseif ($label === 'Under Process') {
-                                            $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
-                                            $dotClass = 'bg-blue-500';
+                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                        $dotClass = 'bg-blue-500';
                                         } elseif ($label === 'Rejected') {
-                                            $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                            $dotClass = 'bg-rose-500';
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
                                         } elseif ($label === 'Not applied for AY') {
-                                            $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
-                                            $dotClass = 'bg-slate-400';
+                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                        $dotClass = 'bg-slate-400';
                                         }
                                         @endphp
-                                         <div class="flex flex-col items-center gap-1.5">
+                                        <div class="flex flex-col items-center gap-1.5">
                                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
                                                 <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
                                                 {{ $result['status_label'] }}

@@ -73,6 +73,7 @@ class LotWiseApproveTrack extends Component
                 'eligible' => false,
                 'lot_created' => false,
                 'approved' => false,
+                'master_details' => null,
                 'lot_no' => null,
                 'applicant_details' => null
             ];
@@ -89,6 +90,8 @@ class LotWiseApproveTrack extends Component
             'eligible' => false,
             'lot_created' => false,
             'approved' => false,
+            'bankStatus' => $foundRecord->aadhaar_seeding_status ?? null,
+            'master_details' => null,
             'lot_no' => null,
             'priorityAdd' => isset($foundRecord->priority_add) ? $this->isTrue($foundRecord->priority_add) : null,
             'priorityDelete' => isset($foundRecord->priority_del) ? $this->isTrue($foundRecord->priority_del) : (isset($foundRecord->priority_delete) ? $this->isTrue($foundRecord->priority_delete) : null),
@@ -107,10 +110,15 @@ class LotWiseApproveTrack extends Component
 
         // 2. Check eligibility
         if ((string)$this->paymentMonth === '8') {
+            $bankValidationFailed = isset($foundRecord->aadhaar_seeding_status) && !in_array($foundRecord->aadhaar_seeding_status, ['0', '00']);
             $isExcluded = $this->isTrue($foundRecord->is_excluded ?? false);
 
             if ($isExcluded) {
                 $trackData['status'] = 'Not Eligible';
+                $trackData['eligible'] = false;
+                $this->errorCauses = $this->findIneligibilityCauses($foundRecord);
+            } elseif ($bankValidationFailed) {
+                $trackData['status'] = 'Bank Validation Failed';
                 $trackData['eligible'] = false;
                 $this->errorCauses = $this->findIneligibilityCauses($foundRecord);
             } else {
@@ -133,8 +141,15 @@ class LotWiseApproveTrack extends Component
             }
 
             if ($eligibleRecord) {
-                $trackData['status'] = 'Eligible';
-                $trackData['eligible'] = true;
+                $bankValidationFailed = isset($foundRecord->aadhaar_seeding_status) && !in_array($foundRecord->aadhaar_seeding_status, ['0', '00']);
+                if ($bankValidationFailed) {
+                    $trackData['status'] = 'Bank Validation Failed';
+                    $trackData['eligible'] = false;
+                    $this->errorCauses = $this->findIneligibilityCauses($foundRecord);
+                } else {
+                    $trackData['status'] = 'Eligible';
+                    $trackData['eligible'] = true;
+                }
                 $trackData['lot_no'] = $eligibleRecord->lot_no ?? 0;
 
                 if ($trackData['priorityAdd'] === null && isset($eligibleRecord->priority_add)) {
@@ -183,6 +198,18 @@ class LotWiseApproveTrack extends Component
                                 $trackData['is_sent'] = true;
                             }
 
+                            // Check in cross_check.ay_lot_master for master details
+                            try {
+                                $masterDetail = DB::connection($connection)->table('cross_check.ay_lot_master')
+                                    ->where('lot_no', $lotDetail->lot_no)
+                                    ->first();
+                                if ($masterDetail) {
+                                    $trackData['master_details'] = $masterDetail;
+                                }
+                            } catch (\Exception $e) {
+                                // ignore
+                            }
+
                             if (!empty($lotDetail->approved_by) || !empty($trackData['sendDate'])) {
                                 $trackData['status'] = "Approved for {$monthName} lot Payment";
                                 $trackData['approved'] = true;
@@ -220,6 +247,10 @@ class LotWiseApproveTrack extends Component
     private function findIneligibilityCauses($record)
     {
         $causes = [];
+
+        if (isset($record->aadhaar_seeding_status) && !in_array($record->aadhaar_seeding_status, ['0', '00'])) {
+            $causes[] = "Bank Validation Failed";
+        }
 
         if ((string)$this->paymentMonth === '8') {
             $govtChecks = [
