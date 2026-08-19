@@ -90,7 +90,12 @@ class TrackApplicantStatusNew extends Component
             if (!empty($elresults)) {
                 $results = $elresults;
             } else {
-                $results = $this->queryDatabaseFallback($type, $value);
+                $crossResults = $this->queryCrossCheck($type, $value);
+                if (!empty($crossResults)) {
+                    $results = $crossResults;
+                } else {
+                    $results = $this->queryDatabaseFallback($type, $value);
+                }
             }
         } catch (\Exception $dbException) {
             $this->addError('search_value', 'An error occurred while tracking.');
@@ -215,6 +220,68 @@ class TrackApplicantStatusNew extends Component
             }
         } catch (\Exception $e) {
             // Silently fallback to database query
+        }
+
+        return [];
+    }
+
+    protected function queryCrossCheck(string $type, string $value): array
+    {
+        dd($type, $value);
+        try {
+            $query = DB::connection('pgsql')
+                ->table('cross_check.apy_data_prep_07082026_1526 as cc')
+                ->select([
+                    'cc.app_serial',
+                    'cc.member_name',
+                    'cc.mobile_no',
+                    'cc.aadhaar_no',
+                    'cc.epic_no',
+                    'cc.lgd_district_code',
+                    'cc.created_by_dist_code',
+                    'cc.next_level_role_id',
+                    'cc.create_mode',
+                    'cc.lgd_block_mc_code',
+                    'cc.lgd_gp_ward_code',
+                    'cc.area_type',
+                    'cc.aadhaar_seeding_status',
+                    'cc.is_excluded',
+                    'cc.exclusion_remarks',
+                    'cc.is_sent',
+                    'cc.applying_for_annapurna_bhandar',
+                ]);
+
+            if (!empty($this->selected_district)) {
+                $query->where('cc.lgd_district_code', (int) $this->selected_district);
+            }
+
+            if ($type === 'application_id') {
+                if (is_numeric($value)) {
+                    $query->where('cc.app_serial', (int) $value);
+                } else {
+                    $query->whereRaw('cc.app_serial::text = ?', [$value]);
+                }
+            } elseif ($type === 'aadhaar_no') {
+                $query->where('cc.aadhaar_no', $value);
+            } elseif ($type === 'mobile_no') {
+                $query->where('cc.mobile_no', $value);
+            } elseif ($type === 'epic_no') {
+                $cleanInput = strtoupper(trim($value));
+                $rawSearch  = preg_replace('/[^A-Z0-9]/', '', $cleanInput);
+                $query->whereRaw(
+                    "(UPPER(TRIM(cc.epic_no)) = ? OR REGEXP_REPLACE(UPPER(TRIM(cc.epic_no)), '[^A-Z0-9]', '', 'g') = ?)",
+                    [$cleanInput, $rawSearch]
+                );
+            }
+
+            $rows = $query->get();
+            $formatted = [];
+            foreach ($rows as $row) {
+                $formatted[] = $this->formatResultRow((array) $row, true);
+            }
+            return $formatted;
+        } catch (\Exception $e) {
+            // Silently skip cross-check on failure
         }
 
         return [];
