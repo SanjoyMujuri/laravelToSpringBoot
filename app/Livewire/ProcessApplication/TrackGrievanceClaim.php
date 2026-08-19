@@ -994,4 +994,31 @@ class TrackGrievanceClaim extends Component
 
         return "FLDCCLM{$dateString}{$randomNumber}{$randomLetter}";
     }
+
+    private function getMasterDataArray($filename)
+    {
+        $filePath = public_path('js/master-data/'.$filename);
+        if (! file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/'.$filename);
+            if (! file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
 }
