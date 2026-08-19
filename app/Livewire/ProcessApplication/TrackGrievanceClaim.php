@@ -560,7 +560,7 @@ class TrackGrievanceClaim extends Component
 
             $showGrievance = ($applyingApy && !$isDeleted && $nextLevelRoleId === 30);
             $item['show_grievance'] = $showGrievance;
-            $item['show_claim'] = !$showGrievance;
+            $item['show_claim'] = true;
             $item['status_label'] = $this->computeStatusLabel($item);
 
             $statusStyle = $this->computeStatusClasses($item['status_label']);
