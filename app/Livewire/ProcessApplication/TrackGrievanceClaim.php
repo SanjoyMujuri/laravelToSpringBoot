@@ -252,7 +252,7 @@ class TrackGrievanceClaim extends Component
                     $this->debugTrace['final_source'] = 'Database (Fallback)';
                 }
             }
-        } catch (\Exception $searchException) {
+        } catch (\Throwable $searchException) {
             Log::error('Search failed in TrackGrievanceClaim: '.$searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
@@ -364,8 +364,11 @@ class TrackGrievanceClaim extends Component
                     $this->debugTrace['elk']['error'] = 'HTTP '.$response->status().': '.$response->body();
                 }
             }
-        } catch (\Exception $e) {
-            Log::warning('Elasticsearch query error in TrackGrievanceClaim: '.$e->getMessage());
+        } catch (\Throwable $e) {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Elasticsearch error: '.$e->getMessage(),
+            ]);
             if ($this->debugTrace !== null) {
                 $this->debugTrace['elk']['error'] = $e->getMessage();
                 $this->debugTrace['elk']['duration_ms'] = round((microtime(true) - $startTime) * 1000);
@@ -439,8 +442,11 @@ class TrackGrievanceClaim extends Component
             if ($rows->count() > 0) {
                 return $this->formatQueryResults($rows, null, true);
             }
-        } catch (\Exception $e) {
-            Log::warning('Cross-check query error in TrackGrievanceClaim: '.$e->getMessage());
+        } catch (\Throwable $e) {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Cross-check query error: '.$e->getMessage(),
+            ]);
         }
 
         return [];
@@ -580,8 +586,11 @@ class TrackGrievanceClaim extends Component
 
                 return $this->formatQueryResults($results, $familiesMap, false);
             }
-        } catch (\Exception $e) {
-            Log::warning('Database fallback error in TrackGrievanceClaim: '.$e->getMessage());
+        } catch (\Throwable $e) {
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'Database query error: '.$e->getMessage(),
+            ]);
             if ($this->debugTrace !== null) {
                 $this->debugTrace['db']['error'] = $e->getMessage();
             }
@@ -712,7 +721,10 @@ class TrackGrievanceClaim extends Component
                 $this->reasons = $dbReasons;
             }
         } catch (\Throwable $e) {
-            Log::warning("Could not load reasons from DB for {$category}: ".$e->getMessage());
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => "Could not load reasons from DB for {$category}: ".$e->getMessage(),
+            ]);
         }
     }
 
@@ -762,8 +774,11 @@ class TrackGrievanceClaim extends Component
                     $docService = app(DocumentService::class);
                     $response = $docService->uploadDocument($this->document, Auth::id());
                     $documentPath = $response['result']['documentId'] ?? null;
-                } catch (\Exception $e) {
-                    Log::error('Document upload failed: '.$e->getMessage());
+                } catch (\Throwable $e) {
+                    $this->dispatch('toastr', [
+                        'type' => 'error',
+                        'message' => 'Document upload failed: '.$e->getMessage(),
+                    ]);
                     $docWarning = ' However, document upload failed. You may need to upload it later.';
                 }
             }
@@ -827,9 +842,8 @@ class TrackGrievanceClaim extends Component
             ]);
 
             return $this->redirect(route('grievance-claim-track'));
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            Log::error("Failed to submit {$this->modal_type}: ".$e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to submit data. Please try again. Error: '.$e->getMessage(),
@@ -897,6 +911,15 @@ class TrackGrievanceClaim extends Component
                 $maskedAadhaar = str_repeat('×', max(0, strlen($aadhaarVal) - 4)).substr($aadhaarVal, -4);
             }
 
+            $createdAtRaw = (is_object($familyData) && isset($familyData->created_at)) ? $familyData->created_at : ($rowArray['created_at'] ?? (is_object($row) ? ($row->created_at ?? null) : null));
+            $formattedCreatedAt = 'N/A';
+            if (! empty($createdAtRaw) && is_string($createdAtRaw)) {
+                $ts = strtotime($createdAtRaw);
+                if ($ts !== false) {
+                    $formattedCreatedAt = date('d-m-Y h:i A', $ts);
+                }
+            }
+
             $item = [
                 'family_id' => $familyId,
                 'member_id' => $rowArray['member_id'] ?? $rowArray['id'] ?? (is_object($row) ? ($row->member_id ?? null) : null),
@@ -911,7 +934,7 @@ class TrackGrievanceClaim extends Component
                 'aadhaar_no' => $aadhaarVal,
                 'masked_aadhaar' => $maskedAadhaar,
                 'mobile_no' => $rowArray['mobile_no'] ?? (is_object($row) ? ($row->mobile_no ?? 'N/A') : 'N/A'),
-                'created_at' => (is_object($familyData) && isset($familyData->created_at) && $familyData->created_at) ? date('d-m-Y h:i A', strtotime($familyData->created_at)) : ($rowArray['created_at'] ?? (is_object($row) && isset($row->created_at) ? date('d-m-Y h:i A', strtotime($row->created_at)) : 'N/A')),
+                'created_at' => $formattedCreatedAt,
                 'next_level_role_id' => $nextLevelRoleId,
                 'is_deleted' => $isDeleted,
                 'applying_for_annapurna_bhandar' => $applyingApy,
@@ -929,64 +952,10 @@ class TrackGrievanceClaim extends Component
             $item['show_claim'] = true;
             $item['status_label'] = $this->computeStatusLabel($rowArray, $isElastic);
 
-            $statusStyle = $this->computeStatusClasses($item['status_label']);
-            $item['status_class'] = $statusStyle['status_class'];
-            $item['dot_class'] = $statusStyle['dot_class'];
-
             $formatted[] = $item;
         }
 
         return $formatted;
-    }
-
-    protected function computeStatusClasses(string $label): array
-    {
-        return match (true) {
-            $label === 'Approved', $label === 'Approved In Lot - Approved' => [
-                'status_class' => 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800',
-                'dot_class' => 'bg-emerald-500',
-            ],
-            str_contains($label, 'Further Verification') => [
-                'status_class' => 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800',
-                'dot_class' => 'bg-amber-500',
-            ],
-            $label === 'Approved In Lot - Enquiry Pending' => [
-                'status_class' => 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800',
-                'dot_class' => 'bg-purple-500',
-            ],
-            $label === 'Approved In Lot - Verification Pending', $label === 'Verification Pending' => [
-                'status_class' => 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800',
-                'dot_class' => 'bg-teal-500',
-            ],
-            $label === 'Approved In Lot - Final Approval Pending', $label === 'Final Approval Pending' => [
-                'status_class' => 'bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800',
-                'dot_class' => 'bg-indigo-500',
-            ],
-            $label === 'Approved In Lot - Reverted for Enquiry', $label === 'Reverted for Enquiry' => [
-                'status_class' => 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800',
-                'dot_class' => 'bg-orange-500',
-            ],
-            $label === 'Enquiry Pending' => [
-                'status_class' => 'bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-cyan-900/30 dark:text-cyan-400 dark:border-cyan-800',
-                'dot_class' => 'bg-cyan-500',
-            ],
-            $label === 'In Process' => [
-                'status_class' => 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800',
-                'dot_class' => 'bg-blue-500',
-            ],
-            $label === 'Rejected', $label === 'Payment Failed' => [
-                'status_class' => 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800',
-                'dot_class' => 'bg-rose-500',
-            ],
-            $label === 'Not applied for AY' => [
-                'status_class' => 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
-                'dot_class' => 'bg-slate-400',
-            ],
-            default => [
-                'status_class' => 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600',
-                'dot_class' => 'bg-gray-400',
-            ],
-        };
     }
 
     protected function resolveLocationNames(array $rowArray, $familyData): array
