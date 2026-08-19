@@ -588,6 +588,10 @@ class WorkFlowPermissionHelper
     {
         return self::canGrievanceClaimTrack($schemeId);
     }
+    public static function canApplicantStatusCheckNew($schemeId = null): bool
+    {
+        return self::hasPermission('applicant-status-check-new', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);

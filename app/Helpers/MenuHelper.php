@@ -400,6 +400,12 @@ class MenuHelper
                 'permission' => 'canApplicantStatusCheck',
             ],
             [
+                'label' => 'Current Status Check',
+                'icon' => $icons['search_zoom'],
+                'route' => 'applicant-status-check-new',
+                'permission' => 'canApplicantStatusCheckNew',
+            ],
+            [
                 'label' => 'Sql Runner',
                 'icon' => $icons['database_sql'],
                 'route' => 'sql-runner',
