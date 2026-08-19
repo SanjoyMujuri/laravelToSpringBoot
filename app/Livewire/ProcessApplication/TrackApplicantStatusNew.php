@@ -2,23 +2,30 @@
 
 namespace App\Livewire\ProcessApplication;
 
-use Livewire\Component;
+use App\Facades\ZoneDB;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use App\Facades\ZoneDB;
+use Livewire\Component;
 
 class TrackApplicantStatusNew extends Component
 {
     private static ?array $blocksCache = null;
+
     private static ?array $gpsCache = null;
+
     private static ?array $ulbsCache = null;
+
     private static ?array $wardsCache = null;
 
     public string $search_type = 'aadhaar_no';
+
     public string $search_value = '';
+
     public $selected_district = '';
+
     public bool $is_district_disabled = false;
+
     public $districts = [];
 
     public ?array $trackResult = null;
@@ -67,10 +74,12 @@ class TrackApplicantStatusNew extends Component
 
         if (empty($district)) {
             $this->addError('selected_district', 'Please select a district.');
+
             return;
         }
         if (empty($value)) {
             $this->addError('search_value', 'Please enter a search value.');
+
             return;
         }
         if (! $this->validateInput($type, $value)) {
@@ -80,18 +89,19 @@ class TrackApplicantStatusNew extends Component
             if (strlen($value) === 12) {
                 $value = substr($value, 3);
             }
-            if (!is_numeric($value) || (float)$value > 2147483647) {
+            if (! is_numeric($value) || (float) $value > 2147483647) {
                 $this->addError('search_value', 'Invalid Application ID.');
+
                 return;
             }
         }
         try {
             $elresults = $this->queryElasticsearch($type, $value);
-            if (!empty($elresults)) {
+            if (! empty($elresults)) {
                 $results = $elresults;
             } else {
                 $crossResults = $this->queryCrossCheck($type, $value);
-                if (!empty($crossResults)) {
+                if (! empty($crossResults)) {
                     $results = $crossResults;
                 } else {
                     $results = $this->queryDatabaseFallback($type, $value);
@@ -100,6 +110,7 @@ class TrackApplicantStatusNew extends Component
         } catch (\Exception $dbException) {
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
+
             return;
         }
 
@@ -113,39 +124,47 @@ class TrackApplicantStatusNew extends Component
     {
         if (empty($value)) {
             $this->addError('search_value', 'Please enter a search value.');
+
             return false;
         }
 
         if ($type === 'aadhaar_no') {
             if (! is_numeric($value) || strlen($value) !== 12) {
                 $this->addError('search_value', 'Aadhaar Number must be a 12-digit number.');
+
                 return false;
             }
         } elseif ($type === 'mobile_no') {
             if (! is_numeric($value) || strlen($value) !== 10) {
                 $this->addError('search_value', 'Mobile Number must be a 10-digit number.');
+
                 return false;
             }
         } elseif ($type === 'epic_no') {
             $val = strtoupper(trim($value));
             if (empty($val)) {
                 $this->addError('search_value', 'Please enter EPIC Number.');
+
                 return false;
             }
             if (! preg_match('/[A-Z]/i', $val)) {
                 $this->addError('search_value', 'EPIC Number must contain letter prefix (e.g. WBG0145612).');
+
                 return false;
             }
             if (! preg_match('/[0-9]/', $val)) {
                 $this->addError('search_value', 'EPIC Number must contain numbers (e.g. WBG0145612).');
+
                 return false;
             }
             if (! preg_match('/^[A-Z0-9]+$/i', $val)) {
                 $this->addError('search_value', 'EPIC Number must be alphanumeric without special characters.');
+
                 return false;
             }
             if (strlen($val) < 8 || strlen($val) > 20) {
                 $this->addError('search_value', 'EPIC Number must be between 8 and 20 characters.');
+
                 return false;
             }
         }
@@ -165,29 +184,29 @@ class TrackApplicantStatusNew extends Component
             if (is_numeric($value)) {
                 $mustConditions[] = [
                     'match' => [
-                        'app_serial' => (int) $value
-                    ]
+                        'app_serial' => (int) $value,
+                    ],
                 ];
             } else {
                 $mustConditions[] = [
                     'match' => [
-                        'app_serial' => $value
-                    ]
+                        'app_serial' => $value,
+                    ],
                 ];
             }
         } else {
             $mustConditions[] = [
                 'match' => [
-                    $type => $value
-                ]
+                    $type => $value,
+                ],
             ];
         }
 
-        if (!empty($this->selected_district)) {
+        if (! empty($this->selected_district)) {
             $mustConditions[] = [
                 'match' => [
-                    'lgd_district_code' => (int) $this->selected_district
-                ]
+                    'lgd_district_code' => (int) $this->selected_district,
+                ],
             ];
         }
 
@@ -195,9 +214,9 @@ class TrackApplicantStatusNew extends Component
             'size' => 100,
             'query' => [
                 'bool' => [
-                    'must' => $mustConditions
-                ]
-            ]
+                    'must' => $mustConditions,
+                ],
+            ],
         ];
 
         try {
@@ -216,6 +235,7 @@ class TrackApplicantStatusNew extends Component
                     }
                     $results[] = $this->formatResultRow($source, true);
                 }
+
                 return $results;
             }
         } catch (\Exception $e) {
@@ -251,7 +271,7 @@ class TrackApplicantStatusNew extends Component
                     'cc.applying_for_annapurna_bhandar',
                 ]);
 
-            if (!empty($this->selected_district)) {
+            if (! empty($this->selected_district)) {
                 $query->where('cc.lgd_district_code', (int) $this->selected_district);
             }
 
@@ -267,7 +287,7 @@ class TrackApplicantStatusNew extends Component
                 $query->where('cc.mobile_no', $value);
             } elseif ($type === 'epic_no') {
                 $cleanInput = strtoupper(trim($value));
-                $rawSearch  = preg_replace('/[^A-Z0-9]/', '', $cleanInput);
+                $rawSearch = preg_replace('/[^A-Z0-9]/', '', $cleanInput);
                 $query->whereRaw(
                     "(UPPER(TRIM(cc.epic_no)) = ? OR REGEXP_REPLACE(UPPER(TRIM(cc.epic_no)), '[^A-Z0-9]', '', 'g') = ?)",
                     [$cleanInput, $rawSearch]
@@ -279,6 +299,7 @@ class TrackApplicantStatusNew extends Component
             foreach ($rows as $row) {
                 $formatted[] = $this->formatResultRow((array) $row, true);
             }
+
             return $formatted;
         } catch (\Exception $e) {
             // Silently skip cross-check on failure
@@ -309,7 +330,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
-                    'fm.aadhaar_seeding_status'
+                    'fm.aadhaar_seeding_status',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
@@ -331,6 +352,7 @@ class TrackApplicantStatusNew extends Component
             foreach ($results as $row) {
                 $formatted[] = $this->formatResultRow((array) $row, false);
             }
+
             return $formatted;
         } else {
             $query = DB::connection($connection)
@@ -349,7 +371,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.create_mode',
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
-                    'fm.aadhaar_seeding_status'
+                    'fm.aadhaar_seeding_status',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('fm.next_level_role_id', '<>', '0');
@@ -376,7 +398,7 @@ class TrackApplicantStatusNew extends Component
 
             $familyIds = collect($results)->pluck('family_id')->filter()->unique()->values()->toArray();
             $familiesMap = [];
-            if (!empty($familyIds)) {
+            if (! empty($familyIds)) {
                 $familiesMap = DB::connection($connection)
                     ->table('dbt_apy.families')
                     ->where('lgd_district_code', (int) $this->selected_district)
@@ -399,6 +421,7 @@ class TrackApplicantStatusNew extends Component
                 $rowArray['area_type'] = $family ? $family->area_type : null;
                 $formatted[] = $this->formatResultRow($rowArray, false);
             }
+
             return $formatted;
         }
     }
@@ -417,7 +440,7 @@ class TrackApplicantStatusNew extends Component
                 self::$blocksCache = [];
                 foreach ($this->getMasterDataArray('blocks.js') as $item) {
                     if (isset($item['id'])) {
-                        self::$blocksCache[(int)$item['id']] = $item['text'] ?? '';
+                        self::$blocksCache[(int) $item['id']] = $item['text'] ?? '';
                     }
                 }
             }
@@ -425,20 +448,20 @@ class TrackApplicantStatusNew extends Component
                 self::$gpsCache = [];
                 foreach ($this->getMasterDataArray('gps.js') as $item) {
                     if (isset($item['id'])) {
-                        self::$gpsCache[(int)$item['id']] = $item['text'] ?? '';
+                        self::$gpsCache[(int) $item['id']] = $item['text'] ?? '';
                     }
                 }
             }
-            $blockName = self::$blocksCache[(int)$blockMcNo] ?? 'N/A';
-            $gpName = self::$gpsCache[(int)$gpWardNo] ?? 'N/A';
-            $blockMcName = 'Block - ' . $blockName;
-            $gpWardName = 'Panchayat - ' . $gpName;
+            $blockName = self::$blocksCache[(int) $blockMcNo] ?? 'N/A';
+            $gpName = self::$gpsCache[(int) $gpWardNo] ?? 'N/A';
+            $blockMcName = 'Block - '.$blockName;
+            $gpWardName = 'Panchayat - '.$gpName;
         } else {
             if (self::$ulbsCache === null) {
                 self::$ulbsCache = [];
                 foreach ($this->getMasterDataArray('ulbs.js') as $item) {
                     if (isset($item['id'])) {
-                        self::$ulbsCache[(int)$item['id']] = $item['text'] ?? '';
+                        self::$ulbsCache[(int) $item['id']] = $item['text'] ?? '';
                     }
                 }
             }
@@ -446,22 +469,22 @@ class TrackApplicantStatusNew extends Component
                 self::$wardsCache = [];
                 foreach ($this->getMasterDataArray('ulb_wards.js') as $item) {
                     if (isset($item['id'])) {
-                        self::$wardsCache[(int)$item['id']] = $item['text'] ?? '';
+                        self::$wardsCache[(int) $item['id']] = $item['text'] ?? '';
                     }
                 }
             }
-            $ulbName = self::$ulbsCache[(int)$blockMcNo] ?? 'N/A';
-            $wardName = self::$wardsCache[(int)$gpWardNo] ?? 'N/A';
-            $blockMcName = 'Municipality - ' . $ulbName;
-            $gpWardName = 'Ward - ' . $wardName;
+            $ulbName = self::$ulbsCache[(int) $blockMcNo] ?? 'N/A';
+            $wardName = self::$wardsCache[(int) $gpWardNo] ?? 'N/A';
+            $blockMcName = 'Municipality - '.$ulbName;
+            $gpWardName = 'Ward - '.$wardName;
         }
         $entryModeVal = $row['create_mode'] ?? null;
         $entryModeLabel = 'N/A';
-        if (strtolower((string)$entryModeVal) === 'o') {
+        if (strtolower((string) $entryModeVal) === 'o') {
             $entryModeLabel = 'Office';
-        } elseif (strtolower((string)$entryModeVal) === 'c') {
+        } elseif (strtolower((string) $entryModeVal) === 'c') {
             $entryModeLabel = 'Citizen';
-        } elseif (!empty($entryModeVal)) {
+        } elseif (! empty($entryModeVal)) {
             $entryModeLabel = $entryModeVal;
         }
 
@@ -470,9 +493,9 @@ class TrackApplicantStatusNew extends Component
             $statusRemarks = $row['status_remarks'] ?? $row['statusremarks'] ?? null;
             $exclusionRemarks = $row['exclusion_remarks'] ?? $row['exclusionremarks'] ?? null;
 
-            if (!empty($statusRemarks) || !empty($exclusionRemarks)) {
-                $remarks = !empty($exclusionRemarks) ? ' - ' . $exclusionRemarks : '';
-                $statusLabel = trim(($statusRemarks ?? '') . $remarks, ' -');
+            if (! empty($statusRemarks) || ! empty($exclusionRemarks)) {
+                $remarks = ! empty($exclusionRemarks) ? ' - '.$exclusionRemarks : '';
+                $statusLabel = trim(($statusRemarks ?? '').$remarks, ' -');
             } else {
                 $isSentVal = $row['is_sent'] ?? false;
                 if ($isSentVal) {
@@ -515,7 +538,7 @@ class TrackApplicantStatusNew extends Component
         }
 
         return [
-            'application_id' => $distCode . $appSerial,
+            'application_id' => $distCode.$appSerial,
             'member_name' => $row['member_name'] ?? $row['membername'] ?? 'N/A',
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
             'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
@@ -541,9 +564,9 @@ class TrackApplicantStatusNew extends Component
 
     private function getMasterDataArray(string $filename): array
     {
-        $filePath = public_path('js/master-data/' . $filename);
+        $filePath = public_path('js/master-data/'.$filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/' . $filename);
+            $filePath = base_path('public/js/master-data/'.$filename);
             if (! file_exists($filePath)) {
                 return [];
             }
