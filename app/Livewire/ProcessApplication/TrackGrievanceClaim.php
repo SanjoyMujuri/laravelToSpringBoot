@@ -26,14 +26,6 @@ class TrackGrievanceClaim extends Component
 
     public $districts = [];
 
-    private static ?array $blocksCache = null;
-
-    private static ?array $gpsCache = null;
-
-    private static ?array $ulbsCache = null;
-
-    private static ?array $wardsCache = null;
-
     public ?array $trackResult = null;
 
     public ?array $debugTrace = null;
@@ -386,22 +378,25 @@ class TrackGrievanceClaim extends Component
                 ->table('cross_check.apy_data_prep_07082026_1526 as cc')
                 ->select([
                     'cc.app_serial',
+                    'cc.family_id',
+                    'cc.member_id',
+                    'cc.head_of_family_id',
                     'cc.member_name',
                     'cc.mobile_no',
                     'cc.aadhaar_no',
                     'cc.epic_no',
+                    'cc.family_serial',
                     'cc.lgd_district_code',
-                    'cc.created_by_dist_code',
-                    'cc.next_level_role_id',
-                    'cc.create_mode',
                     'cc.lgd_block_mc_code',
                     'cc.lgd_gp_ward_code',
+                    'cc.next_level_role_id',
+                    'cc.applying_for_annapurna_bhandar',
+                    'cc.create_mode',
                     'cc.area_type',
-                    'cc.aadhaar_seeding_status',
+                    'cc.detail_status',
                     'cc.is_excluded',
                     'cc.exclusion_remarks',
                     'cc.is_sent',
-                    'cc.applying_for_annapurna_bhandar',
                 ]);
 
             if (! empty($this->selected_district)) {
@@ -463,24 +458,22 @@ class TrackGrievanceClaim extends Component
                     ->table('dbt_apy.family_members as fm')
                     ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
                     ->select([
-                        'fm.id',
                         'fm.id as member_id',
+                        'fm.family_id',
+                        'fm.head_of_family_id',
+                        'fm.family_serial',
                         'fm.member_name',
                         'fm.mobile_no',
                         'fm.aadhaar_no',
-                        'fm.created_by_dist_code',
                         'fm.lgd_district_code',
-                        'f.app_serial',
-                        'f.area_type',
+                        'fm.lgd_block_mc_code',
+                        'fm.lgd_gp_ward_code',
                         'fm.next_level_role_id',
                         'fm.applying_for_annapurna_bhandar',
                         'fm.create_mode',
-                        'fm.lgd_block_mc_code',
-                        'fm.lgd_gp_ward_code',
-                        'fm.aadhaar_seeding_status',
-                        'fm.family_id',
                         'fm.detail_status',
-                        'fm.july_payment',
+                        'f.app_serial',
+                        'f.area_type',
                         'f.created_at',
                     ])
                     ->where('fm.is_deleted', false)
@@ -515,24 +508,21 @@ class TrackGrievanceClaim extends Component
                 $query = DB::connection($connection)
                     ->table('dbt_apy.family_members as fm')
                     ->select([
-                        'fm.id',
                         'fm.id as member_id',
+                        'fm.family_id',
+                        'fm.head_of_family_id',
+                        'fm.family_serial',
                         'fm.member_name',
                         'fm.mobile_no',
                         'fm.aadhaar_no',
                         'fm.epic_no',
-                        'fm.created_by_dist_code',
                         'fm.lgd_district_code',
-                        'fm.next_level_role_id',
-                        'fm.applying_for_annapurna_bhandar',
-                        'fm.family_id',
-                        'fm.head_of_family_id',
-                        'fm.create_mode',
                         'fm.lgd_block_mc_code',
                         'fm.lgd_gp_ward_code',
-                        'fm.aadhaar_seeding_status',
+                        'fm.next_level_role_id',
+                        'fm.applying_for_annapurna_bhandar',
+                        'fm.create_mode',
                         'fm.detail_status',
-                        'fm.july_payment',
                     ])
                     ->where('fm.is_deleted', false)
                     ->where('fm.next_level_role_id', '<>', '0');
@@ -880,17 +870,7 @@ class TrackGrievanceClaim extends Component
             } elseif (is_object($row) && isset($row->next_level_role_id) && $row->next_level_role_id !== null) {
                 $nextLevelRoleId = (int) $row->next_level_role_id;
             }
-
             $detailStatus = $rowArray['detail_status'] ?? $rowArray['detailstatus'] ?? (is_object($row) ? ($row->detail_status ?? null) : null);
-            $julyPayment = $rowArray['july_payment'] ?? $rowArray['julypayment'] ?? (is_object($row) ? ($row->july_payment ?? null) : null);
-
-            $hasDeletedRole30 = (bool) ($rowArray['has_deleted_role30_in_family'] ?? (is_object($row) ? ($row->has_deleted_role30_in_family ?? false) : false));
-            if ($familyData && is_object($familyData) && isset($familyData->has_deleted_role30_in_family)) {
-                $hasDeletedRole30 = (bool) $familyData->has_deleted_role30_in_family;
-            }
-
-            $loc = $this->resolveLocationNames($rowArray, $familyData);
-
             $appSerialVal = (is_object($familyData) ? ($familyData->app_serial ?? null) : null) ?? $rowArray['app_serial'] ?? (is_object($row) ? ($row->app_serial ?? 'N/A') : 'N/A');
             $distCodeVal = (is_object($familyData) ? ($familyData->lgd_district_code ?? null) : null) ?? $rowArray['lgd_district_code'] ?? (is_object($row) ? ($row->lgd_district_code ?? $this->selected_district) : $this->selected_district);
 
@@ -904,128 +884,36 @@ class TrackGrievanceClaim extends Component
                     $displayAppId = (string) $appSerialVal;
                 }
             }
-
             $aadhaarVal = trim((string) ($rowArray['aadhaar_no'] ?? (is_object($row) ? ($row->aadhaar_no ?? 'N/A') : 'N/A')));
             $maskedAadhaar = 'N/A';
             if (! empty($aadhaarVal) && $aadhaarVal !== 'N/A' && strlen($aadhaarVal) >= 4) {
                 $maskedAadhaar = str_repeat('×', max(0, strlen($aadhaarVal) - 4)).substr($aadhaarVal, -4);
             }
-
-            $createdAtRaw = (is_object($familyData) && isset($familyData->created_at)) ? $familyData->created_at : ($rowArray['created_at'] ?? (is_object($row) ? ($row->created_at ?? null) : null));
-            $formattedCreatedAt = 'N/A';
-            if (! empty($createdAtRaw) && is_string($createdAtRaw)) {
-                $ts = strtotime($createdAtRaw);
-                if ($ts !== false) {
-                    $formattedCreatedAt = date('d-m-Y h:i A', $ts);
-                }
-            }
-
             $item = [
                 'family_id' => $familyId,
                 'member_id' => $rowArray['member_id'] ?? $rowArray['id'] ?? (is_object($row) ? ($row->member_id ?? null) : null),
+                'head_of_family_id' => $rowArray['head_of_family_id'] ?? (is_object($row) ? ($row->head_of_family_id ?? null) : null),
                 'lgd_district_code' => $distCodeVal,
                 'lgd_block_mc_code' => (is_object($familyData) ? ($familyData->lgd_block_mc_code ?? null) : null) ?? $rowArray['lgd_block_mc_code'] ?? (is_object($row) ? ($row->lgd_block_mc_code ?? null) : null),
                 'lgd_gp_ward_code' => (is_object($familyData) ? ($familyData->lgd_gp_ward_code ?? null) : null) ?? $rowArray['lgd_gp_ward_code'] ?? (is_object($row) ? ($row->lgd_gp_ward_code ?? null) : null),
                 'app_serial' => $appSerialVal,
-                'display_app_id' => $displayAppId,
                 'family_serial' => (is_object($familyData) ? ($familyData->family_serial ?? null) : null) ?? $rowArray['family_serial'] ?? (is_object($row) ? ($row->family_serial ?? null) : null),
-                'head_of_family_id' => $rowArray['head_of_family_id'] ?? (is_object($row) ? ($row->head_of_family_id ?? null) : null),
+                'display_app_id' => $displayAppId,
                 'name' => $rowArray['name'] ?? $rowArray['member_name'] ?? (is_object($row) ? ($row->member_name ?? ($row->name ?? 'N/A')) : 'N/A'),
                 'aadhaar_no' => $aadhaarVal,
                 'masked_aadhaar' => $maskedAadhaar,
                 'mobile_no' => $rowArray['mobile_no'] ?? (is_object($row) ? ($row->mobile_no ?? 'N/A') : 'N/A'),
-                'created_at' => $formattedCreatedAt,
-                'next_level_role_id' => $nextLevelRoleId,
-                'is_deleted' => $isDeleted,
-                'applying_for_annapurna_bhandar' => $applyingApy,
-                'has_deleted_role30_in_family' => $hasDeletedRole30,
                 'detail_status' => $detailStatus,
-                'july_payment' => $julyPayment,
                 'create_mode' => $rowArray['create_mode'] ?? $rowArray['createmode'] ?? (is_object($row) ? ($row->create_mode ?? null) : null),
-                'entry_mode' => $loc['entry_mode'],
-                'blockMcName' => $loc['blockMcName'],
-                'gpWardName' => $loc['gpWardName'],
+                'show_grievance' => ($applyingApy && ! $isDeleted && ($nextLevelRoleId === 30 || $isSent)),
+                'show_claim' => true,
+                'status_label' => $this->computeStatusLabel($rowArray, $isElastic),
             ];
-
-            $showGrievance = ($applyingApy && ! $isDeleted && ($nextLevelRoleId === 30 || $isSent));
-            $item['show_grievance'] = $showGrievance;
-            $item['show_claim'] = true;
-            $item['status_label'] = $this->computeStatusLabel($rowArray, $isElastic);
 
             $formatted[] = $item;
         }
 
         return $formatted;
-    }
-
-    protected function resolveLocationNames(array $rowArray, $familyData): array
-    {
-        $blockMcNo = is_object($familyData) ? ($familyData->lgd_block_mc_code ?? null) : ($rowArray['lgd_block_mc_code'] ?? null);
-        $gpWardNo = is_object($familyData) ? ($familyData->lgd_gp_ward_code ?? null) : ($rowArray['lgd_gp_ward_code'] ?? null);
-        $areaType = is_object($familyData) ? ($familyData->area_type ?? null) : ($rowArray['area_type'] ?? 'RURAL');
-
-        $blockMcName = 'N/A';
-        $gpWardName = 'N/A';
-
-        if (strtoupper((string) $areaType) === 'RURAL') {
-            if (self::$blocksCache === null) {
-                self::$blocksCache = [];
-                foreach ($this->getMasterDataArray('blocks.js') as $item) {
-                    if (isset($item['id'])) {
-                        self::$blocksCache[(int) $item['id']] = $item['text'] ?? '';
-                    }
-                }
-            }
-            if (self::$gpsCache === null) {
-                self::$gpsCache = [];
-                foreach ($this->getMasterDataArray('gps.js') as $item) {
-                    if (isset($item['id'])) {
-                        self::$gpsCache[(int) $item['id']] = $item['text'] ?? '';
-                    }
-                }
-            }
-            $blockName = self::$blocksCache[(int) $blockMcNo] ?? 'N/A';
-            $gpName = self::$gpsCache[(int) $gpWardNo] ?? 'N/A';
-            $blockMcName = 'Block - '.$blockName;
-            $gpWardName = 'Panchayat - '.$gpName;
-        } else {
-            if (self::$ulbsCache === null) {
-                self::$ulbsCache = [];
-                foreach ($this->getMasterDataArray('ulbs.js') as $item) {
-                    if (isset($item['id'])) {
-                        self::$ulbsCache[(int) $item['id']] = $item['text'] ?? '';
-                    }
-                }
-            }
-            if (self::$wardsCache === null) {
-                self::$wardsCache = [];
-                foreach ($this->getMasterDataArray('ulb_wards.js') as $item) {
-                    if (isset($item['id'])) {
-                        self::$wardsCache[(int) $item['id']] = $item['text'] ?? '';
-                    }
-                }
-            }
-            $ulbName = self::$ulbsCache[(int) $blockMcNo] ?? 'N/A';
-            $wardName = self::$wardsCache[(int) $gpWardNo] ?? 'N/A';
-            $blockMcName = 'Municipality - '.$ulbName;
-            $gpWardName = 'Ward - '.$wardName;
-        }
-
-        $entryModeVal = $rowArray['create_mode'] ?? $rowArray['createmode'] ?? null;
-        $entryModeLabel = 'N/A';
-        if (strtolower((string) $entryModeVal) === 'o') {
-            $entryModeLabel = 'Office';
-        } elseif (strtolower((string) $entryModeVal) === 'c') {
-            $entryModeLabel = 'Citizen';
-        } elseif (! empty($entryModeVal)) {
-            $entryModeLabel = $entryModeVal;
-        }
-
-        return [
-            'blockMcName' => $blockMcName,
-            'gpWardName' => $gpWardName,
-            'entry_mode' => $entryModeLabel,
-        ];
     }
 
     protected function computeStatusLabel($row, bool $isElastic = true): string
@@ -1040,20 +928,17 @@ class TrackGrievanceClaim extends Component
 
                 return trim(($statusRemarks ?? '').$remarks, ' -');
             }
-
             $isSentVal = $rowArray['is_sent'] ?? $rowArray['issent'] ?? false;
             $isSent = ($isSentVal === true || $isSentVal === 'true' || $isSentVal == 1 || $isSentVal === 't');
             if ($isSent) {
                 return 'Approved For Payment';
             }
-
             $nextLevelRoleId = null;
             if (isset($rowArray['next_level_role_id']) && $rowArray['next_level_role_id'] !== null) {
                 $nextLevelRoleId = (int) $rowArray['next_level_role_id'];
             } elseif (isset($rowArray['nextlevelroleid']) && $rowArray['nextlevelroleid'] !== null) {
                 $nextLevelRoleId = (int) $rowArray['nextlevelroleid'];
             }
-
             if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
                 return 'Rejected & Maybe Further verified';
             }
@@ -1062,18 +947,15 @@ class TrackGrievanceClaim extends Component
         } else {
             $applyingForAyVal = $rowArray['applying_for_annapurna_bhandar'] ?? $rowArray['applyingforannapurnabhandar'] ?? null;
             $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
-
             if (! $applyingForAy) {
                 return 'Not applying for AY';
             }
-
             $nextLevelRoleId = null;
             if (isset($rowArray['next_level_role_id']) && $rowArray['next_level_role_id'] !== null) {
                 $nextLevelRoleId = (int) $rowArray['next_level_role_id'];
             } elseif (isset($rowArray['nextlevelroleid']) && $rowArray['nextlevelroleid'] !== null) {
                 $nextLevelRoleId = (int) $rowArray['nextlevelroleid'];
             }
-
             if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
                 return 'Rejected & Maybe Further verified';
             }
@@ -1111,32 +993,5 @@ class TrackGrievanceClaim extends Component
         $randomLetter = chr(mt_rand(65, 90));
 
         return "FLDCCLM{$dateString}{$randomNumber}{$randomLetter}";
-    }
-
-    private function getMasterDataArray($filename)
-    {
-        $filePath = public_path('js/master-data/'.$filename);
-        if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
-            if (! file_exists($filePath)) {
-                return [];
-            }
-        }
-
-        $content = file_get_contents($filePath);
-        $startPos = strpos($content, '[');
-        $endPos = strrpos($content, ']');
-        if ($startPos === false || $endPos === false) {
-            return [];
-        }
-        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
-        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
-        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
-        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
-        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
-
-        $decoded = json_decode($jsonStr, true);
-
-        return is_array($decoded) ? $decoded : [];
     }
 }
