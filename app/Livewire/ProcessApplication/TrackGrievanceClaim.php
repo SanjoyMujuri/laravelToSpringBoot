@@ -278,7 +278,7 @@ class TrackGrievanceClaim extends Component
                 }
             }
         } catch (\Exception $searchException) {
-            Log::error('Search failed in TrackGrievanceClaim: ' . $searchException->getMessage());
+            Log::error('Search failed in TrackGrievanceClaim: '.$searchException->getMessage());
             $this->addError('search_value', 'An error occurred while tracking.');
             $this->trackResult = [];
 
@@ -362,6 +362,10 @@ class TrackGrievanceClaim extends Component
                 $hits = $data['hits']['hits'] ?? [];
                 if ($this->debugTrace !== null) {
                     $this->debugTrace['elk']['hits_count'] = count($hits);
+                    $sourcesJson = array_map(function ($h) {
+                        return $h['_source'] ?? [];
+                    }, $hits);
+                    $this->debugTrace['elk']['response_json'] = json_encode($sourcesJson, JSON_PRETTY_PRINT);
                 }
 
                 $sources = [];
@@ -377,11 +381,11 @@ class TrackGrievanceClaim extends Component
                 return $this->formatQueryResults($sources, null, true);
             } else {
                 if ($this->debugTrace !== null) {
-                    $this->debugTrace['elk']['error'] = 'HTTP ' . $response->status() . ': ' . $response->body();
+                    $this->debugTrace['elk']['error'] = 'HTTP '.$response->status().': '.$response->body();
                 }
             }
         } catch (\Exception $e) {
-            Log::warning('Elasticsearch query error in TrackGrievanceClaim: ' . $e->getMessage());
+            Log::warning('Elasticsearch query error in TrackGrievanceClaim: '.$e->getMessage());
             if ($this->debugTrace !== null) {
                 $this->debugTrace['elk']['error'] = $e->getMessage();
                 $this->debugTrace['elk']['duration_ms'] = round((microtime(true) - $startTime) * 1000);
@@ -456,7 +460,7 @@ class TrackGrievanceClaim extends Component
                 return $this->formatQueryResults($rows, null, true);
             }
         } catch (\Exception $e) {
-            Log::warning('Cross-check query error in TrackGrievanceClaim: ' . $e->getMessage());
+            Log::warning('Cross-check query error in TrackGrievanceClaim: '.$e->getMessage());
         }
 
         return [];
@@ -597,7 +601,7 @@ class TrackGrievanceClaim extends Component
                 return $this->formatQueryResults($results, $familiesMap, false);
             }
         } catch (\Exception $e) {
-            Log::warning('Database fallback error in TrackGrievanceClaim: ' . $e->getMessage());
+            Log::warning('Database fallback error in TrackGrievanceClaim: '.$e->getMessage());
             if ($this->debugTrace !== null) {
                 $this->debugTrace['db']['error'] = $e->getMessage();
             }
@@ -728,7 +732,7 @@ class TrackGrievanceClaim extends Component
                 $this->reasons = $dbReasons;
             }
         } catch (\Throwable $e) {
-            Log::warning("Could not load reasons from DB for {$category}: " . $e->getMessage());
+            Log::warning("Could not load reasons from DB for {$category}: ".$e->getMessage());
         }
     }
 
@@ -779,7 +783,7 @@ class TrackGrievanceClaim extends Component
                     $response = $docService->uploadDocument($this->document, Auth::id());
                     $documentPath = $response['result']['documentId'] ?? null;
                 } catch (\Exception $e) {
-                    Log::error('Document upload failed: ' . $e->getMessage());
+                    Log::error('Document upload failed: '.$e->getMessage());
                     $docWarning = ' However, document upload failed. You may need to upload it later.';
                 }
             }
@@ -839,16 +843,16 @@ class TrackGrievanceClaim extends Component
             DB::commit();
             session()->flash('toastr', [
                 'type' => 'success',
-                'message' => 'Successfully submitted ' . ucfirst($category) . ' with Reference No: ' . $referenceNo . $docWarning,
+                'message' => 'Successfully submitted '.ucfirst($category).' with Reference No: '.$referenceNo.$docWarning,
             ]);
 
             return $this->redirect(route('grievance-claim-track'));
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Failed to submit {$this->modal_type}: " . $e->getMessage());
+            Log::error("Failed to submit {$this->modal_type}: ".$e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'Failed to submit data. Please try again. Error: ' . $e->getMessage(),
+                'message' => 'Failed to submit data. Please try again. Error: '.$e->getMessage(),
             ]);
             $this->is_submitting = false;
         }
@@ -901,7 +905,7 @@ class TrackGrievanceClaim extends Component
                 if (strlen((string) $appSerialVal) === 12) {
                     $displayAppId = (string) $appSerialVal;
                 } elseif (is_numeric($appSerialVal) && ! empty($distCodeVal)) {
-                    $displayAppId = str_pad((string) $distCodeVal, 3, '0', STR_PAD_LEFT) . str_pad((string) $appSerialVal, 9, '0', STR_PAD_LEFT);
+                    $displayAppId = str_pad((string) $distCodeVal, 3, '0', STR_PAD_LEFT).str_pad((string) $appSerialVal, 9, '0', STR_PAD_LEFT);
                 } else {
                     $displayAppId = (string) $appSerialVal;
                 }
@@ -910,7 +914,7 @@ class TrackGrievanceClaim extends Component
             $aadhaarVal = trim((string) ($rowArray['aadhaar_no'] ?? (is_object($row) ? ($row->aadhaar_no ?? 'N/A') : 'N/A')));
             $maskedAadhaar = 'N/A';
             if (! empty($aadhaarVal) && $aadhaarVal !== 'N/A' && strlen($aadhaarVal) >= 4) {
-                $maskedAadhaar = str_repeat('×', max(0, strlen($aadhaarVal) - 4)) . substr($aadhaarVal, -4);
+                $maskedAadhaar = str_repeat('×', max(0, strlen($aadhaarVal) - 4)).substr($aadhaarVal, -4);
             }
 
             $item = [
@@ -1033,8 +1037,8 @@ class TrackGrievanceClaim extends Component
             }
             $blockName = self::$blocksCache[(int) $blockMcNo] ?? 'N/A';
             $gpName = self::$gpsCache[(int) $gpWardNo] ?? 'N/A';
-            $blockMcName = 'Block - ' . $blockName;
-            $gpWardName = 'Panchayat - ' . $gpName;
+            $blockMcName = 'Block - '.$blockName;
+            $gpWardName = 'Panchayat - '.$gpName;
         } else {
             if (self::$ulbsCache === null) {
                 self::$ulbsCache = [];
@@ -1054,8 +1058,8 @@ class TrackGrievanceClaim extends Component
             }
             $ulbName = self::$ulbsCache[(int) $blockMcNo] ?? 'N/A';
             $wardName = self::$wardsCache[(int) $gpWardNo] ?? 'N/A';
-            $blockMcName = 'Municipality - ' . $ulbName;
-            $gpWardName = 'Ward - ' . $wardName;
+            $blockMcName = 'Municipality - '.$ulbName;
+            $gpWardName = 'Ward - '.$wardName;
         }
 
         $entryModeVal = $rowArray['create_mode'] ?? $rowArray['createmode'] ?? null;
@@ -1083,9 +1087,9 @@ class TrackGrievanceClaim extends Component
             $exclusionRemarks = $rowArray['exclusion_remarks'] ?? $rowArray['exclusionremarks'] ?? null;
 
             if (! empty($statusRemarks) || ! empty($exclusionRemarks)) {
-                $remarks = ! empty($exclusionRemarks) ? ' - ' . $exclusionRemarks : '';
+                $remarks = ! empty($exclusionRemarks) ? ' - '.$exclusionRemarks : '';
 
-                return trim(($statusRemarks ?? '') . $remarks, ' -');
+                return trim(($statusRemarks ?? '').$remarks, ' -');
             }
 
             $isSentVal = $rowArray['is_sent'] ?? $rowArray['issent'] ?? false;
@@ -1162,9 +1166,9 @@ class TrackGrievanceClaim extends Component
 
     private function getMasterDataArray($filename)
     {
-        $filePath = public_path('js/master-data/' . $filename);
+        $filePath = public_path('js/master-data/'.$filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/' . $filename);
+            $filePath = base_path('public/js/master-data/'.$filename);
             if (! file_exists($filePath)) {
                 return [];
             }

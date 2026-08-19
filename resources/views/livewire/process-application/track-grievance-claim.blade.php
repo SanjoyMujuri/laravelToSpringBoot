@@ -171,10 +171,18 @@
                     <div class="text-slate-400 text-[11px] mb-2 truncate">
                         <span class="text-slate-500">Endpoint:</span> <span class="text-slate-300">{{ $debugTrace['elk']['url'] }}</span>
                     </div>
+                    @if(isset($debugTrace['elk']['hits_count']))
+                    <div class="text-slate-400 text-[11px] mb-1.5 flex items-center justify-between">
+                        <span><span class="text-slate-500">Hits Found:</span> <strong class="text-amber-400 font-bold">{{ $debugTrace['elk']['hits_count'] }}</strong></span>
+                    </div>
                     @endif
                     @if($debugTrace['elk']['payload'] ?? null)
                     <div class="text-[10px] text-slate-400 mb-1">Query Payload:</div>
-                    <pre class="bg-slate-900 p-2 rounded text-[10px] text-sky-200 overflow-x-auto border border-slate-800 max-h-32">{{ $debugTrace['elk']['payload'] }}</pre>
+                    <pre class="bg-slate-900 p-2 rounded text-[10px] text-sky-200 overflow-x-auto border border-slate-800 max-h-32 mb-2">{{ $debugTrace['elk']['payload'] }}</pre>
+                    @endif
+                    @if($debugTrace['elk']['response_json'] ?? null)
+                    <div class="text-[10px] text-slate-400 mb-1">Elasticsearch Result Hits Data:</div>
+                    <pre class="bg-slate-900 p-2 rounded text-[10px] text-emerald-300 overflow-x-auto border border-slate-800 max-h-48 font-mono">{{ $debugTrace['elk']['response_json'] }}</pre>
                     @endif
                     @if(($debugTrace['elk']['error'] ?? null))
                     <div class="mt-2 p-2 rounded bg-rose-950/60 border border-rose-800/80 text-rose-300 text-[11px] font-mono whitespace-pre-wrap">
