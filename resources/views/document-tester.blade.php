@@ -329,9 +329,16 @@
 <body>
 
     <!-- ── Header ── -->
-    <div class="header">
-        <span class="header-badge">Dev Tool</span>
-        <h1>Document Tester</h1>
+    <div class="header" style="justify-content: space-between; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <span class="header-badge">Dev Tool</span>
+            <h1>Document Tester</h1>
+        </div>
+        <div>
+            <a href="{{ route('document-tester.response-viewer') }}" class="btn btn-outline" style="font-size: 0.825rem;">
+                <span>🔎</span> Open Response ID Viewer →
+            </a>
+        </div>
     </div>
 
     <div class="alert alert-warning">

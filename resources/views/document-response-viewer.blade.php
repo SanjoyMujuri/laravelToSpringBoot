@@ -139,15 +139,43 @@
             display: inline-block;
         }
 
-        /* ── Search Input Box ── */
+        /* ── Search Input Box & Dropdown ── */
         .search-box-wrap {
-            display: flex;
+            display: grid;
+            grid-template-columns: 280px 1fr auto auto;
             gap: 0.75rem;
             align-items: center;
             width: 100%;
         }
+        @media (max-width: 860px) {
+            .search-box-wrap {
+                grid-template-columns: 1fr;
+            }
+        }
+        .search-select-field {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.875rem;
+            background: var(--bg-input);
+            border: 1.5px solid var(--border-color);
+            padding: 0.85rem 1.15rem;
+            border-radius: 0.65rem;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+            outline: none;
+            width: 100%;
+            cursor: pointer;
+        }
+        .search-select-field:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+            background: #0f172e;
+        }
+        .search-select-field option {
+            background: #131c31;
+            color: var(--text-main);
+        }
         .search-input-field {
-            flex: 1;
+            width: 100%;
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.95rem;
             background: var(--bg-input);
@@ -157,7 +185,6 @@
             color: #38bdf8;
             transition: all 0.2s ease;
             outline: none;
-            width: 100%;
         }
         .search-input-field:focus {
             border-color: var(--border-focus);
@@ -448,6 +475,19 @@
         </div>
     </div>
 
+    @if(session('error'))
+        <div class="alert alert-warning">
+            <span>❌</span>
+            <div>{{ session('error') }}</div>
+        </div>
+    @endif
+    @if(session('success'))
+        <div class="alert alert-success">
+            <span>✅</span>
+            <div>{{ session('success') }}</div>
+        </div>
+    @endif
+
     <!-- ── Main Search Card ── -->
     <div class="card">
         <div class="card-header">
@@ -460,6 +500,15 @@
 
         <form method="GET" action="{{ route('document-tester.response-viewer') }}" id="form-response-lookup">
             <div class="search-box-wrap">
+                <select name="district_id" id="district_id" class="search-select-field">
+                    <option value="">-- All Districts (Auto Zone Scan) --</option>
+                    @foreach($districts as $d)
+                        <option value="{{ $d->id }}" {{ (string)$d->id === (string)$districtId ? 'selected' : '' }}>
+                            {{ $d->name }} (LGD: {{ $d->lgd_code }})
+                        </option>
+                    @endforeach
+                </select>
+
                 <input type="text" 
                        name="response_id" 
                        id="response_id" 
@@ -472,8 +521,8 @@
                 <button type="submit" class="btn btn-cyan" id="btn-submit">
                     <span>🔎</span> View Document
                 </button>
-                @if($searched)
-                    <a href="{{ route('document-tester.response-viewer') }}" class="btn btn-outline" id="btn-clear">
+                @if($searched || $districtId)
+                    <a href="{{ route('document-tester.response-viewer', ['clear' => 1]) }}" class="btn btn-outline" id="btn-clear">
                         ✕ Clear
                     </a>
                 @endif

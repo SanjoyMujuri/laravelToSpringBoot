@@ -117,8 +117,8 @@ class DocumentTestController extends Controller
                     // If mobile number is searched
                     if ($mobileNo) {
                         $matchedMembers = DB::connection($conn)->table('dbt_apy.family_members')
-                            ->where('mobile_no', $mobileNo)
                             ->where('lgd_district_code', $lgdDistrictCode)
+                            ->where('mobile_no', $mobileNo)
                             ->where('is_deleted', false)
                             ->select('id', 'family_id', 'member_name', 'is_hof', 'family_serial', 'mobile_no')
                             ->get()
@@ -134,8 +134,8 @@ class DocumentTestController extends Controller
                     if ($familyMemberId) {
                         // Get the family_id so we can list all siblings for the dropdown
                         $memberRow = DB::connection($conn)->table('dbt_apy.family_members')
-                            ->where('id', $familyMemberId)
                             ->where('lgd_district_code', $lgdDistrictCode)
+                            ->where('id', $familyMemberId)
                             ->where('is_deleted', false)
                             ->select('id', 'family_id', 'member_name', 'is_hof', 'family_serial')
                             ->first();
@@ -145,8 +145,8 @@ class DocumentTestController extends Controller
 
                             // Fetch all members of the same family for the dropdown
                             $membersList = DB::connection($conn)->table('dbt_apy.family_members')
-                                ->where('family_id', $familyId)
                                 ->where('lgd_district_code', $lgdDistrictCode)
+                                ->where('family_id', $familyId)
                                 ->where('is_deleted', false)
                                 ->select('id', 'member_name', 'is_hof', 'family_serial')
                                 ->orderByDesc('is_hof')
@@ -156,8 +156,8 @@ class DocumentTestController extends Controller
 
                             // Fetch all documents for the selected member (no doc_type_id filter — show ALL)
                             $dbDocs = DB::connection($conn)->table('dbt_apy.family_member_documents')
-                                ->where('family_member_id', $familyMemberId)
                                 ->where('lgd_district_code', $lgdDistrictCode)
+                                ->where('family_member_id', $familyMemberId)
                                 ->where('is_deleted', false)
                                 ->select('family_member_id', 'doc_type_id', 'response_id', 'created_at')
                                 ->orderBy('doc_type_id')
@@ -200,14 +200,75 @@ class DocumentTestController extends Controller
 
     /**
      * Dedicated page to look up and view a document from dbt_apy.family_member_documents
-     * by response_id only.
+     * by response_id with optional district selection.
      * Route: GET /document-response-viewer
      *
      * @param Request $request
      */
     public function viewByResponseId(Request $request)
     {
-        $responseId = trim($request->query('response_id', ''));
+        // Handle clear request
+        if ($request->has('clear')) {
+            session()->forget(['drv_district_id', 'drv_response_id']);
+            return redirect()->route('document-tester.response-viewer');
+        }
+
+        // If there are query parameters in the URL, save them to session and redirect
+        if ($request->hasAny(['district_id', 'response_id'])) {
+            if ($request->has('district_id')) {
+                session(['drv_district_id' => $request->query('district_id')]);
+            }
+            if ($request->has('response_id')) {
+                session(['drv_response_id' => $request->query('response_id')]);
+            }
+
+            return redirect()->route('document-tester.response-viewer');
+        }
+
+        // Retrieve values from session
+        $districtId = session('drv_district_id');
+        $responseId = trim(session('drv_response_id', ''));
+
+        // Fetch all active districts for the dropdown
+        $districts = collect();
+        try {
+            $districts = \App\Models\District::orderBy('name', 'asc')->get();
+        } catch (\Throwable $e) {
+            $errorMsg = "Main DB connection failed: " . $e->getMessage();
+            session()->flash('error', $errorMsg);
+            session()->flash('toastr', [
+                'type' => 'error',
+                'message' => $errorMsg,
+            ]);
+        }
+
+        $lgdDistrictCode = null;
+        $conn = null;
+
+        if ($districtId) {
+            $selectedDistrict = null;
+            try {
+                $selectedDistrict = \App\Models\District::find($districtId);
+            } catch (\Throwable $e) {
+                if ($districtId == 318) {
+                    $selectedDistrict = (object) ['id' => 318, 'name' => 'MEDINIPUR WEST', 'lgd_code' => 318];
+                }
+            }
+
+            if ($selectedDistrict) {
+                $lgdDistrictCode = $selectedDistrict->lgd_code;
+                try {
+                    $conn = \App\Facades\ZoneDB::getReadConnection($selectedDistrict->id);
+                } catch (\Throwable $e) {
+                    $errorMsg = "Could not resolve zone connection for district ID: {$districtId}. Error: " . $e->getMessage();
+                    session()->flash('error', $errorMsg);
+                    session()->flash('toastr', [
+                        'type' => 'error',
+                        'message' => $errorMsg,
+                    ]);
+                }
+            }
+        }
 
         // Load document master JSON for type names
         $documentMasterPath = public_path('js/document-master.json');
@@ -221,24 +282,29 @@ class DocumentTestController extends Controller
         $result   = null;
 
         if ($searched) {
-            $result = $this->findDocumentByResponseId($responseId, $docMasterMap);
+            $result = $this->findDocumentByResponseId($responseId, $docMasterMap, $lgdDistrictCode, $conn);
         }
 
         return view('document-response-viewer', [
-            'responseId' => $responseId,
-            'searched'   => $searched,
-            'result'     => $result,
+            'responseId'      => $responseId,
+            'districtId'      => $districtId,
+            'lgdDistrictCode' => $lgdDistrictCode,
+            'districts'       => $districts,
+            'searched'        => $searched,
+            'result'          => $result,
         ]);
     }
 
     /**
-     * Search dbt_apy.family_member_documents across database zone connections using only response_id.
+     * Search dbt_apy.family_member_documents across database zone connections using response_id and optional lgd_district_code.
      *
      * @param string $responseId
      * @param array $docMasterMap
+     * @param int|string|null $lgdDistrictCode
+     * @param string|null $preferredConn
      * @return array|null
      */
-    public function findDocumentByResponseId(string $responseId, array $docMasterMap = []): ?array
+    public function findDocumentByResponseId(string $responseId, array $docMasterMap = [], $lgdDistrictCode = null, ?string $preferredConn = null): ?array
     {
         $responseId = trim($responseId);
         if (empty($responseId)) {
@@ -247,33 +313,45 @@ class DocumentTestController extends Controller
 
         // Build list of candidate connections across active zones and default DB
         $candidateConnections = [];
+        if (!empty($preferredConn)) {
+            $candidateConnections[] = $preferredConn;
+        }
+
         $zones = config('zone_database.zones', []);
         foreach ($zones as $zone) {
             if (!empty($zone['zone_read'])) {
                 $candidateConnections[] = $zone['zone_read'];
             }
         }
-        $candidateConnections = array_unique(array_merge($candidateConnections, [
+        $candidateConnections = array_unique(array_filter(array_merge($candidateConnections, [
             'zone1_read',
             'zone2_read',
             config('database.default', 'pgsql'),
-        ]));
+        ])));
 
         foreach ($candidateConnections as $connName) {
             try {
-                $docRow = DB::connection($connName)->table('dbt_apy.family_member_documents')
-                    ->where('response_id', $responseId)
-                    ->first();
+                $docQuery = DB::connection($connName)->table('dbt_apy.family_member_documents');
+
+                if (!empty($lgdDistrictCode)) {
+                    $docQuery->where('lgd_district_code', $lgdDistrictCode);
+                }
+
+                $docQuery->where('response_id', $responseId);
+
+                $docRow = $docQuery->first();
 
                 if ($docRow) {
+                    $docLgdDistrictCode = $docRow->lgd_district_code ?? $lgdDistrictCode;
+
                     $memberRow = null;
                     if (!empty($docRow->family_member_id)) {
                         try {
-                            $memberQuery = DB::connection($connName)->table('dbt_apy.family_members')
-                                ->where('id', $docRow->family_member_id);
-                            if (!empty($docRow->lgd_district_code)) {
-                                $memberQuery->where('lgd_district_code', $docRow->lgd_district_code);
+                            $memberQuery = DB::connection($connName)->table('dbt_apy.family_members');
+                            if (!empty($docLgdDistrictCode)) {
+                                $memberQuery->where('lgd_district_code', $docLgdDistrictCode);
                             }
+                            $memberQuery->where('id', $docRow->family_member_id);
                             $memberRow = $memberQuery->first();
                         } catch (\Throwable $e) {
                             // ignore member lookup error
@@ -283,11 +361,11 @@ class DocumentTestController extends Controller
                     $familyRow = null;
                     if ($memberRow && !empty($memberRow->family_id)) {
                         try {
-                            $familyQuery = DB::connection($connName)->table('dbt_apy.families')
-                                ->where('family_id', $memberRow->family_id);
-                            if (!empty($docRow->lgd_district_code)) {
-                                $familyQuery->where('lgd_district_code', $docRow->lgd_district_code);
+                            $familyQuery = DB::connection($connName)->table('dbt_apy.families');
+                            if (!empty($docLgdDistrictCode)) {
+                                $familyQuery->where('lgd_district_code', $docLgdDistrictCode);
                             }
+                            $familyQuery->where('family_id', $memberRow->family_id);
                             $familyRow = $familyQuery->first();
                         } catch (\Throwable $e) {
                             // ignore family lookup error
@@ -296,12 +374,12 @@ class DocumentTestController extends Controller
 
                     $district = null;
                     $districtName = null;
-                    if (!empty($docRow->lgd_district_code)) {
+                    if (!empty($docLgdDistrictCode)) {
                         try {
-                            $district = \App\Models\District::where('lgd_code', $docRow->lgd_district_code)->first();
-                            $districtName = $district ? $district->name : ('LGD ' . $docRow->lgd_district_code);
+                            $district = \App\Models\District::where('lgd_code', $docLgdDistrictCode)->first();
+                            $districtName = $district ? $district->name : ('LGD ' . $docLgdDistrictCode);
                         } catch (\Throwable $e) {
-                            $districtName = 'LGD ' . $docRow->lgd_district_code;
+                            $districtName = 'LGD ' . $docLgdDistrictCode;
                         }
                     }
 
@@ -325,7 +403,7 @@ class DocumentTestController extends Controller
                         'family_serial'     => $memberRow->family_serial ?? null,
                         'family_id'         => $memberRow->family_id ?? ($familyRow->family_id ?? 'N/A'),
                         'mobile_no'         => $memberRow->mobile_no ?? 'N/A',
-                        'lgd_district_code' => $docRow->lgd_district_code ?? null,
+                        'lgd_district_code' => $docLgdDistrictCode,
                         'created_at'        => $docRow->created_at ?? null,
                         'updated_at'        => $docRow->updated_at ?? null,
                         'created_by'        => $docRow->created_by ?? null,
@@ -444,8 +522,8 @@ class DocumentTestController extends Controller
         $member = null;
         try {
             $member = DB::connection($conn)->table('dbt_apy.family_members')
-                ->where('id', $familyMemberId)
                 ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('id', $familyMemberId)
                 ->where('is_deleted', false)
                 ->select('id', 'create_mode', 'created_by')
                 ->first();
@@ -482,8 +560,8 @@ class DocumentTestController extends Controller
 
             // Check if document record already exists for this member, district, and document type
             $exists = DB::connection($conn)->table('dbt_apy.family_member_documents')
-                ->where('family_member_id', $familyMemberId)
                 ->where('lgd_district_code', $lgdDistrictCode)
+                ->where('family_member_id', $familyMemberId)
                 ->where('doc_type_id', (string) $docTypeId)
                 ->where('is_deleted', false)
                 ->exists();
@@ -491,8 +569,8 @@ class DocumentTestController extends Controller
             if ($exists) {
                 // Update only the existing row's response_id
                 DB::connection($conn)->table('dbt_apy.family_member_documents')
-                    ->where('family_member_id', $familyMemberId)
                     ->where('lgd_district_code', $lgdDistrictCode)
+                    ->where('family_member_id', $familyMemberId)
                     ->where('doc_type_id', (string) $docTypeId)
                     ->where('is_deleted', false)
                     ->update([
