@@ -596,12 +596,6 @@ class MenuHelper
                         'icon' => $icons['child_pending'],
                     ],
                     [
-                        'label' => 'Grievance & Claim List',
-                        'route' => 'grievance-claim-approval',
-                        'permission' => 'canGrievanceClaimApproval',
-                        'icon' => $icons['child_check'],
-                    ],
-                    [
                         'label' => 'Grievance & Claim MIS',
                         'route' => 'grievance-claim-mis',
                         'permission' => 'canGrievanceClaimMis',

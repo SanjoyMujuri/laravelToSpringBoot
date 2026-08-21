@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use App\Helpers\PdfReceiptHelper;
 use Livewire\Attributes\On;
 
 class GrievanceClaimProcessingList extends Component
@@ -35,10 +37,23 @@ class GrievanceClaimProcessingList extends Component
     public string $statusFilter = 'all'; // 'all', '0', '1', '2', '-1'
     public string $searchQuery = '';
 
+    // Status fetched on demand per row
+    public array $fetchedStatuses = [];
+
     // Details Modal State
     public bool $is_modal_open = false;
     public ?array $selected_record = null;
     public string $modal_category = 'grievance'; // 'grievance' or 'claim'
+
+    // Properties for Application Preview Modal
+    public bool $previewModalOpen = false;
+    public $previewFamilyId = null;
+    public array $previewFormData = [];
+    public array $previewMembers = [];
+    public string $previewAppSerialDisplay = '';
+    public string $previewHofName = '';
+    public string $previewDate = '';
+    public array $uploadedDocuments = [];
 
     public function boot()
     {
@@ -400,6 +415,7 @@ class GrievanceClaimProcessingList extends Component
 
                     $reasonCode = $item->grievance_reason ?? $item->reason ?? null;
                     $reasonName = $this->getReasonName('grievance', $reasonCode);
+                    $appStatus = $this->fetchSingleAppStatus($item->app_serial ?? null, $districtId, $item->family_id ?? null);
 
                     $exportData[] = [
                         'Sl. No.' => $idx + 1,
@@ -410,6 +426,7 @@ class GrievanceClaimProcessingList extends Component
                         'Target Beneficiary' => $item->applicant_name ?? 'N/A',
                         'Application ID' => $appId,
                         'Submitted On' => isset($item->created_at) ? date('d-m-Y h:i A', strtotime($item->created_at)) : 'N/A',
+                        'Status' => $appStatus,
                         'Grievance Reason' => $reasonName,
                         'Remarks' => $item->remarks ?? $item->disposal_remarks ?? 'N/A',
                     ];
@@ -426,6 +443,7 @@ class GrievanceClaimProcessingList extends Component
                         'Target Beneficiary',
                         'Application ID',
                         'Submitted On',
+                        'Status',
                         'Grievance Reason',
                         'Remarks',
                     ]
@@ -458,6 +476,7 @@ class GrievanceClaimProcessingList extends Component
 
                     $reasonCode = $item->claim_reason ?? $item->reason ?? null;
                     $reasonName = $this->getReasonName('claim', $reasonCode);
+                    $appStatus = $this->fetchSingleAppStatus($item->app_serial ?? null, $districtId, $item->family_id ?? null);
 
                     $exportData[] = [
                         'Sl. No.' => $idx + 1,
@@ -467,6 +486,7 @@ class GrievanceClaimProcessingList extends Component
                         'Aadhaar No' => $item->aadhaar_no ?? 'N/A',
                         'Application ID' => $appId,
                         'Submitted On' => isset($item->created_at) ? date('d-m-Y h:i A', strtotime($item->created_at)) : 'N/A',
+                        'Status' => $appStatus,
                         'Claim Reason' => $reasonName,
                         'Remarks' => $item->remarks ?? $item->disposal_remarks ?? 'N/A',
                     ];
@@ -482,6 +502,7 @@ class GrievanceClaimProcessingList extends Component
                         'Aadhaar No',
                         'Application ID',
                         'Submitted On',
+                        'Status',
                         'Claim Reason',
                         'Remarks',
                     ]
@@ -520,7 +541,7 @@ class GrievanceClaimProcessingList extends Component
                 // Grievances Query
                 $gQuery = DB::connection($connRead)
                     ->table('dbt_apy.grievance')
-                    ->select('grievance_reference_no', 'objector_name', 'father_name', 'applicant_name', 'mobile_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at')
+                    ->select('grievance_reference_no', 'objector_name', 'father_name', 'applicant_name', 'mobile_no', 'app_serial', 'family_id', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($gQuery, $connRead);
@@ -586,7 +607,7 @@ class GrievanceClaimProcessingList extends Component
                 // Claims Query
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
-                    ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at')
+                    ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'family_id', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($cQuery, $connRead);
@@ -656,5 +677,318 @@ class GrievanceClaimProcessingList extends Component
             'grievances' => $grievances,
             'claims' => $claims,
         ]);
+    }
+
+    public function loadRowStatus($appSerial = null, $districtCode = null, $familyId = null)
+    {
+        $key = (string)($appSerial ?: $familyId);
+        if (empty($key)) {
+            return;
+        }
+
+        $districtId = (int)($districtCode ?: ($this->selected_district ?: $this->filterDistrict));
+        if (!$districtId) {
+            return;
+        }
+
+        $status = $this->fetchSingleAppStatus($appSerial, $districtId, $familyId);
+        $this->fetchedStatuses[$key] = $status;
+    }
+
+    protected function fetchSingleAppStatus($appSerial, int $districtId, $familyId = null): string
+    {
+        $ser = !empty($appSerial) ? (int)$appSerial : null;
+
+        // 1. ElasticSearch Query
+        if ($ser) {
+            try {
+                $elkHost = 'http://172.25.145.141:9200';
+                $index = 'apy_aug_v4';
+                $url = "{$elkHost}/{$index}/_search";
+
+                $payload = [
+                    'size' => 1,
+                    'query' => [
+                        'bool' => [
+                            'must' => [
+                                ['match' => ['app_serial' => $ser]],
+                                ['match' => ['lgd_district_code' => $districtId]],
+                            ],
+                        ],
+                    ],
+                ];
+
+                $response = Http::timeout(3)
+                    ->withHeaders(['Content-Type' => 'application/json'])
+                    ->post($url, $payload);
+
+                if ($response->successful()) {
+                    $hits = $response->json()['hits']['hits'] ?? [];
+                    if (!empty($hits)) {
+                        $source = $hits[0]['_source'] ?? [];
+                        return $this->resolveStatusFromRow($source, true);
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        // 2. Cross Check Query
+        if ($ser) {
+            try {
+                $cRow = DB::connection('pgsql')->table('cross_check.apy_data_prep_07082026_1526')
+                    ->where('lgd_district_code', $districtId)
+                    ->where('app_serial', $ser)
+                    ->first();
+
+                if ($cRow) {
+                    return $this->resolveStatusFromRow((array)$cRow, true);
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        // 3. Zone DB Fallback
+        try {
+            $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
+            $query = DB::connection($connRead)->table('dbt_apy.family_members as fm')
+                ->join('dbt_apy.families as f', 'fm.family_id', '=', 'f.id')
+                ->where('fm.lgd_district_code', $districtId)
+                ->where('fm.is_deleted', false)
+                ->where('f.is_deleted', false);
+
+            if ($ser) {
+                $query->where('f.app_serial', $ser);
+            } elseif ($familyId) {
+                $query->where('f.id', $familyId);
+            } else {
+                return 'N/A';
+            }
+
+            $row = $query->select([
+                'f.id as family_id',
+                'f.app_serial',
+                'fm.next_level_role_id',
+                'fm.applying_for_annapurna_bhandar',
+            ])->first();
+
+            if ($row) {
+                return $this->resolveStatusFromRow((array)$row, false);
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return 'N/A';
+    }
+
+    protected function resolveStatusFromRow(array $row, bool $isElastic = true): string
+    {
+        if ($isElastic) {
+            $statusRemarks = $row['status_remarks'] ?? $row['statusremarks'] ?? null;
+            $exclusionRemarks = $row['exclusion_remarks'] ?? $row['exclusionremarks'] ?? null;
+
+            if (!empty($statusRemarks) || !empty($exclusionRemarks)) {
+                $remarks = !empty($exclusionRemarks) ? ' - ' . $exclusionRemarks : '';
+                return trim(($statusRemarks ?? '') . $remarks, ' -');
+            } else {
+                $isSentVal = $row['is_sent'] ?? $row['issent'] ?? false;
+                $isSent = ($isSentVal === true || $isSentVal === 'true' || $isSentVal == 1 || $isSentVal === 't');
+
+                if ($isSent) {
+                    return 'Approved For Payment';
+                } else {
+                    $nextLevelRoleId = null;
+                    if (isset($row['next_level_role_id']) && $row['next_level_role_id'] !== null) {
+                        $nextLevelRoleId = (int)$row['next_level_role_id'];
+                    } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
+                        $nextLevelRoleId = (int)$row['nextlevelroleid'];
+                    }
+
+                    if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
+                        return 'Rejected & Maybe Further verified';
+                    } else {
+                        return 'Under Process';
+                    }
+                }
+            }
+        } else {
+            $applyingForAyVal = $row['applying_for_annapurna_bhandar'] ?? $row['applyingforannapurnabhandar'] ?? null;
+            $applyingForAy = ($applyingForAyVal === true || $applyingForAyVal === 'true' || $applyingForAyVal == 1 || $applyingForAyVal === 't');
+
+            if (!$applyingForAy) {
+                return 'Not applying for AY';
+            } else {
+                $nextLevelRoleId = null;
+                if (isset($row['next_level_role_id']) && $row['next_level_role_id'] !== null) {
+                    $nextLevelRoleId = (int)$row['next_level_role_id'];
+                } elseif (isset($row['nextlevelroleid']) && $row['nextlevelroleid'] !== null) {
+                    $nextLevelRoleId = (int)$row['nextlevelroleid'];
+                }
+
+                if ($nextLevelRoleId !== null && $nextLevelRoleId < 0) {
+                    return 'Rejected & Maybe Further verified';
+                } else {
+                    return 'Under Process';
+                }
+            }
+        }
+    }
+
+    public function openPreviewModal($familyId, $districtCode = null)
+    {
+        if (!\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication()) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'You do not have permission to view application details.']);
+            return;
+        }
+
+        try {
+            $districtCode = $districtCode ?: (int)($this->selected_district ?: $this->filterDistrict);
+
+            if (empty($familyId)) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Family ID not available for this record.']);
+                return;
+            }
+
+            $data = PdfReceiptHelper::getApplicationDataForPdf($familyId, $districtCode);
+            if (!$data) {
+                $this->dispatch('toastr', ['type' => 'error', 'message' => 'Application not found.']);
+                return;
+            }
+
+            $this->previewFormData = $data['formData'];
+            $this->previewMembers = $data['mappedMembers'];
+            $this->previewFamilyId = $familyId;
+            $this->previewAppSerialDisplay = $data['appSerialDisplay'];
+            $this->previewHofName = $data['hof']->member_name ?? 'N/A';
+            $this->previewDate = \Carbon\Carbon::parse($data['family']->created_at)->format('d-M-Y h:i A');
+
+            $this->uploadedDocuments = [];
+            if (!empty($data['formData']['aadhaar_doc'])) {
+                $this->uploadedDocuments['1050_hof'] = $data['formData']['aadhaar_doc'];
+            }
+            if (!empty($data['formData']['epic_doc'])) {
+                $this->uploadedDocuments['102_hof'] = $data['formData']['epic_doc'];
+            }
+            if (!empty($data['formData']['disability_doc'])) {
+                $this->uploadedDocuments['123_hof'] = $data['formData']['disability_doc'];
+            }
+            foreach ($data['mappedMembers'] as $idx => $member) {
+                if (!empty($member['aadhaar_doc'])) {
+                    $this->uploadedDocuments['1050_member_' . $idx] = $member['aadhaar_doc'];
+                }
+                if (!empty($member['epic_doc'])) {
+                    $this->uploadedDocuments['102_member_' . $idx] = $member['epic_doc'];
+                }
+                if (!empty($member['disability_doc'])) {
+                    $this->uploadedDocuments['123_member_' . $idx] = $member['disability_doc'];
+                }
+            }
+
+            $this->previewModalOpen = true;
+        } catch (\Throwable $e) {
+            Log::error("Error opening preview modal: " . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to load preview data: ' . $e->getMessage()]);
+        }
+    }
+
+    public function downloadApplication($familyId, $districtCode = null)
+    {
+        if (!\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication()) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'You do not have permission to download applications.']);
+            return;
+        }
+
+        try {
+            $districtCode = $districtCode ?: (int)($this->selected_district ?: $this->filterDistrict);
+            return PdfReceiptHelper::downloadApplicationPdf(
+                $familyId,
+                $districtCode,
+                $this->previewFamilyId == $familyId ? $this->previewFormData : null,
+                $this->previewFamilyId == $familyId ? $this->previewMembers : null,
+                $this->previewFamilyId == $familyId ? $this->previewAppSerialDisplay : null,
+                $this->previewFamilyId == $familyId ? $this->previewHofName : null,
+                $this->previewFamilyId == $familyId ? $this->previewDate : null
+            );
+        } catch (\Throwable $e) {
+            Log::error('Download application error: ' . $e->getMessage(), ['exception' => $e]);
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download application: ' . $e->getMessage()]);
+        }
+    }
+
+    public function getSecureDocumentUrl($docId)
+    {
+        $actualDocId = $this->uploadedDocuments[$docId] ?? $docId;
+        if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
+            return ['success' => false, 'message' => 'Document is not available.'];
+        }
+
+        try {
+            $documentService = app(\App\Services\DocumentService::class);
+            $response = $documentService->downloadDocument($actualDocId);
+            if ($response->successful()) {
+                $fileData = $response->body();
+                $contentType = $response->header('Content-Type');
+                $base64 = base64_encode($fileData);
+                $typeString = is_array($contentType) ? ($contentType[0] ?? 'application/pdf') : ($contentType ?? 'application/pdf');
+                return [
+                    'success' => true,
+                    'data' => "data:{$typeString};base64,{$base64}",
+                    'type' => $typeString,
+                ];
+            }
+        } catch (\Throwable $e) {
+            Log::error('Secure doc url error: ' . $e->getMessage());
+        }
+
+        return ['success' => false, 'message' => 'Failed to retrieve document.'];
+    }
+
+    public function downloadDocument($docId)
+    {
+        $actualDocId = $this->uploadedDocuments[$docId] ?? $docId;
+        if (empty($actualDocId) || $actualDocId === 'pending' || $actualDocId === true) {
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Document is not available.']);
+            return;
+        }
+
+        try {
+            $documentService = app(\App\Services\DocumentService::class);
+            $response = $documentService->downloadDocument($actualDocId);
+            if ($response->successful()) {
+                $contentType = $response->header('Content-Type');
+                $contentDisposition = $response->header('Content-Disposition');
+                $filename = 'downloaded_file';
+
+                if ($contentDisposition && preg_match('/filename="?([^"; ]+)"?/', $contentDisposition, $matches)) {
+                    $filename = trim($matches[1]);
+                } else {
+                    $extensions = [
+                        'application/msword' => '.doc',
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '.docx',
+                        'application/pdf' => '.pdf',
+                        'image/jpeg' => '.jpg',
+                        'image/png' => '.png',
+                        'application/vnd.ms-excel' => '.xls',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => '.xlsx',
+                        'text/plain' => '.txt',
+                        'application/zip' => '.zip',
+                    ];
+
+                    $typeString = is_array($contentType) ? ($contentType[0] ?? '') : ($contentType ?? '');
+                    $ext = $extensions[$typeString] ?? '';
+                    $filename .= $ext;
+                }
+
+                return response()->streamDownload(function () use ($response) {
+                    echo $response->body();
+                }, $filename, [
+                    'Content-Type' => is_array($contentType) ? ($contentType[0] ?? 'application/octet-stream') : ($contentType ?? 'application/octet-stream'),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Download document error: ' . $e->getMessage());
+        }
+
+        $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to download document.']);
     }
 }

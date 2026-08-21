@@ -117,6 +117,7 @@
                             <th class="px-4 py-3.5">Target Beneficiary</th>
                             <th class="px-4 py-3.5">Beneficiary Address</th>
                             <th class="px-4 py-3.5">Grievance Submitted On</th>
+                            <th class="px-4 py-3.5 text-center">Status</th>
                             <th class="px-4 py-3.5 text-center">Action</th>
                         </tr>
                     </thead>
@@ -179,15 +180,92 @@
                             <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 font-mono">
                                 {{ isset($g['created_at']) ? date('d-m-Y h:i A', strtotime($g['created_at'])) : 'N/A' }}
                             </td>
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                @php
+                                $appSer = $g['app_serial'] ?? '';
+                                $famId = $g['family_id'] ?? '';
+                                $statusKey = (string)($appSer ?: $famId);
+                                $distCode = $g['lgd_district_code'] ?? $selected_district;
+                                $label = $fetchedStatuses[$statusKey] ?? null;
+                                @endphp
+
+                                @if(!empty($label))
+                                    @php
+                                    $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                    $dotClass = 'bg-blue-500';
+
+                                    if (str_contains($label, 'Further Verification') || str_contains($label, 'Further verified')) {
+                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                        $dotClass = 'bg-amber-500';
+                                    } elseif ($label === 'Bank Validation Failed') {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    } elseif ($label === 'Approved For Payment') {
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
+                                    } elseif ($label === 'Under Process') {
+                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                        $dotClass = 'bg-blue-500';
+                                    } elseif (str_contains(strtolower($label), 'reject') || str_contains(strtolower($label), 'exclude')) {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    } elseif (str_contains(strtolower($label), 'not applying') || str_contains(strtolower($label), 'not applied')) {
+                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                        $dotClass = 'bg-slate-400';
+                                    }
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs {{ $statusClass }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
+                                        {{ $label }}
+                                    </span>
+                                @else
+                                    <button type="button"
+                                        wire:click.stop="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')"
+                                        title="Click to check current status"
+                                        class="p-1.5 inline-flex items-center justify-center text-amber-700 dark:text-amber-300 bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 rounded-full border border-amber-300 dark:border-amber-700 shadow-2xs transition-all cursor-pointer">
+                                        <svg wire:loading wire:target="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')" class="animate-spin w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <svg wire:loading.remove wire:target="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')" class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </button>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-center">
-                                <button type="button" wire:click="openModal('{{ $gRef }}', 'grievance')"
-                                    class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer border border-slate-700">
-                                    <svg class="w-3.5 h-3.5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                    <span>View Details</span>
-                                </button>
+                                <div class="flex items-center justify-center gap-2">
+                                    @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
+                                    @if(!empty($g['family_id']) && $g['family_id'] != '0' && $g['family_id'] != 'N/A')
+                                    <button type="button"
+                                        wire:click.stop="openPreviewModal('{{ $g['family_id'] }}', '{{ $g['lgd_district_code'] ?? $selected_district }}')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="openPreviewModal('{{ $g['family_id'] }}', '{{ $g['lgd_district_code'] ?? $selected_district }}')"
+                                        class="px-3.5 py-1.5 bg-[#b45309] hover:bg-[#92400e] text-white text-xs font-bold rounded-lg shadow-xs hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer border border-amber-700 disabled:opacity-75">
+                                        <svg wire:loading.remove wire:target="openPreviewModal('{{ $g['family_id'] }}', '{{ $g['lgd_district_code'] ?? $selected_district }}')" class="w-3.5 h-3.5 text-amber-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <svg wire:loading wire:target="openPreviewModal('{{ $g['family_id'] }}', '{{ $g['lgd_district_code'] ?? $selected_district }}')" class="animate-spin w-3.5 h-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span wire:loading.remove wire:target="openPreviewModal('{{ $g['family_id'] }}', '{{ $g['lgd_district_code'] ?? $selected_district }}')">View</span>
+                                        <span wire:loading wire:target="openPreviewModal('{{ $g['family_id'] }}', '{{ $g['lgd_district_code'] ?? $selected_district }}')">Loading...</span>
+                                    </button>
+                                    @endif
+                                    @endif
+                                    <button type="button" wire:click="openModal('{{ $gRef }}', 'grievance')"
+                                        class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer border border-slate-700">
+                                        <svg class="w-3.5 h-3.5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         @endforeach
@@ -223,6 +301,7 @@
                             <th class="px-4 py-3.5">Mobile & Aadhaar</th>
                             <th class="px-4 py-3.5">Address</th>
                             <th class="px-4 py-3.5">Claim Submitted On</th>
+                            <th class="px-4 py-3.5 text-center">Status</th>
                             <th class="px-4 py-3.5 text-center">Action</th>
                         </tr>
                     </thead>
@@ -284,15 +363,92 @@
                             <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 font-mono">
                                 {{ isset($c['created_at']) ? date('d-m-Y h:i A', strtotime($c['created_at'])) : 'N/A' }}
                             </td>
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                @php
+                                $appSer = $c['app_serial'] ?? '';
+                                $famId = $c['family_id'] ?? '';
+                                $statusKey = (string)($appSer ?: $famId);
+                                $distCode = $c['lgd_district_code'] ?? $selected_district;
+                                $label = $fetchedStatuses[$statusKey] ?? null;
+                                @endphp
+
+                                @if(!empty($label))
+                                    @php
+                                    $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                    $dotClass = 'bg-blue-500';
+
+                                    if (str_contains($label, 'Further Verification') || str_contains($label, 'Further verified')) {
+                                        $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                        $dotClass = 'bg-amber-500';
+                                    } elseif ($label === 'Bank Validation Failed') {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    } elseif ($label === 'Approved For Payment') {
+                                        $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                        $dotClass = 'bg-emerald-500';
+                                    } elseif ($label === 'Under Process') {
+                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                        $dotClass = 'bg-blue-500';
+                                    } elseif (str_contains(strtolower($label), 'reject') || str_contains(strtolower($label), 'exclude')) {
+                                        $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                        $dotClass = 'bg-rose-500';
+                                    } elseif (str_contains(strtolower($label), 'not applying') || str_contains(strtolower($label), 'not applied')) {
+                                        $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                        $dotClass = 'bg-slate-400';
+                                    }
+                                    @endphp
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs {{ $statusClass }}">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
+                                        {{ $label }}
+                                    </span>
+                                @else
+                                    <button type="button"
+                                        wire:click.stop="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')"
+                                        title="Click to check current status"
+                                        class="p-1.5 inline-flex items-center justify-center text-amber-700 dark:text-amber-300 bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 rounded-full border border-amber-300 dark:border-amber-700 shadow-2xs transition-all cursor-pointer">
+                                        <svg wire:loading wire:target="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')" class="animate-spin w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <svg wire:loading.remove wire:target="loadRowStatus('{{ $appSer }}', '{{ $distCode }}', '{{ $famId }}')" class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </button>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-center">
-                                <button type="button" wire:click="openModal('{{ $cRef }}', 'claim')"
-                                    class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer border border-slate-700">
-                                    <svg class="w-3.5 h-3.5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                    </svg>
-                                    <span>View Details</span>
-                                </button>
+                                <div class="flex items-center justify-center gap-2">
+                                    @if(\App\Helpers\WorkFlowPermissionHelper::canDownloadApplication())
+                                    @if(!empty($c['family_id']) && $c['family_id'] != '0' && $c['family_id'] != 'N/A')
+                                    <button type="button"
+                                        wire:click.stop="openPreviewModal('{{ $c['family_id'] }}', '{{ $c['lgd_district_code'] ?? $selected_district }}')"
+                                        wire:loading.attr="disabled"
+                                        wire:target="openPreviewModal('{{ $c['family_id'] }}', '{{ $c['lgd_district_code'] ?? $selected_district }}')"
+                                        class="px-3.5 py-1.5 bg-[#b45309] hover:bg-[#92400e] text-white text-xs font-bold rounded-lg shadow-xs hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer border border-amber-700 disabled:opacity-75">
+                                        <svg wire:loading.remove wire:target="openPreviewModal('{{ $c['family_id'] }}', '{{ $c['lgd_district_code'] ?? $selected_district }}')" class="w-3.5 h-3.5 text-amber-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <svg wire:loading wire:target="openPreviewModal('{{ $c['family_id'] }}', '{{ $c['lgd_district_code'] ?? $selected_district }}')" class="animate-spin w-3.5 h-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span wire:loading.remove wire:target="openPreviewModal('{{ $c['family_id'] }}', '{{ $c['lgd_district_code'] ?? $selected_district }}')">View</span>
+                                        <span wire:loading wire:target="openPreviewModal('{{ $c['family_id'] }}', '{{ $c['lgd_district_code'] ?? $selected_district }}')">Loading...</span>
+                                    </button>
+                                    @endif
+                                    @endif
+                                    <button type="button" wire:click="openModal('{{ $cRef }}', 'claim')"
+                                        class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold shadow-xs hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer border border-slate-700">
+                                        <svg class="w-3.5 h-3.5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                        <span>View Details</span>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         @endforeach
@@ -519,4 +675,7 @@
         </div>
     </div>
     @endif
+
+    {{-- Application Preview Modal --}}
+    @include('livewire.process-application.partials.application-preview-modal')
 </div>
