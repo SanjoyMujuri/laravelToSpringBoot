@@ -3,9 +3,11 @@
 namespace App\Livewire\ProcessApplication;
 
 use App\Facades\ZoneDB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
 class TrackApplicantStatusNew extends Component
@@ -29,6 +31,10 @@ class TrackApplicantStatusNew extends Component
     public $districts = [];
 
     public ?array $trackResult = null;
+
+    public bool $showConfirmModal = false;
+
+    public ?int $confirmingIndex = null;
 
     protected $validationAttributes = [
         'selected_district' => 'district',
@@ -252,6 +258,7 @@ class TrackApplicantStatusNew extends Component
             $query = DB::connection('pgsql')
                 ->table('cross_check.apy_data_prep_07082026_1526 as cc')
                 ->select([
+                    'cc.id',
                     'cc.app_serial',
                     'cc.member_name',
                     'cc.mobile_no',
@@ -269,6 +276,7 @@ class TrackApplicantStatusNew extends Component
                     'cc.exclusion_remarks',
                     'cc.is_sent',
                     'cc.applying_for_annapurna_bhandar',
+                    'cc.status_remarks',
                 ]);
 
             if (! empty($this->selected_district)) {
@@ -488,9 +496,9 @@ class TrackApplicantStatusNew extends Component
             $entryModeLabel = $entryModeVal;
         }
 
+        $statusRemarks = $row['status_remarks'] ?? $row['statusremarks'] ?? null;
         $statusLabel = '';
         if ($isElastic) {
-            $statusRemarks = $row['status_remarks'] ?? $row['statusremarks'] ?? null;
             $exclusionRemarks = $row['exclusion_remarks'] ?? $row['exclusionremarks'] ?? null;
 
             if (! empty($statusRemarks) || ! empty($exclusionRemarks)) {
@@ -537,7 +545,20 @@ class TrackApplicantStatusNew extends Component
             }
         }
 
+        $lowerLabel = strtolower((string) $statusLabel);
+        $lowerRemarks = strtolower((string) $statusRemarks);
+        $showCorrectionBtn = str_contains($lowerLabel, 'bank validation faliure') ||
+            str_contains($lowerLabel, 'bank validation failure') ||
+            str_contains($lowerRemarks, 'bank validation faliure') ||
+            str_contains($lowerRemarks, 'bank validation failure');
+
+        $statusRemarksDesc = null;
+        if (!empty($statusRemarks)) {
+            $statusRemarksDesc = $this->getErrorCodeDescription($statusRemarks);
+        }
+
         return [
+            'id' => $row['id'] ?? $row['member_id'] ?? null,
             'application_id' => $distCode . $appSerial,
             'member_name' => $row['member_name'] ?? $row['membername'] ?? 'N/A',
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
@@ -546,6 +567,10 @@ class TrackApplicantStatusNew extends Component
             'status_label' => $statusLabel,
             'blockMcName' => $blockMcName,
             'gpWardName' => $gpWardName,
+            'lgd_district_code' => $distCode,
+            'status_remarks' => $statusRemarks,
+            'status_remarks_desc' => $statusRemarksDesc,
+            'show_correction_btn' => $showCorrectionBtn,
         ];
     }
 
@@ -555,6 +580,83 @@ class TrackApplicantStatusNew extends Component
         $this->search_value = '';
         $this->trackResult = null;
         $this->resetErrorBag();
+    }
+
+    public function correctBank(int $index): void
+    {
+        $this->confirmingIndex = $index;
+        $this->showConfirmModal = true;
+    }
+
+    public function closeConfirmModal(): void
+    {
+        $this->showConfirmModal = false;
+        $this->confirmingIndex = null;
+    }
+
+    public function submitBankCorrection(): void
+    {
+        if ($this->confirmingIndex === null || !isset($this->trackResult[$this->confirmingIndex])) {
+            $this->closeConfirmModal();
+            return;
+        }
+
+        $data = $this->trackResult[$this->confirmingIndex];
+
+        try {
+            if (empty($data['aadhaar_no']) || $data['aadhaar_no'] === 'N/A') {
+                $this->dispatch('toastr', [
+                    'type' => 'error',
+                    'message' => 'Aadhaar number is required for bank details correction.',
+                ]);
+                $this->closeConfirmModal();
+                return;
+            }
+
+            $exists = DB::connection('pgsql')
+                ->table('cross_check.bank_details_correction')
+                ->where('app_serial', $data['application_id'])
+                ->where('lgd_district_code', $data['lgd_district_code'])
+                ->where('aadhaar_no', $data['aadhaar_no'])
+                ->exists();
+
+            if ($exists) {
+                $this->dispatch('toastr', [
+                    'type' => 'warning',
+                    'message' => 'Bank details correction already requested for this application.',
+                ]);
+                $this->closeConfirmModal();
+                return;
+            }
+
+            DB::connection('pgsql')
+                ->table('cross_check.bank_details_correction')
+                ->insert([
+                    'app_serial' => $data['application_id'],
+                    'member_name' => $data['member_name'] === 'N/A' ? null : $data['member_name'],
+                    'member_id' => $data['id'] ?? '',
+                    'mobile_no' => $data['mobile_no'] === 'N/A' ? null : $data['mobile_no'],
+                    'aadhaar_no' => $data['aadhaar_no'],
+                    'lgd_district_code' => $data['lgd_district_code'],
+                    'current_status' => $data['status_remarks'] ?? $data['status_label'],
+                    'created_by' => Auth::id(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $this->dispatch('toastr', [
+                'type' => 'success',
+                'message' => 'Bank details correction request submitted successfully.',
+            ]);
+        } catch (\Exception $e) {
+            // Log::error('Failed to insert bank details correction: ' . $e->getMessage());
+            $this->dispatch('toastr', [
+                'type' => 'error',
+                'message' => 'An error occurred while submitting correction request.',
+            ]);
+        } finally {
+            $this->closeConfirmModal();
+        }
     }
 
     public function render()
@@ -587,5 +689,24 @@ class TrackApplicantStatusNew extends Component
         $decoded = json_decode($jsonStr, true);
 
         return is_array($decoded) ? $decoded : [];
+    }
+
+    private function getErrorCodeDescription(string $remarks): ?string
+    {
+        if (preg_match('/error[-_ ]code[-_ ]+([A-Za-z0-9]+)/i', $remarks, $matches)) {
+            $code = trim($matches[1]);
+            
+            $desc = config("constants.payment_status_descriptions.{$code}");
+            if ($desc) {
+                return $desc;
+            }
+            
+            $desc = config("constants.aadhaar_seeding_status_descriptions.{$code}");
+            if ($desc) {
+                return $desc;
+            }
+        }
+        
+        return null;
     }
 }
