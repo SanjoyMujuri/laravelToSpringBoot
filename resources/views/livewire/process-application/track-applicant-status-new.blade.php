@@ -262,71 +262,99 @@
     @if($showConfirmModal)
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-md overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
         <!-- Modal panel -->
-        <div class="relative transform overflow-hidden rounded-3xl bg-white dark:bg-gray-850 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg border border-gray-100 dark:border-gray-800">
-            <!-- Content Header & Body -->
-            <div class="px-6 pt-6 pb-5">
-                <div class="flex items-start gap-4">
-                    <!-- Warning Icon -->
-                    <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/30">
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+        <div class="relative transform overflow-hidden rounded-3xl bg-white dark:bg-gray-900 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg border border-gray-150 dark:border-gray-850">
+            <!-- Header Banner -->
+            <div class="relative bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-6 text-white">
+                <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 100% 150%, #ffffff 24%, transparent 24%), radial-gradient(circle at 0% 0%, #ffffff 24%, transparent 24%); background-size: 20px 20px;"></div>
+                <div class="relative z-10 flex items-center gap-4">
+                    <div class="p-3 bg-white/15 backdrop-blur-md rounded-2xl border border-white/20">
+                        <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                         </svg>
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <h3 class="text-xl font-extrabold text-gray-900 dark:text-white tracking-wide" id="modal-title">
-                            Confirm Bank Correction
-                        </h3>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                            Are you sure that the bank details is already corrected?
-                        </p>
-
-                        @if($confirmingIndex !== null && isset($trackResult[$confirmingIndex]))
-                        @php $item = $trackResult[$confirmingIndex]; @endphp
-                        
-                        <!-- Grid Layout Details -->
-                        <div class="mt-5 grid grid-cols-2 gap-y-4 gap-x-4 p-5 bg-slate-50/70 dark:bg-gray-900/40 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-inner">
-                            <div class="col-span-1">
-                                <span class="block text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Applicant Name</span>
-                                <span class="text-sm font-extrabold text-gray-900 dark:text-white mt-0.5 block truncate">{{ $item['member_name'] }}</span>
-                            </div>
-                            <div class="col-span-1">
-                                <span class="block text-[10px] font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider">Application ID</span>
-                                <span class="font-mono text-xs font-bold text-gray-800 dark:text-gray-200 mt-1 inline-block bg-white dark:bg-gray-800 px-2.5 py-0.5 rounded-lg border border-gray-200/80 dark:border-gray-700 shadow-sm">{{ $item['lgd_district_code'] }}{{ $item['application_id'] }}</span>
-                            </div>
-                            <div class="col-span-1">
-                                <span class="block text-[10px] font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider">Aadhaar Number</span>
-                                <span class="font-mono text-xs font-bold text-gray-700 dark:text-gray-300 mt-0.5 block">{{ $item['aadhaar_no'] ? \App\Helpers\PdfReceiptHelper::maskAadhaar($item['aadhaar_no']) : 'N/A' }}</span>
-                            </div>
-                            <div class="col-span-1">
-                                <span class="block text-[10px] font-bold text-gray-400 dark:text-gray-550 uppercase tracking-wider">Mobile Number</span>
-                                <span class="text-sm font-extrabold text-gray-800 dark:text-gray-300 mt-0.5 block">{{ $item['mobile_no'] }}</span>
-                            </div>
-                            <div class="col-span-2 pt-3 border-t border-gray-200/50 dark:border-gray-700/50">
-                                <span class="block text-[10px] font-bold text-red-500 dark:text-red-400 uppercase tracking-wider">Current Status / Error</span>
-                                <div class="mt-2 p-3.5 bg-red-50/50 dark:bg-red-950/20 rounded-xl border border-red-100/60 dark:border-red-900/30">
-                                    <span class="text-xs font-extrabold text-red-600 dark:text-red-450 block leading-snug">
-                                        {{ $item['status_remarks'] ?? $item['status_label'] }}
-                                    </span>
-                                    @if(!empty($item['status_remarks_desc']))
-                                        <span class="text-[11px] font-bold text-gray-500 dark:text-gray-400 block mt-1.5 pt-1.5 border-t border-red-100/50 dark:border-red-900/20">
-                                            Description: {{ $item['status_remarks_desc'] }}
-                                        </span>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                        @endif
+                    <div>
+                        <h3 class="text-xl font-black tracking-wide leading-none">Confirm Bank Correction</h3>
+                        <p class="text-xs text-orange-100 mt-1.5 font-medium">Are you sure that the bank details is already corrected?</p>
                     </div>
                 </div>
             </div>
+
+            <!-- Body Content -->
+            <div class="p-6 space-y-5">
+                @if($confirmingIndex !== null && isset($trackResult[$confirmingIndex]))
+                @php $item = $trackResult[$confirmingIndex]; @endphp
+                
+                <!-- Information Cards Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Applicant Name -->
+                    <div class="col-span-1 p-3.5 bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm flex items-center gap-3">
+                        <div class="p-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 rounded-xl flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">Applicant Name</span>
+                            <span class="text-sm font-extrabold text-gray-905 dark:text-white truncate block mt-1">{{ $item['member_name'] }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Application ID -->
+                    <div class="col-span-1 p-3.5 bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm flex items-center gap-3">
+                        <div class="p-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">Application ID</span>
+                            <span class="font-mono text-xs font-black text-blue-600 dark:text-blue-400 block mt-1 truncate">{{ $item['lgd_district_code'] }}{{ $item['application_id'] }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Aadhaar Number -->
+                    <div class="col-span-1 p-3.5 bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm flex items-center gap-3">
+                        <div class="p-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-xl flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[9px] font-bold text-gray-400 dark:text-gray-555 uppercase tracking-widest leading-none">Aadhaar Number</span>
+                            <span class="font-mono text-xs font-bold text-gray-800 dark:text-gray-200 mt-1 block">{{ $item['aadhaar_no'] ? \App\Helpers\PdfReceiptHelper::maskAadhaar($item['aadhaar_no']) : 'N/A' }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Number -->
+                    <div class="col-span-1 p-3.5 bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm flex items-center gap-3">
+                        <div class="p-2 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-xl flex-shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 01-.321.988l-1.305.98a10.582 10.582 0 004.872 4.872l.98-1.305a1 1 0 01.988-.321l2.2.548a1 1 0 01.725.94V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="block text-[9px] font-bold text-gray-400 dark:text-gray-555 uppercase tracking-widest leading-none">Mobile Number</span>
+                            <span class="text-sm font-extrabold text-gray-850 dark:text-gray-300 block mt-1">{{ $item['mobile_no'] }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error & Remarks Callout Box -->
+                <div class="p-4 bg-red-50/50 dark:bg-red-950/15 rounded-2xl border border-red-100/70 dark:border-red-900/30 shadow-sm">
+                    <span class="block text-[9px] font-bold text-red-550 dark:text-red-400 uppercase tracking-widest leading-none">Current Status / Error Details</span>
+                    <span class="text-sm font-extrabold text-red-650 dark:text-red-400 block mt-2.5 leading-relaxed">
+                        {{ $item['status_remarks'] ?? $item['status_label'] }}
+                    </span>
+                    @if(!empty($item['status_remarks_desc']))
+                        <div class="mt-3 pt-2.5 border-t border-red-200/40 dark:border-red-900/20 flex gap-2">
+                            <div class="text-red-500 font-extrabold text-[11px] uppercase tracking-wider">Reason:</div>
+                            <div class="text-xs font-semibold text-gray-600 dark:text-gray-450 leading-relaxed">{{ $item['status_remarks_desc'] }}</div>
+                        </div>
+                    @endif
+                </div>
+                @endif
+            </div>
+
             <!-- Footer Action Bar -->
-            <div class="bg-slate-50/70 dark:bg-gray-900/40 px-6 py-4 flex flex-row-reverse gap-3 border-t border-gray-100 dark:border-gray-800/80">
+            <div class="bg-gray-50/60 dark:bg-gray-950/20 px-6 py-4 flex flex-row-reverse gap-3 border-t border-gray-100 dark:border-gray-800">
                 <button type="button" wire:click="submitBankCorrection" wire:loading.attr="disabled" 
-                    class="inline-flex justify-center rounded-xl bg-orange-600 hover:bg-orange-700 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-all duration-150 transform hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    class="inline-flex justify-center items-center px-6 py-3 text-sm font-extrabold text-white bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 rounded-2xl shadow-md shadow-orange-600/10 hover:shadow-orange-700/20 transition-all duration-150 transform hover:-translate-y-0.5 active:translate-y-0 focus:outline-none">
                     Confirm Correction
                 </button>
                 <button type="button" wire:click="closeConfirmModal" 
-                    class="inline-flex justify-center rounded-xl bg-white dark:bg-gray-800 px-5 py-2.5 text-sm font-extrabold text-gray-700 dark:text-gray-300 shadow-sm ring-1 ring-inset ring-gray-300 dark:ring-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-150 transform hover:scale-[1.02] active:scale-[0.98]">
+                    class="inline-flex justify-center items-center px-6 py-3 text-sm font-bold text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-250 dark:border-gray-700 rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-150 transform hover:-translate-y-0.5 active:translate-y-0 focus:outline-none">
                     Cancel
                 </button>
             </div>
