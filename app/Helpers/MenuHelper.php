@@ -589,6 +589,18 @@ class MenuHelper
                         'permission' => 'canGrievanceClaimTrack',
                         'icon' => $icons['child_doc'],
                     ],
+                    [
+                        'label' => 'Grievance & Claim Processing (Verifier)',
+                        'route' => 'grievance-claim-processing',
+                        'permission' => 'canGrievanceClaimProcessing',
+                        'icon' => $icons['child_pending'],
+                    ],
+                    [
+                        'label' => 'Grievance & Claim Approval (Approver)',
+                        'route' => 'grievance-claim-approval',
+                        'permission' => 'canGrievanceClaimApproval',
+                        'icon' => $icons['child_check'],
+                    ],
                 ],
             ],
 
