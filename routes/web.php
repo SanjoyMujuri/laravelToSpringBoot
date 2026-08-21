@@ -432,8 +432,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 
     Route::controller(ClaimGrievanceController::class)->group(function () {
-        Route::get('grievance-claim-processing', 'grievanceClaimProcessing')->name('grievance-claim-processing');
-        Route::get('grievance-claim-approval', 'grievanceClaimApproval')->name('grievance-claim-approval');
+        Route::get('grievance-claim-processing', 'grievanceClaimProcessing')->middleware('permission.redirect:canGrievanceClaimProcessing')->name('grievance-claim-processing');
+        Route::get('grievance-claim-approval', 'grievanceClaimApproval')->middleware('permission.redirect:canAyPriorityApproverIndex')->name('grievance-claim-approval');
         Route::get('grievance-claim/document/{documentId}/{lgd_district_code?}', 'viewDocument')->name('grievance-claim.document');
     });
 });

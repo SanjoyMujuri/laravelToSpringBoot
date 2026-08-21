@@ -64,7 +64,7 @@
 
         {{-- Table Content Area --}}
         <div class="p-6">
-            <div class="flex items-center justify-between pb-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-4">
                 <div class="flex items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
                     <span>Rows per page:</span>
                     <select wire:model.live="perPage" class="px-2.5 py-1 text-xs border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 cursor-pointer">
@@ -74,6 +74,25 @@
                         <option value="50">50</option>
                         <option value="100">100</option>
                     </select>
+                </div>
+
+                {{-- Search Box --}}
+                <div class="w-full sm:w-80 relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </div>
+                    <input type="text" wire:model.live.debounce.300ms="searchQuery"
+                        placeholder="Search Ref No / Mobile / Name / App ID..."
+                        class="w-full pl-9 pr-8 py-1.5 text-xs border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-xs transition-all">
+                    @if(!empty($searchQuery))
+                    <button type="button" wire:click="$set('searchQuery', '')" class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                    @endif
                 </div>
             </div>
 
@@ -96,6 +115,7 @@
                             <th class="px-4 py-3.5">Grievance Ref No</th>
                             <th class="px-4 py-3.5">Objector Details</th>
                             <th class="px-4 py-3.5">Target Beneficiary</th>
+                            <th class="px-4 py-3.5">Beneficiary Address</th>
                             <th class="px-4 py-3.5">Submitted On</th>
                             <th class="px-4 py-3.5 text-center">Action</th>
                         </tr>
@@ -118,6 +138,43 @@
                             <td class="px-4 py-3">
                                 <div class="font-bold text-gray-900 dark:text-white text-xs">{{ $g['applicant_name'] ?? 'N/A' }}</div>
                                 <div class="text-[11px] font-mono text-gray-500">Application ID: {{ isset($g['app_serial']) ? (str_pad($g['lgd_district_code'] ?? $selected_district, 3, '0', STR_PAD_LEFT) . $g['app_serial']) : 'N/A' }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-xs leading-snug">
+                                @php
+                                $distCode = $g['lgd_district_code'] ?? null;
+                                $blockCode = $g['lgd_block_mc_code'] ?? null;
+                                $gpCode = $g['lgd_gp_ward_code'] ?? null;
+                                $rawAddr = $g['address'] ?? $g['objector_address'] ?? null;
+                                $lgdNames = \App\Helpers\LocationHelper::resolveLgdNames($distCode, $blockCode, $gpCode);
+                                $dName = $lgdNames['district'] ?? ($distCode ? "Dist Code: {$distCode}" : null);
+                                $bName = $lgdNames['block'] ?? ($blockCode ? "Block Code: {$blockCode}" : null);
+                                $gName = $lgdNames['gp'] ?? ($gpCode ? "GP/Ward Code: {$gpCode}" : null);
+                                @endphp
+                                <div class="space-y-0.5">
+                                    @if($dName)
+                                    <div class="text-gray-900 dark:text-white font-medium">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">Dist:</span> {{ $dName }}
+                                    </div>
+                                    @endif
+                                    @if($bName)
+                                    <div class="text-gray-700 dark:text-gray-300">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">Block/MC:</span> {{ $bName }}
+                                    </div>
+                                    @endif
+                                    @if($gName)
+                                    <div class="text-gray-700 dark:text-gray-300">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">GP/Ward:</span> {{ $gName }}
+                                    </div>
+                                    @endif
+                                    @if(!empty($rawAddr))
+                                    <div class="text-indigo-700 dark:text-indigo-300 font-medium truncate max-w-[200px]" title="{{ $rawAddr }}">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">Addr:</span> {{ $rawAddr }}
+                                    </div>
+                                    @endif
+                                    @if(!$dName && !$bName && !$gName && empty($rawAddr))
+                                    <span class="text-gray-400 italic">N/A</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 font-mono">
                                 {{ isset($g['created_at']) ? date('d-m-Y h:i A', strtotime($g['created_at'])) : 'N/A' }}
@@ -164,6 +221,7 @@
                             <th class="px-4 py-3.5">Claim Ref No</th>
                             <th class="px-4 py-3.5">Member / Applicant Name</th>
                             <th class="px-4 py-3.5">Mobile & Aadhaar</th>
+                            <th class="px-4 py-3.5">Address</th>
                             <th class="px-4 py-3.5">Submitted On</th>
                             <th class="px-4 py-3.5 text-center">Action</th>
                         </tr>
@@ -185,6 +243,43 @@
                             <td class="px-4 py-3">
                                 <div class="text-xs font-mono text-gray-800 dark:text-gray-200">Mob: {{ $c['mobile_no'] ?? 'N/A' }}</div>
                                 <div class="text-[11px] font-mono text-gray-500">Aadhaar: {{ $c['aadhaar_no'] ?? 'N/A' }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-xs leading-snug">
+                                @php
+                                $distCode = $c['lgd_district_code'] ?? null;
+                                $blockCode = $c['lgd_block_mc_code'] ?? null;
+                                $gpCode = $c['lgd_gp_ward_code'] ?? null;
+                                $rawAddr = $c['address'] ?? $c['claimant_address'] ?? null;
+                                $lgdNames = \App\Helpers\LocationHelper::resolveLgdNames($distCode, $blockCode, $gpCode);
+                                $dName = $lgdNames['district'] ?? ($distCode ? "Dist Code: {$distCode}" : null);
+                                $bName = $lgdNames['block'] ?? ($blockCode ? "Block Code: {$blockCode}" : null);
+                                $gName = $lgdNames['gp'] ?? ($gpCode ? "GP/Ward Code: {$gpCode}" : null);
+                                @endphp
+                                <div class="space-y-0.5">
+                                    @if($dName)
+                                    <div class="text-gray-900 dark:text-white font-medium">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">Dist:</span> {{ $dName }}
+                                    </div>
+                                    @endif
+                                    @if($bName)
+                                    <div class="text-gray-700 dark:text-gray-300">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">Block/MC:</span> {{ $bName }}
+                                    </div>
+                                    @endif
+                                    @if($gName)
+                                    <div class="text-gray-700 dark:text-gray-300">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">GP/Ward:</span> {{ $gName }}
+                                    </div>
+                                    @endif
+                                    @if(!empty($rawAddr))
+                                    <div class="text-blue-700 dark:text-blue-300 font-medium truncate max-w-[200px]" title="{{ $rawAddr }}">
+                                        <span class="text-gray-400 text-[10px] font-normal uppercase">Addr:</span> {{ $rawAddr }}
+                                    </div>
+                                    @endif
+                                    @if(!$dName && !$bName && !$gName && empty($rawAddr))
+                                    <span class="text-gray-400 italic">N/A</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 font-mono">
                                 {{ isset($c['created_at']) ? date('d-m-Y h:i A', strtotime($c['created_at'])) : 'N/A' }}
@@ -229,8 +324,13 @@
     @php
     $currStatus = (int)($modal_category === 'grievance' ? ($selected_record['grievance_status'] ?? 0) : ($selected_record['claim_status'] ?? 0));
     $docId = $selected_record['document_id'] ?? $selected_record['document_path'] ?? null;
+    $mDistCode = $selected_record['lgd_district_code'] ?? $selected_district ?? null;
+    $mBlockCode = $selected_record['lgd_block_mc_code'] ?? null;
+    $mGpCode = $selected_record['lgd_gp_ward_code'] ?? null;
+    $mRawAddr = $selected_record['address'] ?? $selected_record['objector_address'] ?? $selected_record['claimant_address'] ?? null;
+    $mLgdNames = \App\Helpers\LocationHelper::resolveLgdNames($mDistCode, $mBlockCode, $mGpCode);
     @endphp
-    <div class="fixed inset-0 z-[100] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div x-data="{ docPreviewOpen: false, docPreviewUrl: '' }" class="fixed inset-0 z-[100] overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
         <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs transition-opacity" aria-hidden="true" wire:click="closeModal"></div>
         <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
             <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-2xl border border-gray-100 dark:border-gray-700">
@@ -263,6 +363,23 @@
                         <div><span class="text-gray-500 block">Target Beneficiary:</span><strong class="text-gray-900 dark:text-white">{{ $selected_record['applicant_name'] ?? 'N/A' }}</strong></div>
                         <div><span class="text-gray-500 block">Application ID:</span><strong class="text-gray-900 dark:text-white font-mono">{{ isset($selected_record['app_serial']) ? (str_pad($selected_record['lgd_district_code'] ?? $selected_district, 3, '0', STR_PAD_LEFT) . $selected_record['app_serial']) : 'N/A' }}</strong></div>
                         <div><span class="text-gray-500 block">Grievance Reason:</span><strong class="text-amber-600 dark:text-amber-400 font-bold">{{ $selected_record['resolved_reason_name'] ?? 'N/A' }}</strong></div>
+
+                        {{-- Location & Address Section --}}
+                        <div class="col-span-2 bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-200 dark:border-gray-700 space-y-1">
+                            <span class="text-gray-500 font-extrabold block text-[11px] uppercase tracking-wide">📍 Location & Address:</span>
+                            @if(!empty($mLgdNames['district']) || !empty($mDistCode))
+                            <div class="text-gray-800 dark:text-gray-200"><span class="text-gray-400">District:</span> <strong>{{ $mLgdNames['district'] ?? "Code: {$mDistCode}" }}</strong></div>
+                            @endif
+                            @if(!empty($mLgdNames['block']) || !empty($mBlockCode))
+                            <div class="text-gray-800 dark:text-gray-200"><span class="text-gray-400">Block / MC:</span> <strong>{{ $mLgdNames['block'] ?? "Code: {$mBlockCode}" }}</strong></div>
+                            @endif
+                            @if(!empty($mLgdNames['gp']) || !empty($mGpCode))
+                            <div class="text-gray-800 dark:text-gray-200"><span class="text-gray-400">GP / Ward:</span> <strong>{{ $mLgdNames['gp'] ?? "Code: {$mGpCode}" }}</strong></div>
+                            @endif
+                            @if(!empty($mRawAddr))
+                            <div class="text-indigo-600 dark:text-indigo-400"><span class="text-gray-400">Street Address:</span> <strong>{{ $mRawAddr }}</strong></div>
+                            @endif
+                        </div>
                     </div>
                     @else
                     {{-- Claim Details Grid --}}
@@ -272,6 +389,23 @@
                         <div><span class="text-gray-500 block">Aadhaar No:</span><strong class="text-gray-900 dark:text-white font-mono">{{ $selected_record['aadhaar_no'] ?? 'N/A' }}</strong></div>
                         <div><span class="text-gray-500 block">Application ID:</span><strong class="text-gray-900 dark:text-white font-mono">{{ isset($selected_record['app_serial']) ? (str_pad($selected_record['lgd_district_code'] ?? $selected_district, 3, '0', STR_PAD_LEFT) . $selected_record['app_serial']) : 'N/A' }}</strong></div>
                         <div class="col-span-2"><span class="text-gray-500 block">Claim Reason:</span><strong class="text-blue-600 dark:text-blue-400 font-bold">{{ $selected_record['resolved_reason_name'] ?? 'N/A' }}</strong></div>
+
+                        {{-- Location & Address Section --}}
+                        <div class="col-span-2 bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-200 dark:border-gray-700 space-y-1">
+                            <span class="text-gray-500 font-extrabold block text-[11px] uppercase tracking-wide">📍 Location & Address:</span>
+                            @if(!empty($mLgdNames['district']) || !empty($mDistCode))
+                            <div class="text-gray-800 dark:text-gray-200"><span class="text-gray-400">District:</span> <strong>{{ $mLgdNames['district'] ?? "Code: {$mDistCode}" }}</strong></div>
+                            @endif
+                            @if(!empty($mLgdNames['block']) || !empty($mBlockCode))
+                            <div class="text-gray-800 dark:text-gray-200"><span class="text-gray-400">Block / MC:</span> <strong>{{ $mLgdNames['block'] ?? "Code: {$mBlockCode}" }}</strong></div>
+                            @endif
+                            @if(!empty($mLgdNames['gp']) || !empty($mGpCode))
+                            <div class="text-gray-800 dark:text-gray-200"><span class="text-gray-400">GP / Ward:</span> <strong>{{ $mLgdNames['gp'] ?? "Code: {$mGpCode}" }}</strong></div>
+                            @endif
+                            @if(!empty($mRawAddr))
+                            <div class="text-blue-600 dark:text-blue-400"><span class="text-gray-400">Street Address:</span> <strong>{{ $mRawAddr }}</strong></div>
+                            @endif
+                        </div>
                     </div>
                     @endif
 
@@ -297,14 +431,15 @@
                             </svg>
                             <span>Uploaded Verification Document Available</span>
                         </div>
-                        <a href="{{ route('grievance-claim.document', ['documentId' => $docId, 'lgd_district_code' => $selected_district]) }}" target="_blank"
-                            class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1.5 shadow-sm">
+                        <button type="button"
+                            @click="docPreviewUrl = '{{ route('grievance-claim.document', ['documentId' => $docId, 'lgd_district_code' => $selected_district]) }}'; docPreviewOpen = true;"
+                            class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1.5 shadow-sm cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             </svg>
-                            <span>View / Download Document</span> ↗
-                        </a>
+                            <span>View Document</span>
+                        </button>
                     </div>
                     @else
                     <div class="p-3 bg-gray-100 dark:bg-gray-700/40 rounded-xl text-xs text-gray-500 dark:text-gray-400 italic flex items-center gap-1.5">
@@ -314,6 +449,59 @@
                         No verification document uploaded for this record.
                     </div>
                     @endif
+
+                    {{-- In-Page Document Preview Lightbox Modal --}}
+                    <div x-show="docPreviewOpen"
+                        x-cloak
+                        x-transition:enter="transition ease-out duration-200"
+                        x-transition:enter-start="opacity-0 scale-95"
+                        x-transition:enter-end="opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-150"
+                        x-transition:leave-start="opacity-100 scale-100"
+                        x-transition:leave-end="opacity-0 scale-95"
+                        class="fixed inset-0 z-[250] overflow-y-auto"
+                        role="dialog"
+                        aria-modal="true">
+                        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" @click="docPreviewOpen = false"></div>
+
+                        <div class="flex min-h-full items-center justify-center p-3 text-center sm:p-4">
+                            <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all w-full max-w-4xl border border-gray-200 dark:border-gray-700">
+                                {{-- Preview Header --}}
+                                <div class="px-6 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <div class="p-1.5 bg-indigo-500/20 rounded-lg text-indigo-300">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                            </svg>
+                                        </div>
+                                        <h3 class="text-sm font-extrabold tracking-wide text-white">Verification Document Preview</h3>
+                                    </div>
+                                    <button type="button" @click="docPreviewOpen = false" class="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                {{-- Preview Content Body --}}
+                                <div class="p-3 bg-slate-900/10 dark:bg-slate-950/40">
+                                    <template x-if="docPreviewOpen">
+                                        <iframe :src="docPreviewUrl" class="w-full h-[72vh] rounded-xl border border-gray-200 dark:border-gray-700 bg-white" frameborder="0"></iframe>
+                                    </template>
+                                </div>
+
+                                {{-- Preview Footer --}}
+                                <div class="px-6 py-3 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
+                                    <a :href="docPreviewUrl" target="_blank" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 inline-flex items-center gap-1">
+                                        <span>Open in New Tab</span> ↗
+                                    </a>
+                                    <button type="button" @click="docPreviewOpen = false" class="px-4 py-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs font-bold rounded-xl transition-all cursor-pointer">
+                                        Close Preview
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Modal Footer --}}

@@ -331,11 +331,31 @@ class GrievanceClaimApprovalList extends Component
 
                 if (!empty(trim($this->searchQuery))) {
                     $q = trim($this->searchQuery);
-                    $gQuery->where(function($query) use ($q) {
+                    $searchTerms = [$q];
+                    if (is_numeric($q) && strlen($q) >= 4) {
+                        $withoutDist = substr($q, 3);
+                        if (!empty($withoutDist)) {
+                            $searchTerms[] = $withoutDist;
+                            $unpadded = ltrim($withoutDist, '0');
+                            if (!empty($unpadded)) {
+                                $searchTerms[] = $unpadded;
+                            }
+                        }
+                    }
+                    $searchTerms = array_unique(array_filter($searchTerms));
+
+                    $gQuery->where(function($query) use ($q, $searchTerms) {
                         $query->where('grievance_reference_no', 'ILIKE', "%{$q}%")
                               ->orWhere('objector_name', 'ILIKE', "%{$q}%")
                               ->orWhere('applicant_name', 'ILIKE', "%{$q}%")
                               ->orWhere('mobile_no', 'ILIKE', "%{$q}%");
+
+                        foreach ($searchTerms as $term) {
+                            $query->orWhereRaw('app_serial::text ILIKE ?', ["%{$term}%"]);
+                            if (is_numeric($term)) {
+                                $query->orWhere('app_serial', (int)$term);
+                            }
+                        }
                     });
                 }
 
@@ -352,11 +372,31 @@ class GrievanceClaimApprovalList extends Component
 
                 if (!empty(trim($this->searchQuery))) {
                     $q = trim($this->searchQuery);
-                    $cQuery->where(function($query) use ($q) {
+                    $searchTerms = [$q];
+                    if (is_numeric($q) && strlen($q) >= 4) {
+                        $withoutDist = substr($q, 3);
+                        if (!empty($withoutDist)) {
+                            $searchTerms[] = $withoutDist;
+                            $unpadded = ltrim($withoutDist, '0');
+                            if (!empty($unpadded)) {
+                                $searchTerms[] = $unpadded;
+                            }
+                        }
+                    }
+                    $searchTerms = array_unique(array_filter($searchTerms));
+
+                    $cQuery->where(function($query) use ($q, $searchTerms) {
                         $query->where('claim_reference_number', 'ILIKE', "%{$q}%")
                               ->orWhere('member_name', 'ILIKE', "%{$q}%")
                               ->orWhere('mobile_no', 'ILIKE', "%{$q}%")
                               ->orWhere('aadhaar_no', 'ILIKE', "%{$q}%");
+
+                        foreach ($searchTerms as $term) {
+                            $query->orWhereRaw('app_serial::text ILIKE ?', ["%{$term}%"]);
+                            if (is_numeric($term)) {
+                                $query->orWhere('app_serial', (int)$term);
+                            }
+                        }
                     });
                 }
 
