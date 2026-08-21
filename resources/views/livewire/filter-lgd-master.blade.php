@@ -98,11 +98,11 @@
         Livewire.dispatch('showLoader');
         $wire.applyFilters();
     "
-                    class="bg-amber-600 hover:bg-amber-700 text-white shadow-sm whitespace-nowrap cursor-pointer transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none border-none">
+                    class="!bg-orange-600 hover:!bg-orange-700 text-white shadow-sm whitespace-nowrap cursor-pointer transition-colors focus:ring-2 focus:ring-orange-500 focus:outline-none border-none">
                     Search
                 </x-button.primary>
                  <x-button.primary wire:click="resetFilters"
-                    class="bg-orange-500 hover:bg-orange-600 text-white shadow-sm whitespace-nowrap cursor-pointer transition-colors focus:ring-2 focus:ring-orange-500 focus:outline-none border-none">
+                    class="!bg-amber-600 hover:!bg-amber-700 text-white shadow-sm whitespace-nowrap cursor-pointer transition-colors focus:ring-2 focus:ring-amber-500 focus:outline-none border-none">
                     Reset
                 </x-button.primary>
             </div>

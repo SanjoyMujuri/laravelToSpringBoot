@@ -6,11 +6,11 @@
 
     {{-- Main Container Card --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        {{-- Header Section (Emerald Approver Theme) --}}
-        <div class="px-6 py-5 bg-gradient-to-r from-emerald-950 via-teal-950 to-slate-900 flex flex-wrap items-center justify-between gap-4 shadow-md relative overflow-hidden">
-            <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-emerald-500/10 rounded-full blur-xl pointer-events-none"></div>
+        {{-- Header Section (Approver Theme) --}}
+        <div class="px-6 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 flex flex-wrap items-center justify-between gap-4 shadow-md relative overflow-hidden text-white">
+            <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
             <div class="relative z-10 flex items-center gap-3.5">
-                <div class="p-2.5 bg-emerald-500/20 backdrop-blur-md rounded-xl text-emerald-300 shadow-inner ring-1 ring-emerald-500/30">
+                <div class="p-2.5 bg-white/20 backdrop-blur-md rounded-xl text-white shadow-inner ring-1 ring-white/30">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -25,23 +25,23 @@
             {{-- Tab Switcher --}}
             <div class="flex items-center gap-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
                 <button type="button" wire:click="setTab('grievance')"
-                    class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'grievance' ? 'bg-amber-500 text-slate-950 shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
+                    class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'grievance' ? 'bg-orange-500 text-white shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
                     <span>Grievances List</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'grievance' ? 'bg-emerald-950/40 text-emerald-100' : 'bg-slate-700 text-slate-200' }}">
-                        {{ count($grievances) }}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'grievance' ? 'bg-orange-950/40 text-white' : 'bg-slate-700 text-slate-200' }}">
+                        {{ isset($grievancesCount) ? $grievancesCount : ($grievances instanceof \Illuminate\Pagination\LengthAwarePaginator ? $grievances->total() : count($grievances)) }}
                     </span>
                 </button>
                 <button type="button" wire:click="setTab('claim')"
-                    class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'claim' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
+                    class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'claim' ? 'bg-orange-500 text-white shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <span>Claims List</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'claim' ? 'bg-blue-950/40 text-white' : 'bg-slate-700 text-slate-200' }}">
-                        {{ count($claims) }}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'claim' ? 'bg-orange-950/40 text-white' : 'bg-slate-700 text-slate-200' }}">
+                        {{ isset($claimsCount) ? $claimsCount : ($claims instanceof \Illuminate\Pagination\LengthAwarePaginator ? $claims->total() : count($claims)) }}
                     </span>
                 </button>
             </div>
@@ -116,7 +116,7 @@
             @if(count($grievances) > 0)
             <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm">
-                    <thead class="bg-emerald-950 text-white text-[11px] font-extrabold uppercase tracking-wider">
+                    <thead class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
                         <tr>
                             <th class="px-4 py-3.5">Sl. No.</th>
                             <th class="px-4 py-3.5">Grievance Ref No</th>
@@ -246,7 +246,7 @@
             @if(count($claims) > 0)
             <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm">
-                    <thead class="bg-emerald-950 text-white text-[11px] font-extrabold uppercase tracking-wider">
+                    <thead class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
                         <tr>
                             <th class="px-4 py-3.5">Sl. No.</th>
                             <th class="px-4 py-3.5">Claim Ref No</th>

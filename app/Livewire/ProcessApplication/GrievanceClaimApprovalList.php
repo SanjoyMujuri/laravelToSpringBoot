@@ -359,6 +359,7 @@ class GrievanceClaimApprovalList extends Component
                     });
                 }
 
+                $gCount = (clone $gQuery)->count();
                 $grievances = array_map(fn($item) => (array)$item, $gQuery->orderBy('created_at', 'desc')->limit(100)->get()->toArray());
 
                 // Claims Query
@@ -400,6 +401,7 @@ class GrievanceClaimApprovalList extends Component
                     });
                 }
 
+                $cCount = (clone $cQuery)->count();
                 $claims = array_map(fn($item) => (array)$item, $cQuery->orderBy('created_at', 'desc')->limit(100)->get()->toArray());
 
             } catch (\Throwable $e) {
@@ -410,6 +412,8 @@ class GrievanceClaimApprovalList extends Component
         return view('livewire.claim-grievance-process.grievance-claim-approval-list', [
             'grievances' => $grievances,
             'claims' => $claims,
+            'grievancesCount' => $gCount ?? count($grievances),
+            'claimsCount' => $cCount ?? count($claims),
         ]);
     }
 
