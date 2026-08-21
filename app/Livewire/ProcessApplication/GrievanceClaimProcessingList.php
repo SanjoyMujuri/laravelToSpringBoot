@@ -3,123 +3,192 @@
 namespace App\Livewire\ProcessApplication;
 
 use Livewire\Component;
+use Livewire\WithPagination;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\On;
 
 class GrievanceClaimProcessingList extends Component
 {
-    public $selected_district = '';
-    public bool $is_district_disabled = false;
-    public array $districts = [];
+    use WithPagination;
 
+    public $selected_district = '';
+    public $filterDistrict = null;
+    public $filterRuralUrban = null;
+    public $filterSubdivision = null;
+    public $filterBlockUrban = null;
+    public $filterGpWard = null;
+
+    // Login session locked locations
+    public ?int $session_district_id = null;
+    public ?int $session_block_mc_code = null;
+    public ?int $session_gp_ward_code = null;
+
+    public int $perPage = 10;
     public string $activeTab = 'grievance'; // 'grievance' or 'claim'
     public string $statusFilter = 'all'; // 'all', '0', '1', '2', '-1'
     public string $searchQuery = '';
 
-    // Action Modal State
+    // Details Modal State
     public bool $is_modal_open = false;
     public ?array $selected_record = null;
     public string $modal_category = 'grievance'; // 'grievance' or 'claim'
-    public int $target_status = 1;
-    public string $action_title = '';
-    public string $action_remarks = '';
-    public bool $is_view_only = false;
+
+    public function boot()
+    {
+        $this->enforceDistrictLock();
+    }
 
     public function mount()
     {
-        $rawDistricts = $this->getMasterDataArray('districts.js');
-        $this->districts = array_map(function ($d) {
-            return [
-                'lgd_code' => $d['id'],
-                'name' => $d['text'],
-            ];
-        }, $rawDistricts);
-
         $this->enforceDistrictLock();
     }
 
     protected function enforceDistrictLock()
     {
         $select_lgd = session('lgd_session');
-        if (!empty($select_lgd['district_id'])) {
-            try {
-                $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
-                $this->is_district_disabled = true;
-            } catch (\Throwable $e) {
-                $this->is_district_disabled = false;
-            }
-        } else {
-            $this->is_district_disabled = false;
-        }
-    }
-
-    protected function verifyDistrictAuthorization(): bool
-    {
-        $select_lgd = session('lgd_session');
-        if (!empty($select_lgd['district_id'])) {
-            try {
-                $sessionDist = (int) Crypt::decryptString($select_lgd['district_id']);
-                if ((int)$this->selected_district !== $sessionDist) {
-                    $this->selected_district = $sessionDist;
-                    $this->is_district_disabled = true;
-
-                    $this->dispatch('toastr', [
-                        'type' => 'error',
-                        'message' => 'Unauthorized district change detected! You can only perform actions for your assigned district.'
-                    ]);
-                    return false;
+        if (!empty($select_lgd)) {
+            if (!empty($select_lgd['district_id'])) {
+                try {
+                    $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
+                    $this->filterDistrict = $this->selected_district;
+                    $this->session_district_id = $this->selected_district;
+                } catch (\Throwable $e) {
+                    $this->selected_district = '';
                 }
-            } catch (\Throwable $e) {
+            }
+            if (!empty($select_lgd['block_id'])) {
+                try {
+                    $this->session_block_mc_code = (int) Crypt::decryptString($select_lgd['block_id']);
+                    $this->filterBlockUrban = $this->session_block_mc_code;
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['municipalitiy_id'])) {
+                try {
+                    $this->session_block_mc_code = (int) Crypt::decryptString($select_lgd['municipalitiy_id']);
+                    $this->filterBlockUrban = $this->session_block_mc_code;
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['subdivision_id'])) {
+                try {
+                    $this->filterSubdivision = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['ward_id'])) {
+                try {
+                    $this->session_gp_ward_code = (int) Crypt::decryptString($select_lgd['ward_id']);
+                    $this->filterGpWard = $this->session_gp_ward_code;
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['panchayat_id'])) {
+                try {
+                    $this->session_gp_ward_code = (int) Crypt::decryptString($select_lgd['panchayat_id']);
+                    $this->filterGpWard = $this->session_gp_ward_code;
+                } catch (\Throwable $e) {
+                }
             }
         }
-        return true;
     }
 
-    public function updatedSelectedDistrict(): void
+    public function updatingPerPage()
     {
-        if (!$this->verifyDistrictAuthorization()) {
-            return;
-        }
-        if ($this->is_district_disabled) {
-            $this->enforceDistrictLock();
-        }
+        $this->resetPage();
+    }
+    public function updatingSearchQuery()
+    {
+        $this->resetPage();
+    }
+    public function updatingStatusFilter()
+    {
+        $this->resetPage();
     }
 
-    public function setTab(string $tab)
+    #[On('filtersApplied')]
+    public function handleFiltersApplied($filters)
     {
-        $this->activeTab = $tab;
+        if (!empty($this->session_district_id)) {
+            $this->selected_district = $this->session_district_id;
+            $this->filterDistrict = $this->session_district_id;
+        } elseif (!empty($filters['district_id'])) {
+            $this->selected_district = $filters['district_id'];
+            $this->filterDistrict = $filters['district_id'];
+        }
+
+        $this->filterRuralUrban = $filters['rural_urban'] ?? null;
+        $this->filterSubdivision = $filters['subdivision_id'] ?? null;
+
+        $this->filterBlockUrban = !empty($this->session_block_mc_code)
+            ? $this->session_block_mc_code
+            : ($filters['blockurban'] ?? null);
+
+        $this->filterGpWard = !empty($this->session_gp_ward_code)
+            ? $this->session_gp_ward_code
+            : ($filters['gp_ward'] ?? null);
+
+        $this->resetPage();
     }
+
+
 
     public function setStatusFilter(string $filter)
     {
         $this->statusFilter = $filter;
+        $this->resetPage();
     }
 
-    public function openActionModal($id, string $category, int $targetStatus)
+    public function openModal($id, string $category)
     {
         $this->modal_category = $category;
-        $this->target_status = $targetStatus;
-        $this->is_view_only = false;
-        $this->action_remarks = '';
-
-        $this->action_title = match($targetStatus) {
-            1 => 'Verify & Recommend Record',
-            2 => 'Final Approve Record',
-            -1 => 'Reject Record',
-            default => 'Process Record'
-        };
-
         $this->loadSelectedRecord($id, $category);
     }
 
-    public function openViewModal($id, string $category)
+    public function getReasonName(string $category, $reasonId): string
     {
-        $this->modal_category = $category;
-        $this->is_view_only = true;
-        $this->action_title = 'View Record Details';
-        $this->loadSelectedRecord($id, $category);
+        if (empty($reasonId)) {
+            return 'N/A';
+        }
+
+        $id = (int)$reasonId;
+        $districtId = (int) $this->selected_district;
+
+        if ($districtId) {
+            try {
+                $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
+                $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
+
+                $row = DB::connection($connRead)->table($table)->where('reason_id', $id)->first();
+                if ($row && !empty($row->reason_name)) {
+                    return $row->reason_name;
+                }
+            } catch (\Throwable $e) {
+                // fall back to static map
+            }
+        }
+
+        if ($category === 'grievance') {
+            return match ($id) {
+                1 => 'Applicant does not reside within West Bengal',
+                2 => 'Application is not aged between 25 to 60 years',
+                3 => 'Applicant is in permanent government employment getting regular salary/pension',
+                4 => 'Applicant pays income tax',
+                default => "Reason Code: {$id}"
+            };
+        } else {
+            return match ($id) {
+                1 => 'Omission of Eligible Beneficiary',
+                2 => 'Incorrect Details Recorded',
+                3 => 'System / Processing Delay',
+                4 => 'Other Claim',
+                default => "Reason Code: {$id}"
+            };
+        }
     }
 
     protected function loadSelectedRecord($id, string $category)
@@ -138,7 +207,13 @@ class GrievanceClaimProcessingList extends Component
                 ->first();
 
             if ($row) {
-                $this->selected_record = (array) $row;
+                $recArr = (array) $row;
+                $reasonCode = $category === 'grievance'
+                    ? ($recArr['grievance_reason'] ?? $recArr['reason'] ?? null)
+                    : ($recArr['claim_reason'] ?? $recArr['reason'] ?? null);
+
+                $recArr['resolved_reason_name'] = $this->getReasonName($category, $reasonCode);
+                $this->selected_record = $recArr;
                 $this->is_modal_open = true;
             } else {
                 $this->dispatch('toastr', ['type' => 'error', 'message' => 'Record not found for Reference: ' . $id]);
@@ -153,29 +228,9 @@ class GrievanceClaimProcessingList extends Component
     {
         $this->is_modal_open = false;
         $this->selected_record = null;
-        $this->action_remarks = '';
     }
 
-    public function confirmAction()
-    {
-        if (!$this->selected_record || empty($this->selected_district)) return;
-
-        $id = $this->modal_category === 'grievance'
-            ? ($this->selected_record['grievance_reference_no'] ?? null)
-            : ($this->selected_record['claim_reference_number'] ?? null);
-
-        if (!$id) return;
-
-        if ($this->modal_category === 'grievance') {
-            $this->updateGrievanceStatus($id, $this->target_status);
-        } else {
-            $this->updateClaimStatus($id, $this->target_status);
-        }
-
-        $this->closeModal();
-    }
-
-    public function updateGrievanceStatus($id, int $newStatus)
+    public function exportExcel()
     {
         if (empty($this->selected_district)) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'District not selected.']);
@@ -184,151 +239,157 @@ class GrievanceClaimProcessingList extends Component
 
         try {
             $districtId = (int) $this->selected_district;
-            $connWrite = \App\Facades\ZoneDB::getWriteConnection($districtId);
+            $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
 
-            $updateData = [
-                'grievance_status' => $newStatus,
-            ];
-            if (!empty(trim($this->action_remarks))) {
-                $updateData['remarks'] = trim($this->action_remarks);
+            if ($this->activeTab === 'grievance') {
+                $gQuery = DB::connection($connRead)
+                    ->table('dbt_apy.grievance')
+                    ->where('lgd_district_code', $districtId);
+
+                if (!empty($this->filterBlockUrban)) {
+                    $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
+                }
+                if (!empty($this->filterGpWard)) {
+                    $gQuery->where('lgd_gp_ward_code', (int)$this->filterGpWard);
+                }
+
+                $items = $gQuery->orderBy('created_at', 'desc')->get();
+
+                $exportData = [];
+                foreach ($items as $idx => $item) {
+                    $appId = isset($item->app_serial)
+                        ? (str_pad($item->lgd_district_code ?? $districtId, 3, '0', STR_PAD_LEFT) . $item->app_serial)
+                        : 'N/A';
+
+                    $reasonCode = $item->grievance_reason ?? $item->reason ?? null;
+                    $reasonName = $this->getReasonName('grievance', $reasonCode);
+
+                    $exportData[] = [
+                        'Sl. No.' => $idx + 1,
+                        'Grievance Ref No' => $item->grievance_reference_no ?? 'N/A',
+                        'Objector Name' => $item->objector_name ?? 'N/A',
+                        'Objector Father Name' => $item->father_name ?? 'N/A',
+                        'Objector Mobile' => $item->mobile_no ?? 'N/A',
+                        'Target Beneficiary' => $item->applicant_name ?? 'N/A',
+                        'Application ID' => $appId,
+                        'Submitted On' => isset($item->created_at) ? date('d-m-Y h:i A', strtotime($item->created_at)) : 'N/A',
+                        'Grievance Reason' => $reasonName,
+                        'Remarks' => $item->remarks ?? $item->disposal_remarks ?? 'N/A',
+                    ];
+                }
+
+                $headings = [
+                    ['ANNAPURNA YOJANA - GRIEVANCE LIST'],
+                    [
+                        'Sl. No.',
+                        'Grievance Ref No',
+                        'Objector Name',
+                        'Objector Father Name',
+                        'Objector Mobile',
+                        'Target Beneficiary',
+                        'Application ID',
+                        'Submitted On',
+                        'Grievance Reason',
+                        'Remarks',
+                    ]
+                ];
+
+                return \Maatwebsite\Excel\Facades\Excel::download(
+                    new \App\Exports\DynamicTableExport(collect($exportData), $headings),
+                    'Grievances_List_' . date('Y_m_d_H_i_s') . '.xlsx'
+                );
+            } else {
+                $cQuery = DB::connection($connRead)
+                    ->table('dbt_apy.claim')
+                    ->where('lgd_district_code', $districtId);
+
+                if (!empty($this->filterBlockUrban)) {
+                    $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
+                }
+                if (!empty($this->filterGpWard)) {
+                    $cQuery->where('lgd_gp_ward_code', (int)$this->filterGpWard);
+                }
+
+                $items = $cQuery->orderBy('created_at', 'desc')->get();
+
+                $exportData = [];
+                foreach ($items as $idx => $item) {
+                    $appId = isset($item->app_serial)
+                        ? (str_pad($item->lgd_district_code ?? $districtId, 3, '0', STR_PAD_LEFT) . $item->app_serial)
+                        : 'N/A';
+
+                    $reasonCode = $item->claim_reason ?? $item->reason ?? null;
+                    $reasonName = $this->getReasonName('claim', $reasonCode);
+
+                    $exportData[] = [
+                        'Sl. No.' => $idx + 1,
+                        'Claim Ref No' => $item->claim_reference_number ?? 'N/A',
+                        'Member / Applicant Name' => $item->member_name ?? 'N/A',
+                        'Mobile No' => $item->mobile_no ?? 'N/A',
+                        'Aadhaar No' => $item->aadhaar_no ?? 'N/A',
+                        'Application ID' => $appId,
+                        'Submitted On' => isset($item->created_at) ? date('d-m-Y h:i A', strtotime($item->created_at)) : 'N/A',
+                        'Claim Reason' => $reasonName,
+                        'Remarks' => $item->remarks ?? $item->disposal_remarks ?? 'N/A',
+                    ];
+                }
+
+                $headings = [
+                    ['ANNAPURNA YOJANA - CLAIM LIST'],
+                    [
+                        'Sl. No.',
+                        'Claim Ref No',
+                        'Member / Applicant Name',
+                        'Mobile No',
+                        'Aadhaar No',
+                        'Application ID',
+                        'Submitted On',
+                        'Claim Reason',
+                        'Remarks',
+                    ]
+                ];
+
+                return \Maatwebsite\Excel\Facades\Excel::download(
+                    new \App\Exports\DynamicTableExport(collect($exportData), $headings),
+                    'Claims_List_' . date('Y_m_d_H_i_s') . '.xlsx'
+                );
             }
-
-            DB::connection($connWrite)->table('dbt_apy.grievance')
-                ->where('lgd_district_code', $districtId)
-                ->where('grievance_reference_no', (string)$id)
-                ->update($updateData);
-
-            // Audit log insertion into accept_reject_info
-            $opType = match ($newStatus) {
-                1 => 'GRIEVANCE_RECOMMENDED',
-                2 => 'GRIEVANCE_APPROVED',
-                -1 => 'GRIEVANCE_REJECTED',
-                default => 'GRIEVANCE_UPDATED'
-            };
-
-            try {
-                $rec = $this->selected_record;
-                DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
-                    'lgd_district_code' => $districtId,
-                    'op_type'           => $opType,
-                    'user_id'           => (int)(Auth::id() ?? 0),
-                    'remarks'           => trim($this->action_remarks) ?: null,
-                    'ip_address'        => request()->ip(),
-                    'app_serial'        => isset($rec['app_serial']) ? (int)$rec['app_serial'] : null,
-                    'family_serial'     => isset($rec['family_serial']) ? (int)$rec['family_serial'] : null,
-                    'created_at'        => now(),
-                    'updated_at'        => now(),
-                ]);
-            } catch (\Throwable $logEx) {
-                Log::warning("Could not insert into accept_reject_info log: " . $logEx->getMessage());
-            }
-
-            Log::info("GRIEVANCE_WORKFLOW_AUDIT | Ref: {$id} | District: {$districtId} | Op: {$opType} | User: " . Auth::id() . " | IP: " . request()->ip() . " | Remarks: " . $this->action_remarks);
-
-            $statusText = match ($newStatus) {
-                1 => 'Verified & Recommended for Approval',
-                2 => 'Final Approved',
-                -1 => 'Rejected',
-                default => 'Updated'
-            };
-
-            $this->dispatch('toastr', [
-                'type' => 'success',
-                'message' => "Grievance Record marked as {$statusText}."
-            ]);
         } catch (\Throwable $e) {
-            Log::error("Failed updating grievance status: " . $e->getMessage());
-            $this->dispatch('toastr', [
-                'type' => 'error',
-                'message' => 'Failed to update status: ' . $e->getMessage()
-            ]);
+            Log::error("Failed exporting excel: " . $e->getMessage());
+            $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel: ' . $e->getMessage()]);
         }
     }
 
-    public function updateClaimStatus($id, int $newStatus)
+    public function setTab(string $tab)
     {
-        if (empty($this->selected_district)) {
-            $this->dispatch('toastr', ['type' => 'error', 'message' => 'District not selected.']);
-            return;
-        }
-
-        try {
-            $districtId = (int) $this->selected_district;
-            $connWrite = \App\Facades\ZoneDB::getWriteConnection($districtId);
-
-            $updateData = [
-                'claim_status' => $newStatus,
-            ];
-            if (!empty(trim($this->action_remarks))) {
-                $updateData['remarks'] = trim($this->action_remarks);
-            }
-
-            DB::connection($connWrite)->table('dbt_apy.claim')
-                ->where('lgd_district_code', $districtId)
-                ->where('claim_reference_number', (string)$id)
-                ->update($updateData);
-
-            // Audit log insertion into accept_reject_info
-            $opType = match ($newStatus) {
-                1 => 'CLAIM_RECOMMENDED',
-                2 => 'CLAIM_APPROVED',
-                -1 => 'CLAIM_REJECTED',
-                default => 'CLAIM_UPDATED'
-            };
-
-            try {
-                $rec = $this->selected_record;
-                DB::connection($connWrite)->table('dbt_apy.accept_reject_info')->insert([
-                    'lgd_district_code' => $districtId,
-                    'op_type'           => $opType,
-                    'user_id'           => (int)(Auth::id() ?? 0),
-                    'remarks'           => trim($this->action_remarks) ?: null,
-                    'ip_address'        => request()->ip(),
-                    'app_serial'        => isset($rec['app_serial']) ? (int)$rec['app_serial'] : null,
-                    'family_serial'     => isset($rec['family_serial']) ? (int)$rec['family_serial'] : null,
-                    'created_at'        => now(),
-                    'updated_at'        => now(),
-                ]);
-            } catch (\Throwable $logEx) {
-                Log::warning("Could not insert into accept_reject_info log: " . $logEx->getMessage());
-            }
-
-            Log::info("CLAIM_WORKFLOW_AUDIT | Ref: {$id} | District: {$districtId} | Op: {$opType} | User: " . Auth::id() . " | IP: " . request()->ip() . " | Remarks: " . $this->action_remarks);
-
-            $statusText = match ($newStatus) {
-                1 => 'Verified & Recommended for Approval',
-                2 => 'Final Approved',
-                -1 => 'Rejected',
-                default => 'Updated'
-            };
-
-            $this->dispatch('toastr', [
-                'type' => 'success',
-                'message' => "Claim Record marked as {$statusText}."
-            ]);
-        } catch (\Throwable $e) {
-            Log::error("Failed updating claim status: " . $e->getMessage());
-            $this->dispatch('toastr', [
-                'type' => 'error',
-                'message' => 'Failed to update status: ' . $e->getMessage()
-            ]);
-        }
+        $this->activeTab = $tab;
+        $this->resetPage();
     }
 
     public function render()
     {
-        $grievances = [];
-        $claims = [];
+        $grievances = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage, 1);
+        $claims = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage, 1);
         $districtId = (int) $this->selected_district;
 
         if (!empty($districtId)) {
             try {
                 $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
+                $page = (int) (method_exists($this, 'getPage') ? $this->getPage() : 1);
+                $limit = (int) $this->perPage;
+                $offset = (int) max(0, ($page - 1) * $limit);
 
                 // Grievances Query
                 $gQuery = DB::connection($connRead)
                     ->table('dbt_apy.grievance')
                     ->where('lgd_district_code', $districtId);
+
+                if (!empty($this->filterBlockUrban)) {
+                    $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
+                }
+                if (!empty($this->filterGpWard)) {
+                    $gQuery->where('lgd_gp_ward_code', (int)$this->filterGpWard);
+                }
 
                 if ($this->statusFilter !== 'all') {
                     $gQuery->where('grievance_status', (int)$this->statusFilter);
@@ -336,20 +397,41 @@ class GrievanceClaimProcessingList extends Component
 
                 if (!empty(trim($this->searchQuery))) {
                     $q = trim($this->searchQuery);
-                    $gQuery->where(function($query) use ($q) {
+                    $gQuery->where(function ($query) use ($q) {
                         $query->where('grievance_reference_no', 'ILIKE', "%{$q}%")
-                              ->orWhere('objector_name', 'ILIKE', "%{$q}%")
-                              ->orWhere('applicant_name', 'ILIKE', "%{$q}%")
-                              ->orWhere('mobile_no', 'ILIKE', "%{$q}%");
+                            ->orWhere('objector_name', 'ILIKE', "%{$q}%")
+                            ->orWhere('applicant_name', 'ILIKE', "%{$q}%")
+                            ->orWhere('mobile_no', 'ILIKE', "%{$q}%");
                     });
                 }
 
-                $grievances = array_map(fn($item) => (array)$item, $gQuery->orderBy('created_at', 'desc')->limit(100)->get()->toArray());
+                $gCount = (clone $gQuery)->count();
+                $gItems = $gQuery->orderBy('created_at', 'desc')
+                    ->offset($offset)
+                    ->limit($limit)
+                    ->get()
+                    ->toArray();
+
+                $gFormatted = array_map(fn($item) => (array)$item, $gItems);
+                $grievances = new \Illuminate\Pagination\LengthAwarePaginator(
+                    $gFormatted,
+                    $gCount,
+                    $limit,
+                    $page,
+                    ['path' => request()->url(), 'query' => request()->query()]
+                );
 
                 // Claims Query
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
                     ->where('lgd_district_code', $districtId);
+
+                if (!empty($this->filterBlockUrban)) {
+                    $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
+                }
+                if (!empty($this->filterGpWard)) {
+                    $cQuery->where('lgd_gp_ward_code', (int)$this->filterGpWard);
+                }
 
                 if ($this->statusFilter !== 'all') {
                     $cQuery->where('claim_status', (int)$this->statusFilter);
@@ -357,16 +439,29 @@ class GrievanceClaimProcessingList extends Component
 
                 if (!empty(trim($this->searchQuery))) {
                     $q = trim($this->searchQuery);
-                    $cQuery->where(function($query) use ($q) {
+                    $cQuery->where(function ($query) use ($q) {
                         $query->where('claim_reference_number', 'ILIKE', "%{$q}%")
-                              ->orWhere('member_name', 'ILIKE', "%{$q}%")
-                              ->orWhere('mobile_no', 'ILIKE', "%{$q}%")
-                              ->orWhere('aadhaar_no', 'ILIKE', "%{$q}%");
+                            ->orWhere('member_name', 'ILIKE', "%{$q}%")
+                            ->orWhere('mobile_no', 'ILIKE', "%{$q}%")
+                            ->orWhere('aadhaar_no', 'ILIKE', "%{$q}%");
                     });
                 }
 
-                $claims = array_map(fn($item) => (array)$item, $cQuery->orderBy('created_at', 'desc')->limit(100)->get()->toArray());
+                $cCount = (clone $cQuery)->count();
+                $cItems = $cQuery->orderBy('created_at', 'desc')
+                    ->offset($offset)
+                    ->limit($limit)
+                    ->get()
+                    ->toArray();
 
+                $cFormatted = array_map(fn($item) => (array)$item, $cItems);
+                $claims = new \Illuminate\Pagination\LengthAwarePaginator(
+                    $cFormatted,
+                    $cCount,
+                    $limit,
+                    $page,
+                    ['path' => request()->url(), 'query' => request()->query()]
+                );
             } catch (\Throwable $e) {
                 Log::warning("Could not fetch grievance/claim list: " . $e->getMessage());
             }
@@ -376,32 +471,5 @@ class GrievanceClaimProcessingList extends Component
             'grievances' => $grievances,
             'claims' => $claims,
         ]);
-    }
-
-    private function getMasterDataArray($filename)
-    {
-        $filePath = public_path('js/master-data/' . $filename);
-        if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/' . $filename);
-            if (! file_exists($filePath)) {
-                return [];
-            }
-        }
-
-        $content = file_get_contents($filePath);
-        $startPos = strpos($content, '[');
-        $endPos = strrpos($content, ']');
-        if ($startPos === false || $endPos === false) {
-            return [];
-        }
-        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
-        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
-        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
-        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
-        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
-
-        $decoded = json_decode($jsonStr, true);
-
-        return is_array($decoded) ? $decoded : [];
     }
 }
