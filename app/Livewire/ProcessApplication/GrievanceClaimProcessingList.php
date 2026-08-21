@@ -317,6 +317,44 @@ class GrievanceClaimProcessingList extends Component
         }
     }
 
+    protected function formatApplicationId($item, int $districtId): string
+    {
+        $itemArr = (array) $item;
+        $distCode = !empty($itemArr['lgd_district_code']) ? $itemArr['lgd_district_code'] : $districtId;
+        $distPadded = str_pad((string)$distCode, 3, '0', STR_PAD_LEFT);
+
+        $appSerial = !empty($itemArr['app_serial']) ? (string)$itemArr['app_serial'] : (!empty($itemArr['family_serial']) ? (string)$itemArr['family_serial'] : null);
+
+        if (!empty($appSerial) && $appSerial !== 'N/A') {
+            if (strlen($appSerial) === 12) {
+                return (string)$appSerial;
+            }
+            return $distPadded . $appSerial;
+        }
+
+        if (!empty($itemArr['family_id'])) {
+            try {
+                $connRead = \App\Facades\ZoneDB::getReadConnection((int)$distCode);
+                $fam = DB::connection($connRead)->table('dbt_apy.families')
+                    ->select('app_serial', 'created_by_dist_code', 'lgd_district_code')
+                    ->where('id', $itemArr['family_id'])
+                    ->first();
+
+                if ($fam && !empty($fam->app_serial)) {
+                    $fDist = $fam->created_by_dist_code ?? $fam->lgd_district_code ?? $distCode;
+                    $fDistPadded = str_pad((string)$fDist, 3, '0', STR_PAD_LEFT);
+                    if (strlen((string)$fam->app_serial) === 12) {
+                        return (string)$fam->app_serial;
+                    }
+                    return $fDistPadded . $fam->app_serial;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return 'N/A';
+    }
+
     public function exportExcel()
     {
         if (empty($this->selected_district)) {
@@ -331,7 +369,7 @@ class GrievanceClaimProcessingList extends Component
             if ($this->activeTab === 'grievance') {
                 $gQuery = DB::connection($connRead)
                     ->table('dbt_apy.grievance')
-                    ->select('grievance_reference_no', 'objector_name', 'father_name', 'mobile_no', 'applicant_name', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'disposal_remarks', 'created_at')
+                    ->select('grievance_reference_no', 'objector_name', 'father_name', 'mobile_no', 'applicant_name', 'app_serial', 'family_id', 'family_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'disposal_remarks', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($gQuery);
@@ -347,9 +385,7 @@ class GrievanceClaimProcessingList extends Component
 
                 $exportData = [];
                 foreach ($items as $idx => $item) {
-                    $appId = isset($item->app_serial)
-                        ? (str_pad($item->lgd_district_code ?? $districtId, 3, '0', STR_PAD_LEFT) . $item->app_serial)
-                        : 'N/A';
+                    $appId = $this->formatApplicationId($item, $districtId);
 
                     $reasonCode = $item->grievance_reason ?? $item->reason ?? null;
                     $reasonName = $this->getReasonName('grievance', $reasonCode);
@@ -391,7 +427,7 @@ class GrievanceClaimProcessingList extends Component
             } else {
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
-                    ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'disposal_remarks', 'created_at')
+                    ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'family_id', 'family_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'disposal_remarks', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($cQuery);
@@ -407,9 +443,7 @@ class GrievanceClaimProcessingList extends Component
 
                 $exportData = [];
                 foreach ($items as $idx => $item) {
-                    $appId = isset($item->app_serial)
-                        ? (str_pad($item->lgd_district_code ?? $districtId, 3, '0', STR_PAD_LEFT) . $item->app_serial)
-                        : 'N/A';
+                    $appId = $this->formatApplicationId($item, $districtId);
 
                     $reasonCode = $item->claim_reason ?? $item->reason ?? null;
                     $reasonName = $this->getReasonName('claim', $reasonCode);

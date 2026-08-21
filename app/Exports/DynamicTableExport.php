@@ -86,13 +86,16 @@ class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNull
             }
         }
 
-        // Align all data cells vertically to the TOP
+        // Align all data cells vertically to the TOP & format numbers as TEXT
         $highestRow = $sheet->getHighestRow();
         $highestColumn = $sheet->getHighestColumn();
         $startRow = $isMultiDimensional ? count($this->headings) + 1 : 2;
         $sheet->getStyle("A{$startRow}:{$highestColumn}{$highestRow}")
             ->getAlignment()
             ->setVertical(Alignment::VERTICAL_TOP);
+        $sheet->getStyle("A{$startRow}:{$highestColumn}{$highestRow}")
+            ->getNumberFormat()
+            ->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
     }
 
     private function getColumnLetter($index)
