@@ -109,4 +109,9 @@ class ClaimGrievanceController extends Controller
     {
         return $this->grievanceClaimApproval($request);
     }
+
+    public function grievanceClaimMis(Request $request)
+    {
+        return view('claim-grievance.grievance-claim-mis');
+    }
 }
