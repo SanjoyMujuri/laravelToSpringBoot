@@ -98,6 +98,7 @@ use App\Livewire\ElasticSearchTester;
 use App\Livewire\AYRejectApprove\RevertRejectToApprove;
 use App\Livewire\NextLevelRoleManager;
 use App\Livewire\CrossCheck\ApyDataPrepViewer;
+use App\Http\Controllers\CrossCheck\ApyDataPrepExportController;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -417,6 +418,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // APY Data Prep Viewer (Cross Check)
     Route::get('/apy-data-prep-viewer', ApyDataPrepViewer::class)->name('apy-data-prep-viewer');
+    Route::get('/apy-data-prep-viewer/export-csv', [ApyDataPrepExportController::class, 'export'])->name('apy-data-prep.export-csv');
 
     // Visual Dashboard
     Route::controller(VisualDashboardController::class)->group(function () {

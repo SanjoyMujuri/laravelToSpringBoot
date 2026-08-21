@@ -32,7 +32,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     Total Records:
-                    <span class="text-emerald-300 font-extrabold text-sm">{{ number_format($totalCount) }}</span>
+                    <span class="text-emerald-300 font-extrabold text-sm">{{ number_format($totalCount ?? 0) }}</span>
                 </div>
             </div>
             @endif
@@ -102,21 +102,31 @@
             </div>
 
             {{-- CSV Download Button --}}
-            <div class="min-w-fit">
-                <label class="block text-xs font-bold text-transparent mb-1.5 uppercase tracking-wider select-none">Action</label>
-                <button id="csv-download-btn" type="button"
-                    wire:click="downloadCsv"
-                    x-on:click="$dispatch('showloader')"
-                    @disabled(empty($selectedDistrict))
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition-all border
-                        {{ empty($selectedDistrict)
-                            ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-600 cursor-not-allowed'
-                            : 'bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white border-emerald-500 cursor-pointer hover:shadow-lg hover:shadow-emerald-200' }}">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Download CSV
-                </button>
+            <div class="min-w-fit flex items-center gap-2">
+                <div>
+                    <label class="block text-xs font-bold text-transparent mb-1.5 uppercase tracking-wider select-none">Action</label>
+                    <button id="csv-download-btn" type="button"
+                        wire:click="downloadCsv"
+                        wire:loading.attr="disabled"
+                        x-on:click="$dispatch('showloader'); setTimeout(() => $dispatch('hideloader'), 2500)"
+                        @disabled(empty($selectedDistrict))
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition-all border
+                            {{ empty($selectedDistrict)
+                                ? 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 border-gray-200 dark:border-gray-600 cursor-not-allowed'
+                                : 'bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white border-emerald-500 cursor-pointer hover:shadow-lg hover:shadow-emerald-200' }}">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span wire:loading.remove wire:target="downloadCsv">Download CSV</span>
+                        <span wire:loading wire:target="downloadCsv" class="inline-flex items-center gap-1.5">
+                            <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                            </svg>
+                            Streaming...
+                        </span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -152,18 +162,21 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700 bg-white dark:bg-gray-800">
                     @foreach($rows as $idx => $row)
+                    @php
+                        $rowArr = (array) $row;
+                    @endphp
                     <tr class="hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-colors group">
                         <td class="px-4 py-3 font-mono text-xs text-gray-400 dark:text-gray-500">
                             {{ (($rows->currentPage() - 1) * $rows->perPage()) + $idx + 1 }}
                         </td>
                         <td class="px-4 py-3">
                             <span class="font-mono text-xs font-bold text-indigo-800 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-1 rounded-lg border border-indigo-200/80 dark:border-indigo-800/60">
-                                {{ $row['id'] ?? 'N/A' }}
+                                {{ $rowArr['id'] ?? 'N/A' }}
                             </span>
                         </td>
                         <td class="px-4 py-3">
                             <span class="font-semibold text-gray-900 dark:text-white text-sm">
-                                {{ $row['member_name'] ?? 'N/A' }}
+                                {{ $rowArr['member_name'] ?? 'N/A' }}
                             </span>
                         </td>
                     </tr>
