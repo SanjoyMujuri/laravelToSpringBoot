@@ -2,6 +2,8 @@
 
 namespace App\Livewire\ProcessApplication;
 
+use App\Models\Municipality;
+use App\Models\Subdivision;
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -179,7 +181,7 @@ class GrievanceClaimApprovalList extends Component
         $this->is_view_only = false;
         $this->action_remarks = '';
 
-        $this->action_title = match($targetStatus) {
+        $this->action_title = match ($targetStatus) {
             2 => 'Final Approve Record',
             -1 => 'Reject Record',
             default => 'Process Approval'
@@ -206,7 +208,12 @@ class GrievanceClaimApprovalList extends Component
             $table = $category === 'grievance' ? 'dbt_apy.grievance' : 'dbt_apy.claim';
             $refCol = $category === 'grievance' ? 'grievance_reference_no' : 'claim_reference_number';
 
+            $cols = $category === 'grievance'
+                ? ['grievance_reference_no', 'app_serial', 'objector_name', 'father_name', 'mobile_no', 'applicant_name', 'aadhaar_no', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at']
+                : ['claim_reference_number', 'app_serial', 'member_name', 'mobile_no', 'aadhaar_no', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at'];
+
             $row = DB::connection($connRead)->table($table)
+                ->select($cols)
                 ->where('lgd_district_code', $districtId)
                 ->where($refCol, (string)$id)
                 ->first();
@@ -398,6 +405,7 @@ class GrievanceClaimApprovalList extends Component
                 // Grievances Query
                 $gQuery = DB::connection($connRead)
                     ->table('dbt_apy.grievance')
+                    ->select('grievance_reference_no', 'objector_name', 'father_name', 'applicant_name', 'mobile_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($gQuery);
@@ -428,11 +436,11 @@ class GrievanceClaimApprovalList extends Component
                     }
                     $searchTerms = array_unique(array_filter($searchTerms));
 
-                    $gQuery->where(function($query) use ($q, $searchTerms) {
+                    $gQuery->where(function ($query) use ($q, $searchTerms) {
                         $query->where('grievance_reference_no', 'ILIKE', "%{$q}%")
-                              ->orWhere('objector_name', 'ILIKE', "%{$q}%")
-                              ->orWhere('applicant_name', 'ILIKE', "%{$q}%")
-                              ->orWhere('mobile_no', 'ILIKE', "%{$q}%");
+                            ->orWhere('objector_name', 'ILIKE', "%{$q}%")
+                            ->orWhere('applicant_name', 'ILIKE', "%{$q}%")
+                            ->orWhere('mobile_no', 'ILIKE', "%{$q}%");
 
                         foreach ($searchTerms as $term) {
                             $query->orWhereRaw('app_serial::text ILIKE ?', ["%{$term}%"]);
@@ -449,6 +457,7 @@ class GrievanceClaimApprovalList extends Component
                 // Claims Query
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
+                    ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($cQuery);
@@ -479,11 +488,11 @@ class GrievanceClaimApprovalList extends Component
                     }
                     $searchTerms = array_unique(array_filter($searchTerms));
 
-                    $cQuery->where(function($query) use ($q, $searchTerms) {
+                    $cQuery->where(function ($query) use ($q, $searchTerms) {
                         $query->where('claim_reference_number', 'ILIKE', "%{$q}%")
-                              ->orWhere('member_name', 'ILIKE', "%{$q}%")
-                              ->orWhere('mobile_no', 'ILIKE', "%{$q}%")
-                              ->orWhere('aadhaar_no', 'ILIKE', "%{$q}%");
+                            ->orWhere('member_name', 'ILIKE', "%{$q}%")
+                            ->orWhere('mobile_no', 'ILIKE', "%{$q}%")
+                            ->orWhere('aadhaar_no', 'ILIKE', "%{$q}%");
 
                         foreach ($searchTerms as $term) {
                             $query->orWhereRaw('app_serial::text ILIKE ?', ["%{$term}%"]);
@@ -496,7 +505,6 @@ class GrievanceClaimApprovalList extends Component
 
                 $cCount = (clone $cQuery)->count();
                 $claims = array_map(fn($item) => (array)$item, $cQuery->orderBy('created_at', 'desc')->limit(100)->get()->toArray());
-
             } catch (\Throwable $e) {
                 Log::warning("Could not fetch grievance/claim approval list: " . $e->getMessage());
             }
@@ -518,16 +526,16 @@ class GrievanceClaimApprovalList extends Component
 
         $subdivId = (int) $this->filterSubdivision;
 
-        $subdivisionObj = \App\Models\Subdivision::where('id', $subdivId)
+        $subdivisionObj = Subdivision::where('id', $subdivId)
             ->orWhere('lgd_code', $subdivId)
             ->first();
 
         $subId = $subdivisionObj ? $subdivisionObj->id : $subdivId;
         $subLgdCode = $subdivisionObj ? $subdivisionObj->lgd_code : $subdivId;
 
-        $muniCodes = \App\Models\Municipality::where('subdivision_id', $subId)
-            ->pluck('lgd_code')
-            ->merge(\App\Models\Municipality::where('subdivision_id', $subId)->pluck('id'))
+        $muniCodes = Municipality::where('subdivision_id', $subId)
+            ->pluck('id')
+            ->merge(Municipality::where('subdivision_id', $subId)->pluck('id'))
             ->filter()
             ->unique()
             ->toArray();
@@ -551,7 +559,8 @@ class GrievanceClaimApprovalList extends Component
         )));
 
         if (!empty($validMcCodes)) {
-            $query->whereIn('lgd_block_mc_code', $validMcCodes);
+            $pgArray = '{' . implode(',', array_map('intval', $validMcCodes)) . '}';
+            $query->whereRaw('lgd_block_mc_code = ANY(?::int[])', [$pgArray]);
         }
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Livewire\ProcessApplication;
 
+use App\Models\Municipality;
+use App\Models\Subdivision;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -167,7 +169,10 @@ class GrievanceClaimProcessingList extends Component
                 $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
                 $table = $category === 'grievance' ? 'public.grievance_reason_master' : 'public.claim_reason_master';
 
-                $row = DB::connection($connRead)->table($table)->where('reason_id', $id)->first();
+                $row = DB::connection($connRead)->table($table)
+                    ->select('reason_id', 'reason_name')
+                    ->where('reason_id', $id)
+                    ->first();
                 if ($row && !empty($row->reason_name)) {
                     return $row->reason_name;
                 }
@@ -205,7 +210,12 @@ class GrievanceClaimProcessingList extends Component
             $table = $category === 'grievance' ? 'dbt_apy.grievance' : 'dbt_apy.claim';
             $refCol = $category === 'grievance' ? 'grievance_reference_no' : 'claim_reference_number';
 
+            $cols = $category === 'grievance'
+                ? ['grievance_reference_no', 'app_serial', 'objector_name', 'father_name', 'mobile_no', 'applicant_name', 'aadhaar_no', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at']
+                : ['claim_reference_number', 'app_serial', 'member_name', 'mobile_no', 'aadhaar_no', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at'];
+
             $row = DB::connection($connRead)->table($table)
+                ->select($cols)
                 ->where('lgd_district_code', $districtId)
                 ->where($refCol, (string)$id)
                 ->first();
@@ -269,16 +279,16 @@ class GrievanceClaimProcessingList extends Component
 
         $subdivId = (int) $this->filterSubdivision;
 
-        $subdivisionObj = \App\Models\Subdivision::where('id', $subdivId)
+        $subdivisionObj = Subdivision::where('id', $subdivId)
             ->orWhere('lgd_code', $subdivId)
             ->first();
 
         $subId = $subdivisionObj ? $subdivisionObj->id : $subdivId;
         $subLgdCode = $subdivisionObj ? $subdivisionObj->lgd_code : $subdivId;
 
-        $muniCodes = \App\Models\Municipality::where('subdivision_id', $subId)
-            ->pluck('lgd_code')
-            ->merge(\App\Models\Municipality::where('subdivision_id', $subId)->pluck('id'))
+        $muniCodes = Municipality::where('subdivision_id', $subId)
+            ->pluck('id')
+            ->merge(Municipality::where('subdivision_id', $subId)->pluck('id'))
             ->filter()
             ->unique()
             ->toArray();
@@ -302,7 +312,8 @@ class GrievanceClaimProcessingList extends Component
         )));
 
         if (!empty($validMcCodes)) {
-            $query->whereIn('lgd_block_mc_code', $validMcCodes);
+            $pgArray = '{' . implode(',', array_map('intval', $validMcCodes)) . '}';
+            $query->whereRaw('lgd_block_mc_code = ANY(?::int[])', [$pgArray]);
         }
     }
 
@@ -320,6 +331,7 @@ class GrievanceClaimProcessingList extends Component
             if ($this->activeTab === 'grievance') {
                 $gQuery = DB::connection($connRead)
                     ->table('dbt_apy.grievance')
+                    ->select('grievance_reference_no', 'objector_name', 'father_name', 'mobile_no', 'applicant_name', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'disposal_remarks', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($gQuery);
@@ -379,6 +391,7 @@ class GrievanceClaimProcessingList extends Component
             } else {
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
+                    ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'disposal_remarks', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($cQuery);
@@ -462,6 +475,7 @@ class GrievanceClaimProcessingList extends Component
                 // Grievances Query
                 $gQuery = DB::connection($connRead)
                     ->table('dbt_apy.grievance')
+                    ->select('grievance_reference_no', 'objector_name', 'father_name', 'applicant_name', 'mobile_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($gQuery);
@@ -527,6 +541,7 @@ class GrievanceClaimProcessingList extends Component
                 // Claims Query
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
+                    ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
                 $this->applySubdivisionFilter($cQuery);
