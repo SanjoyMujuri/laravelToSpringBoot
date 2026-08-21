@@ -590,7 +590,7 @@ class MenuHelper
                         'icon' => $icons['child_doc'],
                     ],
                     [
-                        'label' => 'Grievance & Claim Processing (Verifier)',
+                        'label' => 'Grievance & Claim List',
                         'route' => 'grievance-claim-processing',
                         'permission' => 'canGrievanceClaimProcessing',
                         'icon' => $icons['child_pending'],

@@ -462,10 +462,10 @@
                          class="fixed inset-0 z-[250] overflow-y-auto"
                          role="dialog"
                          aria-modal="true">
-                        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" @click="docPreviewOpen = false"></div>
+                        <div class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm" @click="docPreviewOpen = false"></div>
 
-                        <div class="flex min-h-full items-center justify-center p-3 text-center sm:p-4">
-                            <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all w-full max-w-4xl border border-gray-200 dark:border-gray-700">
+                        <div class="flex min-h-full items-center justify-center p-2 sm:p-4">
+                            <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all w-[96vw] max-w-6xl border border-gray-200 dark:border-gray-700">
                                 {{-- Preview Header --}}
                                 <div class="px-6 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between">
                                     <div class="flex items-center gap-2">
@@ -476,17 +476,22 @@
                                         </div>
                                         <h3 class="text-sm font-extrabold tracking-wide text-white">Verification Document Preview</h3>
                                     </div>
-                                    <button type="button" @click="docPreviewOpen = false" class="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </button>
+                                    <div class="flex items-center gap-3">
+                                        <a :href="docPreviewUrl" target="_blank" class="px-3 py-1 bg-white/10 hover:bg-white/20 text-indigo-200 hover:text-white text-xs font-semibold rounded-lg transition-all inline-flex items-center gap-1 border border-white/15">
+                                            <span>Open Full Screen in New Tab</span> ↗
+                                        </a>
+                                        <button type="button" @click="docPreviewOpen = false" class="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 {{-- Preview Content Body --}}
-                                <div class="p-3 bg-slate-900/10 dark:bg-slate-950/40">
+                                <div class="p-2 bg-slate-950/20 dark:bg-slate-950/60">
                                     <template x-if="docPreviewOpen">
-                                        <iframe :src="docPreviewUrl" class="w-full h-[72vh] rounded-xl border border-gray-200 dark:border-gray-700 bg-white" frameborder="0"></iframe>
+                                        <iframe :src="docPreviewUrl + '#view=FitH'" class="w-full h-[82vh] rounded-xl border border-gray-300 dark:border-gray-700 bg-white shadow-inner" frameborder="0"></iframe>
                                     </template>
                                 </div>
 
