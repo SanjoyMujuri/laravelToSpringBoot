@@ -16,6 +16,7 @@ use App\Http\Controllers\AYBenListingReportController;
 use App\Http\Controllers\AYStatusConsolidatedMISController;
 use App\Http\Controllers\BeneficiaryListController;
 use App\Http\Controllers\CaptchaController;
+use App\Http\Controllers\ClaimGrievanceController;
 use App\Http\Controllers\CreateAssignOtherFormFieldController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DevLoginController;
@@ -430,6 +431,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/priority-app', 'index')->middleware('permission.redirect:canPriorityVerifier')->name('priority-app');
         Route::get('/priority-app/details/{family_id}', 'getDetails')->name('priority-app.details');
     });
+
+
+    Route::controller(ClaimGrievanceController::class)->group(function () {
+        Route::get('grievance-claim-processing', 'grievanceClaimProcessing')->name('grievance-claim-processing');
+        Route::get('grievance-claim-approval', 'grievanceClaimApproval')->name('grievance-claim-approval');
+    });
+
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');

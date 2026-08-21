@@ -467,7 +467,7 @@ class GrievanceClaimProcessingList extends Component
             }
         }
 
-        return view('livewire.process-application.grievance-claim-processing-list', [
+        return view('livewire.claim-grievance-process.grievance-claim-processing-list', [
             'grievances' => $grievances,
             'claims' => $claims,
         ]);
