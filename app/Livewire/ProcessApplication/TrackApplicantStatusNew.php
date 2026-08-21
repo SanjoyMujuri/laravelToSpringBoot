@@ -652,7 +652,7 @@ class TrackApplicantStatusNew extends Component
             // Log::error('Failed to insert bank details correction: ' . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
-                'message' => 'An error occurred while submitting correction request.',
+                'message' => 'An error occurred while submitting correction request. ' . $e->getMessage(),
             ]);
         } finally {
             $this->closeConfirmModal();
@@ -695,18 +695,18 @@ class TrackApplicantStatusNew extends Component
     {
         if (preg_match('/error[-_ ]code[-_ ]+([A-Za-z0-9]+)/i', $remarks, $matches)) {
             $code = trim($matches[1]);
-            
+
             $desc = config("constants.payment_status_descriptions.{$code}");
             if ($desc) {
                 return $desc;
             }
-            
+
             $desc = config("constants.aadhaar_seeding_status_descriptions.{$code}");
             if ($desc) {
                 return $desc;
             }
         }
-        
+
         return null;
     }
 }
