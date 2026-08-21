@@ -596,7 +596,7 @@ class MenuHelper
                         'icon' => $icons['child_pending'],
                     ],
                     [
-                        'label' => 'Grievance & Claim Approval (Approver)',
+                        'label' => 'Grievance & Claim Approval List',
                         'route' => 'grievance-claim-approval',
                         'permission' => 'canGrievanceClaimApproval',
                         'icon' => $icons['child_check'],

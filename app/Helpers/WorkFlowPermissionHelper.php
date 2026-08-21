@@ -586,15 +586,15 @@ class WorkFlowPermissionHelper
     }
     public static function canGrievanceClaimProcessing($schemeId = null): bool
     {
-        return self::hasPermission('grievance-claim-processing', $schemeId) || self::canProcessVerifyApplication($schemeId);
+        return self::hasPermission('grievance-claim-processing', $schemeId);
     }
     public static function canGrievanceClaimApproval($schemeId = null): bool
     {
-        return self::hasPermission('grievance-claim-approval', $schemeId) || self::canProcessApproveApplication($schemeId);
+        return self::hasPermission('grievance-claim-approval', $schemeId);
     }
     public static function canGrievanceClaimManagement($schemeId = null): bool
     {
-        return self::canGrievanceClaimTrack($schemeId) || self::canGrievanceClaimProcessing($schemeId) || self::canGrievanceClaimApproval($schemeId);
+        return self::canGrievanceClaimProcessing($schemeId) || self::canGrievanceClaimApproval($schemeId) || self::canGrievanceClaimTrack($schemeId);
     }
     public static function canApplicantStatusCheckNew($schemeId = null): bool
     {
