@@ -7,10 +7,10 @@
     {{-- Main Container Card --}}
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         {{-- Header Section --}}
-        <div class="px-6 py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 flex flex-wrap items-center justify-between gap-4 shadow-md relative overflow-hidden">
-            <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-indigo-500/10 rounded-full blur-xl pointer-events-none"></div>
+        <div class="px-6 py-5 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 flex flex-wrap items-center justify-between gap-4 shadow-md relative overflow-hidden text-white">
+            <div class="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
             <div class="relative z-10 flex items-center gap-3.5">
-                <div class="p-2.5 bg-white/10 backdrop-blur-md rounded-xl text-indigo-300 shadow-inner ring-1 ring-white/20">
+                <div class="p-2.5 bg-white/20 backdrop-blur-md rounded-xl text-white shadow-inner ring-1 ring-white/30">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
@@ -34,23 +34,23 @@
 
                 <div class="flex items-center gap-2 bg-slate-800/80 p-1 rounded-xl border border-slate-700">
                     <button type="button" wire:click="setTab('grievance')"
-                        class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'grievance' ? 'bg-amber-500 text-slate-950 shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
+                        class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'grievance' ? 'bg-orange-500 text-white shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         <span>Grievances List</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'grievance' ? 'bg-amber-950/30 text-amber-950' : 'bg-slate-700 text-slate-200' }}">
-                            {{ count($grievances) }}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'grievance' ? 'bg-orange-950/40 text-white' : 'bg-slate-700 text-slate-200' }}">
+                            {{ isset($grievancesCount) ? $grievancesCount : ($grievances instanceof \Illuminate\Pagination\LengthAwarePaginator ? $grievances->total() : count($grievances)) }}
                         </span>
                     </button>
                     <button type="button" wire:click="setTab('claim')"
-                        class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'claim' ? 'bg-blue-500 text-white shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
+                        class="px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer {{ $activeTab === 'claim' ? 'bg-orange-500 text-white shadow-md' : 'text-slate-300 hover:text-white hover:bg-slate-700/60' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span>Claims List</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'claim' ? 'bg-blue-950/40 text-white' : 'bg-slate-700 text-slate-200' }}">
-                            {{ count($claims) }}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'claim' ? 'bg-orange-950/40 text-white' : 'bg-slate-700 text-slate-200' }}">
+                            {{ isset($claimsCount) ? $claimsCount : ($claims instanceof \Illuminate\Pagination\LengthAwarePaginator ? $claims->total() : count($claims)) }}
                         </span>
                     </button>
                 </div>
@@ -109,14 +109,14 @@
             @if(count($grievances) > 0)
             <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm">
-                    <thead class="bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">
+                    <thead class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
                         <tr>
                             <th class="px-4 py-3.5">Sl. No.</th>
                             <th class="px-4 py-3.5">Grievance Ref No</th>
                             <th class="px-4 py-3.5">Objector Details</th>
                             <th class="px-4 py-3.5">Target Beneficiary</th>
                             <th class="px-4 py-3.5">Beneficiary Address</th>
-                            <th class="px-4 py-3.5">Submitted On</th>
+                            <th class="px-4 py-3.5">Grievance Submitted On</th>
                             <th class="px-4 py-3.5 text-center">Action</th>
                         </tr>
                     </thead>
@@ -215,14 +215,14 @@
             @if(count($claims) > 0)
             <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-left text-sm">
-                    <thead class="bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">
+                    <thead class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
                         <tr>
                             <th class="px-4 py-3.5">Sl. No.</th>
                             <th class="px-4 py-3.5">Claim Ref No</th>
                             <th class="px-4 py-3.5">Member / Applicant Name</th>
                             <th class="px-4 py-3.5">Mobile & Aadhaar</th>
                             <th class="px-4 py-3.5">Address</th>
-                            <th class="px-4 py-3.5">Submitted On</th>
+                            <th class="px-4 py-3.5">Claim Submitted On</th>
                             <th class="px-4 py-3.5 text-center">Action</th>
                         </tr>
                     </thead>
@@ -462,10 +462,10 @@
                         class="fixed inset-0 z-[250] overflow-y-auto"
                         role="dialog"
                         aria-modal="true">
-                        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm" @click="docPreviewOpen = false"></div>
+                        <div class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm" @click="docPreviewOpen = false"></div>
 
-                        <div class="flex min-h-full items-center justify-center p-3 text-center sm:p-4">
-                            <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all w-full max-w-4xl border border-gray-200 dark:border-gray-700">
+                        <div class="flex min-h-full items-center justify-center p-2 sm:p-4">
+                            <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-left shadow-2xl transition-all w-[96vw] max-w-6xl border border-gray-200 dark:border-gray-700">
                                 {{-- Preview Header --}}
                                 <div class="px-6 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between">
                                     <div class="flex items-center gap-2">
@@ -476,17 +476,22 @@
                                         </div>
                                         <h3 class="text-sm font-extrabold tracking-wide text-white">Verification Document Preview</h3>
                                     </div>
-                                    <button type="button" @click="docPreviewOpen = false" class="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </button>
+                                    <div class="flex items-center gap-3">
+                                        <a :href="docPreviewUrl" target="_blank" class="px-3 py-1 bg-white/10 hover:bg-white/20 text-indigo-200 hover:text-white text-xs font-semibold rounded-lg transition-all inline-flex items-center gap-1 border border-white/15">
+                                            <span>Open Full Screen in New Tab</span> ↗
+                                        </a>
+                                        <button type="button" @click="docPreviewOpen = false" class="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 {{-- Preview Content Body --}}
-                                <div class="p-3 bg-slate-900/10 dark:bg-slate-950/40">
+                                <div class="p-2 bg-slate-950/20 dark:bg-slate-950/60">
                                     <template x-if="docPreviewOpen">
-                                        <iframe :src="docPreviewUrl" class="w-full h-[72vh] rounded-xl border border-gray-200 dark:border-gray-700 bg-white" frameborder="0"></iframe>
+                                        <iframe :src="docPreviewUrl + '#view=FitH'" class="w-full h-[82vh] rounded-xl border border-gray-300 dark:border-gray-700 bg-white shadow-inner" frameborder="0"></iframe>
                                     </template>
                                 </div>
 

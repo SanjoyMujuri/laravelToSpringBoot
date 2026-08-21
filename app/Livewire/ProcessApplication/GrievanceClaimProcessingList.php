@@ -24,6 +24,7 @@ class GrievanceClaimProcessingList extends Component
 
     // Login session locked locations
     public ?int $session_district_id = null;
+    public ?int $session_subdivision_id = null;
     public ?int $session_block_mc_code = null;
     public ?int $session_gp_ward_code = null;
 
@@ -60,6 +61,13 @@ class GrievanceClaimProcessingList extends Component
                     $this->selected_district = '';
                 }
             }
+            if (!empty($select_lgd['subdivision_id'])) {
+                try {
+                    $this->filterSubdivision = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+                    $this->session_subdivision_id = $this->filterSubdivision;
+                } catch (\Throwable $e) {
+                }
+            }
             if (!empty($select_lgd['block_id'])) {
                 try {
                     $this->session_block_mc_code = (int) Crypt::decryptString($select_lgd['block_id']);
@@ -71,12 +79,6 @@ class GrievanceClaimProcessingList extends Component
                 try {
                     $this->session_block_mc_code = (int) Crypt::decryptString($select_lgd['municipalitiy_id']);
                     $this->filterBlockUrban = $this->session_block_mc_code;
-                } catch (\Throwable $e) {
-                }
-            }
-            if (!empty($select_lgd['subdivision_id'])) {
-                try {
-                    $this->filterSubdivision = (int) Crypt::decryptString($select_lgd['subdivision_id']);
                 } catch (\Throwable $e) {
                 }
             }
@@ -122,7 +124,9 @@ class GrievanceClaimProcessingList extends Component
         }
 
         $this->filterRuralUrban = $filters['rural_urban'] ?? null;
-        $this->filterSubdivision = $filters['subdivision_id'] ?? null;
+        $this->filterSubdivision = !empty($this->session_subdivision_id)
+            ? $this->session_subdivision_id
+            : ($filters['subdivision_id'] ?? null);
 
         $this->filterBlockUrban = !empty($this->session_block_mc_code)
             ? $this->session_block_mc_code
@@ -230,6 +234,78 @@ class GrievanceClaimProcessingList extends Component
         $this->selected_record = null;
     }
 
+    protected function getMasterDataArray(string $filename): array
+    {
+        $filePath = public_path('js/master-data/' . $filename);
+        if (!file_exists($filePath)) {
+            $filePath = base_path('public/js/master-data/' . $filename);
+            if (!file_exists($filePath)) {
+                return [];
+            }
+        }
+
+        $content = file_get_contents($filePath);
+        $startPos = strpos($content, '[');
+        $endPos = strrpos($content, ']');
+        if ($startPos === false || $endPos === false) {
+            return [];
+        }
+        $jsArrayStr = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonStr = preg_replace('/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/', '$1"$2":', $jsArrayStr);
+        $jsonStr = preg_replace('/,\s*([}\]])/', '$1', $jsonStr);
+        $jsonStr = preg_replace('!/\*.*?\*/!s', '', $jsonStr);
+        $jsonStr = preg_replace('!//.*?[\r\n]!', '', $jsonStr);
+
+        $decoded = json_decode($jsonStr, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    protected function applySubdivisionFilter($query)
+    {
+        if (empty($this->filterSubdivision)) {
+            return;
+        }
+
+        $subdivId = (int) $this->filterSubdivision;
+
+        $subdivisionObj = \App\Models\Subdivision::where('id', $subdivId)
+            ->orWhere('lgd_code', $subdivId)
+            ->first();
+
+        $subId = $subdivisionObj ? $subdivisionObj->id : $subdivId;
+        $subLgdCode = $subdivisionObj ? $subdivisionObj->lgd_code : $subdivId;
+
+        $muniCodes = \App\Models\Municipality::where('subdivision_id', $subId)
+            ->pluck('lgd_code')
+            ->merge(\App\Models\Municipality::where('subdivision_id', $subId)->pluck('id'))
+            ->filter()
+            ->unique()
+            ->toArray();
+
+        try {
+            $ulbsMaster = $this->getMasterDataArray('ulbs.js');
+            foreach ($ulbsMaster as $ulb) {
+                $sdCode = (int)($ulb['sub_district_code'] ?? 0);
+                if ($sdCode === (int)$subdivId || $sdCode === (int)$subId || $sdCode === (int)$subLgdCode) {
+                    if (!empty($ulb['id'])) {
+                        $muniCodes[] = (int)$ulb['id'];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        $validMcCodes = array_unique(array_filter(array_merge(
+            [$subdivId, $subId, $subLgdCode],
+            $muniCodes
+        )));
+
+        if (!empty($validMcCodes)) {
+            $query->whereIn('lgd_block_mc_code', $validMcCodes);
+        }
+    }
+
     public function exportExcel()
     {
         if (empty($this->selected_district)) {
@@ -245,6 +321,8 @@ class GrievanceClaimProcessingList extends Component
                 $gQuery = DB::connection($connRead)
                     ->table('dbt_apy.grievance')
                     ->where('lgd_district_code', $districtId);
+
+                $this->applySubdivisionFilter($gQuery);
 
                 if (!empty($this->filterBlockUrban)) {
                     $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
@@ -302,6 +380,8 @@ class GrievanceClaimProcessingList extends Component
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
                     ->where('lgd_district_code', $districtId);
+
+                $this->applySubdivisionFilter($cQuery);
 
                 if (!empty($this->filterBlockUrban)) {
                     $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
@@ -384,6 +464,8 @@ class GrievanceClaimProcessingList extends Component
                     ->table('dbt_apy.grievance')
                     ->where('lgd_district_code', $districtId);
 
+                $this->applySubdivisionFilter($gQuery);
+
                 if (!empty($this->filterBlockUrban)) {
                     $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
                 }
@@ -446,6 +528,8 @@ class GrievanceClaimProcessingList extends Component
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
                     ->where('lgd_district_code', $districtId);
+
+                $this->applySubdivisionFilter($cQuery);
 
                 if (!empty($this->filterBlockUrban)) {
                     $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
