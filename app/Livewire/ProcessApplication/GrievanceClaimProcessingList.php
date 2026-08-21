@@ -162,7 +162,7 @@ class GrievanceClaimProcessingList extends Component
         }
 
         $id = (int)$reasonId;
-        $districtId = (int) $this->selected_district;
+        $districtId = (int) ($this->selected_district ?: $this->filterDistrict);
 
         if ($districtId) {
             try {
@@ -202,10 +202,10 @@ class GrievanceClaimProcessingList extends Component
 
     protected function loadSelectedRecord($id, string $category)
     {
-        if (empty($this->selected_district)) return;
+        $districtId = (int) ($this->selected_district ?: $this->filterDistrict);
+        if (empty($districtId)) return;
 
         try {
-            $districtId = (int) $this->selected_district;
             $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
             $table = $category === 'grievance' ? 'dbt_apy.grievance' : 'dbt_apy.claim';
             $refCol = $category === 'grievance' ? 'grievance_reference_no' : 'claim_reference_number';
@@ -271,7 +271,7 @@ class GrievanceClaimProcessingList extends Component
         return is_array($decoded) ? $decoded : [];
     }
 
-    protected function applySubdivisionFilter($query)
+    protected function applySubdivisionFilter($query, ?string $connRead = null)
     {
         if (empty($this->filterSubdivision)) {
             return;
@@ -279,16 +279,27 @@ class GrievanceClaimProcessingList extends Component
 
         $subdivId = (int) $this->filterSubdivision;
 
-        $subdivisionObj = Subdivision::where('id', $subdivId)
+        if (empty($connRead)) {
+            $districtId = (int) ($this->selected_district ?: $this->filterDistrict);
+            if ($districtId) {
+                try {
+                    $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+
+        $subQuery = !empty($connRead) ? Subdivision::on($connRead) : Subdivision::query();
+        $subdivisionObj = $subQuery->where('id', $subdivId)
             ->orWhere('lgd_code', $subdivId)
             ->first();
 
         $subId = $subdivisionObj ? $subdivisionObj->id : $subdivId;
         $subLgdCode = $subdivisionObj ? $subdivisionObj->lgd_code : $subdivId;
 
-        $muniCodes = Municipality::where('subdivision_id', $subId)
+        $muniQuery = !empty($connRead) ? Municipality::on($connRead) : Municipality::query();
+        $muniCodes = $muniQuery->where('subdivision_id', $subId)
             ->pluck('id')
-            ->merge(Municipality::where('subdivision_id', $subId)->pluck('id'))
             ->filter()
             ->unique()
             ->toArray();
@@ -357,13 +368,13 @@ class GrievanceClaimProcessingList extends Component
 
     public function exportExcel()
     {
-        if (empty($this->selected_district)) {
+        $districtId = (int) ($this->selected_district ?: $this->filterDistrict);
+        if (empty($districtId)) {
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'District not selected.']);
             return;
         }
 
         try {
-            $districtId = (int) $this->selected_district;
             $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
 
             if ($this->activeTab === 'grievance') {
@@ -372,7 +383,7 @@ class GrievanceClaimProcessingList extends Component
                     ->select('grievance_reference_no', 'objector_name', 'father_name', 'mobile_no', 'applicant_name', 'app_serial', 'family_id', 'family_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'disposal_remarks', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
-                $this->applySubdivisionFilter($gQuery);
+                $this->applySubdivisionFilter($gQuery, $connRead);
 
                 if (!empty($this->filterBlockUrban)) {
                     $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
@@ -430,7 +441,7 @@ class GrievanceClaimProcessingList extends Component
                     ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'family_id', 'family_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'disposal_remarks', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
-                $this->applySubdivisionFilter($cQuery);
+                $this->applySubdivisionFilter($cQuery, $connRead);
 
                 if (!empty($this->filterBlockUrban)) {
                     $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
@@ -497,7 +508,7 @@ class GrievanceClaimProcessingList extends Component
     {
         $grievances = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage, 1);
         $claims = new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage, 1);
-        $districtId = (int) $this->selected_district;
+        $districtId = (int) ($this->selected_district ?: $this->filterDistrict);
 
         if (!empty($districtId)) {
             try {
@@ -512,7 +523,7 @@ class GrievanceClaimProcessingList extends Component
                     ->select('grievance_reference_no', 'objector_name', 'father_name', 'applicant_name', 'mobile_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
-                $this->applySubdivisionFilter($gQuery);
+                $this->applySubdivisionFilter($gQuery, $connRead);
 
                 if (!empty($this->filterBlockUrban)) {
                     $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
@@ -578,7 +589,7 @@ class GrievanceClaimProcessingList extends Component
                     ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
-                $this->applySubdivisionFilter($cQuery);
+                $this->applySubdivisionFilter($cQuery, $connRead);
 
                 if (!empty($this->filterBlockUrban)) {
                     $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
