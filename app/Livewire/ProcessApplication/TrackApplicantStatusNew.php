@@ -339,6 +339,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
                     'fm.aadhaar_seeding_status',
+                    'fm.created_at',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('f.is_deleted', false)
@@ -380,6 +381,7 @@ class TrackApplicantStatusNew extends Component
                     'fm.lgd_block_mc_code',
                     'fm.lgd_gp_ward_code',
                     'fm.aadhaar_seeding_status',
+                    'fm.created_at',
                 ])
                 ->where('fm.is_deleted', false)
                 ->where('fm.next_level_role_id', '<>', '0');
@@ -542,6 +544,18 @@ class TrackApplicantStatusNew extends Component
                 } else {
                     $statusLabel = 'Under Process';
                 }
+            }
+        }
+
+        $createdAt = $row['created_at'] ?? $row['createdat'] ?? null;
+        if ($statusLabel === 'Under Process' && !empty($createdAt)) {
+            try {
+                $createdDate = date('Y-m-d', strtotime($createdAt));
+                if ($createdDate > '2026-07-10') {
+                    $statusLabel = 'Under Process (Applied after 10th July)';
+                }
+            } catch (\Exception $e) {
+                // Ignore parsing errors
             }
         }
 
