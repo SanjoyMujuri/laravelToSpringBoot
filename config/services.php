@@ -35,7 +35,7 @@ return [
         'host_ip' => env('ELK_HOST_IP'),
         'username' => env('ELK_USERNAME'),
         'password' => env('ELK_PASSWORD'),
-        'indices' => env('ELK_INDICES') ? explode(',', env('ELK_INDICES')) : ['apy_july', 'fldc_family_member_all_details', 'apy_aug_v2'],
+        'indices' => env('ELK_INDICES') ? explode(',', env('ELK_INDICES')) : ['apy_july', 'fldc_family_member_all_details', 'apy_aug_v2','apy_aug_v4'],
         'elk_db' => env('ELK_DB', 2),
     ],
     'wb_ifms_sms' => [

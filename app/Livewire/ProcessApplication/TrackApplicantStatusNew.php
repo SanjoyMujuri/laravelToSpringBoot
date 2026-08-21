@@ -175,7 +175,7 @@ class TrackApplicantStatusNew extends Component
     protected function queryElasticsearch(string $type, string $value): array
     {
         $elkHost = 'http://172.25.145.141:9200';
-        $index = 'apy_aug_v2';
+        $index = 'apy_aug_v4';
         $url = "{$elkHost}/{$index}/_search";
 
         $mustConditions = [];
@@ -454,8 +454,8 @@ class TrackApplicantStatusNew extends Component
             }
             $blockName = self::$blocksCache[(int) $blockMcNo] ?? 'N/A';
             $gpName = self::$gpsCache[(int) $gpWardNo] ?? 'N/A';
-            $blockMcName = 'Block - '.$blockName;
-            $gpWardName = 'Panchayat - '.$gpName;
+            $blockMcName = 'Block - ' . $blockName;
+            $gpWardName = 'Panchayat - ' . $gpName;
         } else {
             if (self::$ulbsCache === null) {
                 self::$ulbsCache = [];
@@ -475,8 +475,8 @@ class TrackApplicantStatusNew extends Component
             }
             $ulbName = self::$ulbsCache[(int) $blockMcNo] ?? 'N/A';
             $wardName = self::$wardsCache[(int) $gpWardNo] ?? 'N/A';
-            $blockMcName = 'Municipality - '.$ulbName;
-            $gpWardName = 'Ward - '.$wardName;
+            $blockMcName = 'Municipality - ' . $ulbName;
+            $gpWardName = 'Ward - ' . $wardName;
         }
         $entryModeVal = $row['create_mode'] ?? null;
         $entryModeLabel = 'N/A';
@@ -494,8 +494,8 @@ class TrackApplicantStatusNew extends Component
             $exclusionRemarks = $row['exclusion_remarks'] ?? $row['exclusionremarks'] ?? null;
 
             if (! empty($statusRemarks) || ! empty($exclusionRemarks)) {
-                $remarks = ! empty($exclusionRemarks) ? ' - '.$exclusionRemarks : '';
-                $statusLabel = trim(($statusRemarks ?? '').$remarks, ' -');
+                $remarks = ! empty($exclusionRemarks) ? ' - ' . $exclusionRemarks : '';
+                $statusLabel = trim(($statusRemarks ?? '') . $remarks, ' -');
             } else {
                 $isSentVal = $row['is_sent'] ?? false;
                 if ($isSentVal) {
@@ -538,7 +538,7 @@ class TrackApplicantStatusNew extends Component
         }
 
         return [
-            'application_id' => $distCode.$appSerial,
+            'application_id' => $distCode . $appSerial,
             'member_name' => $row['member_name'] ?? $row['membername'] ?? 'N/A',
             'mobile_no' => $row['mobile_no'] ?? $row['mobileno'] ?? 'N/A',
             'aadhaar_no' => $row['aadhaar_no'] ?? $row['aadhaarno'] ?? 'N/A',
@@ -564,9 +564,9 @@ class TrackApplicantStatusNew extends Component
 
     private function getMasterDataArray(string $filename): array
     {
-        $filePath = public_path('js/master-data/'.$filename);
+        $filePath = public_path('js/master-data/' . $filename);
         if (! file_exists($filePath)) {
-            $filePath = base_path('public/js/master-data/'.$filename);
+            $filePath = base_path('public/js/master-data/' . $filename);
             if (! file_exists($filePath)) {
                 return [];
             }

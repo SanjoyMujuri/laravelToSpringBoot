@@ -208,11 +208,11 @@ class TrackGrievanceClaim extends Component
         }
 
         $this->debugTrace = [
-            'strategy' => 'ELK (apy_aug_v2) -> Cross Check -> Database Fallback',
+            'strategy' => 'ELK (apy_aug_v4) -> Cross Check -> Database Fallback',
             'elk' => [
                 'attempted' => false,
                 'url' => null,
-                'index' => 'apy_aug_v2',
+                'index' => 'apy_aug_v4',
                 'payload' => null,
                 'status' => null,
                 'duration_ms' => 0,
@@ -235,7 +235,7 @@ class TrackGrievanceClaim extends Component
             $elresults = $this->queryElasticsearch($type, $value);
             if (! empty($elresults)) {
                 $results = $elresults;
-                $this->debugTrace['final_source'] = 'Elasticsearch (apy_aug_v2)';
+                $this->debugTrace['final_source'] = 'Elasticsearch (apy_aug_v4)';
             } else {
                 $crossResults = $this->queryCrossCheck($type, $value);
                 if (! empty($crossResults)) {
@@ -263,7 +263,7 @@ class TrackGrievanceClaim extends Component
     protected function queryElasticsearch(string $type, string $value): array
     {
         $elkHost = 'http://172.25.145.141:9200';
-        $index = 'apy_aug_v2';
+        $index = 'apy_aug_v4';
         $url = "{$elkHost}/{$index}/_search";
 
         $mustConditions = [];

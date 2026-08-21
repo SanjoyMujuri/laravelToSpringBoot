@@ -97,6 +97,7 @@ use App\Http\Controllers\MisReport\AssemblyWiseEnquiryReportController;
 use App\Livewire\ElasticSearchTester;
 use App\Livewire\AYRejectApprove\RevertRejectToApprove;
 use App\Livewire\NextLevelRoleManager;
+use App\Livewire\CrossCheck\ApyDataPrepViewer;
 
 // Guest Routes
 Route::get('/session-expired', function () {
@@ -413,6 +414,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Next Level Role ID Management Route
     Route::get('/next-level-role-manager', NextLevelRoleManager::class)->name('next-level-role-manager');
+
+    // APY Data Prep Viewer (Cross Check)
+    Route::get('/apy-data-prep-viewer', ApyDataPrepViewer::class)->name('apy-data-prep-viewer');
 
     // Visual Dashboard
     Route::controller(VisualDashboardController::class)->group(function () {
