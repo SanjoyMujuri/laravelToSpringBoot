@@ -408,7 +408,7 @@ class GrievanceClaimApprovalList extends Component
                     ->select('grievance_reference_no', 'objector_name', 'father_name', 'applicant_name', 'mobile_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'grievance_reason', 'remarks', 'document_path', 'grievance_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
-                $this->applySubdivisionFilter($gQuery);
+                $this->applySubdivisionFilter($gQuery, $connRead);
 
                 if (!empty($this->filterBlockUrban)) {
                     $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
@@ -460,7 +460,7 @@ class GrievanceClaimApprovalList extends Component
                     ->select('claim_reference_number', 'member_name', 'mobile_no', 'aadhaar_no', 'app_serial', 'lgd_district_code', 'lgd_block_mc_code', 'lgd_gp_ward_code', 'claim_reason', 'remarks', 'document_path', 'claim_status', 'created_at')
                     ->where('lgd_district_code', $districtId);
 
-                $this->applySubdivisionFilter($cQuery);
+                $this->applySubdivisionFilter($cQuery, $connRead);
 
                 if (!empty($this->filterBlockUrban)) {
                     $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
@@ -518,7 +518,7 @@ class GrievanceClaimApprovalList extends Component
         ]);
     }
 
-    protected function applySubdivisionFilter($query)
+    protected function applySubdivisionFilter($query, ?string $connRead = null)
     {
         if (empty($this->filterSubdivision)) {
             return;
@@ -526,16 +526,27 @@ class GrievanceClaimApprovalList extends Component
 
         $subdivId = (int) $this->filterSubdivision;
 
-        $subdivisionObj = Subdivision::where('id', $subdivId)
+        if (empty($connRead)) {
+            $districtId = (int) ($this->selected_district ?: $this->filterDistrict);
+            if ($districtId) {
+                try {
+                    $connRead = \App\Facades\ZoneDB::getReadConnection($districtId);
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+
+        $subQuery = !empty($connRead) ? Subdivision::on($connRead) : Subdivision::query();
+        $subdivisionObj = $subQuery->where('id', $subdivId)
             ->orWhere('lgd_code', $subdivId)
             ->first();
 
         $subId = $subdivisionObj ? $subdivisionObj->id : $subdivId;
         $subLgdCode = $subdivisionObj ? $subdivisionObj->lgd_code : $subdivId;
 
-        $muniCodes = Municipality::where('subdivision_id', $subId)
+        $muniQuery = !empty($connRead) ? Municipality::on($connRead) : Municipality::query();
+        $muniCodes = $muniQuery->where('subdivision_id', $subId)
             ->pluck('id')
-            ->merge(Municipality::where('subdivision_id', $subId)->pluck('id'))
             ->filter()
             ->unique()
             ->toArray();
