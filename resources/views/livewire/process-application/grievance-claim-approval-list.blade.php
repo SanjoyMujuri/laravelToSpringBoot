@@ -352,12 +352,15 @@
                     @endif
 
                     {{-- Document View --}}
-                    @if(!empty($selected_record['document_id']))
+                    @php
+                    $docId = $selected_record['document_id'] ?? $selected_record['document_path'] ?? null;
+                    @endphp
+                    @if(!empty($docId))
                     <div class="flex items-center justify-between p-3 bg-slate-100 dark:bg-slate-700/60 rounded-xl">
                         <span class="text-xs font-medium text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
                             📄 Uploaded Verification Document
                         </span>
-                        <a href="{{ route('annapurna-yojana.document', ['documentId' => $selected_record['document_id'], 'lgd_district_code' => $selected_district]) }}" target="_blank"
+                        <a href="{{ route('grievance-claim.document', ['documentId' => $docId, 'lgd_district_code' => $selected_district]) }}" target="_blank"
                             class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1">
                             <span>View Document</span> ↗
                         </a>

@@ -297,7 +297,7 @@
                             </svg>
                             <span>Uploaded Verification Document Available</span>
                         </div>
-                        <a href="{{ route('annapurna-yojana.document', ['documentId' => $docId, 'lgd_district_code' => $selected_district]) }}" target="_blank"
+                        <a href="{{ route('grievance-claim.document', ['documentId' => $docId, 'lgd_district_code' => $selected_district]) }}" target="_blank"
                             class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-all inline-flex items-center gap-1.5 shadow-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />

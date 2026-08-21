@@ -374,8 +374,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('applicant-status-check1', [ApplicantStatusTrackController::class, 'index1'])->name('applicant-status-check1');
     Route::get('applicant-status-check-new', [ApplicantStatusTrackController::class, 'indexNew'])->middleware('permission.redirect:canApplicantStatusCheckNew')->name('applicant-status-check-new');
     Route::get('grievance-claim-track', [GrievanceClaimTrackController::class, 'index'])->middleware('permission.redirect:canGrievanceClaimTrack')->name('grievance-claim-track');
-    Route::get('grievance-claim-processing', GrievanceClaimProcessingList::class)->name('grievance-claim-processing');
-    Route::get('grievance-claim-approval', GrievanceClaimApprovalList::class)->name('grievance-claim-approval');
     Route::get('elasticsearch-tester', ElasticSearchTester::class)->name('elasticsearch-tester');
     Route::get('aadhaar-tester', AadhaarTester::class)->name('aadhaar-tester');
 
@@ -436,8 +434,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::controller(ClaimGrievanceController::class)->group(function () {
         Route::get('grievance-claim-processing', 'grievanceClaimProcessing')->name('grievance-claim-processing');
         Route::get('grievance-claim-approval', 'grievanceClaimApproval')->name('grievance-claim-approval');
+        Route::get('grievance-claim/document/{documentId}/{lgd_district_code?}', 'viewDocument')->name('grievance-claim.document');
     });
-
 });
 Route::get('/sms-test', SmsTest::class)->name('sms-test');
 Route::get('/debug-session-logs', [SysDiagSessionProfilerController::class, 'inspect'])->name('debug-session-logs');
