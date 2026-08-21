@@ -18,6 +18,17 @@ class GrievanceClaimApprovalList extends Component
     public string $statusFilter = '1'; // Default: '1' (Pending Approval)
     public string $searchQuery = '';
 
+    public ?int $filterDistrict = null;
+    public ?int $filterRuralUrban = null;
+    public ?int $filterSubdivision = null;
+    public ?int $filterBlockUrban = null;
+    public ?int $filterGpWard = null;
+
+    public ?int $session_district_id = null;
+    public ?int $session_subdivision_id = null;
+    public ?int $session_block_mc_code = null;
+    public ?int $session_gp_ward_code = null;
+
     // Action Modal State
     public bool $is_modal_open = false;
     public ?array $selected_record = null;
@@ -43,16 +54,80 @@ class GrievanceClaimApprovalList extends Component
     protected function enforceDistrictLock()
     {
         $select_lgd = session('lgd_session');
-        if (!empty($select_lgd['district_id'])) {
-            try {
-                $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
-                $this->is_district_disabled = true;
-            } catch (\Throwable $e) {
+        if (!empty($select_lgd)) {
+            if (!empty($select_lgd['district_id'])) {
+                try {
+                    $this->selected_district = (int) Crypt::decryptString($select_lgd['district_id']);
+                    $this->filterDistrict = $this->selected_district;
+                    $this->session_district_id = $this->selected_district;
+                    $this->is_district_disabled = true;
+                } catch (\Throwable $e) {
+                    $this->is_district_disabled = false;
+                }
+            } else {
                 $this->is_district_disabled = false;
             }
-        } else {
-            $this->is_district_disabled = false;
+            if (!empty($select_lgd['subdivision_id'])) {
+                try {
+                    $this->filterSubdivision = (int) Crypt::decryptString($select_lgd['subdivision_id']);
+                    $this->session_subdivision_id = $this->filterSubdivision;
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['block_id'])) {
+                try {
+                    $this->session_block_mc_code = (int) Crypt::decryptString($select_lgd['block_id']);
+                    $this->filterBlockUrban = $this->session_block_mc_code;
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['municipalitiy_id'])) {
+                try {
+                    $this->session_block_mc_code = (int) Crypt::decryptString($select_lgd['municipalitiy_id']);
+                    $this->filterBlockUrban = $this->session_block_mc_code;
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['ward_id'])) {
+                try {
+                    $this->session_gp_ward_code = (int) Crypt::decryptString($select_lgd['ward_id']);
+                    $this->filterGpWard = $this->session_gp_ward_code;
+                } catch (\Throwable $e) {
+                }
+            }
+            if (!empty($select_lgd['panchayat_id'])) {
+                try {
+                    $this->session_gp_ward_code = (int) Crypt::decryptString($select_lgd['panchayat_id']);
+                    $this->filterGpWard = $this->session_gp_ward_code;
+                } catch (\Throwable $e) {
+                }
+            }
         }
+    }
+
+    #[\Livewire\Attributes\On('filtersApplied')]
+    public function handleFiltersApplied($filters)
+    {
+        if (!empty($this->session_district_id)) {
+            $this->selected_district = $this->session_district_id;
+            $this->filterDistrict = $this->session_district_id;
+        } elseif (!empty($filters['district_id'])) {
+            $this->selected_district = $filters['district_id'];
+            $this->filterDistrict = $filters['district_id'];
+        }
+
+        $this->filterRuralUrban = $filters['rural_urban'] ?? null;
+        $this->filterSubdivision = !empty($this->session_subdivision_id)
+            ? $this->session_subdivision_id
+            : ($filters['subdivision_id'] ?? null);
+
+        $this->filterBlockUrban = !empty($this->session_block_mc_code)
+            ? $this->session_block_mc_code
+            : ($filters['blockurban'] ?? null);
+
+        $this->filterGpWard = !empty($this->session_gp_ward_code)
+            ? $this->session_gp_ward_code
+            : ($filters['gp_ward'] ?? null);
     }
 
     protected function verifyDistrictAuthorization(): bool
@@ -325,6 +400,15 @@ class GrievanceClaimApprovalList extends Component
                     ->table('dbt_apy.grievance')
                     ->where('lgd_district_code', $districtId);
 
+                $this->applySubdivisionFilter($gQuery);
+
+                if (!empty($this->filterBlockUrban)) {
+                    $gQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
+                }
+                if (!empty($this->filterGpWard)) {
+                    $gQuery->where('lgd_gp_ward_code', (int)$this->filterGpWard);
+                }
+
                 if ($this->statusFilter !== 'all') {
                     $gQuery->where('grievance_status', (int)$this->statusFilter);
                 }
@@ -366,6 +450,15 @@ class GrievanceClaimApprovalList extends Component
                 $cQuery = DB::connection($connRead)
                     ->table('dbt_apy.claim')
                     ->where('lgd_district_code', $districtId);
+
+                $this->applySubdivisionFilter($cQuery);
+
+                if (!empty($this->filterBlockUrban)) {
+                    $cQuery->where('lgd_block_mc_code', (int)$this->filterBlockUrban);
+                }
+                if (!empty($this->filterGpWard)) {
+                    $cQuery->where('lgd_gp_ward_code', (int)$this->filterGpWard);
+                }
 
                 if ($this->statusFilter !== 'all') {
                     $cQuery->where('claim_status', (int)$this->statusFilter);
@@ -415,6 +508,51 @@ class GrievanceClaimApprovalList extends Component
             'grievancesCount' => $gCount ?? count($grievances),
             'claimsCount' => $cCount ?? count($claims),
         ]);
+    }
+
+    protected function applySubdivisionFilter($query)
+    {
+        if (empty($this->filterSubdivision)) {
+            return;
+        }
+
+        $subdivId = (int) $this->filterSubdivision;
+
+        $subdivisionObj = \App\Models\Subdivision::where('id', $subdivId)
+            ->orWhere('lgd_code', $subdivId)
+            ->first();
+
+        $subId = $subdivisionObj ? $subdivisionObj->id : $subdivId;
+        $subLgdCode = $subdivisionObj ? $subdivisionObj->lgd_code : $subdivId;
+
+        $muniCodes = \App\Models\Municipality::where('subdivision_id', $subId)
+            ->pluck('lgd_code')
+            ->merge(\App\Models\Municipality::where('subdivision_id', $subId)->pluck('id'))
+            ->filter()
+            ->unique()
+            ->toArray();
+
+        try {
+            $ulbsMaster = $this->getMasterDataArray('ulbs.js');
+            foreach ($ulbsMaster as $ulb) {
+                $sdCode = (int)($ulb['sub_district_code'] ?? 0);
+                if ($sdCode === (int)$subdivId || $sdCode === (int)$subId || $sdCode === (int)$subLgdCode) {
+                    if (!empty($ulb['id'])) {
+                        $muniCodes[] = (int)$ulb['id'];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        $validMcCodes = array_unique(array_filter(array_merge(
+            [$subdivId, $subId, $subLgdCode],
+            $muniCodes
+        )));
+
+        if (!empty($validMcCodes)) {
+            $query->whereIn('lgd_block_mc_code', $validMcCodes);
+        }
     }
 
     private function getMasterDataArray($filename)
