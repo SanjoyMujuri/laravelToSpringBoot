@@ -703,6 +703,7 @@ class TrackGrievanceClaim extends Component
             ];
         }
 
+        /*
         try {
             $districtId = $this->selected_district ?: ($this->selected_application['lgd_district_code'] ?? null);
             $connection = $districtId ? ZoneDB::getReadConnection((int) $districtId) : null;
@@ -725,6 +726,7 @@ class TrackGrievanceClaim extends Component
                 'message' => "Could not load reasons from DB for {$category}: " . $e->getMessage(),
             ]);
         }
+        */
     }
 
     public function submitForm()
