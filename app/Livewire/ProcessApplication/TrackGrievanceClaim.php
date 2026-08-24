@@ -804,6 +804,7 @@ class TrackGrievanceClaim extends Component
                     'remarks' => trim($this->remarks) ?: null,
                     'document_path' => $documentPath,
                     'grievance_status' => 0, // Submitted
+                    'create_mode' => 'o',
                     'created_by' => Auth::id(),
                     'created_at' => now(),
                 ];

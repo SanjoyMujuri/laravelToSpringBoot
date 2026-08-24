@@ -130,7 +130,7 @@
                     <thead>
                         <tr class="bg-slate-50/70 dark:bg-gray-700/40 text-slate-600 dark:text-gray-300 border-b border-gray-100 dark:border-gray-750">
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Sl. No.</th>
-                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">App Serial</th>
+                            <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Application Id</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Beneficiary Name</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Date of Birth</th>
                             <th class="px-6 py-3.5 text-left font-bold text-xs uppercase tracking-wider">Aadhaar & EPIC</th>
@@ -177,11 +177,6 @@
                                             <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                                             {{ $row->status_desc }}
                                         </span>
-                                    @endif
-                                    @if(!empty($row->computed_remarks) && $row->computed_remarks !== 'N/A')
-                                        <div class="text-[11px] text-slate-500 dark:text-gray-400 mt-1 italic max-w-[200px] truncate" title="{{ $row->computed_remarks }}">
-                                            {{ $row->computed_remarks }}
-                                        </div>
                                     @endif
                                 </td>
                             </tr>

@@ -209,7 +209,7 @@ class AugustPaidBeneficiaryList extends Component
 
                 $exportData->push([
                     'sl_no' => $index + 1,
-                    'app_serial' => ($row->lgd_district_code && $row->app_serial) ? ($row->lgd_district_code . $row->app_serial) : ($row->app_serial ?? 'N/A'),
+                    'app_serial' => "'" . (($row->lgd_district_code && $row->app_serial) ? ($row->lgd_district_code . $row->app_serial) : ($row->app_serial ?? 'N/A')),
                     'member_name' => $row->member_name,
                     'mobile_no' => $row->mobile_no ?? 'N/A',
                     'date_of_birth' => $dob,
@@ -219,8 +219,7 @@ class AugustPaidBeneficiaryList extends Component
                     'district' => $distName,
                     'block' => $blkName,
                     'gp_ward' => $gpName,
-                    'payment_status' => $statusDesc,
-                    'payment_remarks' => $remarksDesc
+                    'payment_status' => $statusDesc
                 ]);
             }
 
@@ -238,7 +237,7 @@ class AugustPaidBeneficiaryList extends Component
                 [],
                 [
                     'Sl. No.',
-                    'App Serial',
+                    'Application Id',
                     'Member Name',
                     'Mobile No',
                     'Date of Birth',
@@ -248,8 +247,7 @@ class AugustPaidBeneficiaryList extends Component
                     'District',
                     'Block/Municipality',
                     'GP/Ward',
-                    'Payment Status',
-                    'Payment Remarks'
+                    'Payment Status'
                 ]
             ];
 
