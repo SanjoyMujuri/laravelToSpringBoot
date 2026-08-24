@@ -151,7 +151,24 @@
                                         <div class="overflow-hidden w-full min-w-0">
                                             <h4 :class="activeTab === {{ $sidebarRes['index'] }} ? 'text-gray-900 font-black' : 'text-gray-700 font-bold'" class="truncate text-xs sm:text-sm transition-colors duration-300" title="{{ $sidebarRes['name'] }}">{{ $sidebarRes['name'] }}</h4>
                                             <div class="flex items-center justify-between text-[10px] mt-0.5 gap-1">
-                                                <span class="font-bold truncate {{ strtolower($sidebarRes['status']) == 'approved' ? 'text-green-600' : 'text-orange-500' }}">{{ $sidebarRes['status'] }}</span>
+                                                <div class="flex items-center gap-1.5 min-w-0">
+                                                    <span class="font-bold truncate {{ str_contains(strtolower($sidebarRes['status']), 'approve') ? 'text-green-600' : 'text-orange-500' }}">{{ $sidebarRes['status'] }}</span>
+                                                    @if(str_contains(strtolower($sidebarRes['status']), 'approve') && !empty($sidebarRes['aadhaar']))
+                                                    <button type="button"
+                                                        wire:click.stop="openTrackModal('{{ $sidebarRes['aadhaar'] }}', '{{ addslashes($sidebarRes['name']) }}', '{{ $sidebarRes['created_by_dist_code'] ?? $sidebarRes['lgd_district_code'] ?? $selectedDistrict }}')"
+                                                        wire:loading.attr="disabled"
+                                                        class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white transition-colors duration-150 focus:outline-none flex-shrink-0 relative"
+                                                        title="Track Lot-Wise Approve Status">
+                                                        <svg wire:loading.remove wire:target="openTrackModal('{{ $sidebarRes['aadhaar'] }}', '{{ addslashes($sidebarRes['name']) }}', '{{ $sidebarRes['created_by_dist_code'] ?? $sidebarRes['lgd_district_code'] ?? $selectedDistrict }}')" class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                        </svg>
+                                                        <svg wire:loading wire:target="openTrackModal('{{ $sidebarRes['aadhaar'] }}', '{{ addslashes($sidebarRes['name']) }}', '{{ $sidebarRes['created_by_dist_code'] ?? $sidebarRes['lgd_district_code'] ?? $selectedDistrict }}')" class="animate-spin w-2.5 h-2.5 text-blue-600" fill="none" viewBox="0 0 24 24">
+                                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                        </svg>
+                                                    </button>
+                                                    @endif
+                                                </div>
                                                 <span class="text-gray-400 font-bold flex-shrink-0">{{ $sidebarRes['relation'] }}</span>
                                             </div>
                                         </div>
@@ -205,12 +222,12 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="flex-shrink-0 self-start md:self-center mt-2 md:mt-0">
+                                    <div class="flex-shrink-0 self-start md:self-center mt-2 md:mt-0 flex items-center gap-2">
                                         <span class="inline-flex items-center px-4 py-2 sm:px-5 sm:py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-md tracking-wider uppercase
-                                                        {{ strtolower($res['status']) == 'approved' ? 'bg-green-400 text-green-900 border-2 border-green-300' : 
-                                                           (str_contains(strtolower($res['status']), 'reject') ? 'bg-red-500 text-white border-2 border-red-400' : 
-                                                           'bg-yellow-300 text-yellow-900 border-2 border-yellow-200') }}">
-                                            <span class="animate-pulse w-2.5 h-2.5 rounded-full mr-2 {{ strtolower($res['status']) == 'approved' ? 'bg-green-900' : (str_contains(strtolower($res['status']), 'reject') ? 'bg-white' : 'bg-yellow-900') }}"></span>
+                                                         {{ str_contains(strtolower($res['status']), 'approve') ? 'bg-green-400 text-green-900 border-2 border-green-300' : 
+                                                            (str_contains(strtolower($res['status']), 'reject') ? 'bg-red-500 text-white border-2 border-red-400' : 
+                                                            'bg-yellow-300 text-yellow-900 border-2 border-yellow-200') }}">
+                                            <span class="animate-pulse w-2.5 h-2.5 rounded-full mr-2 {{ str_contains(strtolower($res['status']), 'approve') ? 'bg-green-900' : (str_contains(strtolower($res['status']), 'reject') ? 'bg-white' : 'bg-yellow-900') }}"></span>
                                             {{ $res['status'] }}
                                         </span>
                                     </div>
@@ -395,6 +412,482 @@
         </div>
         @endif
     </div>
+
+    <!-- Lot Track Modal -->
+    @if($showTrackModal)
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 transition-all duration-300 animate-fadeIn"
+        x-data @keydown.escape.window="$wire.closeTrackModal()">
+
+        <!-- Modal Card -->
+        <div class="bg-white rounded-3xl shadow-2xl border border-gray-100/80 max-w-4xl w-full overflow-hidden transform transition-all my-4 sm:my-8 relative">
+
+            <!-- Modal Header -->
+            <div class="px-6 py-5 bg-gradient-to-r from-[#b34700] via-[#e06b00] to-[#f5a623] text-white flex items-center justify-between relative overflow-hidden">
+                <!-- Background ambient glow -->
+                <div class="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-amber-400/20 blur-xl pointer-events-none"></div>
+
+                <div class="flex items-center gap-3.5 relative z-10">
+                    <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-lg flex-shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-black text-white flex items-center gap-2 tracking-tight drop-shadow-sm">
+                            Lot-Wise Approve Track
+                        </h3>
+                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                            <span class="inline-flex items-center gap-1 bg-black/20 text-white/90 text-xs px-2.5 py-0.5 rounded-full font-medium backdrop-blur-sm">
+                                <svg class="w-3 h-3 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                </svg>
+                                {{ $trackMemberName }}
+                            </span>
+                            @if($trackAadhaar)
+                            <span class="inline-flex items-center gap-1 bg-black/20 text-white/90 text-xs px-2.5 py-0.5 rounded-full font-mono font-semibold backdrop-blur-sm">
+                                <svg class="w-3 h-3 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path>
+                                </svg>
+                                {{ $trackAadhaar }}
+                            </span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" wire:click="closeTrackModal"
+                    class="relative z-10 p-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white transition-all duration-200 focus:outline-none hover:scale-105 active:scale-95 shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Month Selector & Controls -->
+            <div class="px-6 py-3.5 bg-gradient-to-r from-amber-50/70 via-orange-50/40 to-amber-50/70 border-b border-orange-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                        </span>
+                        <label for="trackPaymentMonthModal" class="text-xs sm:text-sm font-bold text-gray-800">Payment Month:</label>
+                    </div>
+                    <select id="trackPaymentMonthModal" wire:model.live="trackPaymentMonth"
+                        class="px-4 py-2 text-xs sm:text-sm font-black border-2 border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-orange-500 bg-white text-gray-900 cursor-pointer shadow-sm hover:border-orange-300 transition-colors">
+                        @foreach($paymentMonths as $key => $value)
+                        <option value="{{ $key }}">{{ $value }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div wire:loading wire:target="trackPaymentMonth, fetchTrackStatus, openTrackModal" class="flex items-center gap-2 text-xs font-bold text-orange-600 bg-orange-100/60 px-3 py-1.5 rounded-full border border-orange-200/60 animate-pulse">
+                    <svg class="animate-spin w-4 h-4 text-orange-600" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Updating track status...</span>
+                </div>
+            </div>
+
+            <!-- Modal Content Body -->
+            <div class="p-5 sm:p-7 max-h-[75vh] overflow-y-auto space-y-6 bg-gray-50/50">
+                @if($trackLoading)
+                <div class="py-16 text-center flex flex-col items-center justify-center space-y-4">
+                    <div class="relative flex items-center justify-center">
+                        <div class="w-16 h-16 rounded-full border-4 border-orange-200 border-t-orange-600 animate-spin"></div>
+                        <div class="absolute w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-600">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <p class="text-sm font-extrabold text-gray-800">Fetching Lot-Wise Approve Track details...</p>
+                    <p class="text-xs text-gray-500 max-w-sm">Querying zone databases & cross-check tables dynamically for Aadhaar <span class="font-mono text-orange-600 font-bold">{{ $trackAadhaar }}</span></p>
+                </div>
+                @elseif($trackResult)
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                    <!-- Status Journey Timeline Card -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-5 pb-3 border-b border-gray-100">
+                                <h4 class="text-xs font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-lg bg-orange-100 flex items-center justify-center text-orange-600">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                        </svg>
+                                    </span>
+                                    Status Journey
+                                </h4>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                                    {{ $trackResult['month_name'] ?? 'Month' }} Track
+                                </span>
+                            </div>
+
+                            <div class="space-y-4">
+
+                                <!-- Step 1: Applied -->
+                                <div class="flex items-start gap-3">
+                                    <div class="flex flex-col items-center flex-shrink-0 pt-0.5 self-stretch">
+                                        @if($trackResult['applied'])
+                                        <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md ring-4 ring-emerald-100 flex-shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </div>
+                                        @else
+                                        <div class="w-7 h-7 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-md ring-4 ring-rose-100 flex-shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </div>
+                                        @endif
+                                        <div class="w-0.5 h-full bg-gray-200 min-h-[20px] my-1"></div>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        @if($trackResult['applied'])
+                                        <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3 shadow-xs">
+                                            <div class="flex items-center justify-between">
+                                                <h5 class="text-xs sm:text-sm font-extrabold text-emerald-900">Applied</h5>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-200/60 text-emerald-800">Verified</span>
+                                            </div>
+                                            <p class="text-xs text-emerald-700 font-medium mt-1">Found in {{ $trackResult['month_name'] ?? '' }} Application List</p>
+                                        </div>
+                                        @else
+                                        <div class="bg-rose-50/60 border border-rose-200/80 rounded-xl p-3 shadow-xs">
+                                            <div class="flex items-center justify-between">
+                                                <h5 class="text-xs sm:text-sm font-extrabold text-rose-900">Not Applied</h5>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-200/60 text-rose-800">Missing</span>
+                                            </div>
+                                            <p class="text-xs text-rose-700 font-medium mt-1">Not found in applied list.</p>
+                                        </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <!-- Step 2: Eligible -->
+                                <div class="flex items-start gap-3">
+                                    <div class="flex flex-col items-center flex-shrink-0 pt-0.5 self-stretch">
+                                        @if($trackResult['status'] === 'Bank Validation Failed')
+                                        <div class="w-7 h-7 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-md ring-4 ring-rose-100 flex-shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </div>
+                                        @elseif($trackResult['eligible'])
+                                        <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md ring-4 ring-emerald-100 flex-shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </div>
+                                        @else
+                                        <div class="w-7 h-7 rounded-full {{ $trackResult['applied'] ? 'bg-rose-500 text-white ring-4 ring-rose-100' : 'bg-gray-200 text-gray-400' }} flex items-center justify-center shadow-sm flex-shrink-0">
+                                            @if($trackResult['applied'])
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                            @else
+                                            <div class="w-2 h-2 rounded-full bg-gray-400"></div>
+                                            @endif
+                                        </div>
+                                        @endif
+                                        <div class="w-0.5 h-full bg-gray-200 min-h-[20px] my-1"></div>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        @if($trackResult['status'] === 'Bank Validation Failed')
+                                        <div class="bg-rose-50/60 border border-rose-200/80 rounded-xl p-3 shadow-xs">
+                                            <div class="flex items-center justify-between">
+                                                <h5 class="text-xs sm:text-sm font-extrabold text-rose-900">Bank Validation Failed</h5>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-200/60 text-rose-800">Action Required</span>
+                                            </div>
+                                            <p class="text-xs text-rose-700 font-medium mt-1">Bank validation check failed</p>
+                                        </div>
+                                        @elseif($trackResult['eligible'])
+                                        <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3 shadow-xs">
+                                            <div class="flex items-center justify-between">
+                                                <h5 class="text-xs sm:text-sm font-extrabold text-emerald-900">Eligible</h5>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-200/60 text-emerald-800">Passed</span>
+                                            </div>
+                                            <p class="text-xs text-emerald-700 font-medium mt-1">Passed all eligibility criteria</p>
+                                        </div>
+                                        @else
+                                        <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                                            <h5 class="text-xs sm:text-sm font-bold {{ $trackResult['applied'] ? 'text-rose-600' : 'text-gray-400' }}">
+                                                {{ $trackResult['applied'] ? 'Not Eligible' : 'Eligible' }}
+                                            </h5>
+                                        </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <!-- Step 3: Lot Created (Month 7 only) -->
+                                @if(($trackPaymentMonth ?? '7') == '7')
+                                <div class="flex items-start gap-3">
+                                    <div class="flex flex-col items-center flex-shrink-0 pt-0.5 self-stretch">
+                                        @if($trackResult['lot_created'])
+                                        <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md ring-4 ring-emerald-100 flex-shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </div>
+                                        @else
+                                        <div class="w-7 h-7 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center flex-shrink-0">
+                                            <div class="w-2 h-2 rounded-full bg-gray-400"></div>
+                                        </div>
+                                        @endif
+                                        <div class="w-0.5 h-full bg-gray-200 min-h-[20px] my-1"></div>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        @if($trackResult['lot_created'])
+                                        <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3 shadow-xs">
+                                            <div class="flex items-center justify-between">
+                                                <h5 class="text-xs sm:text-sm font-extrabold text-emerald-900">Lot Created</h5>
+                                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-200 text-emerald-800">#{{ $trackResult['lot_no'] }}</span>
+                                            </div>
+                                            <p class="text-xs text-emerald-700 font-medium mt-1">Lot Number: <span class="font-bold font-mono">{{ $trackResult['lot_no'] }}</span></p>
+                                        </div>
+                                        @else
+                                        <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                                            <h5 class="text-xs sm:text-sm font-bold text-gray-400">Lot Created</h5>
+                                        </div>
+                                        @endif
+                                    </div>
+                                </div>
+                                @endif
+
+                                <!-- Step 4: Approved for Payment -->
+                                <div class="flex items-start gap-3">
+                                    <div class="flex flex-col items-center flex-shrink-0 pt-0.5">
+                                        @if($trackResult['approved'])
+                                        <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md ring-4 ring-emerald-100 flex-shrink-0">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        </div>
+                                        @else
+                                        <div class="w-7 h-7 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center flex-shrink-0">
+                                            <div class="w-2 h-2 rounded-full bg-gray-400"></div>
+                                        </div>
+                                        @endif
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        @if($trackResult['approved'])
+                                        <div class="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3.5 shadow-sm">
+                                            <div class="flex items-center justify-between">
+                                                <h5 class="text-xs sm:text-sm font-extrabold text-emerald-950">Approved for Payment</h5>
+                                                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">Approved</span>
+                                            </div>
+                                            <p class="text-xs text-emerald-800 font-semibold mt-1">
+                                                @if(($trackPaymentMonth ?? '7') == '8' && isset($trackResult['is_sent']) && !$trackResult['is_sent'])
+                                                <span class="text-amber-700 font-bold">Still not sent for payment</span>
+                                                @else
+                                                Ready for {{ $trackResult['month_name'] ?? '' }} payment processing
+                                                @endif
+                                            </p>
+                                        </div>
+                                        @else
+                                        <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                                            <h5 class="text-xs sm:text-sm font-bold text-gray-400">Approved for Payment</h5>
+                                        </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metadata & Details Card -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-gray-100 shadow-md shadow-gray-200/50 flex flex-col justify-between space-y-4">
+                        <div>
+                            <h4 class="text-xs font-black text-gray-400 uppercase tracking-widest mb-4 pb-3 border-b border-gray-100 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </span>
+                                Key Metrics & Details
+                            </h4>
+
+                            <!-- Key Metrics Grid -->
+                            <div class="grid grid-cols-2 gap-3 mb-5">
+                                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                    <span class="block text-[10px] font-bold text-gray-400 uppercase">Current Status</span>
+                                    <span class="inline-block mt-1 px-2.5 py-1 rounded-lg text-xs font-black {{ str_contains(strtolower($trackResult['status']), 'approve') || $trackResult['eligible'] ? 'bg-emerald-100 text-emerald-800' : (str_contains(strtolower($trackResult['status']), 'fail') || str_contains(strtolower($trackResult['status']), 'not') ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800') }}">
+                                        {{ $trackResult['status'] }}
+                                    </span>
+                                </div>
+
+                                @if(isset($trackResult['bankStatus']) && $trackResult['bankStatus'] !== null)
+                                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                    <span class="block text-[10px] font-bold text-gray-400 uppercase">Bank Validation</span>
+                                    @if(!in_array($trackResult['bankStatus'], ['0', '00']))
+                                    <span class="inline-block mt-1 px-2.5 py-1 rounded-lg text-xs font-black bg-rose-100 text-rose-800 flex items-center gap-1 w-max">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        Failed
+                                    </span>
+                                    @else
+                                    <span class="inline-block mt-1 px-2.5 py-1 rounded-lg text-xs font-black bg-emerald-100 text-emerald-800 flex items-center gap-1 w-max">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                        Passed
+                                    </span>
+                                    @endif
+                                </div>
+                                @endif
+
+                                @if(isset($trackResult['priorityAdd']) && $trackResult['priorityAdd'] !== null)
+                                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                    <span class="block text-[10px] font-bold text-gray-400 uppercase">Priority Add</span>
+                                    <span class="inline-block mt-1 text-xs font-black {{ $trackResult['priorityAdd'] ? 'text-emerald-600' : 'text-gray-600' }}">
+                                        {{ $trackResult['priorityAdd'] ? '✓ Yes' : '✕ No' }}
+                                    </span>
+                                </div>
+                                @endif
+
+                                @if(isset($trackResult['priorityDelete']) && $trackResult['priorityDelete'] !== null)
+                                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                    <span class="block text-[10px] font-bold text-gray-400 uppercase">Priority Delete</span>
+                                    <span class="inline-block mt-1 text-xs font-black {{ $trackResult['priorityDelete'] ? 'text-rose-600' : 'text-gray-600' }}">
+                                        {{ $trackResult['priorityDelete'] ? '⚠ Yes' : '✓ No' }}
+                                    </span>
+                                </div>
+                                @endif
+
+                                @if(($trackPaymentMonth ?? '7') == '8')
+                                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100 col-span-2">
+                                    <span class="block text-[10px] font-bold text-gray-400 uppercase">Send Date</span>
+                                    @if(!empty($trackResult['sendDate']))
+                                    <span class="text-xs font-bold text-gray-800">
+                                        {{ date('d-m-Y H:i', strtotime($trackResult['sendDate'])) !== '01-01-1970 00:00' ? date('d M Y, h:i A', strtotime($trackResult['sendDate'])) : $trackResult['sendDate'] }}
+                                    </span>
+                                    @else
+                                    <span class="text-xs font-bold text-amber-600">Still not sent for payment</span>
+                                    @endif
+                                </div>
+                                @endif
+
+                                @if(!empty($trackResult['lot_no']) && ($trackPaymentMonth ?? '7') == '7')
+                                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100 col-span-2">
+                                    <span class="block text-[10px] font-bold text-gray-400 uppercase">Lot Number</span>
+                                    <span class="text-xs font-extrabold text-orange-600 font-mono">#{{ $trackResult['lot_no'] }}</span>
+                                </div>
+                                @endif
+                            </div>
+
+                            <!-- Applicant Details Sub-Card -->
+                            @if($trackResult['applicant_details'])
+                            <div class="bg-gradient-to-br from-gray-50 to-orange-50/30 p-4 rounded-xl border border-gray-100">
+                                <h5 class="text-xs font-black text-gray-700 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+                                    <span>Applicant Details</span>
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                                        eKYC: {{ $trackResult['applicant_details']['ekyc_status'] }}
+                                    </span>
+                                </h5>
+                                <div class="grid grid-cols-2 gap-y-2 gap-x-3 text-xs">
+                                    <div><span class="text-gray-400 font-medium">Name:</span> <span class="font-bold text-gray-800 block truncate">{{ $trackResult['applicant_details']['member_name'] }}</span></div>
+                                    <div><span class="text-gray-400 font-medium">Family ID:</span> <span class="font-bold text-gray-800 block truncate font-mono text-[11px]">{{ $trackResult['applicant_details']['family_id'] }}</span></div>
+                                    <div><span class="text-gray-400 font-medium">Gender / DOB:</span> <span class="font-bold text-gray-800 block">{{ $trackResult['applicant_details']['gender'] }} ({{ $trackResult['applicant_details']['dob'] }})</span></div>
+                                    <div><span class="text-gray-400 font-medium">Mobile:</span> <span class="font-bold text-gray-800 block">{{ $trackResult['applicant_details']['mobile_no'] }}</span></div>
+                                    <div class="col-span-2"><span class="text-gray-400 font-medium">EPIC No:</span> <span class="font-bold text-gray-800 font-mono">{{ $trackResult['applicant_details']['epic_no'] }}</span></div>
+                                </div>
+                            </div>
+                            @endif
+
+                            <!-- Master Lot Payload Code Window -->
+                            @if($trackResult['master_details'])
+                            <div class="mt-4 pt-3 border-t border-gray-100" x-data="{ open: false }">
+                                <button type="button" @click="open = !open" class="w-full flex items-center justify-between text-xs font-bold text-gray-600 bg-gray-50 hover:bg-gray-100 p-2.5 rounded-xl border border-gray-200 transition-colors">
+                                    <span class="flex items-center gap-1.5">
+                                        <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                                        </svg>
+                                        Master Lot Payload
+                                    </span>
+                                    <span x-text="open ? 'Hide' : 'Show'" class="text-[10px] text-orange-600 font-black"></span>
+                                </button>
+                                <div x-show="open" x-transition class="mt-2 bg-slate-900 rounded-xl p-3.5 overflow-x-auto shadow-inner border border-slate-800">
+                                    <pre class="text-[11px] text-emerald-400 font-mono leading-relaxed">{{ json_encode($trackResult['master_details'], JSON_PRETTY_PRINT) }}</pre>
+                                </div>
+                            </div>
+                            @endif
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Ineligibility Causes Alert Banner -->
+                @if(count($errorCauses) > 0)
+                <div class="p-4 sm:p-5 border-2 border-rose-200 bg-gradient-to-r from-rose-50 via-red-50 to-rose-50 rounded-2xl text-xs shadow-sm">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center flex-shrink-0 shadow-md">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-rose-900 text-sm mb-1.5">Ineligibility Causes Identified</h4>
+                            <ul class="space-y-1.5 text-rose-800 font-medium">
+                                @foreach($errorCauses as $cause)
+                                <li class="flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 flex-shrink-0"></span>
+                                    <span>{{ $cause }}</span>
+                                </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
+                <!-- Not Applied Alert Banner -->
+                @if(!$trackResult['applied'])
+                <div class="p-4 sm:p-5 border-2 border-amber-200 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 rounded-2xl text-xs shadow-sm">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-md">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h4 class="font-black text-amber-900 text-sm mb-1">Notice</h4>
+                            <p class="text-amber-800 font-medium">{{ $trackResult['message'] }}</p>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
+                @else
+                <div class="py-12 text-center text-gray-500">
+                    <svg class="mx-auto h-12 w-12 text-gray-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p class="font-bold text-gray-600 text-sm">No tracking data available</p>
+                    <p class="text-xs text-gray-400 mt-1">No cross-check records found for Aadhaar {{ $trackAadhaar }}.</p>
+                </div>
+                @endif
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-between">
+                <div class="text-xs font-semibold text-gray-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Annapurna Yojana Portal
+                </div>
+                <button type="button" wire:click="closeTrackModal"
+                    class="px-6 py-2.5 bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-900 hover:to-black text-white text-xs sm:text-sm font-bold rounded-xl transition-all duration-200 transform hover:-translate-y-0.5 shadow-md hover:shadow-lg focus:outline-none">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
 
     <!-- Spacing at bottom -->
     <div class="pb-16 sm:pb-24"></div>
