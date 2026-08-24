@@ -198,9 +198,10 @@ class AugustPaidBeneficiaryList extends Component
             $paymentStatuses = config('constants.payment_status_descriptions') ?? [];
             $exportData = collect();
 
-            foreach ($results as $index => $row) {
+             foreach ($results as $index => $row) {
                 $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
                 $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
+                $maskedMobile = $row->mobile_no ? substr(trim($row->mobile_no), 0, 2) . 'XXXXXX' . substr(trim($row->mobile_no), -2) : 'N/A';
                 $statusDesc = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_response ?? 'N/A';
                 $remarksDesc = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_remarks ?? $row->payment_response ?? 'N/A';
                 $distName = $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code;
@@ -211,7 +212,7 @@ class AugustPaidBeneficiaryList extends Component
                     'sl_no' => $index + 1,
                     'app_serial' => "'" . (($row->lgd_district_code && $row->app_serial) ? ($row->lgd_district_code . $row->app_serial) : ($row->app_serial ?? 'N/A')),
                     'member_name' => $row->member_name,
-                    'mobile_no' => $row->mobile_no ?? 'N/A',
+                    'mobile_no' => $maskedMobile,
                     'date_of_birth' => $dob,
                     'aadhaar_no' => $maskedAadhaar,
                     'epic_no' => $row->epic_no ?? 'N/A',
@@ -292,6 +293,7 @@ class AugustPaidBeneficiaryList extends Component
             $items->transform(function ($row) use ($paymentStatuses) {
                 $row->formatted_dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
                 $row->masked_aadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
+                $row->masked_mobile = $row->mobile_no ? substr(trim($row->mobile_no), 0, 2) . 'XXXXXX' . substr(trim($row->mobile_no), -2) : 'N/A';
                 $row->status_desc = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_response ?? 'N/A';
                 $row->is_success = in_array((string)$row->payment_response, ['0', '00']);
                 $row->computed_remarks = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_remarks ?? $row->payment_response ?? 'N/A';

@@ -150,7 +150,7 @@
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap">
                                     <div class="font-bold text-slate-800 dark:text-gray-200">{{ $row->member_name }}</div>
-                                    <div class="text-xs text-slate-500 dark:text-gray-400 font-mono">Mob: {{ $row->mobile_no ?? 'N/A' }}</div>
+                                    <div class="text-xs text-slate-500 dark:text-gray-400 font-mono">Mob: {{ $row->masked_mobile }}</div>
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap text-xs text-slate-600 dark:text-gray-300 font-mono">
                                     {{ $row->formatted_dob }}
