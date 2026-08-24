@@ -3,10 +3,6 @@
 namespace App\Livewire\MisReport;
 
 use App\Exports\DynamicTableExport;
-use App\Models\Block;
-use App\Models\District;
-use App\Models\Municipality;
-use App\Models\Subdivision;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +27,8 @@ class AyConsolidatedMisAugustPayment extends Component
     public bool $showReport = false;
     public ?string $reportHeading = null;
     public ?string $reportGeneratedAt = null;
+
+    private static array $jsMasterCache = [];
 
     public function mount(): void
     {
@@ -111,6 +109,38 @@ class AyConsolidatedMisAugustPayment extends Component
         }
     }
 
+    /**
+     * Parse JS master data files directly from public/js/master-data/
+     */
+    private function getJsMasterData(string $filename): array
+    {
+        if (isset(self::$jsMasterCache[$filename])) {
+            return self::$jsMasterCache[$filename];
+        }
+
+        $filePath = public_path("js/master-data/{$filename}");
+        if (!file_exists($filePath)) {
+            return [];
+        }
+
+        $content = file_get_contents($filePath);
+
+        $startPos = strpos($content, '[');
+        $endPos   = strrpos($content, ']');
+        if ($startPos === false || $endPos === false || $endPos <= $startPos) {
+            return [];
+        }
+
+        $jsonChunk = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonChunk = preg_replace('/([{,]\s*)([a-zA-Z0-9_]+)\s*:/', '$1"$2":', $jsonChunk);
+
+        $decoded = json_decode($jsonChunk, true);
+        $result  = is_array($decoded) ? $decoded : [];
+
+        self::$jsMasterCache[$filename] = $result;
+        return $result;
+    }
+
     public function loadReport(): void
     {
         $this->reportData = [];
@@ -119,9 +149,7 @@ class AyConsolidatedMisAugustPayment extends Component
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
 
         $prefix = config('jblbConf.headLine', 'Annapurna Bhandar') . ' August Payment Consolidated MIS';
-        $districtModel = $this->resolveDistrictModel();
-        $lgdDistrictCode = $districtModel ? (int) $districtModel->lgd_code : null;
-        $districtIdNum = $districtModel ? (int) $districtModel->id : null;
+        $lgdDistrictCode = $this->district_id ? (int) $this->district_id : null;
 
         switch ($this->reportLevel) {
             case 'state':
@@ -131,17 +159,17 @@ class AyConsolidatedMisAugustPayment extends Component
 
             case 'block-subdivision':
                 $this->reportHeading = "{$prefix} — Block & Sub-Division Wise Report";
-                $this->reportData = $this->getBlockSubdivisionReport($districtIdNum, $lgdDistrictCode);
+                $this->reportData = $this->getBlockSubdivisionReport($lgdDistrictCode);
                 break;
 
             case 'block':
                 $this->reportHeading = "{$prefix} — Block Wise Report";
-                $this->reportData = $this->getBlockReport($districtIdNum, $lgdDistrictCode);
+                $this->reportData = $this->getBlockReport($lgdDistrictCode);
                 break;
 
             case 'subdivision':
                 $this->reportHeading = "{$prefix} — Sub-Division Wise Report";
-                $this->reportData = $this->getSubdivisionReport($districtIdNum, $lgdDistrictCode);
+                $this->reportData = $this->getSubdivisionReport($lgdDistrictCode);
                 break;
 
             case 'municipality':
@@ -170,24 +198,6 @@ class AyConsolidatedMisAugustPayment extends Component
         }
 
         $this->totals = $this->calculateTotals($this->reportData);
-    }
-
-    private function resolveDistrictModel(): ?District
-    {
-        if (empty($this->district_id)) {
-            return null;
-        }
-
-        try {
-            $dist = District::find($this->district_id);
-            if (!$dist) {
-                $dist = District::where('lgd_code', $this->district_id)->first();
-            }
-            return $dist;
-        } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugustPayment resolveDistrictModel: ' . $e->getMessage());
-            return null;
-        }
     }
 
     private function fetchStats(string $groupCol, string $extraWhere = '', array $bindings = []): array
@@ -249,105 +259,89 @@ class AyConsolidatedMisAugustPayment extends Component
         $target['payment_not_success'] += (int) ($source['payment_not_success'] ?? 0);
     }
 
-    /** State → District Wise */
+    /** State → District Wise (loaded from JS master data: districts.js) */
     private function getDistrictReport(): array
     {
-        $stats = $this->fetchStats('lgd_district_code');
-        $districts = District::where('is_active', 1)->orderBy('name', 'asc')->get();
+        $stats     = $this->fetchStats('lgd_district_code');
+        $districts = $this->getJsMasterData('districts.js');
+
+        usort($districts, fn($a, $b) => strcmp($a['text'] ?? '', $b['text'] ?? ''));
 
         $report = [];
         foreach ($districts as $d) {
-            $lgdCode = (int) $d->lgd_code;
-            $idCode  = (int) $d->id;
-            $s = $stats[$lgdCode] ?? $stats[$idCode] ?? $this->emptyStats();
+            $code = (int) ($d['id'] ?? 0);
+            if (!$code) continue;
+            $s = $stats[$code] ?? $this->emptyStats();
             $report[] = array_merge(
-                ['location_id' => $lgdCode ?: $idCode, 'location_name' => strtoupper($d->name)],
+                ['location_id' => $code, 'location_name' => strtoupper($d['text'])],
                 $s
             );
         }
         return $report;
     }
 
-    /** District selected → Block & Sub-Division Wise */
-    private function getBlockSubdivisionReport(?int $districtIdNum, ?int $lgdDistrictCode): array
+    /** District selected → Block & Sub-Division Wise (loaded from JS master data: blocks.js, subdistricts.js, ulbs.js) */
+    private function getBlockSubdivisionReport(?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode && !$districtIdNum) {
+        if (!$lgdDistrictCode) {
             return [];
         }
 
         $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
-        $bindings  = [$lgdDistrictCode ?: $districtIdNum, $lgdDistrictCode ?: $districtIdNum];
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
 
         $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
 
+        $allBlocks       = $this->getJsMasterData('blocks.js');
+        $allSubdistricts = $this->getJsMasterData('subdistricts.js');
+        $allUlbs         = $this->getJsMasterData('ulbs.js');
+
+        $blocks       = array_filter($allBlocks, fn($b) => (int)($b['district_code'] ?? 0) === $lgdDistrictCode);
+        $subdistricts = array_filter($allSubdistricts, fn($s) => (int)($s['district_code'] ?? 0) === $lgdDistrictCode);
+        $ulbs         = array_filter($allUlbs, fn($u) => (int)($u['district_code'] ?? 0) === $lgdDistrictCode);
+
+        // Group ULBs by sub_district_code
+        $ulbGrouped = [];
+        foreach ($ulbs as $u) {
+            $sCode = (int) ($u['sub_district_code'] ?? 0);
+            if ($sCode) {
+                $ulbGrouped[$sCode][] = $u;
+            }
+        }
+
         $blocksReport = [];
+        foreach ($blocks as $b) {
+            $bId = (int) ($b['id'] ?? 0);
+            $bStats = $stats[$bId] ?? $this->emptyStats();
+            $blocksReport[] = array_merge(
+                ['location_id' => $bId, 'location_name' => strtoupper($b['text']) . ' (Block)'],
+                $bStats
+            );
+        }
+
         $subdivisionsReport = [];
+        foreach ($subdistricts as $sub) {
+            $sId = (int) ($sub['id'] ?? 0);
+            $subStats = $this->emptyStats();
 
-        if ($districtIdNum) {
-            // 1. Process Blocks
-            $blocks = Block::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
-            foreach ($blocks as $b) {
-                $bLgd = (int) $b->lgd_code;
-                $bId  = (int) $b->id;
-                $bRef = (int) ($b->ref_code ?? 0);
-
-                $bStats = $this->emptyStats();
-                if ($bLgd && isset($stats[$bLgd])) {
-                    $this->addStats($bStats, $stats[$bLgd]);
+            // Aggregate stats of municipalities under this subdivision
+            $subUlbs = $ulbGrouped[$sId] ?? [];
+            foreach ($subUlbs as $u) {
+                $uId = (int) ($u['id'] ?? 0);
+                if ($uId && isset($stats[$uId])) {
+                    $this->addStats($subStats, $stats[$uId]);
                 }
-                if ($bId && isset($stats[$bId]) && $bId !== $bLgd) {
-                    $this->addStats($bStats, $stats[$bId]);
-                }
-                if ($bRef && isset($stats[$bRef]) && $bRef !== $bLgd && $bRef !== $bId) {
-                    $this->addStats($bStats, $stats[$bRef]);
-                }
-
-                $blocksReport[] = array_merge(
-                    ['location_id' => $bLgd ?: $bId, 'location_name' => strtoupper($b->name) . ' (Block)'],
-                    $bStats
-                );
             }
 
-            // 2. Process Subdivisions (aggregating Municipality stats under each Subdivision)
-            $subdivisions = Subdivision::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
-            $subdivisionIds = $subdivisions->pluck('id')->toArray();
-            $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
-            $muniGrouped = $municipalities->groupBy('subdivision_id');
-
-            foreach ($subdivisions as $sub) {
-                $subStats = $this->emptyStats();
-
-                // Aggregate stats from municipalities belonging to this subdivision
-                $subMunis = $muniGrouped->get($sub->id) ?? collect();
-                foreach ($subMunis as $muni) {
-                    $mLgd = (int) $muni->lgd_code;
-                    $mId  = (int) $muni->id;
-                    $mRef = (int) ($muni->ref_code ?? 0);
-
-                    if ($mLgd && isset($stats[$mLgd])) {
-                        $this->addStats($subStats, $stats[$mLgd]);
-                    } elseif ($mId && isset($stats[$mId])) {
-                        $this->addStats($subStats, $stats[$mId]);
-                    } elseif ($mRef && isset($stats[$mRef])) {
-                        $this->addStats($subStats, $stats[$mRef]);
-                    }
-                }
-
-                // Check for direct stats linked to subdivision ref_code / id
-                $sRef = (int) ($sub->ref_code ?? 0);
-                $sId  = (int) $sub->id;
-                if ($sRef && isset($stats[$sRef])) {
-                    $this->addStats($subStats, $stats[$sRef]);
-                }
-                if ($sId && isset($stats[$sId]) && $sId !== $sRef) {
-                    $this->addStats($subStats, $stats[$sId]);
-                }
-
-                $subdivisionsReport[] = array_merge(
-                    ['location_id' => $sRef ?: $sId, 'location_name' => strtoupper($sub->name) . ' (Sub-Div)'],
-                    $subStats
-                );
+            // Direct stats for subdivision ID if any
+            if ($sId && isset($stats[$sId])) {
+                $this->addStats($subStats, $stats[$sId]);
             }
+
+            $subdivisionsReport[] = array_merge(
+                ['location_id' => $sId, 'location_name' => strtoupper($sub['text']) . ' (Sub-Div)'],
+                $subStats
+            );
         }
 
         return collect($blocksReport)
@@ -357,100 +351,10 @@ class AyConsolidatedMisAugustPayment extends Component
             ->all();
     }
 
-    /** District + Rural → Block Wise */
-    private function getBlockReport(?int $districtIdNum, ?int $lgdDistrictCode): array
+    /** District + Rural → Block Wise (loaded from JS master data: blocks.js) */
+    private function getBlockReport(?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode && !$districtIdNum) {
-            return [];
-        }
-
-        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
-        $bindings  = [$lgdDistrictCode ?: $districtIdNum, $lgdDistrictCode ?: $districtIdNum];
-
-        $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
-
-        $report = [];
-        if ($districtIdNum) {
-            $blocks = Block::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
-            foreach ($blocks as $b) {
-                $bLgd = (int) $b->lgd_code;
-                $bId  = (int) $b->id;
-
-                $bStats = $this->emptyStats();
-                if ($bLgd && isset($stats[$bLgd])) {
-                    $this->addStats($bStats, $stats[$bLgd]);
-                }
-                if ($bId && isset($stats[$bId]) && $bId !== $bLgd) {
-                    $this->addStats($bStats, $stats[$bId]);
-                }
-
-                $report[] = array_merge(
-                    ['location_id' => $bLgd ?: $bId, 'location_name' => strtoupper($b->name)],
-                    $bStats
-                );
-            }
-        }
-
-        return $report;
-    }
-
-    /** District + Urban → Subdivision Wise */
-    private function getSubdivisionReport(?int $districtIdNum, ?int $lgdDistrictCode): array
-    {
-        if (!$lgdDistrictCode && !$districtIdNum) {
-            return [];
-        }
-
-        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
-        $bindings  = [$lgdDistrictCode ?: $districtIdNum, $lgdDistrictCode ?: $districtIdNum];
-
-        $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
-
-        $report = [];
-        if ($districtIdNum) {
-            $subdivisions = Subdivision::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
-            $subdivisionIds = $subdivisions->pluck('id')->toArray();
-            $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
-            $muniGrouped = $municipalities->groupBy('subdivision_id');
-
-            foreach ($subdivisions as $sub) {
-                $subStats = $this->emptyStats();
-
-                $subMunis = $muniGrouped->get($sub->id) ?? collect();
-                foreach ($subMunis as $muni) {
-                    $mLgd = (int) $muni->lgd_code;
-                    $mId  = (int) $muni->id;
-
-                    if ($mLgd && isset($stats[$mLgd])) {
-                        $this->addStats($subStats, $stats[$mLgd]);
-                    } elseif ($mId && isset($stats[$mId])) {
-                        $this->addStats($subStats, $stats[$mId]);
-                    }
-                }
-
-                $sRef = (int) ($sub->ref_code ?? 0);
-                $sId  = (int) $sub->id;
-                if ($sRef && isset($stats[$sRef])) {
-                    $this->addStats($subStats, $stats[$sRef]);
-                }
-                if ($sId && isset($stats[$sId]) && $sId !== $sRef) {
-                    $this->addStats($subStats, $stats[$sId]);
-                }
-
-                $report[] = array_merge(
-                    ['location_id' => $sRef ?: $sId, 'location_name' => strtoupper($sub->name)],
-                    $subStats
-                );
-            }
-        }
-
-        return $report;
-    }
-
-    /** Subdivision selected → Municipality Wise */
-    private function getMunicipalityReport($subdivisionId, ?int $lgdDistrictCode): array
-    {
-        if (!$subdivisionId) {
+        if (!$lgdDistrictCode) {
             return [];
         }
 
@@ -459,24 +363,101 @@ class AyConsolidatedMisAugustPayment extends Component
 
         $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
 
-        $locations = [];
-        try {
-            $locations = DB::connection('psql_mis')->select(
-                'SELECT id AS location_id, lgd_code, name AS location_name FROM public.municipalities WHERE subdivision_id = ? ORDER BY name',
-                [(int) $subdivisionId]
-            );
-        } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugustPayment Municipality locations: ' . $e->getMessage());
-        }
+        $allBlocks = $this->getJsMasterData('blocks.js');
+        $blocks    = array_filter($allBlocks, fn($b) => (int)($b['district_code'] ?? 0) === $lgdDistrictCode);
+
+        usort($blocks, fn($a, $b) => strcmp($a['text'] ?? '', $b['text'] ?? ''));
 
         $report = [];
-        foreach ($locations as $loc) {
-            $mId  = (int) $loc->location_id;
-            $mLgd = (int) ($loc->lgd_code ?? 0);
-
-            $mStats = $stats[$mLgd] ?? $stats[$mId] ?? $this->emptyStats();
+        foreach ($blocks as $b) {
+            $bId = (int) ($b['id'] ?? 0);
+            $bStats = $stats[$bId] ?? $this->emptyStats();
             $report[] = array_merge(
-                ['location_id' => $mLgd ?: $mId, 'location_name' => strtoupper($loc->location_name)],
+                ['location_id' => $bId, 'location_name' => strtoupper($b['text'])],
+                $bStats
+            );
+        }
+
+        return $report;
+    }
+
+    /** District + Urban → Subdivision Wise (loaded from JS master data: subdistricts.js, ulbs.js) */
+    private function getSubdivisionReport(?int $lgdDistrictCode): array
+    {
+        if (!$lgdDistrictCode) {
+            return [];
+        }
+
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+
+        $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
+
+        $allSubdistricts = $this->getJsMasterData('subdistricts.js');
+        $allUlbs         = $this->getJsMasterData('ulbs.js');
+
+        $subdistricts = array_filter($allSubdistricts, fn($s) => (int)($s['district_code'] ?? 0) === $lgdDistrictCode);
+        $ulbs         = array_filter($allUlbs, fn($u) => (int)($u['district_code'] ?? 0) === $lgdDistrictCode);
+
+        $ulbGrouped = [];
+        foreach ($ulbs as $u) {
+            $sCode = (int) ($u['sub_district_code'] ?? 0);
+            if ($sCode) {
+                $ulbGrouped[$sCode][] = $u;
+            }
+        }
+
+        usort($subdistricts, fn($a, $b) => strcmp($a['text'] ?? '', $b['text'] ?? ''));
+
+        $report = [];
+        foreach ($subdistricts as $sub) {
+            $sId = (int) ($sub['id'] ?? 0);
+            $subStats = $this->emptyStats();
+
+            $subUlbs = $ulbGrouped[$sId] ?? [];
+            foreach ($subUlbs as $u) {
+                $uId = (int) ($u['id'] ?? 0);
+                if ($uId && isset($stats[$uId])) {
+                    $this->addStats($subStats, $stats[$uId]);
+                }
+            }
+
+            if ($sId && isset($stats[$sId])) {
+                $this->addStats($subStats, $stats[$sId]);
+            }
+
+            $report[] = array_merge(
+                ['location_id' => $sId, 'location_name' => strtoupper($sub['text'])],
+                $subStats
+            );
+        }
+
+        return $report;
+    }
+
+    /** Subdivision selected → Municipality Wise (loaded from JS master data: ulbs.js) */
+    private function getMunicipalityReport($subdistrictId, ?int $lgdDistrictCode): array
+    {
+        if (!$subdistrictId) {
+            return [];
+        }
+
+        $subIdInt  = (int) $subdistrictId;
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+
+        $stats   = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
+        $allUlbs = $this->getJsMasterData('ulbs.js');
+
+        $ulbs = array_filter($allUlbs, fn($u) => (int)($u['sub_district_code'] ?? 0) === $subIdInt);
+        usort($ulbs, fn($a, $b) => strcmp($a['text'] ?? '', $b['text'] ?? ''));
+
+        $report = [];
+        foreach ($ulbs as $u) {
+            $uId    = (int) ($u['id'] ?? 0);
+            $mStats = $stats[$uId] ?? $this->emptyStats();
+            $report[] = array_merge(
+                ['location_id' => $uId, 'location_name' => strtoupper($u['text'])],
                 $mStats
             );
         }
@@ -484,34 +465,29 @@ class AyConsolidatedMisAugustPayment extends Component
         return $report;
     }
 
-    /** Block selected → GP Wise */
+    /** Block selected → GP Wise (loaded from JS master data: gps.js) */
     private function getGPReport($blockId, ?int $lgdDistrictCode): array
     {
         if (!$blockId) {
             return [];
         }
 
-        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_gp_ward_code IS NOT NULL";
-        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+        $blockIdInt = (int) $blockId;
+        $whereCond  = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+        $bindings   = [$lgdDistrictCode, $lgdDistrictCode];
 
-        $stats = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
+        $stats  = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
+        $allGps = $this->getJsMasterData('gps.js');
 
-        $locations = [];
-        try {
-            $locations = DB::connection('psql_mis')->select(
-                'SELECT lgd_code AS location_id, name AS location_name FROM public.panchayats WHERE block_id = ? ORDER BY name',
-                [(int) $blockId]
-            );
-        } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugustPayment GP locations: ' . $e->getMessage());
-        }
+        $gps = array_filter($allGps, fn($g) => (int)($g['block_code'] ?? 0) === $blockIdInt);
+        usort($gps, fn($a, $b) => strcmp($a['text'] ?? '', $b['text'] ?? ''));
 
         $report = [];
-        foreach ($locations as $loc) {
-            $code = (int) $loc->location_id;
-            $s = $stats[$code] ?? $this->emptyStats();
+        foreach ($gps as $g) {
+            $gId = (int) ($g['id'] ?? 0);
+            $s   = $stats[$gId] ?? $this->emptyStats();
             $report[] = array_merge(
-                ['location_id' => $code, 'location_name' => strtoupper($loc->location_name)],
+                ['location_id' => $gId, 'location_name' => strtoupper($g['text'])],
                 $s
             );
         }
@@ -519,34 +495,29 @@ class AyConsolidatedMisAugustPayment extends Component
         return $report;
     }
 
-    /** Municipality selected → Ward Wise */
+    /** Municipality selected → Ward Wise (loaded from JS master data: ulb_wards.js) */
     private function getWardReport($municipalityId, ?int $lgdDistrictCode): array
     {
         if (!$municipalityId) {
             return [];
         }
 
+        $muniIdInt = (int) $municipalityId;
         $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_gp_ward_code IS NOT NULL";
         $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
 
-        $stats = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
+        $stats    = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
+        $allWards = $this->getJsMasterData('ulb_wards.js');
 
-        $locations = [];
-        try {
-            $locations = DB::connection('psql_mis')->select(
-                'SELECT id AS location_id, name AS location_name FROM public.wards WHERE municipality_id = ? ORDER BY name',
-                [(int) $municipalityId]
-            );
-        } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugustPayment Ward locations: ' . $e->getMessage());
-        }
+        $wards = array_filter($allWards, fn($w) => (int)($w['urban_body_code'] ?? 0) === $muniIdInt);
+        usort($wards, fn($a, $b) => strcmp($a['text'] ?? '', $b['text'] ?? ''));
 
         $report = [];
-        foreach ($locations as $loc) {
-            $code = (int) $loc->location_id;
-            $s = $stats[$code] ?? $this->emptyStats();
+        foreach ($wards as $w) {
+            $wId = (int) ($w['id'] ?? 0);
+            $s   = $stats[$wId] ?? $this->emptyStats();
             $report[] = array_merge(
-                ['location_id' => $code, 'location_name' => strtoupper($loc->location_name)],
+                ['location_id' => $wId, 'location_name' => strtoupper($w['text'])],
                 $s
             );
         }
