@@ -205,7 +205,7 @@
             {{-- Pagination Footer --}}
             @if ($beneficiaries->hasPages())
                 <div class="px-6 py-5 border-t border-gray-100 dark:border-gray-750 bg-slate-50/50 dark:bg-gray-800/50">
-                    {{ $beneficiaries->links() }}
+                    {{ $beneficiaries->links('vendor.livewire.simple') }}
                 </div>
             @endif
         </div>
