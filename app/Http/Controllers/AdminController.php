@@ -10,4 +10,8 @@ class AdminController extends Controller
     {
         return view('admin.lgd-mismatch-report');
     }
+    public function roleWiseMenu()
+    {
+        return view('admin.role-wise-menu');
+    }
 }

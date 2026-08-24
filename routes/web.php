@@ -404,6 +404,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::controller(AdminController::class)->group(function () {
         Route::get('/lgd-mismatch-report', 'lgdMismatchReport')->name('lgd-mismatch-report');
+        Route::get('role-wise-menu', 'roleWiseMenu')->name('role-wise-menu');
     });
 
     Route::controller(AYBenListingReportController::class)->group(function () {
