@@ -15,16 +15,16 @@ use Maatwebsite\Excel\Facades\Excel;
 class AugustPaidBeneficiaryList extends Component
 {
     use WithPagination;
-    
+
     public $perPage = 10;
-    
+
     // Filters from session
     public $district_id;
     public $block_mc_code;
-    
+
     // Filters from LGD filter component
     public $filterGpWard = null;
-    
+
     public $districtsMap = [];
     public $blocksMap = [];
     public $gpsMap = [];
@@ -64,7 +64,7 @@ class AugustPaidBeneficiaryList extends Component
         $blockMcCode = !empty($filters['blockurban']) ? $filters['blockurban'] : $this->block_mc_code;
         $gpWard = !empty($filters['gp_ward']) ? $filters['gp_ward'] : null;
         $isReset = !empty($filters['is_reset']);
-        
+
         if ($isReset) {
             $this->showReport = false;
             $this->filterGpWard = null;
@@ -88,7 +88,7 @@ class AugustPaidBeneficiaryList extends Component
             $this->dispatch('hideLoader');
             return;
         }
-        
+
         $this->filterGpWard = (int) $gpWard;
         $this->district_id = (int) $districtId;
         $this->block_mc_code = (int) $blockMcCode;
@@ -155,9 +155,9 @@ class AugustPaidBeneficiaryList extends Component
     {
         $query = DB::connection($this->connRead)
             ->table('cross_check.apy_data_prep_07082026_1526')
-            ->where('is_sent', true)
             ->where('lgd_district_code', $this->district_id)
-            ->where('lgd_block_mc_code', $this->block_mc_code);
+            ->where('lgd_block_mc_code', $this->block_mc_code)
+            ->where('is_sent', true);
 
         if (!empty($this->filterGpWard)) {
             $query->where('lgd_gp_ward_code', $this->filterGpWard);
