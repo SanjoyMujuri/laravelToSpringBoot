@@ -604,6 +604,10 @@ class WorkFlowPermissionHelper
     {
         return self::canGrievanceClaimProcessing($schemeId) || self::canGrievanceClaimApproval($schemeId) || self::canGrievanceClaimTrack($schemeId) || self::canGrievanceClaimMis($schemeId);
     }
+    public static function canSpecialPermissionAccess($schemeId = null): bool
+    {
+        return self::hasPermission('special-permission-access', $schemeId);
+    }
     //     public static function canDynamicWorkflowManagement($schemeId = null): bool
     //     {
     //         return self::hasPermission('dynamic-workflow-management', $schemeId);
