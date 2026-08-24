@@ -20,7 +20,7 @@
                     Role & User Active Menu Explorer
                 </h1>
                 <p class="text-slate-300 text-sm mt-1 max-w-2xl">
-                    Inspect dynamically resolved accessible menus and submenus in tree format for any Role or specific User based on assigned permissions.
+                    Inspect currently active and available menus in tree format for any Role or specific User based strictly on granted permissions.
                 </p>
             </div>
 
@@ -198,13 +198,13 @@
                 @if ($mode === 'role' && $selectedRole)
                     <div>
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">{{ $selectedRole->name }}</h3>
-                        <p class="text-xs text-slate-500 dark:text-gray-400">ID: #{{ $selectedRole->id }} • Guard: {{ $selectedRole->guard_name ?? 'web' }}</p>
+                        <p class="text-xs text-slate-500 dark:text-gray-400">Role ID: #{{ $selectedRole->id }} • Guard: {{ $selectedRole->guard_name ?? 'web' }}</p>
                     </div>
 
-                    <!-- Direct Assigned Permissions list preview -->
+                    <!-- Role Assigned Permissions List -->
                     <div x-data="{ showPerms: false }">
                         <div class="flex items-center justify-between text-xs text-slate-600 dark:text-gray-300 mb-1.5">
-                            <span class="font-semibold">Assigned Permissions ({{ count($grantedPermissions) }})</span>
+                            <span class="font-semibold">Role Permissions ({{ count($grantedPermissions) }})</span>
                             @if(count($grantedPermissions) > 4)
                                 <button @click="showPerms = !showPerms" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline text-[11px] font-semibold">
                                     <span x-text="showPerms ? 'Show Less' : 'View All (' + {{ count($grantedPermissions) }} + ')'"></span>
@@ -213,10 +213,7 @@
                         </div>
 
                         <div class="flex flex-wrap gap-1">
-                            @php
-                                $displayPerms = $grantedPermissions;
-                            @endphp
-                            @forelse(array_slice($displayPerms, 0, 4) as $perm)
+                            @forelse(array_slice($grantedPermissions, 0, 4) as $perm)
                                 <span class="px-2 py-0.5 text-[11px] font-mono bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200 rounded-md border border-indigo-200 dark:border-indigo-800">
                                     {{ $perm }}
                                 </span>
@@ -226,7 +223,7 @@
 
                             <template x-if="showPerms">
                                 <div class="flex flex-wrap gap-1 mt-1">
-                                    @foreach(array_slice($displayPerms, 4) as $perm)
+                                    @foreach(array_slice($grantedPermissions, 4) as $perm)
                                         <span class="px-2 py-0.5 text-[11px] font-mono bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200 rounded-md border border-indigo-200 dark:border-indigo-800">
                                             {{ $perm }}
                                         </span>
@@ -243,23 +240,55 @@
                         </p>
                     </div>
 
-                    @if($selectedUser->mappedRoles->count())
-                        <div>
-                            <span class="text-xs font-semibold text-slate-600 dark:text-gray-300 block mb-1">Assigned Roles:</span>
-                            <div class="flex flex-wrap gap-1.5">
-                                @foreach($selectedUser->mappedRoles as $mRole)
-                                    <span class="px-2 py-0.5 text-xs font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200 rounded-md border border-purple-200 dark:border-purple-700">
-                                        {{ $mRole->name }}
-                                    </span>
+                    @if($userMappings->count())
+                        <div class="space-y-1.5 pt-1">
+                            <span class="text-xs font-semibold text-slate-600 dark:text-gray-300 block">Assigned Role & Office Mapping:</span>
+                            <div class="space-y-1">
+                                @foreach($userMappings as $mapping)
+                                    <div class="p-2 rounded-lg bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700 text-xs">
+                                        <div class="flex items-center justify-between font-semibold text-slate-800 dark:text-gray-100">
+                                            <span>Role: {{ $mapping->Role->name ?? 'N/A' }}</span>
+                                            @if($mapping->Scheme)
+                                                <span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 rounded text-[10px]">
+                                                    {{ $mapping->Scheme->name ?? $mapping->Scheme->short_name }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                        @if($mapping->Office)
+                                            <div class="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5">
+                                                Office: {{ $mapping->Office->name ?? 'N/A' }}
+                                            </div>
+                                        @endif
+                                    </div>
                                 @endforeach
                             </div>
                         </div>
                     @endif
 
-                    <!-- User Total Granted Permissions -->
+                    @if($userSchemes->count() > 1)
+                        <!-- Scheme Filter Selector for User -->
+                        <div class="pt-1">
+                            <label class="text-xs font-semibold text-slate-600 dark:text-gray-300 block mb-1">Filter by Mapped Scheme:</label>
+                            <select
+                                wire:model.live="selectedSchemeId"
+                                class="w-full text-xs py-1.5 px-2.5 bg-white dark:bg-gray-700 border border-slate-200 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none dark:text-white">
+                                <option value="">All User Schemes Combined</option>
+                                @foreach($userSchemes as $sch)
+                                    <option value="{{ $sch->id }}">{{ $sch->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+
+                    <!-- User Active Direct Permissions -->
                     <div x-data="{ showUserPerms: false }">
                         <div class="flex items-center justify-between text-xs text-slate-600 dark:text-gray-300 mb-1.5">
-                            <span class="font-semibold">Combined Active Permissions ({{ count($grantedPermissions) }})</span>
+                            <span class="font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                User Active Permissions ({{ count($grantedPermissions) }})
+                            </span>
                             @if(count($grantedPermissions) > 4)
                                 <button @click="showUserPerms = !showUserPerms" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline text-[11px] font-semibold">
                                     <span x-text="showUserPerms ? 'Show Less' : 'View All (' + {{ count($grantedPermissions) }} + ')'"></span>
@@ -269,17 +298,19 @@
 
                         <div class="flex flex-wrap gap-1">
                             @forelse(array_slice($grantedPermissions, 0, 4) as $perm)
-                                <span class="px-2 py-0.5 text-[11px] font-mono bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200 rounded-md border border-purple-200 dark:border-purple-800">
+                                <span class="px-2 py-0.5 text-[11px] font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 rounded-md border border-emerald-200 dark:border-emerald-800">
                                     {{ $perm }}
                                 </span>
                             @empty
-                                <span class="text-xs text-amber-600 dark:text-amber-400 italic">User has no permissions granted.</span>
+                                <div class="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-200">
+                                    <strong>Notice:</strong> No active direct permissions are currently assigned to this user in <code>model_has_permissions</code>. Menus requiring permissions will remain inactive for this user.
+                                </div>
                             @endforelse
 
                             <template x-if="showUserPerms">
                                 <div class="flex flex-wrap gap-1 mt-1">
                                     @foreach(array_slice($grantedPermissions, 4) as $perm)
-                                        <span class="px-2 py-0.5 text-[11px] font-mono bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200 rounded-md border border-purple-200 dark:border-purple-800">
+                                        <span class="px-2 py-0.5 text-[11px] font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 rounded-md border border-emerald-200 dark:border-emerald-800">
                                             {{ $perm }}
                                         </span>
                                     @endforeach
@@ -332,12 +363,14 @@
                         Inactive
                     </span>
                     <span class="text-2xl font-black text-rose-700 dark:text-rose-400 mt-1">{{ $stats['total_inactive_menus'] }}</span>
-                    <span class="text-[11px] text-rose-500 dark:text-rose-400 mt-auto">Restricted</span>
+                    <span class="text-[11px] text-rose-500 dark:text-rose-400 mt-auto">Restricted / Missing Perm</span>
                 </div>
 
                 <!-- Total Perms -->
                 <div class="bg-indigo-50/70 dark:bg-indigo-950/30 p-4 rounded-2xl shadow-sm border border-indigo-200/80 dark:border-indigo-800/50 flex flex-col">
-                    <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">Permissions</span>
+                    <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                        {{ $mode === 'user' ? 'Active Perms' : 'Role Perms' }}
+                    </span>
                     <span class="text-2xl font-black text-indigo-700 dark:text-indigo-400 mt-1">{{ $stats['assigned_permissions_count'] }}</span>
                     <span class="text-[11px] text-indigo-500 dark:text-indigo-400 mt-auto">Granted keys</span>
                 </div>
@@ -437,10 +470,10 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                             </div>
-                            <h4 class="text-base font-bold text-slate-800 dark:text-white">No Active Menus Found</h4>
+                            <h4 class="text-base font-bold text-slate-800 dark:text-white">No Active Menus Available</h4>
                             <p class="text-xs text-slate-500 dark:text-gray-400 max-w-sm mx-auto mt-1">
                                 @if($showOnlyActive)
-                                    No menus are accessible with the current permissions. Try switching to "Show All" or granting permissions.
+                                    No menus are accessible with the current assigned permissions. Try switching to "Show All" to inspect all menus and see missing permissions.
                                 @else
                                     No menu items matched your filter query "{{ $menuSearch }}".
                                 @endif
@@ -450,7 +483,7 @@
                                     type="button"
                                     wire:click="$set('showOnlyActive', false)"
                                     class="mt-4 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 rounded-lg text-xs font-semibold transition">
-                                    Show All System Menus (With Status)
+                                    Show All System Menus (With Active / Inactive Status)
                                 </button>
                             @endif
                         </div>
@@ -491,13 +524,13 @@
                                                             </span>
                                                         @else
                                                             <span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200 rounded-full">
-                                                                Restricted
+                                                                Inactive
                                                             </span>
                                                         @endif
                                                     </div>
                                                     @if($node['permission'])
                                                         <div class="text-[11px] text-slate-400 font-mono flex items-center gap-1 mt-0.5">
-                                                            <span>perm method:</span>
+                                                            <span>perm check:</span>
                                                             <span class="text-indigo-600 dark:text-indigo-400 font-semibold">{{ $node['permission'] }}</span>
                                                         </div>
                                                     @endif
@@ -558,8 +591,8 @@
                                                                         Active
                                                                     </span>
                                                                 @else
-                                                                    <span class="px-2 py-0.5 text-xs font-bold text-rose-700 bg-rose-100 dark:bg-rose-900/50 dark:text-rose-300 rounded-md">
-                                                                        Denied
+                                                                    <span class="px-2 py-0.5 text-xs font-bold text-rose-700 bg-rose-100 dark:bg-rose-900/50 dark:text-rose-300 rounded-md" title="Missing required permission">
+                                                                        Inactive
                                                                     </span>
                                                                 @endif
                                                             </div>
@@ -618,7 +651,7 @@
                                                 </span>
                                             @else
                                                 <span class="px-2.5 py-1 text-xs font-bold text-rose-700 bg-rose-100 dark:bg-rose-900/50 dark:text-rose-300 rounded-md">
-                                                    Denied
+                                                    Inactive
                                                 </span>
                                             @endif
                                         </div>
@@ -710,7 +743,7 @@
                                                             </span>
                                                         @else
                                                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200">
-                                                                Denied
+                                                                Inactive
                                                             </span>
                                                         @endif
                                                     </td>
@@ -737,7 +770,7 @@
                                                         </span>
                                                     @else
                                                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200">
-                                                            Denied
+                                                            Inactive
                                                         </span>
                                                     @endif
                                                 </td>

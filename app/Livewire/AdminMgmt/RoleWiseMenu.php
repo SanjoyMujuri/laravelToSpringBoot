@@ -5,6 +5,7 @@ namespace App\Livewire\AdminMgmt;
 use App\Helpers\MenuHelper;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Scheme;
 use App\Models\User;
 use App\Models\UserRoleSchemeOfficeMapping;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,7 @@ class RoleWiseMenu extends Component
     public string $mode = 'role'; // 'role' or 'user'
     public ?int $selectedRoleId = null;
     public ?int $selectedUserId = null;
+    public ?int $selectedSchemeId = null;
 
     public string $roleSearch = '';
     public string $userSearch = '';
@@ -140,6 +142,7 @@ class RoleWiseMenu extends Component
     {
         $this->mode = $mode;
         $this->menuSearch = '';
+        $this->selectedSchemeId = null;
 
         try {
             if ($mode === 'role' && !$this->selectedRoleId) {
@@ -166,6 +169,12 @@ class RoleWiseMenu extends Component
     public function selectUser(int $userId): void
     {
         $this->selectedUserId = $userId;
+        $this->selectedSchemeId = null;
+    }
+
+    public function selectScheme(?int $schemeId): void
+    {
+        $this->selectedSchemeId = $schemeId;
     }
 
     public function toggleGroup(string $groupKey): void
@@ -195,7 +204,7 @@ class RoleWiseMenu extends Component
     }
 
     /**
-     * Get assigned permission names for current role or user
+     * Get assigned active permission names for current role or user
      */
     protected function getGrantedPermissions(): array
     {
@@ -205,6 +214,7 @@ class RoleWiseMenu extends Component
                     return [];
                 }
 
+                // For a Role: Get all permissions attached to that role in role_has_permissions
                 return DB::table('role_has_permissions')
                     ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
                     ->where('role_has_permissions.role_id', $this->selectedRoleId)
@@ -220,36 +230,17 @@ class RoleWiseMenu extends Component
                     return [];
                 }
 
-                // Direct permissions
-                $directPerms = DB::table('model_has_permissions')
+                // For a User: Query ONLY direct permissions assigned to this specific user in model_has_permissions!
+                // (Users only have access to permissions actually granted to them, not implicitly all role permissions)
+                $query = DB::table('model_has_permissions')
                     ->join('permissions', 'permissions.id', '=', 'model_has_permissions.permission_id')
-                    ->where('model_has_permissions.model_id', $this->selectedUserId)
-                    ->pluck('permissions.name')
-                    ->toArray();
+                    ->where('model_has_permissions.model_id', $this->selectedUserId);
 
-                // Mapped roles
-                $roleIdsFromMapping = UserRoleSchemeOfficeMapping::where('user_id', $this->selectedUserId)
-                    ->where('is_active', 1)
-                    ->pluck('role_id')
-                    ->toArray();
-
-                $spatieRoleIds = DB::table('model_has_roles')
-                    ->where('model_id', $this->selectedUserId)
-                    ->pluck('role_id')
-                    ->toArray();
-
-                $allRoleIds = array_unique(array_merge($roleIdsFromMapping, $spatieRoleIds));
-
-                $rolePerms = [];
-                if (!empty($allRoleIds)) {
-                    $rolePerms = DB::table('role_has_permissions')
-                        ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
-                        ->whereIn('role_has_permissions.role_id', $allRoleIds)
-                        ->pluck('permissions.name')
-                        ->toArray();
+                if ($this->selectedSchemeId) {
+                    $query->where('model_has_permissions.scheme_id', (int) $this->selectedSchemeId);
                 }
 
-                return collect(array_merge($directPerms, $rolePerms))
+                return $query->pluck('permissions.name')
                     ->map(fn($p) => strtolower(trim($p)))
                     ->unique()
                     ->values()
@@ -475,10 +466,27 @@ class RoleWiseMenu extends Component
             $users = $usersQuery->where('is_active', 1)->orderBy('name')->take(25)->get();
 
             // Selected User details
-            $selectedUser = $this->selectedUserId ? User::with(['mappedRoles', 'mappedPermissions'])->find($this->selectedUserId) : null;
+            $selectedUser = null;
+            $userMappings = collect();
+            $userSchemes = collect();
+
+            if ($this->selectedUserId) {
+                $selectedUser = User::with(['mappedRoles', 'mappedPermissions'])->find($this->selectedUserId);
+                $userMappings = UserRoleSchemeOfficeMapping::where('user_id', $this->selectedUserId)
+                    ->where('is_active', 1)
+                    ->with(['Role', 'Scheme', 'Office'])
+                    ->get();
+
+                $schemeIds = $userMappings->pluck('scheme_id')->filter()->unique()->toArray();
+                if (!empty($schemeIds)) {
+                    $userSchemes = Scheme::whereIn('id', $schemeIds)->get();
+                }
+            }
         } catch (\Throwable $e) {
             $users = collect();
             $selectedUser = null;
+            $userMappings = collect();
+            $userSchemes = collect();
         }
 
         return view('livewire.admin-mgmt.role-wise-menu', [
@@ -486,6 +494,8 @@ class RoleWiseMenu extends Component
             'selectedRole' => $selectedRole,
             'users' => $users,
             'selectedUser' => $selectedUser,
+            'userMappings' => $userMappings,
+            'userSchemes' => $userSchemes,
             'menuTree' => $this->processedMenuTree,
             'stats' => $this->summaryStats,
             'grantedPermissions' => $this->getGrantedPermissions(),
