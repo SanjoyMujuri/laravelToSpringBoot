@@ -153,7 +153,7 @@
                                             <div class="flex items-center justify-between text-[10px] mt-0.5 gap-1">
                                                 <div class="flex items-center gap-1.5 min-w-0">
                                                     <span class="font-bold truncate {{ str_contains(strtolower($sidebarRes['status']), 'approve') ? 'text-green-600' : 'text-orange-500' }}">{{ $sidebarRes['status'] }}</span>
-                                                    @if(str_contains(strtolower($sidebarRes['status']), 'approve') && !empty($sidebarRes['aadhaar']))
+                                                    @if(str_contains(strtolower($sidebarRes['status']), 'approve') && !empty($sidebarRes['aadhaar']) && \App\Helpers\WorkFlowPermissionHelper::canSpecialPermissionAccess())
                                                     <button type="button"
                                                         wire:click.stop="openTrackModal('{{ $sidebarRes['aadhaar'] }}', '{{ addslashes($sidebarRes['name']) }}', '{{ $sidebarRes['created_by_dist_code'] ?? $sidebarRes['lgd_district_code'] ?? $selectedDistrict }}')"
                                                         wire:loading.attr="disabled"
@@ -689,7 +689,9 @@
                                                 <p class="text-xs font-semibold mt-1">
                                                     @if(isset($trackResult['is_sent']) && $trackResult['is_sent'])
                                                     <span class="text-emerald-900 font-extrabold inline-flex items-center gap-1.5">
-                                                        <svg class="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                                        <svg class="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                                                        </svg>
                                                         Sent for payment
                                                         @if(!empty($trackResult['sendDate']))
                                                         <span class="text-emerald-700 font-mono text-[11px]">({{ date('d M Y', strtotime($trackResult['sendDate'])) }})</span>
@@ -785,7 +787,9 @@
                                         @if(isset($trackResult['is_sent']) && $trackResult['is_sent'])
                                         <div class="flex items-center justify-between mt-1 gap-2 flex-wrap">
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black bg-emerald-100 text-emerald-800">
-                                                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                                </svg>
                                                 Sent for Payment
                                             </span>
                                             @if(!empty($trackResult['sendDate']))
