@@ -201,30 +201,28 @@
                                     </td>
                                     <td class="px-6 py-4 text-center whitespace-nowrap">
                                         @php
-                                        $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
-                                        $dotClass = 'bg-blue-500';
-                                        $label = $result['status_label'] ?? '';
+                                         $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                         $dotClass = 'bg-blue-500';
+                                         $label = $result['status_label'] ?? '';
+                                         $lower = strtolower((string)$label);
 
-                                        if (str_contains($label, 'Further Verification') || str_contains($label, 'Further verified')) {
-                                            $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
-                                            $dotClass = 'bg-amber-500';
-                                        } elseif ($label === 'Bank Validation Failed') {
-                                            $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                            $dotClass = 'bg-rose-500';
-                                        } elseif ($label === 'Approved For Payment') {
-                                            $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
-                                            $dotClass = 'bg-emerald-500';
-                                        } elseif (str_contains($label, 'Under Process')) {
-                                            $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
-                                            $dotClass = 'bg-blue-500';
-                                        } elseif (str_contains($label, 'Rejected')) {
-                                            $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
-                                            $dotClass = 'bg-rose-500';
-                                        } elseif (str_contains(strtolower($label), 'not applying') || str_contains(strtolower($label), 'not applied')) {
-                                            $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
-                                            $dotClass = 'bg-slate-400';
-                                        }
-                                        @endphp
+                                         if (str_contains($lower, 'rejected') || str_contains($lower, 'bank validation faliure') || str_contains($lower, 'bank validation failure') || str_contains($lower, 'held') || str_contains($lower, 'exclusion')) {
+                                             $statusClass = 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800';
+                                             $dotClass = 'bg-rose-500';
+                                         } elseif (str_contains($lower, 'approve') || str_contains($lower, 'accepted')) {
+                                             $statusClass = 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+                                             $dotClass = 'bg-emerald-500';
+                                         } elseif (str_contains($lower, 'revert') || str_contains($lower, 'further verification') || str_contains($lower, 'further verified') || str_contains($lower, 'enquiry')) {
+                                             $statusClass = 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
+                                             $dotClass = 'bg-amber-500';
+                                         } elseif (str_contains($lower, 'not applying') || str_contains($lower, 'not applied')) {
+                                             $statusClass = 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                             $dotClass = 'bg-slate-400';
+                                         } elseif (str_contains($lower, 'under process') || str_contains($lower, 'process')) {
+                                             $statusClass = 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+                                             $dotClass = 'bg-blue-500';
+                                         }
+                                         @endphp
                                         <div class="flex flex-col items-center gap-1.5">
                                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm {{ $statusClass }}">
                                                 <span class="w-1.5 h-1.5 rounded-full {{ $dotClass }} animate-pulse"></span>
@@ -234,6 +232,7 @@
                                                 @endif
                                             </span>
 
+                                            @if(\App\Helpers\WorkFlowPermissionHelper::canSpecialPermissionAccess())
                                             <button type="button"
                                                 wire:click="openPaymentModal({{ $index }})"
                                                 wire:loading.attr="disabled"
@@ -243,6 +242,7 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                 </svg>
                                             </button>
+                                            @endif
 
                                             @if($result['show_correction_btn'] ?? false)
                                                 <button type="button"

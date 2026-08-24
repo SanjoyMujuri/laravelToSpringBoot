@@ -61,21 +61,21 @@
                         <th
                             class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-blue-700 text-white border-blue-800">
                             <div class="flex flex-col items-center gap-1">
-                                Total Sent
+                                Sent For Payment
                             </div>
                         </th>
 
                         <th
                             class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-emerald-800 text-white border-emerald-900">
                             <div class="flex flex-col items-center gap-1">
-                                Payment Success
+                                Payment Successfully
                             </div>
                         </th>
 
                         <th
                             class="px-4 py-3 text-center whitespace-nowrap border text-xs font-bold bg-red-800 text-white border-red-900">
                             <div class="flex flex-col items-center gap-1">
-                                Payment Not Success
+                                Payment Not Successfully
                             </div>
                         </th>
                     </tr>
@@ -118,7 +118,7 @@
                         <td class="px-3 py-2.5 text-center border border-blue-200"></td>
 
                         <td class="px-3 py-2.5 text-left text-xs font-extrabold text-gray-800 border border-blue-200">
-                            Grand Total:
+                            Total:
                         </td>
 
                         <td class="px-3 py-2.5 text-center text-sm font-extrabold border border-blue-200 text-blue-900">
