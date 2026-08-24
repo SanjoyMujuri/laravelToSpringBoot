@@ -141,28 +141,22 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-750">
                         @forelse($beneficiaries as $index => $row)
-                            @php
-                                $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
-                                $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
-                                $statusDesc = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_response ?? 'N/A';
-                                $isSuccess = in_array((string)$row->payment_response, ['0', '00']);
-                            @endphp
                             <tr class="hover:bg-slate-50/50 dark:hover:bg-gray-750/30 transition-colors duration-150">
                                 <td class="px-6 py-4.5 whitespace-nowrap text-slate-500 dark:text-gray-400 font-mono text-xs">
                                     {{ ($beneficiaries->currentPage() - 1) * $beneficiaries->perPage() + $index + 1 }}
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap font-mono text-xs font-bold text-indigo-700 dark:text-indigo-300">
-                                    {{ $row->app_serial ?? 'N/A' }}
+                                    {{ ($row->lgd_district_code && $row->app_serial) ? ($row->lgd_district_code . $row->app_serial) : ($row->app_serial ?? 'N/A') }}
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap">
                                     <div class="font-bold text-slate-800 dark:text-gray-200">{{ $row->member_name }}</div>
                                     <div class="text-xs text-slate-500 dark:text-gray-400 font-mono">Mob: {{ $row->mobile_no ?? 'N/A' }}</div>
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap text-xs text-slate-600 dark:text-gray-300 font-mono">
-                                    {{ $dob }}
+                                    {{ $row->formatted_dob }}
                                 </td>
                                 <td class="px-6 py-4.5 whitespace-nowrap text-xs text-slate-600 dark:text-gray-300">
-                                    <div><span class="font-bold text-[10px] text-slate-400 dark:text-slate-500 uppercase">Aadhaar:</span> <span class="font-mono">{{ $maskedAadhaar }}</span></div>
+                                    <div><span class="font-bold text-[10px] text-slate-400 dark:text-slate-500 uppercase">Aadhaar:</span> <span class="font-mono">{{ $row->masked_aadhaar }}</span></div>
                                     <div class="mt-0.5"><span class="font-bold text-[10px] text-slate-400 dark:text-slate-500 uppercase">EPIC:</span> <span class="font-mono">{{ $row->epic_no ?? 'N/A' }}</span></div>
                                 </td>
                                 <td class="px-6 py-4.5 text-xs text-slate-600 dark:text-gray-300 max-w-[200px] truncate" title="{{ $row->address ?? 'N/A' }}">
@@ -173,20 +167,20 @@
                                     <div class="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5">{{ $blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code }} • {{ $gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code }}</div>
                                 </td>
                                 <td class="px-6 py-4.5">
-                                    @if($isSuccess)
+                                    @if($row->is_success)
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-900/30">
                                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                            {{ $statusDesc }}
+                                            {{ $row->status_desc }}
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-100 dark:border-rose-900/30">
                                             <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                                            {{ $statusDesc }}
+                                            {{ $row->status_desc }}
                                         </span>
                                     @endif
-                                    @if(!empty($row->payment_remarks) && $row->payment_remarks !== 'N/A')
-                                        <div class="text-[11px] text-slate-500 dark:text-gray-400 mt-1 italic max-w-[200px] truncate" title="{{ $row->payment_remarks }}">
-                                            {{ $row->payment_remarks }}
+                                    @if(!empty($row->computed_remarks) && $row->computed_remarks !== 'N/A')
+                                        <div class="text-[11px] text-slate-500 dark:text-gray-400 mt-1 italic max-w-[200px] truncate" title="{{ $row->computed_remarks }}">
+                                            {{ $row->computed_remarks }}
                                         </div>
                                     @endif
                                 </td>

@@ -202,13 +202,14 @@ class AugustPaidBeneficiaryList extends Component
                 $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
                 $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
                 $statusDesc = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_response ?? 'N/A';
+                $remarksDesc = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_remarks ?? $row->payment_response ?? 'N/A';
                 $distName = $this->districtsMap[$row->lgd_district_code] ?? $row->lgd_district_code;
                 $blkName = $this->blocksMap[$row->lgd_block_mc_code] ?? $row->lgd_block_mc_code;
                 $gpName = $this->gpsMap[$row->lgd_gp_ward_code] ?? $row->lgd_gp_ward_code;
 
                 $exportData->push([
                     'sl_no' => $index + 1,
-                    'app_serial' => $row->app_serial ?? 'N/A',
+                    'app_serial' => ($row->lgd_district_code && $row->app_serial) ? ($row->lgd_district_code . $row->app_serial) : ($row->app_serial ?? 'N/A'),
                     'member_name' => $row->member_name,
                     'mobile_no' => $row->mobile_no ?? 'N/A',
                     'date_of_birth' => $dob,
@@ -219,7 +220,7 @@ class AugustPaidBeneficiaryList extends Component
                     'block' => $blkName,
                     'gp_ward' => $gpName,
                     'payment_status' => $statusDesc,
-                    'payment_remarks' => $row->payment_remarks ?? 'N/A'
+                    'payment_remarks' => $remarksDesc
                 ]);
             }
 
@@ -289,6 +290,16 @@ class AugustPaidBeneficiaryList extends Component
                 ->limit($this->perPage)
                 ->get();
 
+            $paymentStatuses = config('constants.payment_status_descriptions') ?? [];
+            $items->transform(function ($row) use ($paymentStatuses) {
+                $row->formatted_dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
+                $row->masked_aadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
+                $row->status_desc = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_response ?? 'N/A';
+                $row->is_success = in_array((string)$row->payment_response, ['0', '00']);
+                $row->computed_remarks = $paymentStatuses[(string)$row->payment_response] ?? $row->payment_remarks ?? $row->payment_response ?? 'N/A';
+                return $row;
+            });
+
             $beneficiaries = new LengthAwarePaginator(
                 $items,
                 $total,
@@ -300,7 +311,6 @@ class AugustPaidBeneficiaryList extends Component
 
         return view('livewire.mis-report.august-paid-beneficiary-list', [
             'beneficiaries' => $beneficiaries,
-            'paymentStatuses' => config('constants.payment_status_descriptions') ?? [],
         ]);
     }
 }
