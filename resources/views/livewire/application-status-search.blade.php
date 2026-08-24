@@ -435,7 +435,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg sm:text-xl font-black text-white flex items-center gap-2 tracking-tight drop-shadow-sm">
-                            Lot-Wise Approve Track
+                            Payment Track
                         </h3>
                         <div class="flex flex-wrap items-center gap-2 mt-1">
                             <span class="inline-flex items-center gap-1 bg-black/20 text-white/90 text-xs px-2.5 py-0.5 rounded-full font-medium backdrop-blur-sm">
@@ -465,7 +465,7 @@
             </div>
 
             <!-- Modal Month Selector & Controls -->
-            <div class="px-6 py-3.5 bg-gradient-to-r from-amber-50/70 via-orange-50/40 to-amber-50/70 border-b border-orange-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="px-6 py-3.5 bg-gradient-to-r from-amber-50/70 via-orange-50/40 to-amber-50/70 border-b border-orange-100 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="flex items-center gap-2">
                         <span class="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-600">
@@ -482,20 +482,22 @@
                         @endforeach
                     </select>
                 </div>
-
-                <div class="h-7 flex items-center">
-                    <div wire:loading wire:target="trackPaymentMonth, fetchTrackStatus, openTrackModal" class="flex items-center gap-2 text-xs font-bold text-orange-600 bg-orange-100/80 px-3 py-1 rounded-full border border-orange-200/80 animate-pulse">
-                        <svg class="animate-spin w-3.5 h-3.5 text-orange-600" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>Updating track status...</span>
-                    </div>
-                </div>
             </div>
 
             <!-- Modal Content Body -->
             <div class="p-5 sm:p-7 max-h-[75vh] min-h-[380px] overflow-y-auto space-y-6 bg-gray-50/50 relative">
+                <!-- Centered Loader Overlay when updating track status -->
+                <div wire:loading wire:target="trackPaymentMonth, fetchTrackStatus, openTrackModal" class="absolute inset-0 bg-white/75 backdrop-blur-xs z-50 flex items-center justify-center transition-all duration-200">
+                    <div class="relative flex items-center justify-center">
+                        <div class="w-16 h-16 rounded-full border-4 border-orange-200 border-t-orange-600 animate-spin shadow-md"></div>
+                        <div class="absolute w-9 h-9 rounded-xl bg-orange-500/10 border border-orange-200/80 flex items-center justify-center text-orange-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
                 @if($trackLoading)
                 <div class="py-20 text-center flex flex-col items-center justify-center space-y-4 min-h-[320px]">
                     <div class="relative flex items-center justify-center">
@@ -510,7 +512,7 @@
                     <p class="text-xs text-gray-500 max-w-sm">Querying zone databases & cross-check tables dynamically for Aadhaar <span class="font-mono text-orange-600 font-bold">{{ $trackAadhaar }}</span></p>
                 </div>
                 @elseif($trackResult)
-                <div wire:loading.class="opacity-50 pointer-events-none transition-opacity duration-200" wire:target="trackPaymentMonth">
+                <div>
                     @if($trackResult['applied'])
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
@@ -684,11 +686,19 @@
                                                     <h5 class="text-xs sm:text-sm font-extrabold text-emerald-950">Approved for Payment</h5>
                                                     <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">Approved</span>
                                                 </div>
-                                                <p class="text-xs text-emerald-800 font-semibold mt-1">
-                                                    @if(($trackPaymentMonth ?? '7') == '8' && isset($trackResult['is_sent']) && !$trackResult['is_sent'])
+                                                <p class="text-xs font-semibold mt-1">
+                                                    @if(isset($trackResult['is_sent']) && $trackResult['is_sent'])
+                                                    <span class="text-emerald-900 font-extrabold inline-flex items-center gap-1.5">
+                                                        <svg class="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                                        Sent for payment
+                                                        @if(!empty($trackResult['sendDate']))
+                                                        <span class="text-emerald-700 font-mono text-[11px]">({{ date('d M Y', strtotime($trackResult['sendDate'])) }})</span>
+                                                        @endif
+                                                    </span>
+                                                    @elseif(isset($trackResult['is_sent']) && !$trackResult['is_sent'])
                                                     <span class="text-amber-700 font-bold">Still not sent for payment</span>
                                                     @else
-                                                    Ready for {{ $trackResult['month_name'] ?? '' }} payment processing
+                                                    <span class="text-emerald-800 font-semibold">Ready for {{ $trackResult['month_name'] ?? '' }} payment processing</span>
                                                     @endif
                                                 </p>
                                             </div>
@@ -767,6 +777,32 @@
                                         @endif
                                     </div>
                                     @endif
+
+                                    <!-- Send Date & Payment Send Status Box -->
+                                    <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-100 sm:col-span-2">
+                                        <span class="block text-[10px] font-extrabold text-gray-400 uppercase">Payment Send Status</span>
+                                        @if(isset($trackResult['is_sent']) && $trackResult['is_sent'])
+                                        <div class="flex items-center justify-between mt-1 gap-2 flex-wrap">
+                                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black bg-emerald-100 text-emerald-800">
+                                                <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                                Sent for Payment
+                                            </span>
+                                            @if(!empty($trackResult['sendDate']))
+                                            <span class="text-xs font-bold text-emerald-900 font-mono">
+                                                {{ date('d-m-Y H:i', strtotime($trackResult['sendDate'])) !== '01-01-1970 00:00' ? date('d M Y, h:i A', strtotime($trackResult['sendDate'])) : $trackResult['sendDate'] }}
+                                            </span>
+                                            @endif
+                                        </div>
+                                        @elseif(isset($trackResult['is_sent']) && !$trackResult['is_sent'])
+                                        <span class="inline-block mt-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800">
+                                            Still not sent for payment
+                                        </span>
+                                        @else
+                                        <span class="inline-block mt-1 text-xs font-bold text-gray-700">
+                                            Ready for payment processing
+                                        </span>
+                                        @endif
+                                    </div>
                                 </div>
 
                                 @if(isset($trackResult['applicant_details']))
