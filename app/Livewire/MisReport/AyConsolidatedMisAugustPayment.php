@@ -456,9 +456,14 @@ class AyConsolidatedMisAugustPayment extends Component
             return [];
         }
 
-        $subIdInt  = (int) $subdistrictId;
-        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
-        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+        $subIdInt = (int) $subdistrictId;
+        if ($subIdInt) {
+            $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND created_by_local_body_code = ? AND lgd_block_mc_code IS NOT NULL";
+            $bindings  = [$lgdDistrictCode, $lgdDistrictCode, $subIdInt];
+        } else {
+            $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_block_mc_code IS NOT NULL";
+            $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+        }
 
         $stats   = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
         $allUlbs = $this->getJsMasterData('ulbs.js');
@@ -499,8 +504,8 @@ class AyConsolidatedMisAugustPayment extends Component
         }
 
         $blockIdInt = (int) $blockId;
-        $whereCond  = "(lgd_district_code = ? OR created_by_dist_code = ?) AND (lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
-        $bindings   = [$lgdDistrictCode, $lgdDistrictCode, $blockIdInt, $blockIdInt];
+        $whereCond  = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL";
+        $bindings   = [$lgdDistrictCode, $lgdDistrictCode, $blockIdInt];
 
         $stats  = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
         $allGps = $this->getJsMasterData('gps.js');
@@ -529,8 +534,8 @@ class AyConsolidatedMisAugustPayment extends Component
         }
 
         $muniIdInt = (int) $municipalityId;
-        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND (lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
-        $bindings  = [$lgdDistrictCode, $lgdDistrictCode, $muniIdInt, $muniIdInt];
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL";
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode, $muniIdInt];
 
         $stats    = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
         $allWards = $this->getJsMasterData('ulb_wards.js');
