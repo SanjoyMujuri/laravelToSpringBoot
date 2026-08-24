@@ -7,21 +7,28 @@ use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 
+use Maatwebsite\Excel\Concerns\WithProperties;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 
-class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNullComparison, WithStyles
+class DynamicTableExport extends DefaultValueBinder implements FromCollection, WithHeadings, WithStrictNullComparison, WithStyles, WithProperties, WithCustomValueBinder
 {
     protected $data;
     protected $headings;
     protected $wrapColumns;
+    protected $properties;
 
-    public function __construct(Collection $data, array $headings, array $wrapColumns = [])
+    public function __construct(Collection $data, array $headings, array $wrapColumns = [], array $properties = [])
     {
         $this->data = $data;
         $this->headings = $headings;
         $this->wrapColumns = $wrapColumns;
+        $this->properties = $properties;
     }
 
     public function collection(): Collection
@@ -96,6 +103,22 @@ class DynamicTableExport implements FromCollection, WithHeadings, WithStrictNull
         $sheet->getStyle("A{$startRow}:{$highestColumn}{$highestRow}")
             ->getNumberFormat()
             ->setFormatCode(\PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_TEXT);
+    }
+
+    public function properties(): array
+    {
+        return $this->properties ?: [
+            'creator' => 'Annapurna Yojana App'
+        ];
+    }
+
+    public function bindValue(Cell $cell, $value)
+    {
+        if (is_string($value) && is_numeric($value) && strlen($value) > 8) {
+            $cell->setValueExplicit($value, DataType::TYPE_STRING);
+            return true;
+        }
+        return parent::bindValue($cell, $value);
     }
 
     private function getColumnLetter($index)
