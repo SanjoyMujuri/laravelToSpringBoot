@@ -8,11 +8,12 @@ use App\Models\Role;
 use App\Models\Scheme;
 use App\Models\User;
 use App\Models\UserRoleSchemeOfficeMapping;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class RoleWiseMenu extends Component
 {
+    public string $connRead = 'psql_conRead';
+
     public string $mode = 'role'; // 'role' or 'user'
     public ?int $selectedRoleId = null;
     public ?int $selectedUserId = null;
@@ -116,6 +117,22 @@ class RoleWiseMenu extends Component
         'canGrievanceClaimMis' => ['grievance-claim-mis'],
     ];
 
+    /**
+     * Get the database connection to use for read operations
+     */
+    protected function getReadConnection(): string
+    {
+        try {
+            if (config()->has("database.connections.{$this->connRead}")) {
+                return $this->connRead;
+            }
+        } catch (\Throwable $e) {
+            // Fallback to default
+        }
+
+        return config('database.default', 'pgsql');
+    }
+
     public function mount(?int $roleId = null, ?int $userId = null): void
     {
         try {
@@ -126,7 +143,7 @@ class RoleWiseMenu extends Component
                 $this->mode = 'user';
                 $this->selectedUserId = $userId;
             } else {
-                $firstRole = Role::orderBy('name')->first();
+                $firstRole = Role::on($this->getReadConnection())->orderBy('name')->first();
                 if ($firstRole) {
                     $this->selectedRoleId = $firstRole->id;
                 }
@@ -146,12 +163,12 @@ class RoleWiseMenu extends Component
 
         try {
             if ($mode === 'role' && !$this->selectedRoleId) {
-                $firstRole = Role::orderBy('name')->first();
+                $firstRole = Role::on($this->getReadConnection())->orderBy('name')->first();
                 if ($firstRole) {
                     $this->selectedRoleId = $firstRole->id;
                 }
             } elseif ($mode === 'user' && !$this->selectedUserId) {
-                $firstUser = User::where('is_active', 1)->first();
+                $firstUser = User::on($this->getReadConnection())->where('is_active', 1)->first();
                 if ($firstUser) {
                     $this->selectedUserId = $firstUser->id;
                 }
@@ -204,21 +221,28 @@ class RoleWiseMenu extends Component
     }
 
     /**
-     * Get assigned active permission names for current role or user
+     * Get assigned active permission names for current role or user via Models on psql_conRead
      */
     protected function getGrantedPermissions(): array
     {
         try {
+            $connection = $this->getReadConnection();
+
             if ($this->mode === 'role') {
                 if (!$this->selectedRoleId) {
                     return [];
                 }
 
-                // For a Role: Get all permissions attached to that role in role_has_permissions
-                return DB::table('role_has_permissions')
-                    ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
-                    ->where('role_has_permissions.role_id', $this->selectedRoleId)
-                    ->pluck('permissions.name')
+                $role = Role::on($connection)
+                    ->with('mappedPermissions')
+                    ->find($this->selectedRoleId);
+
+                if (!$role) {
+                    return [];
+                }
+
+                return $role->mappedPermissions
+                    ->pluck('name')
                     ->map(fn($p) => strtolower(trim($p)))
                     ->unique()
                     ->values()
@@ -230,17 +254,23 @@ class RoleWiseMenu extends Component
                     return [];
                 }
 
-                // For a User: Query ONLY direct permissions assigned to this specific user in model_has_permissions!
-                // (Users only have access to permissions actually granted to them, not implicitly all role permissions)
-                $query = DB::table('model_has_permissions')
-                    ->join('permissions', 'permissions.id', '=', 'model_has_permissions.permission_id')
-                    ->where('model_has_permissions.model_id', $this->selectedUserId);
+                // Query user direct permissions via User model on psql_conRead
+                $user = User::on($connection)
+                    ->with([
+                        'mappedPermissions' => function ($q) {
+                            if ($this->selectedSchemeId) {
+                                $q->wherePivot('scheme_id', (int) $this->selectedSchemeId);
+                            }
+                        }
+                    ])
+                    ->find($this->selectedUserId);
 
-                if ($this->selectedSchemeId) {
-                    $query->where('model_has_permissions.scheme_id', (int) $this->selectedSchemeId);
+                if (!$user) {
+                    return [];
                 }
 
-                return $query->pluck('permissions.name')
+                return $user->mappedPermissions
+                    ->pluck('name')
                     ->map(fn($p) => strtolower(trim($p)))
                     ->unique()
                     ->values()
@@ -433,9 +463,11 @@ class RoleWiseMenu extends Component
 
     public function render()
     {
+        $connection = $this->getReadConnection();
+
         try {
-            // Roles list
-            $rolesQuery = Role::query()
+            // Roles list using Role model on psql_conRead
+            $rolesQuery = Role::on($connection)
                 ->withCount('mappedPermissions');
 
             if (!empty($this->roleSearch)) {
@@ -443,16 +475,18 @@ class RoleWiseMenu extends Component
             }
             $roles = $rolesQuery->orderBy('name')->get();
 
-            // Selected Role details
-            $selectedRole = $this->selectedRoleId ? Role::with('mappedPermissions')->find($this->selectedRoleId) : null;
+            // Selected Role details via Role model on psql_conRead
+            $selectedRole = $this->selectedRoleId
+                ? Role::on($connection)->with('mappedPermissions')->find($this->selectedRoleId)
+                : null;
         } catch (\Throwable $e) {
             $roles = collect();
             $selectedRole = null;
         }
 
         try {
-            // Users list with search
-            $usersQuery = User::query()
+            // Users list using User model on psql_conRead
+            $usersQuery = User::on($connection)
                 ->with(['mappedRoles', 'mappedPermissions']);
 
             if (!empty($this->userSearch)) {
@@ -465,21 +499,25 @@ class RoleWiseMenu extends Component
             }
             $users = $usersQuery->where('is_active', 1)->orderBy('name')->take(25)->get();
 
-            // Selected User details
+            // Selected User details via User model on psql_conRead
             $selectedUser = null;
             $userMappings = collect();
             $userSchemes = collect();
 
             if ($this->selectedUserId) {
-                $selectedUser = User::with(['mappedRoles', 'mappedPermissions'])->find($this->selectedUserId);
-                $userMappings = UserRoleSchemeOfficeMapping::where('user_id', $this->selectedUserId)
+                $selectedUser = User::on($connection)
+                    ->with(['mappedRoles', 'mappedPermissions'])
+                    ->find($this->selectedUserId);
+
+                $userMappings = UserRoleSchemeOfficeMapping::on($connection)
+                    ->where('user_id', $this->selectedUserId)
                     ->where('is_active', 1)
                     ->with(['Role', 'Scheme', 'Office'])
                     ->get();
 
                 $schemeIds = $userMappings->pluck('scheme_id')->filter()->unique()->toArray();
                 if (!empty($schemeIds)) {
-                    $userSchemes = Scheme::whereIn('id', $schemeIds)->get();
+                    $userSchemes = Scheme::on($connection)->whereIn('id', $schemeIds)->get();
                 }
             }
         } catch (\Throwable $e) {
