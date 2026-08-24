@@ -338,6 +338,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('view-gp-ward-wise-beneficiary-report', $schemeId);
     }
+    public static function canViewAugustPaidBeneficiaryList($schemeId = null): bool
+    {
+        return self::hasPermission('view-august-paid-beneficiary-list', $schemeId);
+    }
     public static function canLotTrack($schemeId = null): bool
     {
         return self::hasPermission('lot-track', $schemeId);

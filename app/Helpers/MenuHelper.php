@@ -376,6 +376,12 @@ class MenuHelper
                 'permission' => 'canViewGpWardWiseBeneficiaryReport',
             ],
             [
+                'label' => 'Auguest Paid beneficiary List',
+                'icon' => $icons['applied_users'],
+                'route' => 'august-paid-beneficiary-list',
+                'permission' => 'canViewAugustPaidBeneficiaryList',
+            ],
+            [
                 'label' => 'Rejected Applications List',
                 'icon' => $icons['reject_x'],
                 'route' => 'gp-ward-wise-reject-report',
