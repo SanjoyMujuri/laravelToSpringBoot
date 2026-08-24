@@ -313,10 +313,10 @@ class GrievanceClaimApprovalList extends Component
 
             $this->dispatch('toastr', [
                 'type' => 'success',
-                'message' => "Grievance Record marked as {$statusText}."
+                'message' => "Objection Record marked as {$statusText}."
             ]);
         } catch (\Throwable $e) {
-            Log::error("Failed updating grievance status: " . $e->getMessage());
+            Log::error("Failed updating Objection status: " . $e->getMessage());
             $this->dispatch('toastr', [
                 'type' => 'error',
                 'message' => 'Failed to update status: ' . $e->getMessage()

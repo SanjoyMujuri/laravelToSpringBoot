@@ -17,7 +17,7 @@
                 </div>
                 <div>
                     <h2 class="text-lg font-extrabold text-white tracking-wide flex items-center gap-2 drop-shadow-sm">
-                        Grievance & Claim List
+                        Objection & Claim List
                     </h2>
                 </div>
             </div>
@@ -38,7 +38,7 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
-                        <span>Grievances List</span>
+                        <span>Objections List</span>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $activeTab === 'grievance' ? 'bg-orange-950/40 text-white' : 'bg-slate-700 text-slate-200' }}">
                             {{ isset($grievancesCount) ? $grievancesCount : ($grievances instanceof \Illuminate\Pagination\LengthAwarePaginator ? $grievances->total() : count($grievances)) }}
                         </span>
@@ -112,11 +112,11 @@
                     <thead class="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
                         <tr>
                             <th class="px-4 py-3.5">Sl. No.</th>
-                            <th class="px-4 py-3.5">Grievance Ref No</th>
+                            <th class="px-4 py-3.5">Objection Ref No</th>
                             <th class="px-4 py-3.5">Objector Details</th>
                             <th class="px-4 py-3.5">Target Beneficiary</th>
                             <th class="px-4 py-3.5">Beneficiary Address</th>
-                            <th class="px-4 py-3.5">Grievance Submitted On</th>
+                            <th class="px-4 py-3.5">Objection Submitted On</th>
                             <th class="px-4 py-3.5 text-center">Action</th>
                         </tr>
                     </thead>
@@ -206,8 +206,8 @@
                 <svg class="w-12 h-12 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <p class="text-sm font-bold text-gray-600 dark:text-gray-300">No Grievance Submissions Found</p>
-                <p class="text-xs text-gray-400 mt-1">No submitted grievance records found matching your filter.</p>
+                <p class="text-sm font-bold text-gray-600 dark:text-gray-300">No Objection Submissions Found</p>
+                <p class="text-xs text-gray-400 mt-1">No submitted objection records found matching your filter.</p>
             </div>
             @endif
             @else
@@ -362,7 +362,7 @@
                         <div><span class="text-gray-500 block">Father Name:</span><strong class="text-gray-900 dark:text-white">{{ $selected_record['father_name'] ?? 'N/A' }}</strong></div>
                         <div><span class="text-gray-500 block">Target Beneficiary:</span><strong class="text-gray-900 dark:text-white">{{ $selected_record['applicant_name'] ?? 'N/A' }}</strong></div>
                         <div><span class="text-gray-500 block">Application ID:</span><strong class="text-gray-900 dark:text-white font-mono">{{ isset($selected_record['app_serial']) ? (str_pad($selected_record['lgd_district_code'] ?? $selected_district, 3, '0', STR_PAD_LEFT) . $selected_record['app_serial']) : 'N/A' }}</strong></div>
-                        <div><span class="text-gray-500 block">Grievance Reason:</span><strong class="text-amber-600 dark:text-amber-400 font-bold">{{ $selected_record['resolved_reason_name'] ?? 'N/A' }}</strong></div>
+                        <div><span class="text-gray-500 block">Objection Reason:</span><strong class="text-amber-600 dark:text-amber-400 font-bold">{{ $selected_record['resolved_reason_name'] ?? 'N/A' }}</strong></div>
 
                         {{-- Location & Address Section --}}
                         <div class="col-span-2 bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-200 dark:border-gray-700 space-y-1">

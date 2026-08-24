@@ -578,31 +578,31 @@ class MenuHelper
                 ],
             ],
             [
-                'label' => 'Grievance & Claim Management',
+                'label' => 'Objections & Claim Management',
                 'key' => 'GrievanceClaimManagement',
                 'icon' => $icons['form_doc'],
                 'permission' => 'canGrievanceClaimManagement',
                 'children' => [
                     [
-                        'label' => 'Grievance / Claim',
+                        'label' => 'Objection / Claim',
                         'route' => 'grievance-claim-track',
                         'permission' => 'canGrievanceClaimTrack',
                         'icon' => $icons['child_doc'],
                     ],
                     [
-                        'label' => 'Grievance & Claim List',
+                        'label' => 'Objection & Claim List',
                         'route' => 'grievance-claim-processing',
                         'permission' => 'canGrievanceClaimProcessing',
                         'icon' => $icons['child_pending'],
                     ],
                     [
-                        'label' => 'Grievance & Claim List',
+                        'label' => 'Objection & Claim List',
                         'route' => 'grievance-claim-approval',
                         'permission' => 'canGrievanceClaimApproval',
                         'icon' => $icons['child_check'],
                     ],
                     [
-                        'label' => 'Grievance & Claim MIS',
+                        'label' => 'Objection & Claim MIS',
                         'route' => 'grievance-claim-mis',
                         'permission' => 'canGrievanceClaimMis',
                         'icon' => $icons['report_chart'],
