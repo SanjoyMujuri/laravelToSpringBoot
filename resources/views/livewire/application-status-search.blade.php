@@ -778,7 +778,8 @@
                                     </div>
                                     @endif
 
-                                    <!-- Send Date & Payment Send Status Box -->
+                                    @if(($trackPaymentMonth ?? '7') != '7')
+                                    <!-- Send Date & Payment Send Status Box (Hidden for July) -->
                                     <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-100 sm:col-span-2">
                                         <span class="block text-[10px] font-extrabold text-gray-400 uppercase">Payment Send Status</span>
                                         @if(isset($trackResult['is_sent']) && $trackResult['is_sent'])
@@ -803,6 +804,7 @@
                                         </span>
                                         @endif
                                     </div>
+                                    @endif
                                 </div>
 
                                 @if(isset($trackResult['applicant_details']))

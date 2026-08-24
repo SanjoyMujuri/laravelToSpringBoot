@@ -772,7 +772,7 @@ class ApplicationStatusSearch extends Component
             $this->trackResult = [
                 'status' => 'Not Applied',
                 'month_name' => $monthName,
-                'message' => "No tracking data found for Aadhaar in {$monthName}.",
+                'message' => "No tracking data or payment records available for {$monthName}.",
                 'applied' => false,
                 'eligible' => false,
                 'lot_created' => false,
