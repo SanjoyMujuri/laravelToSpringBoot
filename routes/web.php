@@ -400,6 +400,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/ay-consolidated-status-report', 'consolidatedStatusIndex')->middleware('permission.redirect:canConsolidationSumarizedStatusMisReport')->name('ay-consolidated-status-report');
         Route::get('/ay-consolidated-mis-july', 'consolidatedMisJulyIndex')->middleware('permission.redirect:canAyConsolidatedMisJuly')->name('ay-consolidated-mis-july');
         Route::get('/ay-detailed-status-mis-report', 'detailedStatusIndex')->name('ay-detailed-status-mis-report');
+        Route::get('/ay-consolidated-mis-august', 'consolidatedMisAugustIndex')->middleware('permission.redirect:canAyConsolidatedMisAugust')->name('ay-consolidated-mis-august');
     });
 
     Route::controller(AdminController::class)->group(function () {

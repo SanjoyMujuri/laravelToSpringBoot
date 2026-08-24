@@ -512,6 +512,10 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-consolidated-mis-july', $schemeId);
     }
+    public static function canAyConsolidatedMisAugust($schemeId = null): bool
+    {
+        return self::hasPermission('ay-consolidated-mis-august', $schemeId);
+    }
     public static function canConsolidationSumarizedStatusMisReport($schemeId = null): bool
     {
         return self::hasPermission('consolidation-summarized-status-mis-report', $schemeId);

@@ -515,6 +515,13 @@ class MenuHelper
                         'icon' => $icons['levelcode_icon'],
                         'level_code' => 907,
                     ],
+                    [
+                        'label' => 'AY August Lot Consolidated MIS',
+                        'route' => 'ay-consolidated-mis-august',
+                        'permission' => 'canAyConsolidatedMisAugust',
+                        'icon' => $icons['levelcode_icon'],
+                        'level_code' => 908,
+                    ],
                 ],
             ],
             [
