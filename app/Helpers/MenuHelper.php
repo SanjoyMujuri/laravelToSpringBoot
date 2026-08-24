@@ -516,9 +516,9 @@ class MenuHelper
                         'level_code' => 907,
                     ],
                     [
-                        'label' => 'AY August Lot Consolidated MIS',
-                        'route' => 'ay-consolidated-mis-august',
-                        'permission' => 'canAyConsolidatedMisAugust',
+                        'label' => 'AY August Payment Consolidated MIS',
+                        'route' => 'ay-consolidated-mis-august-payment',
+                        'permission' => 'canAyConsolidatedMisAugustPayment',
                         'icon' => $icons['levelcode_icon'],
                         'level_code' => 908,
                     ],

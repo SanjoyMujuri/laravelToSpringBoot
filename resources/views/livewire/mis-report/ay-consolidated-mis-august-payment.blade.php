@@ -45,7 +45,7 @@
 
         {{-- Table --}}
         <div class="overflow-x-auto">
-            <table class="min-w-full text-sm border-collapse" id="ay-consolidated-mis-august-table">
+            <table class="min-w-full text-sm border-collapse" id="ay-consolidated-mis-august-payment-table">
                 <thead>
                     <tr>
                         <th

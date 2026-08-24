@@ -13,7 +13,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 
-class AyConsolidatedMisAugust extends Component
+class AyConsolidatedMisAugustPayment extends Component
 {
     public string $connRead = 'psql_conRead';
     public string $tableName = 'cross_check.apy_data_prep_07082026_1526';
@@ -117,7 +117,7 @@ class AyConsolidatedMisAugust extends Component
         $this->showReport = true;
         $this->reportGeneratedAt = now()->format('l jS F Y h:i:s A');
 
-        $prefix = config('jblbConf.headLine', 'Annapurna Bhandar') . ' August Consolidated MIS';
+        $prefix = config('jblbConf.headLine', 'Annapurna Bhandar') . ' August Payment Consolidated MIS';
         $districtModel = $this->resolveDistrictModel();
         $lgdDistrictCode = $districtModel ? (int) $districtModel->lgd_code : null;
         $districtIdNum = $districtModel ? (int) $districtModel->id : null;
@@ -184,7 +184,7 @@ class AyConsolidatedMisAugust extends Component
             }
             return $dist;
         } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugust resolveDistrictModel: ' . $e->getMessage());
+            Log::error('AyConsolidatedMisAugustPayment resolveDistrictModel: ' . $e->getMessage());
             return null;
         }
     }
@@ -224,7 +224,7 @@ class AyConsolidatedMisAugust extends Component
                 ];
             }
         } catch (\Throwable $e) {
-            Log::error("AyConsolidatedMisAugust fetchStats [{$groupCol}]: " . $e->getMessage());
+            Log::error("AyConsolidatedMisAugustPayment fetchStats [{$groupCol}]: " . $e->getMessage());
         }
 
         return $stats;
@@ -350,7 +350,7 @@ class AyConsolidatedMisAugust extends Component
                 [(int) $subdivisionId]
             );
         } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugust Municipality locations: ' . $e->getMessage());
+            Log::error('AyConsolidatedMisAugustPayment Municipality locations: ' . $e->getMessage());
         }
 
         return $this->mergeStats($locations, $stats);
@@ -372,7 +372,7 @@ class AyConsolidatedMisAugust extends Component
                 [(int) $blockId]
             );
         } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugust GP locations: ' . $e->getMessage());
+            Log::error('AyConsolidatedMisAugustPayment GP locations: ' . $e->getMessage());
         }
 
         return $this->mergeStats($locations, $stats);
@@ -394,7 +394,7 @@ class AyConsolidatedMisAugust extends Component
                 [(int) $municipalityId]
             );
         } catch (\Throwable $e) {
-            Log::error('AyConsolidatedMisAugust Ward locations: ' . $e->getMessage());
+            Log::error('AyConsolidatedMisAugustPayment Ward locations: ' . $e->getMessage());
         }
 
         return $this->mergeStats($locations, $stats);
@@ -442,7 +442,7 @@ class AyConsolidatedMisAugust extends Component
         $loc = $this->getLocationLabel();
 
         $headings = [
-            ['AY August Lot Consolidated MIS Report — ' . $loc . ' Wise'],
+            ['AY August Payment Consolidated MIS Report — ' . $loc . ' Wise'],
             ['Generated At: ' . now()->format('d-m-Y H:i:s')],
             [
                 'Sl. No.',
@@ -474,7 +474,7 @@ class AyConsolidatedMisAugust extends Component
             ]);
         }
 
-        $filename = 'ay_consolidated_mis_august_'
+        $filename = 'ay_consolidated_mis_august_payment_'
             . strtolower(str_replace([' ', '/'], '_', $loc))
             . '_' . now()->format('Ymd_His') . '.xlsx';
 
@@ -483,7 +483,7 @@ class AyConsolidatedMisAugust extends Component
 
     public function render()
     {
-        return view('livewire.mis-report.ay-consolidated-mis-august', [
+        return view('livewire.mis-report.ay-consolidated-mis-august-payment', [
             'locationLabel' => $this->getLocationLabel(),
         ]);
     }

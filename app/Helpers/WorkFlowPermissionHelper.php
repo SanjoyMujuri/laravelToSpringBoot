@@ -478,7 +478,7 @@ class WorkFlowPermissionHelper
     }
     public static function canAnyAyStatusConsolidatedMisMenu($schemeId = null): bool
     {
-        return self::canAyStatusConsolidatedMisEnquiry($schemeId) || self::canAyStatusConsolidatedMisVerifier($schemeId) || self::canAyStatusConsolidatedMisApprover($schemeId) || self::canAyJksPfeConsolidatedMis($schemeId);
+        return self::canAyStatusConsolidatedMisEnquiry($schemeId) || self::canAyStatusConsolidatedMisVerifier($schemeId) || self::canAyStatusConsolidatedMisApprover($schemeId) || self::canAyJksPfeConsolidatedMis($schemeId) || self::canAyConsolidatedMisAugustPayment($schemeId);
     }
     public static function canApplicantStatusCheck($schemeId = null): bool
     {
@@ -512,9 +512,9 @@ class WorkFlowPermissionHelper
     {
         return self::hasPermission('ay-consolidated-mis-july', $schemeId);
     }
-    public static function canAyConsolidatedMisAugust($schemeId = null): bool
+    public static function canAyConsolidatedMisAugustPayment($schemeId = null): bool
     {
-        return self::hasPermission('ay-consolidated-mis-august', $schemeId);
+        return self::hasPermission('ay-consolidated-mis-august-payment', $schemeId);
     }
     public static function canConsolidationSumarizedStatusMisReport($schemeId = null): bool
     {
