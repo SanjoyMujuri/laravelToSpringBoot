@@ -697,9 +697,13 @@ class TrackGrievanceClaim extends Component
                 ['id' => 2, 'name' => 'Application is not aged between 25 to 60 years'],
                 ['id' => 3, 'name' => 'Applicant is in any permanent government employment getting regular salary/ pension under the union or this state government, any statutory body, government undertaking, panchayat, municipal body, local body; teaching or non-teaching employment under this state government\'s aided educational institution, etc.'],
                 ['id' => 4, 'name' => 'Applicant pays income tax'],
+                ['id' => 5, 'name' => '3 or more rooms in urban area'],
+                ['id' => 6, 'name' => 'Having more than 50 decimals land at Municipal corporation area'],
+                ['id' => 7, 'name' => 'Herself earning more than Rs. 10,000'],
             ];
         }
 
+        /*
         try {
             $districtId = $this->selected_district ?: ($this->selected_application['lgd_district_code'] ?? null);
             $connection = $districtId ? ZoneDB::getReadConnection((int) $districtId) : null;
@@ -722,6 +726,7 @@ class TrackGrievanceClaim extends Component
                 'message' => "Could not load reasons from DB for {$category}: " . $e->getMessage(),
             ]);
         }
+        */
     }
 
     public function submitForm()

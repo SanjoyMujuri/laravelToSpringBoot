@@ -200,16 +200,17 @@ class GrievanceClaimProcessingList extends Component
             return match ($id) {
                 1 => 'Applicant does not reside within West Bengal',
                 2 => 'Application is not aged between 25 to 60 years',
-                3 => 'Applicant is in permanent government employment getting regular salary/pension',
+                3 => 'Applicant is in any permanent government employment getting regular salary/ pension under the union or this state government, any statutory body, government undertaking, panchayat, municipal body, local body; teaching or non-teaching employment under this state government\'s aided educational institution, etc.',
                 4 => 'Applicant pays income tax',
+                5 => 'Having 3 or more rooms in urban area',
+                6 => 'Having more than 50 decimals land at Municipal corporation area',
+                7 => 'Herself earning more than Rs. 10,000',
                 default => "Reason Code: {$id}"
             };
         } else {
             return match ($id) {
-                1 => 'Omission of Eligible Beneficiary',
-                2 => 'Incorrect Details Recorded',
-                3 => 'System / Processing Delay',
-                4 => 'Other Claim',
+                1 => 'Application details incorrect',
+                2 => 'Wrongly marked as ineligible/application rejected',
                 default => "Reason Code: {$id}"
             };
         }
