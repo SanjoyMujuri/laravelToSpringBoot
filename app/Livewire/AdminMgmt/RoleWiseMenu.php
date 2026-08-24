@@ -78,6 +78,7 @@ class RoleWiseMenu extends Component
         'canApproverApplicationsList' => ['approver-applications-list'],
         'canSeeOtherLocationEntryMis' => ['other-location-entry-mis'],
         'canViewGpWardWiseBeneficiaryReport' => ['view-gp-ward-wise-beneficiary-report'],
+        'canViewAugustPaidBeneficiaryList' => ['view-august-paid-beneficiary-list'],
         'canViewGpWardWiseRejectReport' => ['view-gp-ward-wise-reject-report'],
         'canLotTrack' => ['lot-track'],
         'canLotWiseApproveTrack' => ['lot-wise-approve-track'],
