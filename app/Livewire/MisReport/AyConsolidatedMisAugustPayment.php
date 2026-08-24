@@ -500,13 +500,19 @@ class AyConsolidatedMisAugustPayment extends Component
     /** Block selected → GP Wise (loaded from JS master data: gps.js) */
     private function getGPReport($blockId, ?int $lgdDistrictCode): array
     {
-        if (!$blockId) {
+        if (!$blockId && !$lgdDistrictCode) {
             return [];
         }
 
         $blockIdInt = (int) $blockId;
-        $whereCond  = "(lgd_district_code = ? OR created_by_dist_code = ? OR ? IS NULL) AND (lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
-        $bindings   = [$lgdDistrictCode, $lgdDistrictCode, $lgdDistrictCode, $blockIdInt, $blockIdInt];
+
+        if ($lgdDistrictCode) {
+            $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+            $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+        } else {
+            $whereCond = "(lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+            $bindings  = [$blockIdInt, $blockIdInt];
+        }
 
         $stats  = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
         $allGps = $this->getJsMasterData('gps.js');
@@ -530,23 +536,32 @@ class AyConsolidatedMisAugustPayment extends Component
     /** Municipality selected → Ward Wise (loaded from JS master data: ulb_wards.js) */
     private function getWardReport($municipalityId, ?int $lgdDistrictCode): array
     {
-        if (!$municipalityId) {
+        if (!$municipalityId && !$lgdDistrictCode) {
             return [];
         }
 
         $muniIdInt = (int) $municipalityId;
-        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ? OR ? IS NULL) AND (lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
-        $bindings  = [$lgdDistrictCode, $lgdDistrictCode, $lgdDistrictCode, $muniIdInt, $muniIdInt];
+
+        if ($lgdDistrictCode) {
+            $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+            $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+        } else {
+            $whereCond = "(lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+            $bindings  = [$muniIdInt, $muniIdInt];
+        }
 
         $stats    = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
         $allWards = $this->getJsMasterData('ulb_wards.js');
 
         $wards = array_filter($allWards, function ($w) use ($muniIdInt) {
             $uCode = (int) ($w['urban_body_code'] ?? 0);
-            if ($uCode === $muniIdInt) {
+            if ($muniIdInt && $uCode === $muniIdInt) {
                 return true;
             }
             if ($muniIdInt === 999993 && $uCode === 250299) {
+                return true;
+            }
+            if ($muniIdInt === 250299 && $uCode === 999993) {
                 return true;
             }
             return false;
@@ -556,7 +571,20 @@ class AyConsolidatedMisAugustPayment extends Component
         $report = [];
         foreach ($wards as $w) {
             $wId = (int) ($w['id'] ?? 0);
-            $s   = $stats[$wId] ?? $this->emptyStats();
+            $s   = $stats[$wId] ?? null;
+
+            // Fallback 1: Extract Ward Number from text e.g. "Ward No.1" -> 1
+            if (!$s && preg_match('/Ward\s*No\.?\s*(\d+)/i', $w['text'] ?? '', $matches)) {
+                $wardNum = (int) $matches[1];
+                if (isset($stats[$wardNum])) {
+                    $s = $stats[$wardNum];
+                }
+            }
+
+            if (!$s) {
+                $s = $this->emptyStats();
+            }
+
             $report[] = array_merge(
                 ['location_id' => $wId, 'location_name' => strtoupper($w['text'])],
                 $s
