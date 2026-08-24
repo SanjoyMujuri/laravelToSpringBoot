@@ -198,7 +198,7 @@ class AugustPaidBeneficiaryList extends Component
             $paymentStatuses = config('constants.payment_status_descriptions') ?? [];
             $exportData = collect();
 
-             foreach ($results as $index => $row) {
+            foreach ($results as $index => $row) {
                 $dob = $row->date_of_birth ? date('d-M-Y', strtotime($row->date_of_birth)) : 'N/A';
                 $maskedAadhaar = $row->aadhaar_no ? \App\Helpers\PdfReceiptHelper::maskAadhaar($row->aadhaar_no) : 'N/A';
                 $maskedMobile = $row->mobile_no ? substr(trim($row->mobile_no), 0, 2) . 'XXXXXX' . substr(trim($row->mobile_no), -2) : 'N/A';
@@ -210,7 +210,7 @@ class AugustPaidBeneficiaryList extends Component
 
                 $exportData->push([
                     'sl_no' => $index + 1,
-                    'app_serial' => "'" . (($row->lgd_district_code && $row->app_serial) ? ($row->lgd_district_code . $row->app_serial) : ($row->app_serial ?? 'N/A')),
+                    'app_serial' => (string) (($row->lgd_district_code && $row->app_serial) ? ($row->lgd_district_code . $row->app_serial) : ($row->app_serial ?? 'N/A')),
                     'member_name' => $row->member_name,
                     'mobile_no' => $maskedMobile,
                     'date_of_birth' => $dob,
@@ -229,12 +229,16 @@ class AugustPaidBeneficiaryList extends Component
                 $gpWardName = $this->filterGpWard;
             }
 
+            $auditStr = \App\Helpers\ExportHelper::getDownloadAuditMetadata();
+            $properties = \App\Helpers\ExportHelper::getExcelProperties('August Paid Beneficiary List');
+
             $headings = [
                 ['August Paid Beneficiary List For Annapurna Yojana'],
                 ['District: ' . ($this->districtsMap[$this->district_id] ?? $this->district_id)],
                 [
                     'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
                 ],
+                [$auditStr],
                 [],
                 [
                     'Sl. No.',
@@ -253,7 +257,7 @@ class AugustPaidBeneficiaryList extends Component
             ];
 
             $fileName = 'August_Paid_Beneficiary_List_' . date('Ymd_His') . '.xlsx';
-            return Excel::download(new DynamicTableExport($exportData, $headings), $fileName);
+            return Excel::download(new DynamicTableExport($exportData, $headings, [], $properties), $fileName);
         } catch (\Exception $e) {
             Log::error('August Paid Beneficiary export error: ' . $e->getMessage());
             $this->dispatch('toastr', ['type' => 'error', 'message' => 'Failed to export Excel. ' . $e->getMessage()]);
