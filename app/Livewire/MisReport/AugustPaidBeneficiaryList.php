@@ -229,7 +229,6 @@ class AugustPaidBeneficiaryList extends Component
                 $gpWardName = $this->filterGpWard;
             }
 
-            $auditStr = \App\Helpers\ExportHelper::getDownloadAuditMetadata();
             $properties = \App\Helpers\ExportHelper::getExcelProperties('August Paid Beneficiary List');
 
             $headings = [
@@ -238,7 +237,6 @@ class AugustPaidBeneficiaryList extends Component
                 [
                     'Block/Municipality: ' . ($this->blocksMap[$this->block_mc_code] ?? $this->block_mc_code) . ' | GP/Ward: ' . $gpWardName
                 ],
-                [$auditStr],
                 [],
                 [
                     'Sl. No.',
