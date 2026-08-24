@@ -526,7 +526,7 @@ class MenuHelper
                         'route' => 'ay-consolidated-mis-august-payment',
                         'permission' => 'canAyConsolidatedMisAugustPayment',
                         'icon' => $icons['levelcode_icon'],
-                        'level_code' => 908,
+                        'level_code' => 911,
                     ],
                 ],
             ],
