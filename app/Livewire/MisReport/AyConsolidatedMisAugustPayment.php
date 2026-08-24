@@ -5,6 +5,7 @@ namespace App\Livewire\MisReport;
 use App\Exports\DynamicTableExport;
 use App\Models\Block;
 use App\Models\District;
+use App\Models\Municipality;
 use App\Models\Subdivision;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -189,39 +190,41 @@ class AyConsolidatedMisAugustPayment extends Component
         }
     }
 
-    private function buildAggregatedSql(string $groupCol, string $extraWhere = ''): string
+    private function fetchStats(string $groupCol, string $extraWhere = '', array $bindings = []): array
     {
-        $whereClause = "is_sent IS TRUE AND {$groupCol} IS NOT NULL";
+        $groupField = "COALESCE({$groupCol}, created_by_local_body_code)";
+        if ($groupCol === 'lgd_district_code') {
+            $groupField = "COALESCE(lgd_district_code, created_by_dist_code)";
+        }
+
+        $whereClause = "is_sent IS TRUE AND {$groupField} IS NOT NULL";
         if ($extraWhere) {
             $whereClause = "is_sent IS TRUE AND {$extraWhere}";
         }
 
-        return "
+        $sql = "
             SELECT
-                {$groupCol} AS group_code,
+                {$groupField} AS group_code,
                 COUNT(1) AS total_sent,
                 COUNT(1) FILTER (WHERE TRIM(payment_response) = '00') AS payment_success,
                 COUNT(1) FILTER (WHERE payment_response IS NULL OR TRIM(payment_response) != '00') AS payment_not_success
             FROM {$this->tableName}
             WHERE {$whereClause}
-            GROUP BY {$groupCol}
+            GROUP BY {$groupField}
         ";
-    }
 
-    private function fetchStats(string $groupCol, string $extraWhere = '', array $bindings = []): array
-    {
-        $sql = $this->buildAggregatedSql($groupCol, $extraWhere);
         $stats = [];
 
         try {
             $rows = DB::connection($this->connRead)->select($sql, $bindings);
             foreach ($rows as $row) {
                 $code = (int) $row->group_code;
-                $stats[$code] = [
-                    'total_sent'          => (int) ($row->total_sent ?? 0),
-                    'payment_success'     => (int) ($row->payment_success ?? 0),
-                    'payment_not_success' => (int) ($row->payment_not_success ?? 0),
-                ];
+                if (!isset($stats[$code])) {
+                    $stats[$code] = $this->emptyStats();
+                }
+                $stats[$code]['total_sent']          += (int) ($row->total_sent ?? 0);
+                $stats[$code]['payment_success']     += (int) ($row->payment_success ?? 0);
+                $stats[$code]['payment_not_success'] += (int) ($row->payment_not_success ?? 0);
             }
         } catch (\Throwable $e) {
             Log::error("AyConsolidatedMisAugustPayment fetchStats [{$groupCol}]: " . $e->getMessage());
@@ -239,18 +242,11 @@ class AyConsolidatedMisAugustPayment extends Component
         ];
     }
 
-    private function mergeStats(array $locations, array $stats): array
+    private function addStats(array &$target, array $source): void
     {
-        $report = [];
-        foreach ($locations as $loc) {
-            $code = (int) $loc->location_id;
-            $s = $stats[$code] ?? $this->emptyStats();
-            $report[] = array_merge(
-                ['location_id' => $code, 'location_name' => $loc->location_name],
-                $s
-            );
-        }
-        return $report;
+        $target['total_sent']          += (int) ($source['total_sent'] ?? 0);
+        $target['payment_success']     += (int) ($source['payment_success'] ?? 0);
+        $target['payment_not_success'] += (int) ($source['payment_not_success'] ?? 0);
     }
 
     /** State → District Wise */
@@ -261,10 +257,11 @@ class AyConsolidatedMisAugustPayment extends Component
 
         $report = [];
         foreach ($districts as $d) {
-            $code = (int) $d->lgd_code;
-            $s = $stats[$code] ?? $this->emptyStats();
+            $lgdCode = (int) $d->lgd_code;
+            $idCode  = (int) $d->id;
+            $s = $stats[$lgdCode] ?? $stats[$idCode] ?? $this->emptyStats();
             $report[] = array_merge(
-                ['location_id' => $code, 'location_name' => strtoupper($d->name)],
+                ['location_id' => $lgdCode ?: $idCode, 'location_name' => strtoupper($d->name)],
                 $s
             );
         }
@@ -274,96 +271,230 @@ class AyConsolidatedMisAugustPayment extends Component
     /** District selected → Block & Sub-Division Wise */
     private function getBlockSubdivisionReport(?int $districtIdNum, ?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode) {
+        if (!$lgdDistrictCode && !$districtIdNum) {
             return [];
         }
 
-        $stats = $this->fetchStats('lgd_block_mc_code', 'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL', [$lgdDistrictCode]);
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
+        $bindings  = [$lgdDistrictCode ?: $districtIdNum, $lgdDistrictCode ?: $districtIdNum];
 
-        $blocks = collect();
-        $subdivisions = collect();
+        $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
+
+        $blocksReport = [];
+        $subdivisionsReport = [];
 
         if ($districtIdNum) {
-            $blocks = Block::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get()
-                ->map(fn($b) => (object) ['location_id' => $b->lgd_code ?? $b->id, 'location_name' => strtoupper($b->name) . ' (Block)']);
+            // 1. Process Blocks
+            $blocks = Block::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
+            foreach ($blocks as $b) {
+                $bLgd = (int) $b->lgd_code;
+                $bId  = (int) $b->id;
+                $bRef = (int) ($b->ref_code ?? 0);
 
-            $subdivisions = Subdivision::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get()
-                ->map(fn($s) => (object) ['location_id' => $s->ref_code ?? $s->id, 'location_name' => strtoupper($s->name) . ' (Sub-Div)']);
+                $bStats = $this->emptyStats();
+                if ($bLgd && isset($stats[$bLgd])) {
+                    $this->addStats($bStats, $stats[$bLgd]);
+                }
+                if ($bId && isset($stats[$bId]) && $bId !== $bLgd) {
+                    $this->addStats($bStats, $stats[$bId]);
+                }
+                if ($bRef && isset($stats[$bRef]) && $bRef !== $bLgd && $bRef !== $bId) {
+                    $this->addStats($bStats, $stats[$bRef]);
+                }
+
+                $blocksReport[] = array_merge(
+                    ['location_id' => $bLgd ?: $bId, 'location_name' => strtoupper($b->name) . ' (Block)'],
+                    $bStats
+                );
+            }
+
+            // 2. Process Subdivisions (aggregating Municipality stats under each Subdivision)
+            $subdivisions = Subdivision::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
+            $subdivisionIds = $subdivisions->pluck('id')->toArray();
+            $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
+            $muniGrouped = $municipalities->groupBy('subdivision_id');
+
+            foreach ($subdivisions as $sub) {
+                $subStats = $this->emptyStats();
+
+                // Aggregate stats from municipalities belonging to this subdivision
+                $subMunis = $muniGrouped->get($sub->id) ?? collect();
+                foreach ($subMunis as $muni) {
+                    $mLgd = (int) $muni->lgd_code;
+                    $mId  = (int) $muni->id;
+                    $mRef = (int) ($muni->ref_code ?? 0);
+
+                    if ($mLgd && isset($stats[$mLgd])) {
+                        $this->addStats($subStats, $stats[$mLgd]);
+                    } elseif ($mId && isset($stats[$mId])) {
+                        $this->addStats($subStats, $stats[$mId]);
+                    } elseif ($mRef && isset($stats[$mRef])) {
+                        $this->addStats($subStats, $stats[$mRef]);
+                    }
+                }
+
+                // Check for direct stats linked to subdivision ref_code / id
+                $sRef = (int) ($sub->ref_code ?? 0);
+                $sId  = (int) $sub->id;
+                if ($sRef && isset($stats[$sRef])) {
+                    $this->addStats($subStats, $stats[$sRef]);
+                }
+                if ($sId && isset($stats[$sId]) && $sId !== $sRef) {
+                    $this->addStats($subStats, $stats[$sId]);
+                }
+
+                $subdivisionsReport[] = array_merge(
+                    ['location_id' => $sRef ?: $sId, 'location_name' => strtoupper($sub->name) . ' (Sub-Div)'],
+                    $subStats
+                );
+            }
         }
 
-        $locations = $blocks->concat($subdivisions)->sortBy('location_name')->values()->all();
-
-        return $this->mergeStats($locations, $stats);
+        return collect($blocksReport)
+            ->concat($subdivisionsReport)
+            ->sortBy('location_name')
+            ->values()
+            ->all();
     }
 
     /** District + Rural → Block Wise */
     private function getBlockReport(?int $districtIdNum, ?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode) {
+        if (!$lgdDistrictCode && !$districtIdNum) {
             return [];
         }
 
-        $stats = $this->fetchStats('lgd_block_mc_code', 'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL', [$lgdDistrictCode]);
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
+        $bindings  = [$lgdDistrictCode ?: $districtIdNum, $lgdDistrictCode ?: $districtIdNum];
 
-        $locations = [];
+        $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
+
+        $report = [];
         if ($districtIdNum) {
-            $locations = Block::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get()
-                ->map(fn($b) => (object) ['location_id' => $b->lgd_code ?? $b->id, 'location_name' => strtoupper($b->name)])
-                ->all();
+            $blocks = Block::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
+            foreach ($blocks as $b) {
+                $bLgd = (int) $b->lgd_code;
+                $bId  = (int) $b->id;
+
+                $bStats = $this->emptyStats();
+                if ($bLgd && isset($stats[$bLgd])) {
+                    $this->addStats($bStats, $stats[$bLgd]);
+                }
+                if ($bId && isset($stats[$bId]) && $bId !== $bLgd) {
+                    $this->addStats($bStats, $stats[$bId]);
+                }
+
+                $report[] = array_merge(
+                    ['location_id' => $bLgd ?: $bId, 'location_name' => strtoupper($b->name)],
+                    $bStats
+                );
+            }
         }
 
-        return $this->mergeStats($locations, $stats);
+        return $report;
     }
 
     /** District + Urban → Subdivision Wise */
     private function getSubdivisionReport(?int $districtIdNum, ?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode) {
+        if (!$lgdDistrictCode && !$districtIdNum) {
             return [];
         }
 
-        $stats = $this->fetchStats('lgd_block_mc_code', 'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL', [$lgdDistrictCode]);
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
+        $bindings  = [$lgdDistrictCode ?: $districtIdNum, $lgdDistrictCode ?: $districtIdNum];
 
-        $locations = [];
+        $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
+
+        $report = [];
         if ($districtIdNum) {
-            $locations = Subdivision::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get()
-                ->map(fn($s) => (object) ['location_id' => $s->ref_code ?? $s->id, 'location_name' => strtoupper($s->name)])
-                ->all();
+            $subdivisions = Subdivision::where('district_id', $districtIdNum)->orderBy('name', 'asc')->get();
+            $subdivisionIds = $subdivisions->pluck('id')->toArray();
+            $municipalities = Municipality::whereIn('subdivision_id', $subdivisionIds)->get();
+            $muniGrouped = $municipalities->groupBy('subdivision_id');
+
+            foreach ($subdivisions as $sub) {
+                $subStats = $this->emptyStats();
+
+                $subMunis = $muniGrouped->get($sub->id) ?? collect();
+                foreach ($subMunis as $muni) {
+                    $mLgd = (int) $muni->lgd_code;
+                    $mId  = (int) $muni->id;
+
+                    if ($mLgd && isset($stats[$mLgd])) {
+                        $this->addStats($subStats, $stats[$mLgd]);
+                    } elseif ($mId && isset($stats[$mId])) {
+                        $this->addStats($subStats, $stats[$mId]);
+                    }
+                }
+
+                $sRef = (int) ($sub->ref_code ?? 0);
+                $sId  = (int) $sub->id;
+                if ($sRef && isset($stats[$sRef])) {
+                    $this->addStats($subStats, $stats[$sRef]);
+                }
+                if ($sId && isset($stats[$sId]) && $sId !== $sRef) {
+                    $this->addStats($subStats, $stats[$sId]);
+                }
+
+                $report[] = array_merge(
+                    ['location_id' => $sRef ?: $sId, 'location_name' => strtoupper($sub->name)],
+                    $subStats
+                );
+            }
         }
 
-        return $this->mergeStats($locations, $stats);
+        return $report;
     }
 
     /** Subdivision selected → Municipality Wise */
     private function getMunicipalityReport($subdivisionId, ?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode) {
+        if (!$subdivisionId) {
             return [];
         }
 
-        $stats = $this->fetchStats('lgd_block_mc_code', 'lgd_district_code = ? AND lgd_block_mc_code IS NOT NULL', [$lgdDistrictCode]);
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND COALESCE(lgd_block_mc_code, created_by_local_body_code) IS NOT NULL";
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+
+        $stats = $this->fetchStats('lgd_block_mc_code', $whereCond, $bindings);
 
         $locations = [];
         try {
             $locations = DB::connection('psql_mis')->select(
-                'SELECT id AS location_id, name AS location_name FROM public.municipalities WHERE subdivision_id = ? ORDER BY name',
+                'SELECT id AS location_id, lgd_code, name AS location_name FROM public.municipalities WHERE subdivision_id = ? ORDER BY name',
                 [(int) $subdivisionId]
             );
         } catch (\Throwable $e) {
             Log::error('AyConsolidatedMisAugustPayment Municipality locations: ' . $e->getMessage());
         }
 
-        return $this->mergeStats($locations, $stats);
+        $report = [];
+        foreach ($locations as $loc) {
+            $mId  = (int) $loc->location_id;
+            $mLgd = (int) ($loc->lgd_code ?? 0);
+
+            $mStats = $stats[$mLgd] ?? $stats[$mId] ?? $this->emptyStats();
+            $report[] = array_merge(
+                ['location_id' => $mLgd ?: $mId, 'location_name' => strtoupper($loc->location_name)],
+                $mStats
+            );
+        }
+
+        return $report;
     }
 
     /** Block selected → GP Wise */
     private function getGPReport($blockId, ?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode) {
+        if (!$blockId) {
             return [];
         }
 
-        $stats = $this->fetchStats('lgd_gp_ward_code', 'lgd_district_code = ? AND lgd_gp_ward_code IS NOT NULL', [$lgdDistrictCode]);
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+
+        $stats = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
 
         $locations = [];
         try {
@@ -375,17 +506,30 @@ class AyConsolidatedMisAugustPayment extends Component
             Log::error('AyConsolidatedMisAugustPayment GP locations: ' . $e->getMessage());
         }
 
-        return $this->mergeStats($locations, $stats);
+        $report = [];
+        foreach ($locations as $loc) {
+            $code = (int) $loc->location_id;
+            $s = $stats[$code] ?? $this->emptyStats();
+            $report[] = array_merge(
+                ['location_id' => $code, 'location_name' => strtoupper($loc->location_name)],
+                $s
+            );
+        }
+
+        return $report;
     }
 
     /** Municipality selected → Ward Wise */
     private function getWardReport($municipalityId, ?int $lgdDistrictCode): array
     {
-        if (!$lgdDistrictCode) {
+        if (!$municipalityId) {
             return [];
         }
 
-        $stats = $this->fetchStats('lgd_gp_ward_code', 'lgd_district_code = ? AND lgd_gp_ward_code IS NOT NULL', [$lgdDistrictCode]);
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode];
+
+        $stats = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
 
         $locations = [];
         try {
@@ -397,7 +541,17 @@ class AyConsolidatedMisAugustPayment extends Component
             Log::error('AyConsolidatedMisAugustPayment Ward locations: ' . $e->getMessage());
         }
 
-        return $this->mergeStats($locations, $stats);
+        $report = [];
+        foreach ($locations as $loc) {
+            $code = (int) $loc->location_id;
+            $s = $stats[$code] ?? $this->emptyStats();
+            $report[] = array_merge(
+                ['location_id' => $code, 'location_name' => strtoupper($loc->location_name)],
+                $s
+            );
+        }
+
+        return $report;
     }
 
     private function calculateTotals(array $data): array
