@@ -133,6 +133,7 @@ class AyConsolidatedMisAugustPayment extends Component
         }
 
         $jsonChunk = substr($content, $startPos, $endPos - $startPos + 1);
+        $jsonChunk = preg_replace('/,\s*([\]}])/', '$1', $jsonChunk);
         $jsonChunk = preg_replace('/([{,]\s*)([a-zA-Z0-9_]+)\s*:/', '$1"$2":', $jsonChunk);
 
         $decoded = json_decode($jsonChunk, true);
@@ -504,8 +505,8 @@ class AyConsolidatedMisAugustPayment extends Component
         }
 
         $blockIdInt = (int) $blockId;
-        $whereCond  = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL";
-        $bindings   = [$lgdDistrictCode, $lgdDistrictCode, $blockIdInt];
+        $whereCond  = "(lgd_district_code = ? OR created_by_dist_code = ? OR ? IS NULL) AND (lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+        $bindings   = [$lgdDistrictCode, $lgdDistrictCode, $lgdDistrictCode, $blockIdInt, $blockIdInt];
 
         $stats  = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
         $allGps = $this->getJsMasterData('gps.js');
@@ -534,8 +535,8 @@ class AyConsolidatedMisAugustPayment extends Component
         }
 
         $muniIdInt = (int) $municipalityId;
-        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ?) AND lgd_block_mc_code = ? AND lgd_gp_ward_code IS NOT NULL";
-        $bindings  = [$lgdDistrictCode, $lgdDistrictCode, $muniIdInt];
+        $whereCond = "(lgd_district_code = ? OR created_by_dist_code = ? OR ? IS NULL) AND (lgd_block_mc_code = ? OR created_by_local_body_code = ?) AND lgd_gp_ward_code IS NOT NULL";
+        $bindings  = [$lgdDistrictCode, $lgdDistrictCode, $lgdDistrictCode, $muniIdInt, $muniIdInt];
 
         $stats    = $this->fetchStats('lgd_gp_ward_code', $whereCond, $bindings);
         $allWards = $this->getJsMasterData('ulb_wards.js');
