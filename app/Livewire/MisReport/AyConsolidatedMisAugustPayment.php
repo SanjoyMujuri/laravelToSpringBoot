@@ -3,6 +3,7 @@
 namespace App\Livewire\MisReport;
 
 use App\Exports\DynamicTableExport;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -202,45 +203,49 @@ class AyConsolidatedMisAugustPayment extends Component
 
     private function fetchStats(string $groupCol, string $extraWhere = '', array $bindings = []): array
     {
-        $groupField = "COALESCE({$groupCol}, created_by_local_body_code)";
-        if ($groupCol === 'lgd_district_code') {
-            $groupField = "COALESCE(lgd_district_code, created_by_dist_code)";
-        }
+        $cacheKey = 'ay_aug_pay_stats_' . md5($groupCol . '_' . $extraWhere . '_' . serialize($bindings));
 
-        $whereClause = "is_sent IS TRUE AND {$groupField} IS NOT NULL";
-        if ($extraWhere) {
-            $whereClause = "is_sent IS TRUE AND {$extraWhere}";
-        }
-
-        $sql = "
-            SELECT
-                {$groupField} AS group_code,
-                COUNT(1) AS total_sent,
-                COUNT(1) FILTER (WHERE TRIM(payment_response) = '00') AS payment_success,
-                COUNT(1) FILTER (WHERE payment_response IS NULL OR TRIM(payment_response) != '00') AS payment_not_success
-            FROM {$this->tableName}
-            WHERE {$whereClause}
-            GROUP BY {$groupField}
-        ";
-
-        $stats = [];
-
-        try {
-            $rows = DB::connection($this->connRead)->select($sql, $bindings);
-            foreach ($rows as $row) {
-                $code = (int) $row->group_code;
-                if (!isset($stats[$code])) {
-                    $stats[$code] = $this->emptyStats();
-                }
-                $stats[$code]['total_sent']          += (int) ($row->total_sent ?? 0);
-                $stats[$code]['payment_success']     += (int) ($row->payment_success ?? 0);
-                $stats[$code]['payment_not_success'] += (int) ($row->payment_not_success ?? 0);
+        return Cache::remember($cacheKey, 600, function () use ($groupCol, $extraWhere, $bindings) {
+            $groupField = "COALESCE({$groupCol}, created_by_local_body_code)";
+            if ($groupCol === 'lgd_district_code') {
+                $groupField = "COALESCE(lgd_district_code, created_by_dist_code)";
             }
-        } catch (\Throwable $e) {
-            Log::error("AyConsolidatedMisAugustPayment fetchStats [{$groupCol}]: " . $e->getMessage());
-        }
 
-        return $stats;
+            $whereClause = "is_sent = true AND {$groupField} IS NOT NULL";
+            if ($extraWhere) {
+                $whereClause = "is_sent = true AND {$extraWhere}";
+            }
+
+            $sql = "
+                SELECT
+                    {$groupField} AS group_code,
+                    COUNT(1) AS total_sent,
+                    COUNT(1) FILTER (WHERE payment_response = '00' OR payment_response = '0' OR TRIM(payment_response) = '00') AS payment_success,
+                    COUNT(1) FILTER (WHERE payment_response IS NULL OR (payment_response != '00' AND payment_response != '0' AND TRIM(payment_response) != '00')) AS payment_not_success
+                FROM {$this->tableName}
+                WHERE {$whereClause}
+                GROUP BY {$groupField}
+            ";
+
+            $stats = [];
+
+            try {
+                $rows = DB::connection($this->connRead)->select($sql, $bindings);
+                foreach ($rows as $row) {
+                    $code = (int) $row->group_code;
+                    if (!isset($stats[$code])) {
+                        $stats[$code] = $this->emptyStats();
+                    }
+                    $stats[$code]['total_sent']          += (int) ($row->total_sent ?? 0);
+                    $stats[$code]['payment_success']     += (int) ($row->payment_success ?? 0);
+                    $stats[$code]['payment_not_success'] += (int) ($row->payment_not_success ?? 0);
+                }
+            } catch (\Throwable $e) {
+                Log::error("AyConsolidatedMisAugustPayment fetchStats [{$groupCol}]: " . $e->getMessage());
+            }
+
+            return $stats;
+        });
     }
 
     private function emptyStats(): array

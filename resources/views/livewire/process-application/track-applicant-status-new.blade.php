@@ -25,7 +25,7 @@
 
         {{-- Form Section --}}
         <div class="p-6 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-100 dark:border-gray-700">
-            <form onsubmit="return validateTrackForm(event)" wire:submit.prevent="track" class="space-y-4">
+            <form wire:submit.prevent="track" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {{-- District Dropdown --}}
                     <div>
@@ -39,14 +39,12 @@
                         </label>
                         <select id="selected_district" wire:model="selected_district"
                             @if($is_district_disabled) disabled @endif
-                            onchange="var err = document.getElementById('error-district'); if(err) err.innerText = ''"
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all {{ $is_district_disabled ? 'bg-gray-200 dark:bg-gray-600 cursor-not-allowed text-gray-500' : '' }}">
                             <option value="">Select District</option>
                             @foreach($districts as $d)
                             <option value="{{ $d['lgd_code'] }}">{{ strtoupper($d['name']) }}</option>
                             @endforeach
                         </select>
-                        <span id="error-district" class="text-red-500 text-xs mt-1 font-semibold block"></span>
                         @error('selected_district') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
 
@@ -93,7 +91,6 @@
                             @endif
                             class="w-full px-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white shadow-sm transition-all"
                             placeholder="Enter {{ $search_type === 'aadhaar_no' ? '12-digit Aadhaar Number' : ($search_type === 'mobile_no' ? '10-digit Mobile Number' : ($search_type === 'epic_no' ? 'EPIC No (e.g. WBG0145612)' : 'Application ID')) }}">
-                        <span id="error-value" class="text-red-500 text-xs mt-1 font-semibold block"></span>
                         @error('search_value') <span class="text-red-500 text-xs mt-1 font-semibold block">{{ $message }}</span> @enderror
                     </div>
                 </div>
@@ -236,6 +233,17 @@
                                                     <span class="opacity-80">({{ $result['status_remarks_desc'] }})</span>
                                                 @endif
                                             </span>
+
+                                            <button type="button"
+                                                wire:click="openPaymentModal({{ $index }})"
+                                                wire:loading.attr="disabled"
+                                                title="View Payment Details"
+                                                class="mt-1 inline-flex items-center justify-center w-6 h-6 rounded-full text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-800 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                            </button>
+
                                             @if($result['show_correction_btn'] ?? false)
                                                 <button type="button"
                                                     wire:click="correctBank({{ $index }})"
@@ -362,58 +370,66 @@
     </div>
     @endif
 
+    {{-- Payment Details Modal --}}
+    @if($showPaymentModal && $selectedPaymentData)
+    <div class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Backdrop -->
+            <div class="fixed inset-0 transition-opacity bg-slate-900/75" wire:click="closePaymentModal"></div>
 
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
 
-    <script>
-        function validateTrackForm(event) {
-            let dist = document.getElementById('selected_district').value;
-            let type = document.getElementById('search_type').value;
-            let val = document.getElementById('search_value').value.trim();
+            <!-- Modal Content Card -->
+            <div class="relative z-10 inline-block w-full max-w-sm p-6 my-8 overflow-hidden text-left align-middle transition-all transform bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border-2 border-slate-200 dark:border-slate-700">
+                <!-- Header -->
+                <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-600 text-white font-bold shadow-md shadow-blue-500/30">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Payment Details</h3>
+                        </div>
+                    </div>
+                    <button type="button" wire:click="closePaymentModal" class="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
 
-            let errorDistrict = document.getElementById('error-district');
-            let errorValue = document.getElementById('error-value');
+                <!-- Body: ONLY Payment Status -->
+                <div class="mt-6 flex flex-col items-center justify-center py-4">
+                    <span class="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Payment Status</span>
 
-            if (errorDistrict) errorDistrict.innerText = '';
-            if (errorValue) errorValue.innerText = '';
+                    @if(($selectedPaymentData['payment_desc'] ?? '') === 'Success' || ($selectedPaymentData['payment_code'] ?? '') === '00')
+                    <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                        Success
+                    </span>
+                    @elseif(($selectedPaymentData['payment_desc'] ?? '') === 'Pending' || empty($selectedPaymentData['payment_code']))
+                    <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-extrabold bg-amber-100 text-amber-900 border border-amber-300 shadow-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-600 animate-pulse"></span>
+                        Pending
+                    </span>
+                    @else
+                    <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-extrabold bg-rose-100 text-rose-900 border border-rose-300 shadow-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
+                        {{ $selectedPaymentData['payment_desc'] ?? 'Discrepancy' }} @if(!empty($selectedPaymentData['payment_code'])) ({{ $selectedPaymentData['payment_code'] }}) @endif
+                    </span>
+                    @endif
+                </div>
 
-            let hasError = false;
-            if (!dist) {
-                if (errorDistrict) errorDistrict.innerText = 'Please select a district.';
-                hasError = true;
-            }
-            if (!val) {
-                if (errorValue) errorValue.innerText = 'Please enter a search value.';
-                hasError = true;
-            } else {
-                if (type === 'aadhaar_no' && val.length !== 12) {
-                    if (errorValue) errorValue.innerText = 'Aadhaar Number must be a 12-digit number.';
-                    hasError = true;
-                } else if (type === 'mobile_no' && val.length !== 10) {
-                    if (errorValue) errorValue.innerText = 'Mobile Number must be a 10-digit number.';
-                    hasError = true;
-                } else if (type === 'epic_no') {
-                    if (!/[A-Za-z]/.test(val)) {
-                        if (errorValue) errorValue.innerText = 'EPIC Number must contain letter prefix (e.g. WBG0145612).';
-                        hasError = true;
-                    } else if (!/[0-9]/.test(val)) {
-                        if (errorValue) errorValue.innerText = 'EPIC Number must contain numbers (e.g. WBG0145612).';
-                        hasError = true;
-                    } else if (val.length < 8 || val.length > 20) {
-                        if (errorValue) errorValue.innerText = 'EPIC Number must be between 8 and 20 characters.';
-                        hasError = true;
-                    }
-                } else if (type === 'application_id' && val.length !== 12) {
-                    if (errorValue) errorValue.innerText = 'Application ID must be 12 digits.';
-                    hasError = true;
-                }
-            }
-
-            if (hasError) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                return false;
-            }
-            return true;
-        }
-    </script>
+                <!-- Footer -->
+                <div class="mt-6 flex justify-end">
+                    <button type="button" wire:click="closePaymentModal" class="w-full py-2.5 text-xs font-extrabold text-white bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-xl transition-all shadow-md">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
 </div>

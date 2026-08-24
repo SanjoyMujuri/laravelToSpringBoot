@@ -36,6 +36,10 @@ class TrackApplicantStatusNew extends Component
 
     public ?int $confirmingIndex = null;
 
+    public bool $showPaymentModal = false;
+
+    public ?array $selectedPaymentData = null;
+
     protected $validationAttributes = [
         'selected_district' => 'district',
         'search_value' => 'search value',
@@ -277,6 +281,7 @@ class TrackApplicantStatusNew extends Component
                     'cc.is_sent',
                     'cc.applying_for_annapurna_bhandar',
                     'cc.status_remarks',
+                    'cc.payment_response',
                 ]);
 
             if (! empty($this->selected_district)) {
@@ -358,8 +363,24 @@ class TrackApplicantStatusNew extends Component
 
             $results = $query->get();
             $formatted = [];
+            $aadhaars = collect($results)->pluck('aadhaar_no')->filter()->toArray();
+            $sentAadhaars = [];
+            if (! empty($aadhaars)) {
+                try {
+                    $sentAadhaars = DB::connection('pgsql')
+                        ->table('cross_check.apy_data_prep_07082026_1526')
+                        ->whereIn('aadhaar_no', $aadhaars)
+                        ->where('is_sent', true)
+                        ->pluck('aadhaar_no')
+                        ->toArray();
+                } catch (\Exception $e) {
+                }
+            }
+
             foreach ($results as $row) {
-                $formatted[] = $this->formatResultRow((array) $row, false);
+                $rowArray = (array) $row;
+                $rowArray['is_sent'] = in_array($rowArray['aadhaar_no'] ?? '', $sentAadhaars);
+                $formatted[] = $this->formatResultRow($rowArray, false);
             }
 
             return $formatted;
@@ -423,12 +444,27 @@ class TrackApplicantStatusNew extends Component
                     ->all();
             }
 
+            $aadhaars = collect($results)->pluck('aadhaar_no')->filter()->toArray();
+            $sentAadhaars = [];
+            if (! empty($aadhaars)) {
+                try {
+                    $sentAadhaars = DB::connection('pgsql')
+                        ->table('cross_check.apy_data_prep_07082026_1526')
+                        ->whereIn('aadhaar_no', $aadhaars)
+                        ->where('is_sent', true)
+                        ->pluck('aadhaar_no')
+                        ->toArray();
+                } catch (\Exception $e) {
+                }
+            }
+
             $formatted = [];
             foreach ($results as $row) {
                 $rowArray = (array) $row;
                 $family = $familiesMap[$rowArray['family_id'] ?? ''] ?? null;
                 $rowArray['app_serial'] = $family ? $family->app_serial : null;
                 $rowArray['area_type'] = $family ? $family->area_type : null;
+                $rowArray['is_sent'] = in_array($rowArray['aadhaar_no'] ?? '', $sentAadhaars);
                 $formatted[] = $this->formatResultRow($rowArray, false);
             }
 
@@ -500,6 +536,9 @@ class TrackApplicantStatusNew extends Component
 
         $statusRemarks = $row['status_remarks'] ?? $row['statusremarks'] ?? null;
         $statusLabel = '';
+        $isSentVal = $row['is_sent'] ?? $row['issent'] ?? false;
+        $isSent = ($isSentVal === true || $isSentVal === 'true' || $isSentVal == 1 || $isSentVal === 't');
+
         if ($isElastic) {
             $exclusionRemarks = $row['exclusion_remarks'] ?? $row['exclusionremarks'] ?? null;
 
@@ -507,8 +546,7 @@ class TrackApplicantStatusNew extends Component
                 $remarks = ! empty($exclusionRemarks) ? ' - ' . $exclusionRemarks : '';
                 $statusLabel = trim(($statusRemarks ?? '') . $remarks, ' -');
             } else {
-                $isSentVal = $row['is_sent'] ?? false;
-                if ($isSentVal) {
+                if ($isSent) {
                     $statusLabel = 'Approved For Payment';
                 } else {
                     $nextLevelRoleId = null;
@@ -571,6 +609,34 @@ class TrackApplicantStatusNew extends Component
             $statusRemarksDesc = $this->getErrorCodeDescription($statusRemarks);
         }
 
+        $rawPaymentResponse = $row['payment_response'] ?? $row['paymentresponse'] ?? null;
+        if (empty($rawPaymentResponse) && !empty($statusRemarks)) {
+            if (preg_match('/(?:error[-_ ]*code[-_ ]*|^)([A-Za-z0-9]+)/i', $statusRemarks, $matches)) {
+                $rawPaymentResponse = trim($matches[1]);
+            }
+        }
+
+        $paymentCode = $rawPaymentResponse !== null ? trim((string)$rawPaymentResponse) : null;
+        $paymentDesc = null;
+
+        if ($paymentCode !== null && $paymentCode !== '') {
+            $paymentDesc = config("constants.payment_status_descriptions.{$paymentCode}");
+            if (!$paymentDesc) {
+                $ltrimmed = ltrim($paymentCode, '0');
+                if ($ltrimmed === '') {
+                    $paymentDesc = 'Success';
+                } else {
+                    $paymentDesc = config("constants.payment_status_descriptions.{$ltrimmed}") ?? $paymentCode;
+                }
+            }
+        } elseif ($isSent) {
+            $paymentCode = '00';
+            $paymentDesc = 'Success';
+        } else {
+            $paymentCode = null;
+            $paymentDesc = 'Pending';
+        }
+
         return [
             'id' => $row['id'] ?? $row['member_id'] ?? null,
             'application_id' => $distCode . $appSerial,
@@ -585,6 +651,9 @@ class TrackApplicantStatusNew extends Component
             'status_remarks' => $statusRemarks,
             'status_remarks_desc' => $statusRemarksDesc,
             'show_correction_btn' => $showCorrectionBtn,
+            'is_sent' => $isSent,
+            'payment_code' => $paymentCode,
+            'payment_desc' => $paymentDesc,
         ];
     }
 
@@ -606,6 +675,20 @@ class TrackApplicantStatusNew extends Component
     {
         $this->showConfirmModal = false;
         $this->confirmingIndex = null;
+    }
+
+    public function openPaymentModal(int $index): void
+    {
+        if (isset($this->trackResult[$index])) {
+            $this->selectedPaymentData = $this->trackResult[$index];
+            $this->showPaymentModal = true;
+        }
+    }
+
+    public function closePaymentModal(): void
+    {
+        $this->showPaymentModal = false;
+        $this->selectedPaymentData = null;
     }
 
     public function submitBankCorrection(): void
