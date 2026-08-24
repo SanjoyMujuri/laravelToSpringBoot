@@ -85,6 +85,7 @@ use App\Livewire\MisReport\OtherLocationEntriesReport;
 use App\Livewire\MisReport\LotMisReport;
 use App\Livewire\MisReport\LotWiseApproveTrack;
 use App\Livewire\MisReport\GpWardWiseBeneficiaryReport;
+use App\Http\Controllers\MisReport\AugustPaidBeneficiaryListController;
 use App\Livewire\MisReport\GpWardWiseRejectReport;
 use App\Livewire\MisReport\NonAppliedFamiliesReport;
 use App\Livewire\MisReport\GpWardWiseEnquiryQueueReport;
@@ -366,6 +367,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('other-location-entry-mis', OtherLocationEntriesReport::class)->middleware('permission.redirect:canSeeOtherLocationEntryMis')->name('other-location-entry-mis');
     Route::get('lot-mis-report', LotMisReport::class)->middleware('permission.redirect:canLotMisReport')->name('lot-mis-report');
     Route::get('gp-ward-wise-beneficiary-report', GpWardWiseBeneficiaryReport::class)->middleware('permission.redirect:canViewGpWardWiseBeneficiaryReport')->name('gp-ward-wise-beneficiary-report');
+    Route::get('august-paid-beneficiary-list', [AugustPaidBeneficiaryListController::class, 'index'])->middleware('permission.redirect:canViewAugustPaidBeneficiaryList')->name('august-paid-beneficiary-list');
     Route::get('gp-ward-wise-reject-report', GpWardWiseRejectReport::class)->middleware('permission.redirect:canViewGpWardWiseRejectReport')->name('gp-ward-wise-reject-report');
     Route::get('non-applied-families-report', NonAppliedFamiliesReport::class)->name('non-applied-families-report');
 

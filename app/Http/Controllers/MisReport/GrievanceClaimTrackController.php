@@ -14,7 +14,7 @@ class GrievanceClaimTrackController extends Controller
         if (!Auth::check()) {
             return redirect()->route('login');
         }
-        $header = 'Grievance and Claim Tracking';
+        $header = 'Objection and Claim Tracking';
         return view('mis-report.grievance-claim-track', compact('header'));
     }
 }

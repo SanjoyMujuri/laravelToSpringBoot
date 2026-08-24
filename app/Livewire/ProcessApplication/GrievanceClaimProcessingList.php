@@ -417,7 +417,7 @@ class GrievanceClaimProcessingList extends Component
                 }
 
                 $headings = [
-                    ['ANNAPURNA YOJANA - GRIEVANCE LIST'],
+                    ['ANNAPURNA YOJANA - OBJECTION LIST'],
                     [
                         'Sl. No.',
                         'Grievance Ref No',
@@ -434,7 +434,7 @@ class GrievanceClaimProcessingList extends Component
 
                 return \Maatwebsite\Excel\Facades\Excel::download(
                     new \App\Exports\DynamicTableExport(collect($exportData), $headings),
-                    'Grievances_List_' . date('Y_m_d_H_i_s') . '.xlsx'
+                    'Objections_List_' . date('Y_m_d_H_i_s') . '.xlsx'
                 );
             } else {
                 $cQuery = DB::connection($connRead)

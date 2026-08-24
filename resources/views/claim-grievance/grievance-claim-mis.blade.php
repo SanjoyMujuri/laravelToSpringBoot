@@ -6,10 +6,10 @@
             style="background: linear-gradient(135deg, #b34700 0%, #e06b00 50%, #f5a623 100%);">
             <div>
                 <h1 class="text-lg font-bold text-white tracking-wide">
-                    {{ config('jblbConf.headLine') }} — Grievance & Claim MIS Report
+                    {{ config('jblbConf.headLine') }} — Objection & Claim MIS Report
                 </h1>
                 <p class="text-yellow-100 text-xs mt-0.5">
-                    Grievance & Claim Applications Count Report
+                    Objection & Claim Applications Count Report
                 </p>
             </div>
             <x-icon.mis-report />
