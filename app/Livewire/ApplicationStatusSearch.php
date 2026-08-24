@@ -737,9 +737,27 @@ class ApplicationStatusSearch extends Component
         $monthName = $this->paymentMonths[(string)$this->trackPaymentMonth] ?? 'July';
 
         $table_name = match ((string)$this->trackPaymentMonth) {
+            '7' => 'cross_check.family_members_apy_july',
             '8' => 'cross_check.apy_data_prep_07082026_1526',
-            default => 'cross_check.family_members_apy_july',
+            default => null,
         };
+
+        if (!$table_name) {
+            $this->trackResult = [
+                'status' => 'No Data',
+                'month_name' => $monthName,
+                'message' => "No tracking data or payment records available for {$monthName}.",
+                'applied' => false,
+                'eligible' => false,
+                'lot_created' => false,
+                'approved' => false,
+                'master_details' => null,
+                'lot_no' => null,
+                'applicant_details' => null
+            ];
+            Cache::put($cacheKey, ['trackResult' => $this->trackResult, 'errorCauses' => []], 300);
+            return;
+        }
 
         // 1. Check in target table directly on psql_conRead
         try {
@@ -754,7 +772,7 @@ class ApplicationStatusSearch extends Component
             $this->trackResult = [
                 'status' => 'Not Applied',
                 'month_name' => $monthName,
-                'message' => "Aadhaar not found in applied list ({$table_name}).",
+                'message' => "No tracking data found for Aadhaar in {$monthName}.",
                 'applied' => false,
                 'eligible' => false,
                 'lot_created' => false,
