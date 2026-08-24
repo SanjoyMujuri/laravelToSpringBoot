@@ -124,11 +124,12 @@ class GrievanceClaimMISReport extends Component
 
     private function resolveDistrictInfo(?int $districtId): array
     {
-        if (empty($districtId)) return [null, null];
+        if (empty($districtId))
+            return [null, null];
 
         $dist = District::where('id', $districtId)->orWhere('lgd_code', $districtId)->first();
-        $lgd = $dist ? (int)$dist->lgd_code : (int)$districtId;
-        $id = $dist ? (int)$dist->id : (int)$districtId;
+        $lgd = $dist ? (int) $dist->lgd_code : (int) $districtId;
+        $id = $dist ? (int) $dist->id : (int) $districtId;
 
         return [$lgd, $id];
     }
@@ -140,9 +141,9 @@ class GrievanceClaimMISReport extends Component
         }
 
         if ($this->district_id) {
-            [$distLgd, $distId] = $this->resolveDistrictInfo((int)$this->district_id);
+            [$distLgd, $distId] = $this->resolveDistrictInfo((int) $this->district_id);
             try {
-                return [ZoneDB::getReadConnection((int)$distLgd)];
+                return [ZoneDB::getReadConnection((int) $distLgd)];
             } catch (\Throwable $e) {
                 Log::error('GrievanceClaimMISReport ZoneDB: ' . $e->getMessage());
             }
@@ -298,12 +299,12 @@ class GrievanceClaimMISReport extends Component
     {
         $report = [];
         foreach ($locations as $loc) {
-            $lObj = (object)$loc;
+            $lObj = (object) $loc;
             $code = (int) $lObj->location_id;
             $report[] = [
-                'location_id'   => $code,
+                'location_id' => $code,
                 'location_name' => $lObj->location_name,
-                'total_count'   => (int) ($stats[$code] ?? 0),
+                'total_count' => (int) ($stats[$code] ?? 0),
             ];
         }
         return $report;
@@ -324,9 +325,9 @@ class GrievanceClaimMISReport extends Component
             $id = (int) $d->id;
             $count = (int) ($stats[$lgd] ?? $stats[$id] ?? 0);
             $report[] = [
-                'location_id'   => $lgd,
+                'location_id' => $lgd,
                 'location_name' => strtoupper($d->name),
-                'total_count'   => $count,
+                'total_count' => $count,
             ];
         }
 
@@ -347,25 +348,30 @@ class GrievanceClaimMISReport extends Component
         $blocks = Block::where('district_id', $districtId)->orWhere('district_id', $districtLgd)->orderBy('name', 'asc')->get();
         $subdivisions = Subdivision::where('district_id', $districtId)->orWhere('district_id', $districtLgd)->orderBy('name', 'asc')->get();
 
+        $subdivisionIds = $subdivisions->pluck('id')->filter()->toArray();
+        $subdivisionRefs = $subdivisions->pluck('ref_code')->filter()->toArray();
+        $allSubIds = array_values(array_unique(array_merge($subdivisionIds, $subdivisionRefs)));
+
         $municipalities = [];
         try {
             $municipalities = DB::connection('psql_mis')->select(
-                "SELECT lgd_code AS location_id, subdivision_id FROM public.municipalities WHERE district_id = ? OR district_id = ?",
+                "SELECT lgd_code AS location_id, subdivision_id FROM public.municipalities WHERE subdivision_id IN (SELECT id FROM public.subdivisions WHERE district_id = ? OR district_id = ?)",
                 [$districtId, $districtLgd]
             );
         } catch (\Throwable $e) {
             try {
-                $municipalities = Municipality::where('district_id', $districtId)
-                    ->orWhere('district_id', $districtLgd)
-                    ->get(['lgd_code as location_id', 'subdivision_id'])
-                    ->toArray();
+                if (!empty($allSubIds)) {
+                    $municipalities = Municipality::whereIn('subdivision_id', $allSubIds)
+                        ->get(['lgd_code as location_id', 'subdivision_id'])
+                        ->toArray();
+                }
             } catch (\Throwable $e2) {
             }
         }
 
         $subdivisionStats = [];
         foreach ($municipalities as $m) {
-            $mObj = (object)$m;
+            $mObj = (object) $m;
             $mcCode = (int) $mObj->location_id;
             $subId = (int) $mObj->subdivision_id;
             if (!isset($subdivisionStats[$subId])) {
@@ -375,15 +381,15 @@ class GrievanceClaimMISReport extends Component
         }
 
         $blockLocations = $blocks->map(fn($b) => [
-            'location_id'   => (int) $b->lgd_code,
+            'location_id' => (int) $b->lgd_code,
             'location_name' => strtoupper($b->name) . ' (Block)',
-            'total_count'   => (int) ($stats[(int)$b->lgd_code] ?? $stats[(int)$b->id] ?? 0),
+            'total_count' => (int) ($stats[(int) $b->lgd_code] ?? $stats[(int) $b->id] ?? 0),
         ]);
 
         $subLocations = $subdivisions->map(fn($s) => [
-            'location_id'   => (int) ($s->ref_code ?? $s->id),
+            'location_id' => (int) ($s->ref_code ?? $s->id),
             'location_name' => strtoupper($s->name) . ' (Sub-Div)',
-            'total_count'   => (int) ($subdivisionStats[(int)$s->id] ?? $subdivisionStats[(int)$s->ref_code] ?? 0),
+            'total_count' => (int) ($subdivisionStats[(int) $s->id] ?? $subdivisionStats[(int) $s->ref_code] ?? 0),
         ]);
 
         return $blockLocations->concat($subLocations)->sortBy('location_name')->values()->all();
@@ -420,25 +426,30 @@ class GrievanceClaimMISReport extends Component
 
         $subdivisions = Subdivision::where('district_id', $districtId)->orWhere('district_id', $districtLgd)->orderBy('name', 'asc')->get();
 
+        $subdivisionIds = $subdivisions->pluck('id')->filter()->toArray();
+        $subdivisionRefs = $subdivisions->pluck('ref_code')->filter()->toArray();
+        $allSubIds = array_values(array_unique(array_merge($subdivisionIds, $subdivisionRefs)));
+
         $municipalities = [];
         try {
             $municipalities = DB::connection('psql_mis')->select(
-                "SELECT lgd_code AS location_id, subdivision_id FROM public.municipalities WHERE district_id = ? OR district_id = ?",
+                "SELECT lgd_code AS location_id, subdivision_id FROM public.municipalities WHERE subdivision_id IN (SELECT id FROM public.subdivisions WHERE district_id = ? OR district_id = ?)",
                 [$districtId, $districtLgd]
             );
         } catch (\Throwable $e) {
             try {
-                $municipalities = Municipality::where('district_id', $districtId)
-                    ->orWhere('district_id', $districtLgd)
-                    ->get(['lgd_code as location_id', 'subdivision_id'])
-                    ->toArray();
+                if (!empty($allSubIds)) {
+                    $municipalities = Municipality::whereIn('subdivision_id', $allSubIds)
+                        ->get(['lgd_code as location_id', 'subdivision_id'])
+                        ->toArray();
+                }
             } catch (\Throwable $e2) {
             }
         }
 
         $subStats = [];
         foreach ($municipalities as $m) {
-            $mObj = (object)$m;
+            $mObj = (object) $m;
             $mcCode = (int) $mObj->location_id;
             $subId = (int) $mObj->subdivision_id;
             if (!isset($subStats[$subId])) {
@@ -452,9 +463,9 @@ class GrievanceClaimMISReport extends Component
             $id = (int) $s->id;
             $ref = (int) ($s->ref_code ?? $s->id);
             $report[] = [
-                'location_id'   => $ref,
+                'location_id' => $ref,
                 'location_name' => strtoupper($s->name),
-                'total_count'   => (int) ($subStats[$id] ?? $subStats[$ref] ?? 0),
+                'total_count' => (int) ($subStats[$id] ?? $subStats[$ref] ?? 0),
             ];
         }
 
@@ -466,8 +477,8 @@ class GrievanceClaimMISReport extends Component
         [$districtLgd, $districtId] = $this->resolveDistrictInfo($districtParam);
 
         $sub = Subdivision::where('id', $subdivisionParam)->orWhere('ref_code', $subdivisionParam)->first();
-        $subId = $sub ? (int)$sub->id : (int)$subdivisionParam;
-        $subRef = $sub ? (int)$sub->ref_code : (int)$subdivisionParam;
+        $subId = $sub ? (int) $sub->id : (int) $subdivisionParam;
+        $subRef = $sub ? (int) $sub->ref_code : (int) $subdivisionParam;
 
         $stats = $this->fetchAndMerge(
             $this->resolveConnections(),
@@ -490,11 +501,9 @@ class GrievanceClaimMISReport extends Component
             try {
                 $locations = Municipality::where('subdivision_id', $subId)
                     ->orWhere('subdivision_id', $subRef)
-                    ->orWhere('district_id', $districtId)
-                    ->orWhere('district_id', $districtLgd)
                     ->orderBy('name', 'asc')
                     ->get()
-                    ->map(fn($m) => (object)['location_id' => $m->lgd_code, 'location_name' => $m->name])
+                    ->map(fn($m) => (object) ['location_id' => $m->lgd_code, 'location_name' => $m->name])
                     ->all();
             } catch (\Throwable $e2) {
             }
@@ -508,8 +517,8 @@ class GrievanceClaimMISReport extends Component
         [$districtLgd, $districtId] = $this->resolveDistrictInfo($districtParam);
 
         $block = $blockParam ? Block::where('id', $blockParam)->orWhere('lgd_code', $blockParam)->first() : null;
-        $blockLgd = $block ? (int)$block->lgd_code : ($blockParam ? (int)$blockParam : null);
-        $blockId = $block ? (int)$block->id : ($blockParam ? (int)$blockParam : null);
+        $blockLgd = $block ? (int) $block->lgd_code : ($blockParam ? (int) $blockParam : null);
+        $blockId = $block ? (int) $block->id : ($blockParam ? (int) $blockParam : null);
 
         $whereClause = ['t.lgd_gp_ward_code IS NOT NULL'];
         $bindings = [];
@@ -526,7 +535,7 @@ class GrievanceClaimMISReport extends Component
         }
         if ($gpWardParam) {
             $whereClause[] = 't.lgd_gp_ward_code = ?';
-            $bindings[] = (int)$gpWardParam;
+            $bindings[] = (int) $gpWardParam;
         }
 
         $extraWhere = implode(' AND ', $whereClause);
@@ -562,14 +571,14 @@ class GrievanceClaimMISReport extends Component
                 if ($gpWardParam) {
                     $locations = Panchayat::where('lgd_code', $gpWardParam)
                         ->get()
-                        ->map(fn($p) => (object)['location_id' => $p->lgd_code, 'location_name' => $p->name])
+                        ->map(fn($p) => (object) ['location_id' => $p->lgd_code, 'location_name' => $p->name])
                         ->all();
                 } elseif ($blockId || $blockLgd) {
                     $locations = Panchayat::where('block_id', $blockId)
                         ->orWhere('block_id', $blockLgd)
                         ->orderBy('name', 'asc')
                         ->get()
-                        ->map(fn($p) => (object)['location_id' => $p->lgd_code, 'location_name' => $p->name])
+                        ->map(fn($p) => (object) ['location_id' => $p->lgd_code, 'location_name' => $p->name])
                         ->all();
                 }
             } catch (\Throwable $e2) {
@@ -584,8 +593,8 @@ class GrievanceClaimMISReport extends Component
         [$districtLgd, $districtId] = $this->resolveDistrictInfo($districtParam);
 
         $muni = $muniParam ? Municipality::where('id', $muniParam)->orWhere('lgd_code', $muniParam)->first() : null;
-        $muniLgd = $muni ? (int)$muni->lgd_code : ($muniParam ? (int)$muniParam : null);
-        $muniId = $muni ? (int)$muni->id : ($muniParam ? (int)$muniParam : null);
+        $muniLgd = $muni ? (int) $muni->lgd_code : ($muniParam ? (int) $muniParam : null);
+        $muniId = $muni ? (int) $muni->id : ($muniParam ? (int) $muniParam : null);
 
         $whereClause = ['t.lgd_gp_ward_code IS NOT NULL'];
         $bindings = [];
@@ -602,7 +611,7 @@ class GrievanceClaimMISReport extends Component
         }
         if ($gpWardParam) {
             $whereClause[] = 't.lgd_gp_ward_code = ?';
-            $bindings[] = (int)$gpWardParam;
+            $bindings[] = (int) $gpWardParam;
         }
 
         $extraWhere = implode(' AND ', $whereClause);
@@ -638,14 +647,14 @@ class GrievanceClaimMISReport extends Component
                 if ($gpWardParam) {
                     $locations = Ward::where('lgd_code', $gpWardParam)
                         ->get()
-                        ->map(fn($w) => (object)['location_id' => $w->lgd_code, 'location_name' => $w->name])
+                        ->map(fn($w) => (object) ['location_id' => $w->lgd_code, 'location_name' => $w->name])
                         ->all();
                 } elseif ($muniId || $muniLgd) {
                     $locations = Ward::where('municipality_id', $muniId)
                         ->orWhere('municipality_id', $muniLgd)
                         ->orderBy('name', 'asc')
                         ->get()
-                        ->map(fn($w) => (object)['location_id' => $w->lgd_code, 'location_name' => $w->name])
+                        ->map(fn($w) => (object) ['location_id' => $w->lgd_code, 'location_name' => $w->name])
                         ->all();
                 }
             } catch (\Throwable $e2) {
@@ -698,16 +707,16 @@ class GrievanceClaimMISReport extends Component
 
         $exportData = collect($this->reportData)->map(function ($row, $i) use ($loc) {
             return [
-                'Sl. No.'     => $i + 1,
-                $loc          => $row['location_name'],
+                'Sl. No.' => $i + 1,
+                $loc => $row['location_name'],
                 'Total Count' => (int) $row['total_count'],
             ];
         });
 
         if (!empty($this->grandTotal)) {
             $exportData->push([
-                'Sl. No.'     => '',
-                $loc          => 'Grand Total',
+                'Sl. No.' => '',
+                $loc => 'Grand Total',
                 'Total Count' => (int) $this->grandTotal,
             ]);
         }
